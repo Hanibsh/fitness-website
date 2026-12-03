@@ -521,12 +521,14 @@ export default function WorkoutTracker() {
     [program, annotations, loggedToday, today]
   )
   const todayDay = plan.day
-  // Is this draft genuinely the session for today? Only while it's dated today
-  // AND still points at the day the program has up — the two ways a draft goes
-  // stale. It never expires on its own and it lives in THIS device's storage,
-  // so a "Start session" tap that was finished elsewhere (or never finished)
-  // sits here indefinitely. Left unchecked it suppressed today's card, which is
-  // how the dashboard came to promise Lower A while the logger served Upper A.
+  // Is this draft genuinely the session for today? A split day started today
+  // IS today's session, whichever day it is — training another day than the
+  // one the rotation has up is an ordinary choice ("A day from my split"), and
+  // finishing moves the rotation on from the day actually done. It goes stale
+  // three ways: dated before today, from a split that's no longer active, or
+  // that same day already completed today — the draft lives in THIS device's
+  // storage, so a session started here and finished on another device sits
+  // here otherwise. The split's own `advances` log is what records that.
   // Until the program loads there's nothing to compare against, so assume it's
   // current rather than flash today's card over a live session.
   const isLeftoverDraft = (d) => {
@@ -534,7 +536,8 @@ export default function WorkoutTracker() {
     if (!d.programId || d.backdated) return false
     if (!isSameDay(d.date || d.startedAt || today, today)) return true
     if (!program) return false
-    return d.programId !== program.id || (!!plan.day && d.programDayId !== plan.day.id)
+    if (d.programId !== program.id) return true
+    return (program.advances || []).some((a) => a.dayId === d.programDayId && isSameDay(a.date, today))
   }
   const staleDraft = isLeftoverDraft(draft)
   // Only a draft that's genuinely current — today's session in progress, or an
@@ -1726,10 +1729,10 @@ export default function WorkoutTracker() {
     setTimeout(() => window.scrollTo({ top: 0, behavior: 'smooth' }), 40)
   }
 
-  // Advance the rotation past `day` without logging anything — for an actual
-  // rest day, or for a training day you've marked off (sick/injury/etc.) and
-  // are skipping rather than logging.
-  function markRestDone(day) {
+  // Advance the rotation past `day` without logging anything — "Skip — move to
+  // next" on a training day you've marked off (sick/travel/etc.). Rest days
+  // don't need it: they pass on their own.
+  function skipDay(day) {
     if (!program) return
     const advanced = advanceProgram(program, day.id)
     setProgram(advanced)
@@ -2925,7 +2928,7 @@ export default function WorkoutTracker() {
                       <p className="text-[12px] text-cream-60 mt-0.5">
                         {isWeeklyProgram
                           ? `Enjoy your day off — relax and recover.${nextUp ? ` Back at it ${nextDayLabel(nextUp.date)} with ${nextUp.day.name}.` : ''}`
-                          : 'Recovery in your rotation — it passes on its own tomorrow. Log freely below, or mark it done to move on now.'}
+                          : 'Passes on its own tomorrow.'}
                       </p>
                     )}
                   </div>
@@ -2938,18 +2941,9 @@ export default function WorkoutTracker() {
                         <Play className="w-4 h-4" /> Start cardio
                       </button>
                     )}
-                    {!isWeeklyProgram && (
-                      <button
-                        onClick={() => markRestDone(todayDay)}
-                        className={`inline-flex items-center justify-center gap-2 font-medium px-5 py-2.5 cursor-pointer text-[13px] transition-colors ${
-                          hasPlannedWork(todayDay)
-                            ? 'bg-transparent text-cream border border-cream-50 hover:border-cream'
-                            : 'bg-cream text-text-primary border-none hover:bg-white'
-                        }`}
-                      >
-                        Mark rest done
-                      </button>
-                    )}
+                    {/* No "Mark rest done": a rest day passes on its own at
+                        midnight, and tapping it spent today's slot — so a
+                        workout started afterwards read as "not today's". */}
                     {canChangeToday && changeDayButton}
                   </div>
                 </div>
@@ -2972,7 +2966,7 @@ export default function WorkoutTracker() {
                     </button>
                     {!isWeeklyProgram && !offTodayConsumes && (
                       <button
-                        onClick={() => markRestDone(todayDay)}
+                        onClick={() => skipDay(todayDay)}
                         className="shrink-0 inline-flex items-center justify-center gap-2 bg-transparent text-cream border border-cream-30 font-medium px-5 py-2.5 cursor-pointer text-[13px] hover:border-cream-60 transition-colors"
                       >
                         Skip — move to next
@@ -3122,11 +3116,16 @@ export default function WorkoutTracker() {
                       Still editing your session from <span className="text-text-primary">{formatDate(draftDate)}</span>.
                       Save or cancel it to get back to today's.
                     </>
+                  ) : isToday ? (
+                    <>
+                      <span className="text-text-primary">{draft.name || 'This session'}</span>
+                      {program && draft.programId !== program.id ? ' is from another split.' : ' was already logged today.'} Finish it
+                      again or discard it.
+                    </>
                   ) : (
                     <>
-                      Unfinished <span className="text-text-primary">{draft.name || 'session'}</span>
-                      {isToday ? ' — not the day your split has up now' : ` from ${formatDate(draftDate)}`}. Finish it,
-                      or discard it to start today's session.
+                      Unfinished <span className="text-text-primary">{draft.name || 'session'}</span> from {formatDate(draftDate)}.
+                      Finish it or discard it.
                     </>
                   )}
                 </span>
