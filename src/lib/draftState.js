@@ -29,9 +29,38 @@ export function draftHasWork(draft) {
 // missed. Same shape, opposite meaning — this one is exactly what was asked
 // for, so it isn't debris, mustn't be swept up on the next mount, and doesn't
 // get told it's not today's session.
-export function isStaleProgramDraft(draft) {
+export function isStaleProgramDraft(draft, now = Date.now()) {
   if (!draft?.programId || draft.editingId || draft.backdated) return false
-  return !isSameDay(draft.date || draft.startedAt || Date.now(), Date.now())
+  return !isSameDay(draft.date || draft.startedAt || now, now) && !draftIsLive(draft, now)
+}
+
+// A workout you're still IN isn't left over just because the date changed.
+// Started at 23:30 and still going at 00:20, it used to flip to "Not today's"
+// at midnight — ring and rest timer gone, a banner calling it unfinished. Live
+// means touched recently: the session start or the latest logged set within
+// LIVE_WINDOW_MS. It keeps the date it started on; this only decides whether
+// it's treated as the session in progress.
+export const LIVE_WINDOW_MS = 4 * 60 * 60 * 1000
+export function lastActivityAt(draft) {
+  let at = Number(draft?.sessionStartedAt) || 0
+  for (const ex of draft?.exercises || []) {
+    for (const s of ex.sets || []) if (s.completedAt > at) at = s.completedAt
+  }
+  return at || null
+}
+export function draftIsLive(draft, now = Date.now()) {
+  const at = lastActivityAt(draft)
+  return !!at && now - at >= 0 && now - at <= LIVE_WINDOW_MS
+}
+
+// Any unfinished workout from an earlier day that isn't still live — split or
+// not. A split one is called out by isStaleProgramDraft above (with its extra
+// rules in the logger); this is the same question for a plain workout, which
+// used to come back as "Past session" with no word that it was yesterday's,
+// and soaked up whatever you added today under yesterday's date.
+export function isStaleFreeDraft(draft, now = Date.now()) {
+  if (!draft?.exercises?.length || draft.programId || draft.editingId || draft.backdated) return false
+  return !isSameDay(draft.date || draft.startedAt || now, now) && !draftIsLive(draft, now)
 }
 
 // An edit opened on an earlier day and never saved or cancelled. Editing is a
@@ -44,6 +73,28 @@ export function isStaleProgramDraft(draft) {
 export function isStaleEditDraft(draft) {
   if (!draft?.editingId) return false
   return !isSameDay(draft.startedAt || draft.date || Date.now(), Date.now())
+}
+
+// The logger's full answer to "is this draft left over, rather than the session
+// in progress?" — the rules above plus the ones that need the active split.
+//
+// A split day started today IS today's session, whichever day it is (training
+// another day than the rotation has up is an ordinary choice). It's left over
+// when: dated before today and no longer live; from a split that's no longer
+// active; or that same day was already completed today — the draft lives in
+// THIS device's storage, so a session started here and finished on another
+// device would otherwise sit here. Until the split loads (`program` null)
+// there's nothing to compare against, so it's assumed current rather than
+// flashing today's card over a live session.
+export function isLeftoverDraft(d, { program = null, now = Date.now() } = {}) {
+  if (!d) return false
+  if (d.editingId) return isStaleEditDraft(d)
+  if (d.backdated) return false
+  if (!d.programId) return isStaleFreeDraft(d, now)
+  if (!isSameDay(d.date || d.startedAt || now, now)) return !draftIsLive(d, now)
+  if (!program) return false
+  if (d.programId !== program.id) return true
+  return (program.advances || []).some((a) => a.dayId === d.programDayId && isSameDay(a.date, now))
 }
 
 function loggedSetCount(draft) {
@@ -81,6 +132,6 @@ export function liveDraft(draft) {
     startedAt: draft.sessionStartedAt || draft.startedAt || null,
     isEdit: !!draft.editingId,
     programId: draft.programId || null,
-    stale: isStaleProgramDraft(draft),
+    stale: isStaleProgramDraft(draft) || isStaleFreeDraft(draft),
   }
 }

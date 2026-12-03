@@ -768,12 +768,25 @@ export function todayPlan(program, { now = Date.now(), annotations = [], trained
 // yesterday's slot and today still shows today's plan. Clamped to no later
 // than today. Weekly programs are date-driven — nothing to advance, so this
 // is a safe no-op there.
+//
+// A session OLDER than the last advance — yesterday's leftover finished after
+// today's workout, or a missed day logged from the calendar after training
+// since — is history, not the present: it's recorded in `advances` (so the
+// calendar can place that date) but doesn't move the pointer. Moving it wound
+// the rotation back to the day after the old session, undoing today's.
 export function advanceProgram(program, dayId, { sessionDate = Date.now(), now = Date.now() } = {}) {
   if (!program || !program.days.length) return program
   if (scheduleMode(program) === 'weekly') return program
   const idx = program.days.findIndex((d) => d.id === dayId)
   const from = idx === -1 ? safeIndex(program) : idx
   const stamp = Math.min(startOfDay(sessionDate), startOfDay(now))
+  if (program.lastAdvancedAt != null && stamp < startOfDay(program.lastAdvancedAt)) {
+    return {
+      ...program,
+      advances: appendAdvance(program.advances, { date: stamp, dayId: program.days[from].id }),
+      updatedAt: Date.now(),
+    }
+  }
   return {
     ...program,
     pointer: (from + 1) % program.days.length,

@@ -53,7 +53,7 @@ import { SortableList, SortableItem, DragHandle } from '../components/Sortable'
 import { diffSessionAgainstDay, applySplitChanges } from '../lib/splitSync'
 import { isLockedProgram } from '../lib/coachSync'
 import { useSessionComments } from '../lib/useCoachNotes'
-import { draftHasWork, isStaleProgramDraft, isStaleEditDraft, liveDraft } from '../lib/draftState'
+import { draftHasWork, isStaleProgramDraft, isStaleEditDraft, draftIsLive, liveDraft, isLeftoverDraft as leftoverDraft } from '../lib/draftState'
 import { reasonLabel, annotationForDate } from '../lib/dayLog'
 import { fetchProfile } from '../lib/profile'
 import { getTurnstileToken, turnstileConfigured } from '../lib/turnstile'
@@ -509,6 +509,8 @@ export default function WorkoutTracker() {
   const draftDate = draft.date || Date.now()
   const isToday = isSameDay(draftDate, today)
   const isEditing = !!draft.editingId
+  // Today's, or one carried past midnight while you're still training it.
+  const liveOvernight = !isToday && !isEditing && !draft.backdated && draft.exercises.length > 0 && draftIsLive(draft)
   // The program's answer for today — todayPlan is the same source the
   // dashboard hero and the calendar projection use, so the three surfaces
   // always agree. `plan.status === 'done'` covers both modes: weekly (a
@@ -521,24 +523,10 @@ export default function WorkoutTracker() {
     [program, annotations, loggedToday, today]
   )
   const todayDay = plan.day
-  // Is this draft genuinely the session for today? A split day started today
-  // IS today's session, whichever day it is — training another day than the
-  // one the rotation has up is an ordinary choice ("A day from my split"), and
-  // finishing moves the rotation on from the day actually done. It goes stale
-  // three ways: dated before today, from a split that's no longer active, or
-  // that same day already completed today — the draft lives in THIS device's
-  // storage, so a session started here and finished on another device sits
-  // here otherwise. The split's own `advances` log is what records that.
-  // Until the program loads there's nothing to compare against, so assume it's
-  // current rather than flash today's card over a live session.
-  const isLeftoverDraft = (d) => {
-    if (d.editingId) return isStaleEditDraft(d)
-    if (!d.programId || d.backdated) return false
-    if (!isSameDay(d.date || d.startedAt || today, today)) return true
-    if (!program) return false
-    if (d.programId !== program.id) return true
-    return (program.advances || []).some((a) => a.dayId === d.programDayId && isSameDay(a.date, today))
-  }
+  // Is this draft genuinely the session for today, or left over? The rules live
+  // in lib/draftState.js (isLeftoverDraft) so scripts/test-logger-scenarios.mjs
+  // can check them; `today` is in the deps only to re-ask at midnight.
+  const isLeftoverDraft = (d) => leftoverDraft(d, { program, now: Math.max(Date.now(), today) })
   const staleDraft = isLeftoverDraft(draft)
   // Only a draft that's genuinely current — today's session in progress, or an
   // edit opened just now — gets to stand in for today's card. Anything left
@@ -635,7 +623,7 @@ export default function WorkoutTracker() {
   // is the point of it; just not before your first exercise.
   const sessionUnderway = draft.exercises.length > 0 && !staleDraft
   const setAsideSummary = useMemo(() => liveDraft(setAside), [setAside])
-  const showRestTimer = restTimer.enabled && !isEditing && isToday && sessionUnderway
+  const showRestTimer = restTimer.enabled && !isEditing && (isToday || liveOvernight) && sessionUnderway
 
   // No target after a warm-up. The DB's rest figure is what to take between
   // working sets, and offering three minutes after a set of the empty bar would
@@ -921,6 +909,11 @@ export default function WorkoutTracker() {
       // `d.startedAt` — that's set when the page finds no draft to restore,
       // which can be hours before you pick up a dumbbell.
       if (!d.sessionStartedAt && !d.exercises.length) next.sessionStartedAt = Date.now()
+      // The first exercise is when the workout begins, so it's dated now — an
+      // empty log left open overnight was otherwise still carrying yesterday's
+      // date and filed today's session under it. A date you picked on purpose
+      // (backdated) and an edit keep theirs.
+      if (!d.exercises.length && !d.editingId && !d.backdated) next.date = Date.now()
       return next
     })
   }
@@ -1305,10 +1298,10 @@ export default function WorkoutTracker() {
     // comes through, so clamp it to today.
     const ts = Math.min(fromInputDate(value), Date.now())
     if (Number.isNaN(ts)) return
-    // Moving a backdated write-up onto today makes it today's session, and the
-    // flag has to go with the date it was about — left set, it would keep the
-    // leftover checks looking the other way.
-    setDraft((d) => ({ ...d, date: ts, backdated: d.backdated && !isSameDay(ts, Date.now()) }))
+    // The flag follows the date: picking an earlier day says "I'm writing up a
+    // workout from then" — a write-up, not a leftover, so it isn't called
+    // unfinished. Moving it (or a leftover) onto today makes it today's session.
+    setDraft((d) => ({ ...d, date: ts, backdated: !isSameDay(ts, Date.now()) }))
   }
 
   function removeExercise(exId) {
@@ -3101,7 +3094,7 @@ export default function WorkoutTracker() {
                 <p className="text-[11px] uppercase tracking-wider text-text-light mb-1">
                   {/* Short words only — the sets counter and unit toggle leave
                       this label ~60px at 320px, so it has to be able to wrap. */}
-                  {isEditing ? 'Editing session' : staleDraft ? "Not today's" : isToday ? "Today's session" : 'Past session'}
+                  {isEditing ? 'Editing session' : staleDraft ? "Not today's" : isToday ? "Today's session" : liveOvernight ? 'In progress' : 'Past session'}
                 </p>
                 {editingDate ? (
                   <input

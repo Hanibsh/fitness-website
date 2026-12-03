@@ -1,3 +1,6 @@
+// First, so a dev-only shifted clock is in place before any app code reads the
+// time (lib/devClock.js — compiled out of production builds).
+import './lib/devClock'
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { BrowserRouter } from 'react-router-dom'

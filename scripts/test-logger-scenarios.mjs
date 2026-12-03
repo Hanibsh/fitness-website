@@ -1,0 +1,163 @@
+// Real-life logger situations, checked against the rules the app runs on:
+// coming back tomorrow, training past midnight, swapping days, finishing an old
+// leftover, training on a rest day, a session finished on another device.
+//
+//   node scripts/test-logger-scenarios.mjs
+//
+// Run it after any change to the logger, the rotation (lib/program.js) or the
+// draft rules (lib/draftState.js). Every scenario pins its own "now", so it
+// gives the same answer whatever day you run it.
+//
+// For clicking through the same situations by hand, the dev server has a
+// shifted clock: open http://localhost:5173/log?clock=1 (see lib/devClock.js).
+//
+// Loaded through Vite's SSR loader like the other checks; writes nothing.
+// Exits 1 if any check fails.
+
+import { createServer } from 'vite'
+import { fileURLToPath } from 'node:url'
+import { dirname, join } from 'node:path'
+
+const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..')
+const server = await createServer({ root: ROOT, server: { middlewareMode: true }, appType: 'custom', logLevel: 'error' })
+const P = await server.ssrLoadModule('/src/lib/program.js')
+const D = await server.ssrLoadModule('/src/lib/draftState.js')
+const S = await server.ssrLoadModule('/src/lib/workoutStore.js')
+
+let failed = 0
+let section = ''
+function group(name) {
+  section = name
+  console.log(`\n${name}`)
+}
+function check(name, cond, detail = '') {
+  console.log(`  ${cond ? 'ok  ' : 'FAIL'}  ${name}${!cond && detail ? `  — got ${detail}` : ''}`)
+  if (!cond) failed++
+}
+
+// ---- Fixtures ---------------------------------------------------------------
+
+const HOUR = 3600e3
+const DAY = 24 * HOUR
+const at = (dayOffset, hour, min = 0) => new Date(2026, 11, 10 + dayOffset, hour, min).getTime() // 10 Dec 2026 = day 0
+const day = (id, kind = 'train') => ({ id, kind, name: id, exercises: kind === 'train' ? [{ id: id + '-x', name: 'x', sets: 2 }] : [] })
+// Upper 1, Lower 1, Rest, Rest, Upper 2, Lower 2, Rest — a 4-day U/L rotation.
+const split = (patch = {}) => ({
+  id: 'split', schedule: 'rotating', days: ['U1', 'L1', 'R1', 'R2', 'U2', 'L2', 'R3'].map((k) => day(k, k.startsWith('R') ? 'rest' : 'train')),
+  pointer: 0, lastAdvancedAt: null, advances: [], createdAt: at(-60, 12), updatedAt: at(-1, 12), ...patch,
+})
+// A draft started at `start` with `sets` logged three minutes apart.
+const draft = (start, { sets = 2, dayId = 'U1', programId = 'split', ...rest } = {}) => ({
+  startedAt: start, sessionStartedAt: start, date: start, name: dayId, programId, programDayId: programId ? dayId : null,
+  exercises: [{ id: 'e', name: 'Bench', kind: 'strength', sets: Array.from({ length: 3 }, (_, i) => (
+    i < sets ? { id: `s${i}`, reps: '10', weight: '50', completedAt: start + (i + 1) * 3 * 60e3 } : { id: `s${i}`, reps: '', weight: '' }
+  )) }],
+  ...rest,
+})
+const pending = (p, now) => P.todayPlan(p, { now })
+const dayAt = (p, date, now) => P.plannedDayForDate(p, date, { now })?.id ?? 'off'
+
+// ---- Coming back to an unfinished workout -----------------------------------
+
+group('Started a workout, closed the app, came back the next day')
+{
+  const d = draft(at(-1, 18), { sets: 2 })
+  const now = at(0, 9)
+  check('it is a leftover, not today\'s session', D.isLeftoverDraft(d, { program: split(), now }))
+  check('the dashboard calls it "started on an earlier day"', D.isStaleProgramDraft(d, now))
+  const empty = draft(at(-1, 18), { sets: 0 })
+  check('one with nothing logged is debris (nothing to continue)', !D.draftHasWork(empty) && D.isStaleProgramDraft(empty, now))
+  const t = S.sessionTimes(d, now)
+  check('finishing it next day doesn\'t record a 15-hour workout', !t.durationMs || t.durationMs < 2 * HOUR, `${Math.round((t.durationMs || 0) / 60e3)} min`)
+}
+
+group('Training past midnight')
+{
+  const d = draft(at(-1, 23, 30), { sets: 3 }) // sets 23:33, 23:36, 23:39
+  check('still the session in progress at 00:20', !D.isLeftoverDraft(d, { program: split(), now: at(0, 0, 20) }))
+  check('…and still live (ring + rest timer stay)', D.draftIsLive(d, at(0, 0, 20)))
+  check('walked away: a leftover by 09:00', D.isLeftoverDraft(d, { program: split(), now: at(0, 9) }))
+}
+
+group('A plain (no split) workout')
+{
+  const d = draft(at(-1, 18), { programId: null })
+  check('from yesterday: called out as unfinished', D.isLeftoverDraft(d, { now: at(0, 9) }))
+  check('from today: just the session in progress', !D.isLeftoverDraft(draft(at(0, 8), { programId: null }), { now: at(0, 9) }))
+}
+
+group('Writing up a past workout (date changed to an earlier day)')
+{
+  const d = { ...draft(at(0, 8)), date: at(-2, 12), backdated: true }
+  check('not treated as a leftover', !D.isLeftoverDraft(d, { program: split(), now: at(0, 9) }))
+}
+
+// ---- Which day is "today's" ---------------------------------------------------
+
+group('Doing a different split day than the one that\'s up')
+{
+  const p = split({ pointer: 1, lastAdvancedAt: at(-1, 12) }) // Lower 1 up today
+  const d = draft(at(0, 17), { dayId: 'U2' })
+  check('Upper 2 started today counts as today\'s session', !D.isLeftoverDraft(d, { program: p, now: at(0, 18) }))
+  const doneElsewhere = { ...p, advances: [{ date: at(0, 0), dayId: 'U2' }] }
+  check('…unless Upper 2 was already finished today on another device', D.isLeftoverDraft(d, { program: doneElsewhere, now: at(0, 18) }))
+  check('a draft from a split you\'ve since switched away from is a leftover', D.isLeftoverDraft(d, { program: { ...p, id: 'other' }, now: at(0, 18) }))
+}
+
+// ---- The rotation ---------------------------------------------------------------
+
+group('Finishing moves the rotation on')
+{
+  const p = split({ pointer: 0, lastAdvancedAt: at(-1, 0) })
+  const after = P.advanceProgram(p, 'U1', { sessionDate: at(0, 18), now: at(0, 18) })
+  check('Upper 1 done → Lower 1 is up tomorrow', dayAt(after, at(1, 12), at(0, 19)) === 'L1', dayAt(after, at(1, 12), at(0, 19)))
+  check('today reads "done"', pending(after, at(0, 19)).status === 'done')
+}
+
+group('Finishing yesterday\'s leftover AFTER today\'s workout')
+{
+  // Today: Lower 1 finished (rotation stamped today). Then yesterday's Upper 2 leftover is finished.
+  const p = split({ pointer: 1, lastAdvancedAt: at(-1, 0) })
+  const today = P.advanceProgram(p, 'L1', { sessionDate: at(0, 18), now: at(0, 18) })
+  const old = P.advanceProgram(today, 'U2', { sessionDate: at(-1, 18), now: at(0, 19) })
+  check('the rotation doesn\'t wind back', old.pointer === today.pointer && old.lastAdvancedAt === today.lastAdvancedAt, `${old.days[old.pointer].id}`)
+  check('today still reads "done"', pending(old, at(0, 20)).status === 'done')
+  check('…but the old session is in the history', (old.advances || []).some((a) => a.dayId === 'U2' && a.date === at(-1, 0)))
+}
+
+group('Logging a missed day from the calendar')
+{
+  // Upper 1 has been waiting since Monday; logged today against Tuesday.
+  const p = split({ pointer: 0, lastAdvancedAt: at(-4, 0) })
+  const after = P.advanceProgram(p, 'U1', { sessionDate: at(-3, 12), now: at(0, 9) })
+  check('it still moves the rotation (nothing newer to protect)', after.days[after.pointer].id === 'L1')
+  check('today isn\'t marked done by it', pending(after, at(0, 9)).status !== 'done')
+}
+
+group('Training on a rest day')
+{
+  const p = split({ pointer: 2, lastAdvancedAt: at(-1, 0) }) // Rest, Rest, then Upper 2
+  check('both rests move forward when you do Upper 2 today', P.restsSkippedTo(p, 'U2', { now: at(0, 18) }) === 2, P.restsSkippedTo(p, 'U2', { now: at(0, 18) }))
+  const tapped = split({ pointer: 3, lastAdvancedAt: at(0, 0) }) // first rest already spent today
+  check('…only the one still owed if today\'s rest was already used', P.restsSkippedTo(tapped, 'U2', { now: at(0, 18) }) === 1)
+  const notRest = split({ pointer: 0, lastAdvancedAt: at(-1, 0) })
+  check('skipping over a training day owes nothing', P.restsSkippedTo(notRest, 'L1', { now: at(0, 18) }) === 0)
+  // After finish + the two moved rests written as 'rest' mark-offs:
+  const after = P.advanceProgram(p, 'U2', { sessionDate: at(0, 18), now: at(0, 18) })
+  const annotations = [{ date: at(1, 12), reason: 'rest' }, { date: at(2, 12), reason: 'rest' }]
+  const week = [1, 2, 3].map((i) => P.plannedDayForDate(after, at(i, 12), { now: at(0, 19), annotations })?.id ?? 'rest')
+  check('rest, rest, then Lower 2', week.join(' → ') === 'rest → rest → L2', week.join(' → '))
+}
+
+group('A fixed week')
+{
+  const p = { ...split(), schedule: 'weekly' }
+  check('finishing doesn\'t touch the pointer (the weekday decides)', P.advanceProgram(p, 'U1', { sessionDate: at(0, 18), now: at(0, 18) }) === p)
+}
+
+await server.close()
+if (failed) {
+  console.log(`\n${failed} check(s) failed`)
+  process.exit(1)
+}
+console.log('\nall logger scenarios passed')
