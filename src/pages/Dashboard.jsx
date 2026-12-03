@@ -757,7 +757,7 @@ export default function Dashboard() {
     plan.status === 'none'
       ? { label: hero.next, sub: null }
       : plan.status === 'done'
-        ? { label: weeklyProgram ? plan.day.name : 'Done for today', sub: null, done: true }
+        ? { label: weeklyProgram ? `${plan.day.name} ✓` : 'Done ✓', sub: null, done: true }
         : restToday
           ? { label: 'Rest day', sub: plan.annotation.note || null, rest: true }
           : plan.status === 'off'
@@ -768,6 +768,9 @@ export default function Dashboard() {
   // Missed a day? Point today at another day of the rotation from here — same
   // correction as the split page's Set as today. Hidden once today's logged
   // (it would undo the session) and while one's underway (it'd strand it).
+  // Once today's session is logged, "Last workout" IS today's session — the
+  // two merge into one "Today ✓" block instead of saying it twice.
+  const doneToday = upToday.done && !!hero.last && new Date(hero.last.date).toDateString() === todayStr
   const canChangeToday = !!program && !weeklyProgram && plan.status !== 'none' && plan.status !== 'done' && !live
   function changeTodayDay(dayId) {
     const next = setPointerToDay(program, dayId)
@@ -855,9 +858,9 @@ export default function Dashboard() {
             {hero.last && (
               <>
                 <div>
-                  <p className="text-[10px] uppercase tracking-wider text-cream-50 mb-1">Last workout</p>
+                  <p className="text-[10px] uppercase tracking-wider text-cream-50 mb-1">{doneToday ? 'Today ✓' : 'Last workout'}</p>
                   <p className="font-heading text-[15px] font-medium break-words">{hero.last.name}</p>
-                  <p className="text-[11px] text-cream-50">{relativeDay(hero.last.date)}</p>
+                  {!doneToday && <p className="text-[11px] text-cream-50">{relativeDay(hero.last.date)}</p>}
                 </div>
                 <div>
                   <p className="text-[10px] uppercase tracking-wider text-cream-50 mb-1">Volume</p>
@@ -868,22 +871,22 @@ export default function Dashboard() {
                 </div>
               </>
             )}
-            <div>
-              <p className="text-[10px] uppercase tracking-wider text-cream-50 mb-1">{program ? 'Today' : 'Up next'}</p>
-              <button
-                type="button"
-                onClick={() => goToDay(new Date(), todaySessions)}
-                aria-label={`See today's exercises${upToday.label ? `: ${upToday.label}` : ''}`}
-                className="block w-full text-left cursor-pointer group bg-transparent border-none p-0"
-              >
-                <p className="font-heading text-[15px] font-medium break-words group-hover:underline">{upToday.label}</p>
-                {upToday.sub && <p className="text-[11px] text-cream-50">{upToday.sub}</p>}
-                {upToday.done ? (
-                  <p className="text-[11px] text-cream-70">Done for today ✓</p>
-                ) : upToday.rest ? (
-                  <p className="text-[11px] text-cream-70">Enjoy your day off — relax and recover.</p>
-                ) : null}
-              </button>
+            <div className={doneToday && !upTomorrow ? 'hidden' : ''}>
+              {!doneToday && (
+                <>
+                  <p className="text-[10px] uppercase tracking-wider text-cream-50 mb-1">{program ? 'Today' : 'Up next'}</p>
+                  <button
+                    type="button"
+                    onClick={() => goToDay(new Date(), todaySessions)}
+                    aria-label={`See today's exercises${upToday.label ? `: ${upToday.label}` : ''}`}
+                    className="block w-full text-left cursor-pointer group bg-transparent border-none p-0"
+                  >
+                    <p className="font-heading text-[15px] font-medium break-words group-hover:underline">{upToday.label}</p>
+                    {upToday.sub && <p className="text-[11px] text-cream-50">{upToday.sub}</p>}
+                    {upToday.rest && <p className="text-[11px] text-cream-70">Enjoy your day off — relax and recover.</p>}
+                  </button>
+                </>
+              )}
               {/* The action row above owns starting and continuing; this
                   stays a plain shortcut for the day it's describing, and
                   steps aside entirely while a session is underway. */}
@@ -901,9 +904,9 @@ export default function Dashboard() {
                   type="button"
                   onClick={() => goToDay(tomorrowDate, tomorrowSessions)}
                   aria-label={`See tomorrow's exercises: ${upTomorrow.label}`}
-                  className="block w-full text-left cursor-pointer group bg-transparent border-none p-0 mt-3"
+                  className={`block w-full text-left cursor-pointer group bg-transparent border-none p-0 ${doneToday ? '' : 'mt-3'}`}
                 >
-                  <p className="text-[10px] uppercase tracking-wider text-cream-50 mb-0.5">Tomorrow</p>
+                  <p className={`text-[10px] uppercase tracking-wider text-cream-50 ${doneToday ? 'mb-1' : 'mb-0.5'}`}>Tomorrow</p>
                   <p className="text-[13px] font-medium break-words group-hover:underline">
                     {upTomorrow.label}
                     {upTomorrow.sub && <span className="text-[11px] font-normal text-cream-50"> · {upTomorrow.sub}</span>}
