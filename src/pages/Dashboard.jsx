@@ -747,13 +747,20 @@ export default function Dashboard() {
   tomorrowDate.setDate(tomorrowDate.getDate() + 1)
   const tomorrowSessions = sessions.filter((s) => new Date(s.date).toDateString() === tomorrowDate.toDateString())
   const tomorrowPlanned = plannedDayForDate(program, tomorrowDate.getTime(), { now: today, annotations })
+  // A day marked Rest — usually one moved there after training on a rest day —
+  // is a rest day, not a "Day off" from training (and not a blank tomorrow).
+  const restMark = (date) => annotations.find((a) => a.reason === 'rest' && new Date(a.date).toDateString() === new Date(date).toDateString()) || null
+  const restToday = plan.status === 'off' && plan.annotation?.reason === 'rest'
+  const restTomorrow = !tomorrowPlanned && !!restMark(tomorrowDate)
   const exerciseCount = (day) => `${day.exercises.length} exercise${day.exercises.length !== 1 ? 's' : ''}`
   const upToday =
     plan.status === 'none'
       ? { label: hero.next, sub: null }
       : plan.status === 'done'
         ? { label: weeklyProgram ? plan.day.name : 'Done for today', sub: null, done: true }
-        : plan.status === 'off'
+        : restToday
+          ? { label: 'Rest day', sub: plan.annotation.note || null, rest: true }
+          : plan.status === 'off'
           ? { label: 'Day off', sub: reasonLabel(plan.annotation.reason), off: true }
           : plan.status === 'rest'
             ? { label: 'Rest day', sub: weeklyProgram ? 'Scheduled day off' : 'Recovery in your rotation', rest: true }
@@ -772,10 +779,12 @@ export default function Dashboard() {
     ? tomorrowPlanned.kind === 'rest'
       ? { label: 'Rest day', sub: null }
       : { label: tomorrowPlanned.name, sub: exerciseCount(tomorrowPlanned) }
-    : null
+    : restTomorrow
+      ? { label: 'Rest day', sub: null }
+      : null
   // The session card on a day with nothing left to do: what today is, and when
   // the next session falls.
-  const idleTitle = { rest: 'Rest day', off: 'Day off', done: 'Done for today' }[plan.status]
+  const idleTitle = restToday ? 'Rest day' : { rest: 'Rest day', off: 'Day off', done: 'Done for today' }[plan.status]
   const nextUp = idleTitle ? nextTrainingDate(program, { now: today, annotations }) : null
   const idle = idleTitle
     ? { title: idleTitle, next: nextUp ? `Next: ${nextUp.day.name} ${nextDayLabel(nextUp.date, today)}` : null }

@@ -46,7 +46,7 @@ import {
   saveDayAnnotation,
 } from '../lib/workoutStore'
 import { fetchRemoteHistory, insertRemoteSession, insertRemoteSessions, deleteRemoteSession, updateRemoteSessionDate, updateRemoteSessionTimes, updateRemoteSession, insertSharedLifts, submitGuestLifts, fetchRemoteProgram, upsertRemoteProgram, fetchRemoteDayAnnotations, upsertRemoteDayAnnotation, upsertRemoteExerciseNotes } from '../lib/workoutRemote'
-import { moveItem, todayPlan, advanceProgram, draftFromDay, scheduleMode, nextTrainingDate, nextDayLabel, dayForSession, dayForPlannedExercise, slotRowIds, plannedRowFor, plannedLaterality, plannedWarmups, reasonConsumesSlot, rirLabel, hasPlannedWork, syncTwins, setPointerToDay } from '../lib/program'
+import { moveItem, todayPlan, advanceProgram, draftFromDay, scheduleMode, nextTrainingDate, nextDayLabel, dayForSession, dayForPlannedExercise, slotRowIds, plannedRowFor, plannedLaterality, plannedWarmups, reasonConsumesSlot, rirLabel, hasPlannedWork, syncTwins, setPointerToDay, restsSkippedTo } from '../lib/program'
 import { cardioOf, cardioLabel, cardioTargetText } from '../lib/cardio'
 import { buildSharedLifts, distanceUnit, repRangeStatus, convertWeight, supersetLabels, setSummary, sideSetSummary, lastLoggedExercise, newSupersetId, pruneSupersets, regroupSupersets, exerciseBlocks, setHasWork, sideHasWork, isStampedSet, sessionProgress } from '../lib/workoutStats'
 import { SortableList, SortableItem, DragHandle } from '../components/Sortable'
@@ -553,7 +553,10 @@ export default function WorkoutTracker() {
   // Today marked off (sick/injury/travel/rest/other) on a training day — the
   // card below swaps to an acknowledgment + skip instead of "Start session".
   const todayAnnotation = plan.annotation
-  const skipTodayCard = plan.status === 'off' && todayDay?.kind === 'train'
+  // ...except a day marked Rest: that's a rest day (usually one moved here from
+  // a day you trained on), shown as one rather than as a skipped workout.
+  const restMovedHere = plan.status === 'off' && todayDay?.kind === 'train' && todayAnnotation?.reason === 'rest'
+  const skipTodayCard = plan.status === 'off' && todayDay?.kind === 'train' && !restMovedHere
   // A reason that spends the day's slot needs no "skip ahead" offer — the
   // rotation has already moved on by tomorrow, and offering it again would read
   // as a second skip.
@@ -1787,6 +1790,23 @@ export default function WorkoutTracker() {
     return persistAnnotation(entry)
   }
 
+  // You trained on a rest day: the rest moves to the next free day(s) instead
+  // of vanishing (restsSkippedTo in program.js). Written as "Rest" mark-offs —
+  // paused, so they hold the rotation where finishing left it — and a date that
+  // already carries a mark-off is stepped over rather than overwritten. Each one
+  // can be removed on the calendar like any other.
+  async function moveRestsForward(count) {
+    const taken = new Set(annotations.map((a) => new Date(a.date).toDateString()))
+    const from = new Date().toLocaleDateString(undefined, { weekday: 'long' })
+    let d = new Date()
+    for (let placed = 0; placed < count; ) {
+      d = new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1, 12)
+      if (taken.has(d.toDateString())) continue
+      await persistAnnotation(makeDayAnnotation('rest', `Moved from ${from}`, d.getTime()))
+      placed++
+    }
+  }
+
   function openInjuryPrompt(mode, date) {
     const existing = annotationForDate(annotations, date)
     setInjuryPrompt({ mode, date })
@@ -1886,6 +1906,14 @@ export default function WorkoutTracker() {
     // split sync must not un-log the workout. The two touch disjoint fields
     // (pointer vs days), so the order is free.
     let base = program
+    // Rest slots this finish would jump over — read BEFORE the advance moves the
+    // pointer. Today's sessions only: a backdated log replays a past day and the
+    // rest it "skipped" has long since happened (or not).
+    const restsToMove =
+      !draft.editingId && !draft.backdated && program && draft.programId === program.id && draft.programDayId &&
+      isSameDay(draft.date || Date.now(), Date.now())
+        ? restsSkippedTo(program, draft.programDayId, { annotations })
+        : 0
     if (!draft.editingId && program && draft.programId === program.id && draft.programDayId) {
       // The advance stamp comes from the session's date, not the wall clock, so
       // a backdated log consumes a past slot instead of marking today done.
@@ -1994,6 +2022,7 @@ export default function WorkoutTracker() {
         if (ex.kind !== 'cardio' && ex.repRange) saveExerciseTarget(ex.name, ex.repRange)
       }
       setSplitSyncDone(banner)
+      if (restsToMove) moveRestsForward(restsToMove)
       // Restore any stashed in-progress draft (set aside when a planned session
       // was started over it), else start fresh. Harmless for plain saves.
       const stash = getStashedDraft()
@@ -2902,6 +2931,27 @@ export default function WorkoutTracker() {
                   <p className="text-[12px] text-cream-60 mt-0.5">
                     {isWeeklyProgram ? 'Done for today.' : 'Nice work.'}{nextUp ? ` Next up: ${nextUp.day.name} ${nextDayLabel(nextUp.date)}.` : ''}
                   </p>
+                </div>
+              ) : restMovedHere ? (
+                /* A rest moved here from a day you trained on (moveRestsForward).
+                   It's a rest day, not a "marked off" training day — no skip
+                   offer, since skipping would throw away the day still owed. */
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                  <div className="min-w-0">
+                    <p className="font-heading text-xl font-medium">Rest day</p>
+                    <p className="text-[12px] text-cream-60 mt-0.5">
+                      {todayAnnotation.note ? `${todayAnnotation.note}.` : ''}
+                      {nextUp ? ` Next up: ${nextUp.day.name} ${nextDayLabel(nextUp.date)}.` : ''}
+                    </p>
+                  </div>
+                  <div className="shrink-0">
+                    <button
+                      onClick={() => startPlannedSession(todayDay)}
+                      className="inline-flex items-center justify-center gap-2 bg-transparent text-cream border border-cream-30 font-medium px-5 py-2.5 cursor-pointer text-[13px] hover:border-cream-60 transition-colors"
+                    >
+                      <Play className="w-4 h-4" /> Train anyway
+                    </button>
+                  </div>
                 </div>
               ) : todayDay.kind === 'rest' ? (
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">

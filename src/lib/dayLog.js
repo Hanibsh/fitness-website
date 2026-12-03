@@ -120,7 +120,9 @@ export function currentBreak(sessions, annotations, { now = Date.now(), program 
       // A rest slot is the plan working, not a layoff. 'unlogged' might be one
       // too — no evidence either way, so don't build an "ease back in" nudge on
       // top of it.
-      if (status === 'rest' || status === 'unlogged' || status === 'none') break
+      // A day marked Rest is the same thing said out loud (often a rest moved
+      // there after training on a rest day).
+      if (status === 'rest' || status === 'unlogged' || status === 'none' || reason === 'rest') break
     } else if (!reason) {
       break // no schedule to prove a skip — only mark-offs count
     }

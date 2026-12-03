@@ -809,6 +809,30 @@ export function setPointerToDay(program, dayId, { now = Date.now() } = {}) {
   }
 }
 
+// Training on a rest day MOVES the rest rather than deleting it. Finishing a
+// day moves the pointer past it (advanceProgram), and on a rest day that jump
+// also passes over the rest slot(s) between where the rotation stood and the
+// day you did — gone, so Lower 1 → Upper 2 (on the rest day) → Lower 2 ran
+// three days straight. This counts those rests, for the finish to write back
+// as "Rest" mark-offs on the days right after (a paused reason: they consume
+// no slot, so the rotation picks up after them where it left off).
+//
+// Only when the rotation has a REST day up — skipping ahead over a pending
+// training day keeps its old meaning (that day is passed, nothing owed).
+// Rotation only; a fixed week is date-driven and nothing moves.
+export function restsSkippedTo(program, dayId, { now = Date.now(), annotations = [] } = {}) {
+  if (!program?.days?.length || scheduleMode(program) === 'weekly') return 0
+  const { index } = effectiveRotation(program, { now, annotations })
+  if (program.days[index].kind !== 'rest') return 0
+  const n = program.days.length
+  let rests = 0
+  for (let k = 0, i = index; k < n; k++, i = (i + 1) % n) {
+    if (program.days[i].id === dayId) return rests
+    if (program.days[i].kind === 'rest') rests++
+  }
+  return 0 // not in this split
+}
+
 // ---- Rotation history ------------------------------------------------------
 //
 // A rotating split's pointer alone says where you stand TODAY and nothing about
