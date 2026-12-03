@@ -45,7 +45,7 @@ import {
   makeDayAnnotation,
   saveDayAnnotation,
 } from '../lib/workoutStore'
-import { fetchRemoteHistory, insertRemoteSession, insertRemoteSessions, deleteRemoteSession, updateRemoteSessionDate, updateRemoteSessionTimes, updateRemoteSession, insertSharedLifts, submitGuestLifts, fetchRemoteProgram, upsertRemoteProgram, fetchRemoteDayAnnotations, upsertRemoteDayAnnotation, upsertRemoteExerciseNotes } from '../lib/workoutRemote'
+import { fetchRemoteHistory, insertRemoteSession, insertRemoteSessions, deleteRemoteSession, updateRemoteSessionDate, updateRemoteSessionTimes, updateRemoteSession, insertSharedLifts, submitGuestLifts, fetchRemoteProgram, pushRemoteProgram, remoteSessionExists, fetchRemoteDayAnnotations, upsertRemoteDayAnnotation, upsertRemoteExerciseNotes } from '../lib/workoutRemote'
 import { moveItem, todayPlan, advanceProgram, draftFromDay, scheduleMode, nextTrainingDate, nextDayLabel, dayForSession, dayForPlannedExercise, slotRowIds, plannedRowFor, plannedLaterality, plannedWarmups, reasonConsumesSlot, rirLabel, hasPlannedWork, syncTwins, setPointerToDay, restsSkippedTo } from '../lib/program'
 import { cardioOf, cardioLabel, cardioTargetText } from '../lib/cardio'
 import { buildSharedLifts, distanceUnit, repRangeStatus, convertWeight, supersetLabels, setSummary, sideSetSummary, lastLoggedExercise, newSupersetId, pruneSupersets, regroupSupersets, exerciseBlocks, setHasWork, sideHasWork, isStampedSet, sessionProgress } from '../lib/workoutStats'
@@ -1581,7 +1581,7 @@ export default function WorkoutTracker() {
   // Persist the program: locally always, remotely (best-effort) when logged in.
   function persistProgram(p) {
     saveProgram(p)
-    if (user) upsertRemoteProgram(user.id, p).catch(() => {})
+    if (user) pushRemoteProgram(user.id, p).catch(() => {})
   }
 
   // Seed an exercise's sets from the last time it was logged (any session, not
@@ -1947,8 +1947,12 @@ export default function WorkoutTracker() {
     // from a workout that was never saved is worse than one that learned nothing.
     const rollback = () => {
       if (nextProgram === program) return
-      setProgram(program)
-      persistProgram(program)
+      // Stamped now: the server's copy may already hold the advance, and a
+      // rollback carrying the OLD stamp would lose to it (rotationSync's newer-
+      // wins guard) — leaving the rotation moved on for a workout that isn't saved.
+      const restored = { ...program, updatedAt: Date.now() }
+      setProgram(restored)
+      persistProgram(restored)
     }
 
     // Editing an existing session: overwrite it in place (keep its id and the
@@ -1989,7 +1993,14 @@ export default function WorkoutTracker() {
     const session = makeSession({ ...draft, exercises }, unit)
     try {
       if (user) {
-        await insertRemoteSession(user.id, session)
+        try {
+          await insertRemoteSession(user.id, session)
+        } catch (e) {
+          // The row can land and the reply still get lost on a bad signal.
+          // Rolling back then undid the rotation for a workout that WAS saved —
+          // so ask before treating it as a failure.
+          if (!(await remoteSessionExists(session.id))) throw e
+        }
         setHistory((prev) => [session, ...prev].sort((a, b) => b.date - a.date))
         // If the user opted in, contribute anonymized rows — best-effort, never
         // block or fail the session save.

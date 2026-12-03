@@ -10,7 +10,7 @@ import {
 import { useAuth } from '../lib/auth'
 import { useLocalDay } from '../lib/useLocalDay'
 import { getHistory, getUnit, getGoals, saveGoals, getProgram, getBlocks, saveBlocks, deleteSession, getDayAnnotations, getDraft, clearDraft, stashDraft, getStashedDraft, getProgramsState, getSplitNudgeDismissed, dismissSplitNudge, getBodyweightLog, saveProgram } from '../lib/workoutStore'
-import { fetchRemoteHistory, fetchRemoteProgram, fetchRemoteBlocks, upsertRemoteBlocks, deleteRemoteSession, fetchRemoteDayAnnotations, fetchRemoteBodyweight, upsertRemoteProgram } from '../lib/workoutRemote'
+import { fetchRemoteHistory, fetchRemoteProgram, fetchRemoteBlocks, upsertRemoteBlocks, deleteRemoteSession, fetchRemoteDayAnnotations, fetchRemoteBodyweight, pushRemoteProgram } from '../lib/workoutRemote'
 import { scheduleMode, plannedDayForDate, todayPlan, nextTrainingDate, nextDayLabel, setPointerToDay } from '../lib/program'
 import { liveDraft } from '../lib/draftState'
 import { shouldSuggestSplit } from '../lib/splitFromHistory'
@@ -773,7 +773,7 @@ export default function Dashboard() {
     const next = setPointerToDay(program, dayId)
     setProgram(next)
     saveProgram(next)
-    if (user) upsertRemoteProgram(user.id, next).catch(() => {})
+    if (user) pushRemoteProgram(user.id, next).catch(() => {})
   }
   const upTomorrow = tomorrowPlanned
     ? tomorrowPlanned.kind === 'rest'

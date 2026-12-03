@@ -5,7 +5,7 @@
 import { useState, useEffect, useRef } from 'react'
 import { useAuth } from './auth'
 import { getProgramsState, saveProgramsState, deleteProgramById } from './workoutStore'
-import { fetchRemoteProgramsState, upsertRemoteProgramsState, deleteRemoteProgramById } from './workoutRemote'
+import { fetchRemoteProgramsState, saveRemoteProgramsState, deleteRemoteProgramById } from './workoutRemote'
 import { emptyProgram, moveInArray, moveItem } from './program'
 
 const EMPTY_STATE = { programs: [], activeId: null }
@@ -48,12 +48,12 @@ export function useProgramsState() {
   function persistRemoteDebounced(state) {
     if (!user) return
     clearTimeout(remoteTimer.current)
-    remoteTimer.current = setTimeout(() => { upsertRemoteProgramsState(user.id, state).catch(() => {}) }, 700)
+    remoteTimer.current = setTimeout(() => { saveRemoteProgramsState(user.id, state).catch(() => {}) }, 700)
   }
   function persistRemoteNow(state) {
     if (!user) return
     clearTimeout(remoteTimer.current)
-    upsertRemoteProgramsState(user.id, state).catch(() => {})
+    saveRemoteProgramsState(user.id, state).catch(() => {})
   }
 
   // Upsert one routine's edits back into the full list (stable order).

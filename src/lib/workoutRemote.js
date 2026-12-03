@@ -4,6 +4,8 @@
 // each user only ever touches their own rows.
 import { supabase } from './supabase'
 import { mergeCoachPrograms, isLockedProgram } from './coachSync'
+import { guardWrite, reconcileRotations } from './rotationSync'
+import { getProgramsState } from './workoutStore'
 
 // DB row <-> app session shape (dates are ms in the app, timestamptz in the DB).
 function fromRow(row) {
@@ -157,15 +159,16 @@ export async function fetchRemoteProgramsState(userId, { coach = true } = {}) {
     if (error.code === 'PGRST116' || missingProgramsTable(error)) return { programs: [], activeId: null } // no row / no table yet
     throw error
   }
-  const state = migrateLegacyProgramShape(data?.data)
-  if (!coach) return state
+  const fetched = migrateLegacyProgramShape(data?.data)
+  if (!coach) return fetched
+  // A rotation this device moved on but never got to the server (a finish on a
+  // dropped signal) wins over the server's older one, and goes up now.
+  const state = reconcileRotations(fetched, getProgramsState())
   const rows = await fetchRemoteCoachPrograms(userId)
   // Couldn't ask (offline, or no coaching tables yet): leave everything as it
   // is — reading a failure as "no programs" would unlock every sent split.
-  if (rows === null) return state
-  if (!rows.length && !state.programs.some(isLockedProgram)) return state
-  const merged = mergeCoachPrograms(state, rows)
-  if (merged !== state) upsertRemoteProgramsState(userId, merged).catch(() => {})
+  const merged = rows === null || (!rows.length && !state.programs.some(isLockedProgram)) ? state : mergeCoachPrograms(state, rows)
+  if (merged !== fetched) upsertRemoteProgramsState(userId, merged).catch(() => {})
   return merged
 }
 
@@ -195,12 +198,57 @@ export async function fetchRemoteProgram(userId) {
 
 // Upsert one routine into the remote list (read-modify-write over the single
 // row). Preserves the current active id unless there isn't one yet.
+//
+// A write older than the server's copy (a retry, or a slow request overtaken by
+// a newer one) keeps the server's rotation rather than rolling it back
+// (rotationSync.guardWrite).
 export async function upsertRemoteProgram(userId, program) {
   const state = await fetchRemoteProgramsState(userId)
   const idx = state.programs.findIndex((p) => p.id === program.id)
-  const programs = idx === -1 ? [...state.programs, program] : state.programs.map((p, i) => (i === idx ? program : p))
+  const next = idx === -1 ? program : guardWrite(program, state.programs[idx])
+  const programs = idx === -1 ? [...state.programs, next] : state.programs.map((p, i) => (i === idx ? next : p))
   const activeId = state.activeId || program.id
   return upsertRemoteProgramsState(userId, { programs, activeId })
+}
+
+// upsertRemoteProgram that doesn't give up on the first dropped request. The
+// split is already saved on this device; this is getting it to the server,
+// where every page reads it from. Retries back off (a signal that just dropped
+// rarely comes back within a second); if all fail, the next load's
+// reconcileRotations sends this device's newer rotation up anyway.
+const PUSH_RETRY_MS = [2000, 6000, 15000]
+export async function pushRemoteProgram(userId, program) {
+  for (let attempt = 0; ; attempt++) {
+    try {
+      return await upsertRemoteProgram(userId, program)
+    } catch (e) {
+      if (attempt >= PUSH_RETRY_MS.length) throw e
+      await new Promise((r) => setTimeout(r, PUSH_RETRY_MS[attempt]))
+    }
+  }
+}
+
+// Did this session reach the server? For a save that errored on the way back —
+// the row can land and the reply still be lost — so the caller doesn't undo a
+// workout that's actually saved. False when the question can't be answered.
+export async function remoteSessionExists(id) {
+  try {
+    const { data, error } = await supabase.from('sessions').select('id').eq('id', id).maybeSingle()
+    return !error && !!data
+  } catch {
+    return false
+  }
+}
+
+// The split pages save the WHOLE list from the copy they loaded — which can be
+// older than a rotation another page has moved on since (finish a session, then
+// come back to an editor still open). Guard each split the same way as a single
+// write: the days are the editor's, the newer rotation is kept.
+export async function saveRemoteProgramsState(userId, state) {
+  const current = await fetchRemoteProgramsState(userId)
+  const byId = new Map(current.programs.map((p) => [p.id, p]))
+  const programs = state.programs.map((p) => guardWrite(p, byId.get(p.id)))
+  return upsertRemoteProgramsState(userId, { ...state, programs })
 }
 
 export async function setActiveRemoteProgram(userId, id) {
