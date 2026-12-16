@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react'
 import { Link, useLocation } from 'react-router-dom'
-import { X, StickyNote, Repeat, Link2, ArrowLeftRight, BookOpen, Route, Pin, PinOff } from 'lucide-react'
+import { X, StickyNote, Repeat, Link2, BookOpen, Route, Pin, PinOff } from 'lucide-react'
 import ExercisePicker from './ExercisePicker'
 import SlotSwapPanel from './SlotSwapPanel'
 import NumberField from './NumberField'
@@ -12,6 +12,7 @@ import { upsertRemoteExerciseNotes, fetchRemoteHistory } from '../lib/workoutRem
 import { patternPhrase } from '../data/movementPatterns'
 import { bankIdFor } from '../lib/planStats'
 import { cardioOf } from '../lib/cardio'
+import LimbIcon, { isLowerBody } from './LimbIcon'
 import {
   canChooseLaterality,
   addExercise,
@@ -358,7 +359,7 @@ export default function DayEditor({
                     title={ex.unilateral ? 'Logged one limb at a time' : 'Logged both limbs together'}
                     className={`bg-transparent border-none cursor-pointer p-1 ${ex.unilateral ? 'text-text-primary' : 'text-text-light hover:text-text-primary'}`}
                   >
-                    <ArrowLeftRight className="w-4 h-4" />
+                    <LimbIcon lower={isLowerBody(ex)} unilateral={!!ex.unilateral} />
                   </button>
                 )}
                 {/* Straight into the bank entry for this movement. `state` tells

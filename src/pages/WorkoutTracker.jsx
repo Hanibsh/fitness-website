@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef, useMemo } from 'react'
 import { motion } from 'framer-motion'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
-import { Plus, X, Check, Dumbbell, Activity, Trash2, ChevronRight, HelpCircle, LineChart, Calendar, CalendarDays, ArrowLeftRight, Link2, Pencil, Timer, StickyNote, Repeat, Split, Merge, Bandage, History, Route, Play } from 'lucide-react'
+import { Plus, X, Check, Dumbbell, Activity, Trash2, ChevronRight, HelpCircle, LineChart, Calendar, CalendarDays, ArrowLeftRight, Link2, Pencil, Timer, StickyNote, Repeat, Bandage, History, Route, Play } from 'lucide-react'
 import {
   getDraft,
   saveDraft,
@@ -69,6 +69,7 @@ import PatternPicker from '../components/PatternPicker'
 import WorkoutCalendar from '../components/WorkoutCalendar'
 import SessionNamePicker from '../components/SessionNamePicker'
 import { lateralityFor, usesBodyweight } from '../lib/movements'
+import LimbIcon, { isLowerBody, limbWords } from '../components/LimbIcon'
 import { getExercise, exerciseIdForName } from '../lib/exerciseLibrary'
 import { useInjuries, useInjuryRisk } from '../lib/useInjuries'
 import { openInjuries, injuryTitle } from '../lib/injuries'
@@ -2363,6 +2364,8 @@ export default function WorkoutTracker() {
     // "Both" exercises can mix bilateral/unilateral set by set, so each row
     // gets its own toggle; fixed-laterality exercises can't mix, so no toggle.
     const showsSetToggle = ex.kind !== 'cardio' && !ex.bodyweight && (ex.laterality || 'both') === 'both'
+    // Feet for lower-body movements, fists for everything else.
+    const lower = isLowerBody(ex)
     // A cardio exercise's activity, grey settings and calories per entry.
     const cardio = ex.kind === 'cardio' ? cardioView(ex) : null
     const group = ex.kind === 'cardio' ? null : resistanceGroups.get(ex.id)
@@ -2380,8 +2383,10 @@ export default function WorkoutTracker() {
         exit={{ opacity: 0, height: 0 }}
         className={`border border-border bg-cream ${inSuperset ? 'border-l-2 border-l-text-primary' : ''}`}
       >
-        <div className="flex items-center justify-between gap-2 px-4 py-3 border-b border-border">
-          <div className="flex items-center gap-2 min-w-0">
+        {/* Wraps: when the labelled action buttons can't sit beside a
+            readable name (phones), they drop to their own line below it. */}
+        <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1 px-4 py-3 border-b border-border">
+          <div className="flex items-center gap-2 min-w-[9rem] flex-1">
             <DragHandle label={`Reorder ${ex.name}`} small className="-ml-1" />
             {inSuperset && (
               <span
@@ -2410,7 +2415,7 @@ export default function WorkoutTracker() {
               )}
             </div>
           </div>
-          <div className="relative flex items-center gap-1">
+          <div className="relative flex items-start gap-0.5 ml-auto">
             {ex.kind !== 'cardio' && supersetTargets.length > 0 && (
               <button
                 onClick={() => setSupersetMenuFor(supersetMenuFor === ex.id ? null : ex.id)}
@@ -2418,29 +2423,32 @@ export default function WorkoutTracker() {
                 aria-expanded={supersetMenuFor === ex.id}
                 aria-label={`Superset options for ${ex.name}`}
                 title={inSuperset ? `In superset ${group.letter}` : 'Superset with another exercise'}
-                className={`bg-transparent border-none cursor-pointer p-1 transition-colors ${
+                className={`flex flex-col items-center gap-0.5 bg-transparent border-none cursor-pointer p-1 transition-colors ${
                   inSuperset ? 'text-text-primary' : 'text-text-light hover:text-text-primary'
                 }`}
               >
                 <Link2 className="w-4 h-4" />
+                <span className="text-[10px] leading-none">Superset</span>
               </button>
             )}
             <button
               onClick={() => toggleNote(ex.id)}
               aria-label={ex.note ? `Edit note for ${ex.name}` : `Add note for ${ex.name}`}
               title="Note"
-              className={`bg-transparent border-none cursor-pointer p-1 transition-colors ${ex.note ? 'text-text-primary' : 'text-text-light hover:text-text-primary'}`}
+              className={`flex flex-col items-center gap-0.5 bg-transparent border-none cursor-pointer p-1 transition-colors ${ex.note ? 'text-text-primary' : 'text-text-light hover:text-text-primary'}`}
             >
               <StickyNote className="w-4 h-4" />
+              <span className="text-[10px] leading-none">Note</span>
             </button>
             <button
               onClick={() => { setSubstituteFor(substituteFor === ex.id ? null : ex.id); setPendingSub(null) }}
               aria-label={`Substitute ${ex.name}`}
               aria-pressed={substituteFor === ex.id}
               title="Substitute exercise"
-              className={`bg-transparent border-none cursor-pointer p-1 transition-colors ${substituteFor === ex.id ? 'text-text-primary' : 'text-text-light hover:text-text-primary'}`}
+              className={`flex flex-col items-center gap-0.5 bg-transparent border-none cursor-pointer p-1 transition-colors ${substituteFor === ex.id ? 'text-text-primary' : 'text-text-light hover:text-text-primary'}`}
             >
               <Repeat className="w-4 h-4" />
+              <span className="text-[10px] leading-none">Swap</span>
             </button>
             <button
               onClick={() => setProgressExercise({ name: ex.name, kind: ex.kind })}
@@ -2677,14 +2685,14 @@ export default function WorkoutTracker() {
                       ex.unilateral ? 'bg-text-primary text-cream border-text-primary' : 'bg-white text-text-muted border-border hover:border-border-hover'
                     }`}
                   >
-                    <ArrowLeftRight className="w-3 h-3" /> {ex.unilateral ? 'Unilateral' : 'Bilateral'}
+                    <LimbIcon lower={lower} unilateral={!!ex.unilateral} /> {limbWords(lower, !!ex.unilateral)}
                   </button>
                 ) : ex.laterality === 'unilateral' ? (
                   <span
                     title="This movement is trained one limb at a time"
                     className="inline-flex items-center gap-1.5 px-2.5 py-1 text-[11px] font-medium border border-border bg-white text-text-muted"
                   >
-                    <ArrowLeftRight className="w-3 h-3" /> Unilateral
+                    <LimbIcon lower={lower} unilateral /> {limbWords(lower, true)}
                   </span>
                 ) : (
                   <span />
@@ -2878,7 +2886,7 @@ export default function WorkoutTracker() {
                                 title="Combine into one bilateral set"
                                 className="text-text-light hover:text-text-primary bg-transparent border-none cursor-pointer"
                               >
-                                <Merge className="w-3.5 h-3.5" />
+                                <LimbIcon lower={lower} unilateral={false} className="w-3.5 h-3.5" />
                               </button>
                             )}
                             <button
@@ -2983,7 +2991,7 @@ export default function WorkoutTracker() {
                             title="Split into left / right"
                             className="flex justify-center text-text-light hover:text-text-primary bg-transparent border-none cursor-pointer"
                           >
-                            <Split className="w-3.5 h-3.5" />
+                            <LimbIcon lower={lower} unilateral className="w-4 h-4" />
                           </button>
                         )}
                       </div>
