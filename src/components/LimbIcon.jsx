@@ -41,7 +41,8 @@ export default function LimbIcon({ lower, unilateral, className = 'w-4 h-4' }) {
   )
 }
 
+// The icon already says arm or leg, so the words name the type of set.
+// `lower` is kept so callers stay the same if that ever changes.
 export function limbWords(lower, unilateral) {
-  if (lower) return unilateral ? 'One leg' : 'Two legs'
-  return unilateral ? 'One arm' : 'Two arms'
+  return unilateral ? 'Unilateral' : 'Bilateral'
 }
