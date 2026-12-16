@@ -8235,7 +8235,7 @@
       "muscles": {
         "Quadriceps": 1,
         "Glute Max": 0.5,
-        "Abductors": 0.5
+        "Adductors": 0.5
       },
       "fatigueScore": 4,
       "recoveryWindowHours": [
@@ -8349,7 +8349,7 @@
       "muscles": {
         "Quadriceps": 1,
         "Glute Max": 0.5,
-        "Abductors": 0.5
+        "Adductors": 0.5
       },
       "fatigueScore": 4,
       "recoveryWindowHours": [
@@ -8578,7 +8578,7 @@
       "muscles": {
         "Quadriceps": 1,
         "Glute Max": 0.5,
-        "Abductors": 0.5
+        "Adductors": 0.5
       },
       "fatigueScore": 5,
       "recoveryWindowHours": [
@@ -8655,7 +8655,7 @@
       "muscles": {
         "Quadriceps": 1,
         "Glute Max": 0.5,
-        "Abductors": 0.5,
+        "Adductors": 0.5,
         "Rectus Abdominis": 0.25
       },
       "fatigueScore": 1,
@@ -8733,7 +8733,7 @@
       "muscles": {
         "Quadriceps": 1,
         "Glute Max": 0.5,
-        "Abductors": 0.5,
+        "Adductors": 0.5,
         "Rectus Abdominis": 0.25
       },
       "fatigueScore": 5,
@@ -8892,7 +8892,7 @@
       "muscles": {
         "Quadriceps": 1,
         "Glute Max": 0.5,
-        "Abductors": 0.5
+        "Adductors": 0.5
       },
       "fatigueScore": 5,
       "recoveryWindowHours": [
@@ -8969,7 +8969,7 @@
       "muscles": {
         "Quadriceps": 1,
         "Glute Max": 0.5,
-        "Abductors": 0.5
+        "Adductors": 0.5
       },
       "fatigueScore": 5,
       "recoveryWindowHours": [
@@ -9159,7 +9159,7 @@
       "muscles": {
         "Quadriceps": 1,
         "Glute Max": 0.5,
-        "Abductors": 0.5
+        "Adductors": 0.5
       },
       "fatigueScore": 5,
       "recoveryWindowHours": [
