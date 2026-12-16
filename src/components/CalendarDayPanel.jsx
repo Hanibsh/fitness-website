@@ -5,7 +5,8 @@ import DayCard from './DayCard'
 import StatusChip from './StatusChip'
 import { dayStatusForDate, hasPlannedWork } from '../lib/program'
 import { cardioOf, cardioTargetText } from '../lib/cardio'
-import { dayStats, sessionStats } from '../lib/planStats'
+import { dayStats, sessionStats, donutRows } from '../lib/planStats'
+import MuscleDonut from './MuscleDonut'
 import { formatDuration } from '../lib/dashboard'
 import { reasonLabel } from '../lib/dayLog'
 import { injuriesOnDay, injuryTitle, injuryDuration, latestPain } from '../lib/injuries'
@@ -133,6 +134,12 @@ export default function CalendarDayPanel({ selectedDay, program, annotations = [
   const isToday = date.toDateString() === new Date().toDateString()
   const startable =
     (state.day && state.day.kind !== 'rest' && (state.status === 'today' || state.status === 'missed')) || (restWithCardio && isToday)
+  // The day's muscle split, all of its sessions added together. Built from the
+  // same weighted rows each card is, so the donut and the counts agree. Empty
+  // (and so hidden) when the day held no resistance work — cardio credits none.
+  const dayDonut =
+    state.status === 'done' ? donutRows(state.sessions.flatMap((s) => sessionStats(s).muscles)) : []
+
   const startState = startable
     ? { startPlannedDay: state.day.id, ...(state.status === 'missed' ? { sessionDate: date.getTime() } : {}) }
     : null
@@ -181,6 +188,14 @@ export default function CalendarDayPanel({ selectedDay, program, annotations = [
               />
             )
           })}
+          {dayDonut.length > 0 && (
+            // No card of its own: at 320px a border + padding cost the legend
+            // enough width to cut "Shoulders" short.
+            <div className="pt-1">
+              <p className="text-[11px] font-medium uppercase tracking-wider text-text-light mb-2">Muscles</p>
+              <MuscleDonut items={dayDonut} unitLabel="sets" compact showTotal={false} />
+            </div>
+          )}
         </div>
       ) : state.status === 'none' ? (
         <p className="text-[12px] text-text-muted">No workout logged this day.</p>

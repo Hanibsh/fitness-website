@@ -47,7 +47,10 @@ function segmentPath(a0, a1) {
 // that carry the day, the rest folded into one line. The full form is unchanged.
 const COMPACT_LEGEND_ROWS = 4
 
-export default function MuscleDonut({ items, unitLabel = 'hard sets', compact = false }) {
+// `showTotal={false}` drops the centre number — for places that already print a
+// plain set count nearby, where a weighted total (a bench set credits chest AND
+// triceps) would read as a second, bigger, contradicting count.
+export default function MuscleDonut({ items, unitLabel = 'hard sets', compact = false, showTotal = true }) {
   // Rounded for display: plan volumes are CONTRIBUTION-WEIGHTED, so they carry
   // decimals and their sum carries float error — the dashboard only ever fed
   // this whole numbers, so "53.39999999999999 sets" first showed up when the
@@ -94,16 +97,18 @@ export default function MuscleDonut({ items, unitLabel = 'hard sets', compact = 
             size: at the compact 80px the unit caption would come out around
             4px. Drop it and size the number up instead — the legend beside it
             already says what the unit is. */}
-        <text
-          x={CX}
-          y={compact ? CY + 12 : CY - 2}
-          textAnchor="middle"
-          fill="var(--color-text-primary)"
-          style={{ font: `500 ${compact ? 40 : 26}px var(--font-heading)` }}
-        >
-          {total}
-        </text>
-        {!compact && (
+        {showTotal && (
+          <text
+            x={CX}
+            y={compact ? CY + 12 : CY - 2}
+            textAnchor="middle"
+            fill="var(--color-text-primary)"
+            style={{ font: `500 ${compact ? 40 : 26}px var(--font-heading)` }}
+          >
+            {total}
+          </text>
+        )}
+        {showTotal && !compact && (
           <text x={CX} y={CY + 16} textAnchor="middle" fill="var(--color-text-light)" style={{ font: '10px var(--font-body)' }}>
             {unitLabel}
           </text>
