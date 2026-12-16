@@ -129,10 +129,12 @@ export default function QuickCalculator({ bubble = false }) {
       const prefix = p.op != null ? `${fmt(p.acc)} ${p.op} ` : ''
       const what = to === origin.unit ? `${fmt(origin.value)} ${to}` : `${fmt(origin.value)} ${origin.unit} → ${to}`
       // fresh: the next digit starts a new number; converted: it's still the
-      // operand an operator should fold in.
+      // operand an operator should fold in. Only one toggle is lit at a time:
+      // a number is a weight or a length, not both.
+      const units = { mass: null, length: null, [group]: to }
       return {
         ...p, display: fmt(res), fresh: true, converted: true, origin,
-        units: { ...p.units, [group]: to }, history: `${prefix}${what}`,
+        units, history: `${prefix}${what}`,
       }
     })
   }, [])
