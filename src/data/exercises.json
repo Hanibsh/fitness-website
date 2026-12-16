@@ -1,7 +1,7 @@
 {
   "version": 1,
-  "generatedAt": "2026-11-18",
-  "count": 286,
+  "generatedAt": "2026-12-16",
+  "count": 287,
   "exercises": [
     {
       "id": "high-to-low-cable-fly",
@@ -4779,6 +4779,44 @@
       "thumbnail": null,
       "pattern": "lateral-raise",
       "implement": "cable"
+    },
+    {
+      "id": "lateral-raise-machine",
+      "name": "Lateral Raise Machine",
+      "category": "Shoulders",
+      "subCategory": null,
+      "type": "isolation",
+      "laterality": "both",
+      "muscles": {
+        "Side Delts": 1,
+        "Upper Traps": 0.5,
+        "Rear Delts": 0.25
+      },
+      "fatigueScore": 1,
+      "recoveryWindowHours": [
+        24,
+        48
+      ],
+      "restSeconds": [
+        120,
+        180
+      ],
+      "progressiveOverload": "high",
+      "stability": "very stable",
+      "hypertrophyPotential": "excellent",
+      "sfr": "excellent",
+      "stretchMediated": "partial",
+      "resistanceProfile": "balanced",
+      "equipment": "machine",
+      "axialLoading": false,
+      "skill": "low",
+      "limiter": "target",
+      "programmable": true,
+      "notes": "Line your shoulder up with the machine's pivot.",
+      "video": null,
+      "thumbnail": null,
+      "pattern": "lateral-raise",
+      "implement": "machine"
     },
     {
       "id": "overhead-press-smith-machine-behind-the-neck",
