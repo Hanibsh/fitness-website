@@ -14,7 +14,7 @@ export default function ProgressRing({ done, total }) {
   return createPortal(
     <div
       role="img"
-      aria-label={`${done} of ${total} working sets done`}
+      aria-label={`${done} of ${total} sets done`}
       title={`${done} of ${total} sets`}
       className="fixed bottom-20 right-4 z-[79] w-12 h-12 rounded-full bg-text-primary shadow-lg"
     >
