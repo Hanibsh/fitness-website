@@ -1,7 +1,7 @@
 {
   "version": 1,
   "generatedAt": "2026-12-16",
-  "count": 290,
+  "count": 295,
   "exercises": [
     {
       "id": "high-to-low-cable-fly",
@@ -1904,6 +1904,206 @@
       "thumbnail": null,
       "pattern": "vertical-pull",
       "implement": "weighted"
+    },
+    {
+      "id": "plate-loaded-lat-pulldown-overhand-grip",
+      "name": "Plate-Loaded Lat Pulldown - Overhand Grip",
+      "category": "Back",
+      "subCategory": null,
+      "type": "compound",
+      "laterality": "bilateral",
+      "muscles": {
+        "Lats": 1,
+        "Biceps": 0.5,
+        "Rhomboids": 0.25,
+        "Rear Delts": 0.25,
+        "Upper Traps": 0.125
+      },
+      "fatigueScore": 3,
+      "recoveryWindowHours": [
+        48,
+        72
+      ],
+      "restSeconds": [
+        210,
+        300
+      ],
+      "progressiveOverload": "very high",
+      "stability": "very stable",
+      "hypertrophyPotential": "excellent",
+      "sfr": "excellent",
+      "stretchMediated": "partial",
+      "resistanceProfile": "balanced",
+      "equipment": "machine",
+      "axialLoading": false,
+      "skill": "low",
+      "limiter": "target",
+      "programmable": true,
+      "notes": null,
+      "video": null,
+      "thumbnail": null,
+      "pattern": "vertical-pull",
+      "implement": "machine"
+    },
+    {
+      "id": "plate-loaded-lat-pulldown-neutral-grip",
+      "name": "Plate-Loaded Lat Pulldown - Neutral Grip",
+      "category": "Back",
+      "subCategory": null,
+      "type": "compound",
+      "laterality": "bilateral",
+      "muscles": {
+        "Lats": 1,
+        "Biceps": 0.5,
+        "Rhomboids": 0.25,
+        "Upper Traps": 0.125,
+        "Rear Delts": 0.25
+      },
+      "fatigueScore": 3,
+      "recoveryWindowHours": [
+        48,
+        72
+      ],
+      "restSeconds": [
+        210,
+        300
+      ],
+      "progressiveOverload": "very high",
+      "stability": "very stable",
+      "hypertrophyPotential": "excellent",
+      "sfr": "excellent",
+      "stretchMediated": "partial",
+      "resistanceProfile": "balanced",
+      "equipment": "machine",
+      "axialLoading": false,
+      "skill": "low",
+      "limiter": "target",
+      "programmable": true,
+      "notes": null,
+      "video": null,
+      "thumbnail": null,
+      "pattern": "vertical-pull",
+      "implement": "machine"
+    },
+    {
+      "id": "plate-loaded-lat-pulldown-underhand-grip",
+      "name": "Plate-Loaded Lat Pulldown - Underhand Grip",
+      "category": "Back",
+      "subCategory": null,
+      "type": "compound",
+      "laterality": "bilateral",
+      "muscles": {
+        "Lats": 1,
+        "Biceps": 0.5,
+        "Rhomboids": 0.25,
+        "Upper Traps": 0.125,
+        "Rear Delts": 0.25
+      },
+      "fatigueScore": 3,
+      "recoveryWindowHours": [
+        48,
+        72
+      ],
+      "restSeconds": [
+        210,
+        300
+      ],
+      "progressiveOverload": "very high",
+      "stability": "very stable",
+      "hypertrophyPotential": "excellent",
+      "sfr": "excellent",
+      "stretchMediated": "partial",
+      "resistanceProfile": "balanced",
+      "equipment": "machine",
+      "axialLoading": false,
+      "skill": "low",
+      "limiter": "target",
+      "programmable": true,
+      "notes": null,
+      "video": null,
+      "thumbnail": null,
+      "pattern": "vertical-pull",
+      "implement": "machine"
+    },
+    {
+      "id": "plate-loaded-lat-pulldown-neutral-grip-single-arm",
+      "name": "Plate-Loaded Lat Pulldown - Neutral Grip, Single Arm",
+      "category": "Back",
+      "subCategory": null,
+      "type": "compound",
+      "laterality": "unilateral",
+      "muscles": {
+        "Lats": 1,
+        "Biceps": 0.5,
+        "Rhomboids": 0.25,
+        "Upper Traps": 0.125,
+        "Rear Delts": 0.25
+      },
+      "fatigueScore": 2,
+      "recoveryWindowHours": [
+        48,
+        72
+      ],
+      "restSeconds": [
+        120,
+        180
+      ],
+      "progressiveOverload": "very high",
+      "stability": "very stable",
+      "hypertrophyPotential": "excellent",
+      "sfr": "excellent",
+      "stretchMediated": "yes",
+      "resistanceProfile": "balanced",
+      "equipment": "machine",
+      "axialLoading": false,
+      "skill": "low",
+      "limiter": "target",
+      "programmable": true,
+      "notes": null,
+      "video": null,
+      "thumbnail": null,
+      "pattern": "vertical-pull",
+      "implement": "machine"
+    },
+    {
+      "id": "plate-loaded-lat-pulldown-underhand-grip-single-arm",
+      "name": "Plate-Loaded Lat Pulldown - Underhand Grip, Single Arm",
+      "category": "Back",
+      "subCategory": null,
+      "type": "compound",
+      "laterality": "unilateral",
+      "muscles": {
+        "Lats": 1,
+        "Biceps": 0.5,
+        "Rhomboids": 0.25,
+        "Upper Traps": 0.125,
+        "Rear Delts": 0.25
+      },
+      "fatigueScore": 2,
+      "recoveryWindowHours": [
+        48,
+        72
+      ],
+      "restSeconds": [
+        120,
+        180
+      ],
+      "progressiveOverload": "very high",
+      "stability": "very stable",
+      "hypertrophyPotential": "excellent",
+      "sfr": "excellent",
+      "stretchMediated": "yes",
+      "resistanceProfile": "balanced",
+      "equipment": "machine",
+      "axialLoading": false,
+      "skill": "low",
+      "limiter": "target",
+      "programmable": true,
+      "notes": null,
+      "video": null,
+      "thumbnail": null,
+      "pattern": "vertical-pull",
+      "implement": "machine"
     },
     {
       "id": "lat-pulldown-wide-grip",
