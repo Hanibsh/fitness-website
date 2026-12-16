@@ -12,7 +12,7 @@ import { upsertRemoteExerciseNotes, fetchRemoteHistory } from '../lib/workoutRem
 import { patternPhrase } from '../data/movementPatterns'
 import { bankIdFor } from '../lib/planStats'
 import { cardioOf } from '../lib/cardio'
-import LimbIcon, { isLowerBody } from './LimbIcon'
+import LimbIcon, { isLowerBody, limbWords } from './LimbIcon'
 import {
   canChooseLaterality,
   addExercise,
@@ -301,25 +301,27 @@ export default function DayEditor({
               </div>
               )}
 
-              <div className="flex flex-wrap items-center gap-1 mt-3 pt-2.5 border-t border-border">
+              <div className="flex flex-wrap items-start gap-0.5 mt-3 pt-2.5 border-t border-border">
                 <DragHandle label={`Reorder ${ex.name}`} />
-                <span className="w-px h-4 bg-border mx-1" />
+                <span className="w-px h-4 bg-border mx-1 mt-1" />
                 <button
                   onClick={() => toggleNote(ex.id)}
                   aria-label={note ? `Edit note for ${ex.name}` : `Add note for ${ex.name}`}
                   title="Note"
-                  className={`bg-transparent border-none cursor-pointer p-1 ${note ? 'text-text-primary' : 'text-text-light hover:text-text-primary'}`}
+                  className={`flex flex-col items-center gap-0.5 bg-transparent border-none cursor-pointer p-1 ${note ? 'text-text-primary' : 'text-text-light hover:text-text-primary'}`}
                 >
                   <StickyNote className="w-4 h-4" />
+                  <span className="text-[10px] leading-none">Note</span>
                 </button>
                 <button
                   onClick={() => setSwapOpenFor(swapOpenFor === ex.id ? null : ex.id)}
                   aria-label={`Substitute ${ex.name}`}
                   aria-pressed={swapOpenFor === ex.id}
                   title="Substitute exercise"
-                  className={`bg-transparent border-none cursor-pointer p-1 ${swapOpenFor === ex.id ? 'text-text-primary' : 'text-text-light hover:text-text-primary'}`}
+                  className={`flex flex-col items-center gap-0.5 bg-transparent border-none cursor-pointer p-1 ${swapOpenFor === ex.id ? 'text-text-primary' : 'text-text-light hover:text-text-primary'}`}
                 >
                   <Repeat className="w-4 h-4" />
+                  <span className="text-[10px] leading-none">Swap</span>
                 </button>
                 {ex.kind !== 'cardio' && strengthCount > 1 && (
                   <button
@@ -327,9 +329,10 @@ export default function DayEditor({
                     aria-label={`Superset options for ${ex.name}`}
                     aria-expanded={supersetMenuFor === ex.id}
                     title={groups.get(ex.id) ? `In superset ${groups.get(ex.id).letter}` : 'Superset with another exercise'}
-                    className={`bg-transparent border-none cursor-pointer p-1 ${groups.get(ex.id) ? 'text-text-primary' : 'text-text-light hover:text-text-primary'}`}
+                    className={`flex flex-col items-center gap-0.5 bg-transparent border-none cursor-pointer p-1 ${groups.get(ex.id) ? 'text-text-primary' : 'text-text-light hover:text-text-primary'}`}
                   >
                     <Link2 className="w-4 h-4" />
+                    <span className="text-[10px] leading-none">Superset</span>
                   </button>
                 )}
                 {/* Commit this row to the movement it names, or hand it back to
@@ -357,9 +360,10 @@ export default function DayEditor({
                     aria-pressed={!!ex.unilateral}
                     aria-label={`${ex.name} — ${ex.unilateral ? 'logged one limb at a time' : 'logged both limbs together'}`}
                     title={ex.unilateral ? 'Logged one limb at a time' : 'Logged both limbs together'}
-                    className={`bg-transparent border-none cursor-pointer p-1 ${ex.unilateral ? 'text-text-primary' : 'text-text-light hover:text-text-primary'}`}
+                    className={`flex flex-col items-center gap-0.5 bg-transparent border-none cursor-pointer p-1 ${ex.unilateral ? 'text-text-primary' : 'text-text-light hover:text-text-primary'}`}
                   >
                     <LimbIcon lower={isLowerBody(ex)} unilateral={!!ex.unilateral} />
+                    <span className="text-[10px] leading-none whitespace-nowrap">{limbWords(isLowerBody(ex), !!ex.unilateral)}</span>
                   </button>
                 )}
                 {/* Straight into the bank entry for this movement. `state` tells
