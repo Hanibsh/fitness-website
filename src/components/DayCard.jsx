@@ -85,8 +85,10 @@ export default function DayCard({ header, stats, chips = [], to, linkState, link
           )}
 
           {openable && (
-            <span className="inline-flex items-center gap-1 text-[11px] text-text-light mt-3">
-              {cta} <ChevronRight className="w-3 h-3" />
+            // Drawn as a button (the whole card is the link): at 11px grey it
+            // didn't read as something to tap.
+            <span className="inline-flex items-center gap-1.5 mt-3 px-3.5 py-2 text-[13px] font-medium text-text-primary bg-cream border border-border">
+              {cta} <ChevronRight className="w-3.5 h-3.5" />
             </span>
           )}
         </>

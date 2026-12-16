@@ -7,6 +7,7 @@ import { useAuth } from './auth'
 import { getProgramsState, saveProgramsState, deleteProgramById } from './workoutStore'
 import { fetchRemoteProgramsState, saveRemoteProgramsState, deleteRemoteProgramById } from './workoutRemote'
 import { emptyProgram, moveInArray, moveItem } from './program'
+import { stampSplitEdit } from './rotationSync'
 
 const EMPTY_STATE = { programs: [], activeId: null }
 
@@ -15,6 +16,8 @@ export function useProgramsState() {
   const [programsState, setProgramsState] = useState(EMPTY_STATE)
   const [loading, setLoading] = useState(true)
   const remoteTimer = useRef(null)
+  // The state a debounced remote save is waiting to send, or null.
+  const pendingRemote = useRef(null)
 
   useEffect(() => {
     let cancelled = false
@@ -48,18 +51,45 @@ export function useProgramsState() {
   function persistRemoteDebounced(state) {
     if (!user) return
     clearTimeout(remoteTimer.current)
-    remoteTimer.current = setTimeout(() => { saveRemoteProgramsState(user.id, state).catch(() => {}) }, 700)
+    pendingRemote.current = { userId: user.id, state }
+    remoteTimer.current = setTimeout(flushRemote, 700)
   }
   function persistRemoteNow(state) {
     if (!user) return
     clearTimeout(remoteTimer.current)
+    pendingRemote.current = null
     saveRemoteProgramsState(user.id, state).catch(() => {})
   }
+  // Send a waiting save now. Leaving the page (back to the calendar, or the
+  // app going to the background) mustn't leave an edit sitting in a timer:
+  // the next page reads the server and would show the split without it.
+  function flushRemote() {
+    clearTimeout(remoteTimer.current)
+    const pending = pendingRemote.current
+    pendingRemote.current = null
+    if (pending) saveRemoteProgramsState(pending.userId, pending.state).catch(() => {})
+  }
+  const flushRef = useRef(flushRemote)
+  flushRef.current = flushRemote
+  useEffect(() => {
+    const onHide = () => { if (document.visibilityState === 'hidden') flushRef.current() }
+    const onPageHide = () => flushRef.current()
+    document.addEventListener('visibilitychange', onHide)
+    window.addEventListener('pagehide', onPageHide)
+    return () => {
+      document.removeEventListener('visibilitychange', onHide)
+      window.removeEventListener('pagehide', onPageHide)
+      flushRef.current()
+    }
+  }, [])
 
   // Upsert one routine's edits back into the full list (stable order).
-  function saveProgram(nextProgram) {
+  // A change to its name or days is stamped as a split edit (rotationSync), so a
+  // sync can tell this copy's days are the newest.
+  function saveProgram(edited) {
     setProgramsState((prev) => {
-      const idx = prev.programs.findIndex((p) => p.id === nextProgram.id)
+      const idx = prev.programs.findIndex((p) => p.id === edited.id)
+      const nextProgram = idx === -1 ? edited : stampSplitEdit(prev.programs[idx], edited)
       const programs = idx === -1 ? [...prev.programs, nextProgram] : prev.programs.map((p, i) => (i === idx ? nextProgram : p))
       const activeId = prev.activeId || nextProgram.id
       const next = { programs, activeId }

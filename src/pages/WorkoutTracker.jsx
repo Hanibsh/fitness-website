@@ -48,6 +48,7 @@ import {
 } from '../lib/workoutStore'
 import { fetchRemoteHistory, insertRemoteSession, insertRemoteSessions, deleteRemoteSession, updateRemoteSessionDate, updateRemoteSessionTimes, updateRemoteSession, insertSharedLifts, submitGuestLifts, fetchRemoteProgram, pushRemoteProgram, remoteSessionExists, fetchRemoteDayAnnotations, upsertRemoteDayAnnotation, upsertRemoteExerciseNotes } from '../lib/workoutRemote'
 import { moveItem, todayPlan, advanceProgram, draftFromDay, scheduleMode, nextTrainingDate, nextDayLabel, dayForSession, dayForPlannedExercise, slotRowIds, plannedRowFor, plannedLaterality, plannedWarmups, reasonConsumesSlot, rirLabel, hasPlannedWork, syncTwins, setPointerToDay, restsSkippedTo } from '../lib/program'
+import { markSplitEdited } from '../lib/rotationSync'
 import { cardioOf, cardioLabel, cardioTargetText, loggedActivity, loggedSettingsFromPlan, lastLoggedSettings, loggedKcal, loggedSpeedKmh, finalizeLoggedEntry, LOGGED_SETTING_FIELDS, kmhToMph } from '../lib/cardio'
 import { ageFromBirthYear } from '../lib/profilePrefill'
 import { buildSharedLifts, distanceUnit, repRangeStatus, convertWeight, supersetLabels, setSummary, sideSetSummary, lastLoggedExercise, newSupersetId, pruneSupersets, regroupSupersets, exerciseBlocks, setHasWork, sideHasWork, isStampedSet, sessionProgress } from '../lib/workoutStats'
@@ -1044,7 +1045,7 @@ export default function WorkoutTracker() {
     const trimmed = name.trim().slice(0, 60)
     setProgram((p) => {
       if (!p) return p
-      const updated = syncTwins(p, {
+      const updated = markSplitEdited(syncTwins(p, {
         ...p,
         days: p.days.map((d) =>
           d.id === dayId
@@ -1052,7 +1053,7 @@ export default function WorkoutTracker() {
             : d
         ),
         updatedAt: Date.now(),
-      })
+      }))
       persistProgram(updated)
       return updated
     })
@@ -1219,7 +1220,7 @@ export default function WorkoutTracker() {
   // write rather than a stale blob losing to what it just replaced.
   function undoSplitSync() {
     if (!splitSyncDone?.snapshot) return
-    const restored = { ...splitSyncDone.snapshot, updatedAt: Date.now() }
+    const restored = markSplitEdited({ ...splitSyncDone.snapshot, updatedAt: Date.now() })
     setProgram(restored)
     persistProgram(restored)
     setSplitSyncDone(null)
@@ -1987,7 +1988,7 @@ export default function WorkoutTracker() {
     if (sync?.accepted?.length) {
       const applied = applySplitChanges(base, sync.day.id, sync.accepted)
       // ...on both turns of a day that comes round twice.
-      nextProgram = syncTwins(base, applied.program)
+      nextProgram = markSplitEdited(syncTwins(base, applied.program))
       links = applied.links
     }
     if (nextProgram !== program) {
@@ -2015,6 +2016,8 @@ export default function WorkoutTracker() {
       // rollback carrying the OLD stamp would lose to it (rotationSync's newer-
       // wins guard) — leaving the rotation moved on for a workout that isn't saved.
       const restored = { ...program, updatedAt: Date.now() }
+      // Split edits are being taken back, so the old days are the newest edit.
+      if (sync?.accepted?.length) restored.daysUpdatedAt = Date.now()
       setProgram(restored)
       persistProgram(restored)
     }
