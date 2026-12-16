@@ -1,7 +1,7 @@
 {
   "version": 1,
   "generatedAt": "2026-12-16",
-  "count": 287,
+  "count": 289,
   "exercises": [
     {
       "id": "high-to-low-cable-fly",
@@ -8378,6 +8378,44 @@
       "implement": "machine"
     },
     {
+      "id": "v-squat",
+      "name": "V-Squat",
+      "category": "Legs",
+      "subCategory": "Quads",
+      "type": "compound",
+      "laterality": "bilateral",
+      "muscles": {
+        "Quadriceps": 1,
+        "Glute Max": 0.5,
+        "Adductors": 0.5
+      },
+      "fatigueScore": 4,
+      "recoveryWindowHours": [
+        48,
+        72
+      ],
+      "restSeconds": [
+        180,
+        240
+      ],
+      "progressiveOverload": "very high",
+      "stability": "very stable",
+      "hypertrophyPotential": "excellent",
+      "sfr": "excellent",
+      "stretchMediated": "yes",
+      "resistanceProfile": "lengthened",
+      "equipment": "machine",
+      "axialLoading": false,
+      "skill": "low",
+      "limiter": "target",
+      "programmable": true,
+      "notes": "Shoulders under the pads, feet mid-plate.",
+      "video": null,
+      "thumbnail": null,
+      "pattern": "squat",
+      "implement": "machine"
+    },
+    {
       "id": "leg-extension",
       "name": "Leg Extension",
       "category": "Legs",
@@ -9528,6 +9566,45 @@
       "thumbnail": null,
       "pattern": "hip-hinge",
       "implement": "barbell"
+    },
+    {
+      "id": "v-squat-reverse",
+      "name": "V-Squat - Reverse",
+      "category": "Legs",
+      "subCategory": "Glutes",
+      "type": "compound",
+      "laterality": "bilateral",
+      "muscles": {
+        "Glute Max": 1,
+        "Quadriceps": 1,
+        "Adductors": 0.5,
+        "Hamstrings": 0.25
+      },
+      "fatigueScore": 4,
+      "recoveryWindowHours": [
+        48,
+        72
+      ],
+      "restSeconds": [
+        180,
+        240
+      ],
+      "progressiveOverload": "high",
+      "stability": "very stable",
+      "hypertrophyPotential": "high",
+      "sfr": "good",
+      "stretchMediated": "yes",
+      "resistanceProfile": "lengthened",
+      "equipment": "machine",
+      "axialLoading": false,
+      "skill": "moderate",
+      "limiter": "target",
+      "programmable": true,
+      "notes": "Face the pad; sit the hips back to load the glutes.",
+      "video": null,
+      "thumbnail": null,
+      "pattern": "squat",
+      "implement": "machine"
     },
     {
       "id": "hip-thrust-machine",
