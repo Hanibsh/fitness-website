@@ -6,6 +6,7 @@
 
 import { EXERCISE_ID_ALIASES } from '../data/exerciseAliases'
 import { exerciseIdForName } from './exerciseLibrary'
+import { loggedSettingsText } from './cardio'
 
 const LB_PER_KG = 2.2046226218
 const KM_PER_MI = 1.609344
@@ -219,11 +220,14 @@ export function sideSetSummary(set, side, unit) {
   return `${tag}${side === 'left' ? 'L' : 'R'} ${sideSummary(set[side] || {}, unit)}`
 }
 
-export function setSummary(set, unit, kind, distUnit) {
+export function setSummary(set, unit, kind, distUnit, activity = null) {
   if (kind === 'cardio') {
     const parts = []
     if (set.duration) parts.push(`${set.duration} min`)
     if (set.distance) parts.push(`${set.distance} ${distUnit}`)
+    const settings = loggedSettingsText(set, activity, unit)
+    if (settings) parts.push(settings)
+    if (Number(set.kcal) > 0) parts.push(`${Math.round(set.kcal)} cal`)
     return parts.join(' · ') || '—'
   }
   const tag = set.type === 'warmup' ? 'W · ' : set.type === 'backoff' ? 'B · ' : ''
@@ -456,6 +460,19 @@ export const CARDIO_METRICS = [
         if (d > 0) total += d
       }
       return total > 0 ? Math.round(total * 100) / 100 : null
+    },
+  },
+  {
+    id: 'kcal',
+    label: 'Calories',
+    unit: 'cal',
+    compute(sets) {
+      let total = 0
+      for (const s of sets) {
+        const k = Number(s.kcal) || 0
+        if (k > 0) total += k
+      }
+      return total > 0 ? Math.round(total) : null
     },
   },
 ]

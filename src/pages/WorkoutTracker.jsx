@@ -48,7 +48,8 @@ import {
 } from '../lib/workoutStore'
 import { fetchRemoteHistory, insertRemoteSession, insertRemoteSessions, deleteRemoteSession, updateRemoteSessionDate, updateRemoteSessionTimes, updateRemoteSession, insertSharedLifts, submitGuestLifts, fetchRemoteProgram, pushRemoteProgram, remoteSessionExists, fetchRemoteDayAnnotations, upsertRemoteDayAnnotation, upsertRemoteExerciseNotes } from '../lib/workoutRemote'
 import { moveItem, todayPlan, advanceProgram, draftFromDay, scheduleMode, nextTrainingDate, nextDayLabel, dayForSession, dayForPlannedExercise, slotRowIds, plannedRowFor, plannedLaterality, plannedWarmups, reasonConsumesSlot, rirLabel, hasPlannedWork, syncTwins, setPointerToDay, restsSkippedTo } from '../lib/program'
-import { cardioOf, cardioLabel, cardioTargetText } from '../lib/cardio'
+import { cardioOf, cardioLabel, cardioTargetText, loggedActivity, loggedSettingsFromPlan, lastLoggedSettings, loggedKcal, loggedSpeedKmh, finalizeLoggedEntry, LOGGED_SETTING_FIELDS, kmhToMph } from '../lib/cardio'
+import { ageFromBirthYear } from '../lib/profilePrefill'
 import { buildSharedLifts, distanceUnit, repRangeStatus, convertWeight, supersetLabels, setSummary, sideSetSummary, lastLoggedExercise, newSupersetId, pruneSupersets, regroupSupersets, exerciseBlocks, setHasWork, sideHasWork, isStampedSet, sessionProgress } from '../lib/workoutStats'
 import { SortableList, SortableItem, DragHandle } from '../components/Sortable'
 import { diffSessionAgainstDay, applySplitChanges } from '../lib/splitSync'
@@ -78,6 +79,7 @@ import RestTimer from '../components/RestTimer'
 import ProgressRing from '../components/ProgressRing'
 import HintBar from '../components/HintBar'
 import NumberField from '../components/NumberField'
+import CardioEntrySettings from '../components/CardioEntrySettings'
 import WheelField, { range } from '../components/WheelPicker'
 import SessionSummary from '../components/SessionSummary'
 import PreviousWorkouts from '../components/PreviousWorkouts'
@@ -877,6 +879,55 @@ export default function WorkoutTracker() {
     return ''
   }
 
+  // ---- Cardio settings + calories (lib/cardio.js "Cardio in the log") ----
+  // What a cardio exercise's blank settings show in grey: the split's numbers,
+  // else the last time you logged this movement. Null when neither says.
+  function cardioSuggestion(ex) {
+    const plan = loggedSettingsFromPlan(ex.cardio, unit)
+    const last = lastLoggedSettings(draft.editingId ? history.filter((s) => s.id !== draft.editingId) : history, ex.name, unit)
+    return plan || last ? { ...(last || {}), ...(plan || {}) } : null
+  }
+
+  // Who the calories are worked out for: this session's bodyweight (else your
+  // profile's or latest weigh-in), and the age and sex heart rate needs.
+  function cardioPerson() {
+    const bw = Number(draft.bodyweight) || Number(prefillBodyweight()) || 0
+    const sex = profile?.sex === 'male' || profile?.sex === 'female' ? profile.sex : guestShare?.sex || null
+    return { unit, weightKg: bw > 0 ? convertWeight(bw, unit, 'kg') : null, age: ageFromBirthYear(profile?.birth_year), sex }
+  }
+
+  // Giving an entry its minutes is logging it, so that's when the grey
+  // settings are taken up, visibly — like the grey weight on a lift. Only on the
+  // first minutes: clear a setting afterwards and it stays cleared.
+  function settingsOnFirstDuration(prev, next, ex) {
+    if (Number(prev.duration) > 0 || !(Number(next.duration) > 0)) return next
+    const sug = cardioSuggestion(ex)
+    if (!sug) return next
+    const out = { ...next }
+    for (const f of LOGGED_SETTING_FIELDS) {
+      if (f !== 'hr' && (out[f] === '' || out[f] == null) && sug[f] !== '' && sug[f] != null) out[f] = sug[f]
+    }
+    return out
+  }
+
+  function patchCardioSet(exId, setId, patch) {
+    setDraft((d) => ({
+      ...d,
+      exercises: d.exercises.map((e) => (e.id === exId ? { ...e, sets: e.sets.map((s) => (s.id === setId ? { ...s, ...patch } : s)) } : e)),
+    }))
+  }
+
+  // Every cardio entry as it's saved: settings, distance and calories stamped.
+  function withCardioCalories(exercises) {
+    const person = cardioPerson()
+    return exercises.map((e) => {
+      if (e.kind !== 'cardio') return e
+      const activity = loggedActivity(e)
+      const suggestion = cardioSuggestion(e)
+      return { ...e, sets: e.sets.map((s) => finalizeLoggedEntry(s, activity, { ...person, suggestion })) }
+    })
+  }
+
   function addExercise(name, kind, exerciseId) {
     const trimmed = name.trim().slice(0, 60)
     if (!trimmed) return
@@ -1401,7 +1452,7 @@ export default function WorkoutTracker() {
       ...d,
       exercises: d.exercises.map((e) =>
         e.id === exId
-          ? { ...e, sets: e.sets.map((s) => (s.id === setId ? withRestStamp(s, e.kind === 'cardio' ? { ...s, [field]: value } : rirOnFirstReps(s, takeHintWeight(s, { ...s, [field]: value }), e.kind), e.kind) : s)) }
+          ? { ...e, sets: e.sets.map((s) => (s.id === setId ? withRestStamp(s, e.kind === 'cardio' ? settingsOnFirstDuration(s, { ...s, [field]: value }, e) : rirOnFirstReps(s, takeHintWeight(s, { ...s, [field]: value }), e.kind), e.kind) : s)) }
           : e
       ),
     }))
@@ -1951,9 +2002,10 @@ export default function WorkoutTracker() {
     // Bake the links the split just minted into the exercises we're about to
     // SAVE, not only into the live draft: re-open this session next month and it
     // still knows which day it came from, so an edit can be offered back.
-    const exercises = links.size
+    // Cardio entries get their settings, distance and calories stamped here.
+    const exercises = withCardioCalories(links.size
       ? draft.exercises.map((e) => (links.has(e.id) ? { ...e, plannedExerciseId: links.get(e.id) } : e))
-      : draft.exercises
+      : draft.exercises)
     // The program write already happened, so put it ALL back if the session
     // doesn't land — split edits and rotation advance both. A split that learned
     // from a workout that was never saved is worse than one that learned nothing.
@@ -2201,6 +2253,7 @@ export default function WorkoutTracker() {
   }
 
   const distUnit = distanceUnit(unit)
+  const person = cardioPerson()
   const hasLoggedSets = draftHasWork(draft)
   const liveStats = sessionStats(draft)
   const progress = sessionProgress(draft.exercises)
@@ -2229,6 +2282,31 @@ export default function WorkoutTracker() {
   // One section's exercises as drag-to-reorder blocks (components/Sortable.jsx):
   // a superset is one item, every member's grip drags it. `exIndex` stays the
   // position in the section, which the first-exercise hints key off.
+  function cardioView(ex) {
+    const activity = loggedActivity(ex)
+    const suggestion = cardioSuggestion(ex)
+    const kcal = ex.sets.map((s) =>
+      loggedKcal(s, activity, { ...person, weightKg: Number(s.kcalKg) > 0 ? Number(s.kcalKg) : person.weightKg, suggestion })
+    )
+    const counted = kcal.filter((k) => k != null)
+    const timed = ex.sets.some((s) => Number(s.duration) > 0)
+    const note = timed && !person.weightKg
+      ? 'Add your weight in Profile to see calories.'
+      : ex.sets.some((s) => Number(s.hr) > 0) && !(person.age && person.sex)
+        ? 'Add your age and sex in Profile to use heart rate.'
+        : null
+    return { activity, suggestion, kcal, total: counted.length ? counted.reduce((a, b) => a + b, 0) : null, note }
+  }
+
+  // The distance a speed and minutes imply, shown grey in a blank distance.
+  function distanceGuess(set, suggestion) {
+    if (!(Number(set.duration) > 0) || !(Number(set.speed) > 0 || Number(suggestion?.speed) > 0)) return '—'
+    const kmh = loggedSpeedKmh({ ...set, distance: '' }, unit, suggestion)
+    if (!kmh) return '—'
+    const perHour = unit === 'lbs' ? kmhToMph(kmh) : kmh
+    return String(Math.round(((perHour * Number(set.duration)) / 60) * 100) / 100)
+  }
+
   const renderSection = (list, isCardio) => {
     const blocks = exerciseBlocks(list)
     const indexOf = new Map(list.map((e, i) => [e.id, i]))
@@ -2282,6 +2360,8 @@ export default function WorkoutTracker() {
     // "Both" exercises can mix bilateral/unilateral set by set, so each row
     // gets its own toggle; fixed-laterality exercises can't mix, so no toggle.
     const showsSetToggle = ex.kind !== 'cardio' && !ex.bodyweight && (ex.laterality || 'both') === 'both'
+    // A cardio exercise's activity, grey settings and calories per entry.
+    const cardio = ex.kind === 'cardio' ? cardioView(ex) : null
     const group = ex.kind === 'cardio' ? null : resistanceGroups.get(ex.id)
     const inSuperset = !!group && group.size > 1
     // Other resistance exercises this one can be supersetted with.
@@ -2517,7 +2597,7 @@ export default function WorkoutTracker() {
                   the split, so it's edited there. */}
               {ex.cardio && (
                 <p className="text-[11px] text-text-light mb-2 break-words">
-                  Target: {cardioLabel(ex.cardio, unit, convertWeight(Number(draft.bodyweight) || 0, unit, 'kg') || null)}
+                  Target: {cardioLabel(ex.cardio, unit, person.weightKg)}
                 </p>
               )}
               <div className={`${CARDIO_SET_GRID} mb-2 text-[10px] uppercase tracking-wider text-text-light`}>
@@ -2528,7 +2608,8 @@ export default function WorkoutTracker() {
                 <span />
               </div>
               {ex.sets.map((set, i) => (
-                <div key={set.id} className={`${CARDIO_SET_GRID} mb-2`}>
+                <div key={set.id} className="mb-3">
+                <div className={`${CARDIO_SET_GRID} mb-1.5`}>
                   <span className="text-center text-[13px] text-text-muted">{i + 1}</span>
                   <NumberField
                     value={set.duration ?? ''}
@@ -2541,7 +2622,7 @@ export default function WorkoutTracker() {
                     value={set.distance ?? ''}
                     onValueChange={(v) => updateSet(ex.id, set.id, 'distance', v)}
                     {...hintKeyProps(ex.id, set.id)}
-                    placeholder={hintFor(set, 'distance')} aria-label={`Entry ${i + 1} distance in ${distUnit}`}
+                    placeholder={hintFor(set, 'distance', null, distanceGuess(set, cardio.suggestion))} aria-label={`Entry ${i + 1} distance in ${distUnit}`}
                     className="w-full min-w-0 bg-white border border-border px-2 py-2 text-text-primary text-[13px] outline-none focus:border-text-primary transition-colors"
                   />
                   {doneTick(set, i)}
@@ -2552,13 +2633,32 @@ export default function WorkoutTracker() {
                     <X className="w-3.5 h-3.5" />
                   </button>
                 </div>
+                <div className="sm:pl-6">
+                  <CardioEntrySettings
+                    activity={cardio.activity}
+                    set={set}
+                    suggestion={cardio.suggestion}
+                    unit={unit}
+                    entryNo={i + 1}
+                    onField={(f, v) => updateSet(ex.id, set.id, f, v)}
+                    onPatch={(patch) => patchCardioSet(ex.id, set.id, patch)}
+                    kcal={cardio.kcal[i]}
+                  />
+                </div>
+                </div>
               ))}
-              <button
-                onClick={() => addSet(ex.id)}
-                className="inline-flex items-center gap-1.5 text-[12px] text-text-muted hover:text-text-primary bg-transparent border-none cursor-pointer mt-1 transition-colors"
-              >
-                <Plus className="w-3.5 h-3.5" /> Add interval
-              </button>
+              <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 mt-1">
+                <button
+                  onClick={() => addSet(ex.id)}
+                  className="inline-flex items-center gap-1.5 text-[12px] text-text-muted hover:text-text-primary bg-transparent border-none cursor-pointer transition-colors"
+                >
+                  <Plus className="w-3.5 h-3.5" /> Add interval
+                </button>
+                {cardio.total != null && cardio.kcal.filter((k) => k != null).length > 1 && (
+                  <span className="text-[12px] text-text-secondary tabular-nums">Total ≈ {cardio.total} cal</span>
+                )}
+              </div>
+              {cardio.note && <p className="text-[11px] text-text-light mt-2">{cardio.note}</p>}
             </>
           ) : (
             <>

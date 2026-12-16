@@ -316,6 +316,183 @@ export function cardioLabel(c, unit, weightKg) {
   return [cardioTargetText(c.target), cardioSettingsText(c, unit), cardioCounterpartText(c, weightKg)].filter(Boolean).join(' · ')
 }
 
+// ---- Cardio in the log ----------------------------------------------------------
+//
+// A logged cardio entry ("set") is minutes and distance, plus optional machine
+// settings in the session's own units — the same blank-is-'' rule as every
+// other logged field:
+//
+//   speed   km/h with kg, mph with lbs (speed activities)
+//   incline %                          (speed activities)
+//   watts                              (bike, rower)
+//   level   machine level 1–20 on a stair climber; an index into the levels
+//           on elliptical / jump rope / swimming
+//   stroke  swimming stroke id
+//   hr      average heart rate, any activity
+//
+// At finish each entry is stamped with `kcal` (net, whole) and `kcalKg`, the
+// bodyweight it was worked out with, so editing the session months later
+// recomputes at the weight you were then, not now.
+
+export const LOGGED_SETTING_FIELDS = ['speed', 'incline', 'watts', 'level', 'stroke', 'hr']
+export const speedUnitFor = (unit) => (isImperial(unit) ? 'mph' : 'km/h')
+
+const blank = (v) => v === '' || v == null
+const KM_PER_MI = 1.609344
+
+// The activity behind a logged cardio exercise: the split's, else its name's.
+export function loggedActivity(ex) {
+  if (ex?.cardio?.activity && activityById[ex.cardio.activity]) return ex.cardio.activity
+  return activityForMovement(ex?.name)
+}
+
+// A split prescription as a logged entry's settings, in `unit`.
+export function loggedSettingsFromPlan(c, unit = 'kg') {
+  const a = activityById[c?.activity]
+  if (!a) return null
+  const p = c.params || {}
+  const out = {}
+  if (a.kind === 'speed') {
+    if (Number(p.speedKmh) > 0) out.speed = Math.round((isImperial(unit) ? kmhToMph(p.speedKmh) : Number(p.speedKmh)) * 10) / 10
+    if (Number(p.gradePct) > 0) out.incline = Number(p.gradePct)
+  } else if (a.kind === 'watts' || a.kind === 'row') {
+    if (Number(p.watts) > 0) out.watts = Number(p.watts)
+  } else if (a.kind === 'steps') {
+    if (!blank(p.level)) out.level = Number(p.level)
+  } else if (a.kind === 'stroke') {
+    out.stroke = strokeById(a, p.stroke).id
+    out.level = Number(p.level) || 0
+  } else if (a.kind === 'level') {
+    out.level = Number(p.level) || 0
+  }
+  return Object.keys(out).length ? out : null
+}
+
+// The settings of the last logged entry of this movement that had any,
+// converted to `unit`. `sessions` newest first.
+export function lastLoggedSettings(sessions, name, unit = 'kg') {
+  const key = (name || '').trim().toLowerCase()
+  if (!key) return null
+  for (const s of sessions || []) {
+    for (const ex of s.exercises || []) {
+      if (ex.kind !== 'cardio' || (ex.name || '').trim().toLowerCase() !== key) continue
+      for (let i = (ex.sets || []).length - 1; i >= 0; i--) {
+        const set = ex.sets[i]
+        const out = {}
+        for (const f of LOGGED_SETTING_FIELDS) if (f !== 'hr' && !blank(set[f])) out[f] = set[f]
+        if (!Object.keys(out).length) continue
+        if (out.speed != null && isImperial(s.unit) !== isImperial(unit)) {
+          const kmh = isImperial(s.unit) ? mphToKmh(Number(out.speed)) : Number(out.speed)
+          out.speed = Math.round((isImperial(unit) ? kmhToMph(kmh) : kmh) * 10) / 10
+        }
+        return out
+      }
+    }
+  }
+  return null
+}
+
+// The speed an entry was done at, in km/h: typed, else worked out from its
+// distance and minutes. Null when neither says.
+export function loggedSpeedKmh(set, unit = 'kg', suggestion = null) {
+  const typed = blank(set.speed) ? suggestion?.speed : set.speed
+  if (Number(typed) > 0) return isImperial(unit) ? mphToKmh(Number(typed)) : Number(typed)
+  const min = Number(set.duration)
+  const dist = Number(set.distance)
+  if (!(min > 0) || !(dist > 0)) return null
+  return ((isImperial(unit) ? dist * KM_PER_MI : dist) * 60) / min
+}
+
+// Net calories for one logged entry, or null when it can't be told. Blank
+// settings fall back to `suggestion` (the split's or last time's). A heart rate
+// wins when age and sex are known (Keytel); otherwise the machine settings.
+// Walking at 8 km/h or more is jogging, so it takes the running equation.
+export function loggedKcal(set, activity, { weightKg, unit = 'kg', age = null, sex = null, suggestion = null } = {}) {
+  const min = Number(set?.duration)
+  if (!(min > 0) || !(weightKg > 0)) return null
+  const val = (f) => (blank(set[f]) ? suggestion?.[f] : set[f])
+  const hr = Number(set.hr)
+  if (hr >= HR_BOUNDS.min && hr <= HR_BOUNDS.max && age > 0 && (sex === 'male' || sex === 'female')) {
+    const rate = netKcalPerMinFromHR({ hr, weightKg, age, sex })
+    if (rate >= 1) return Math.round(rate * min)
+  }
+  const a = activityById[activity]
+  if (!a) return null
+  let id = activity
+  let params
+  if (a.kind === 'speed') {
+    const kmh = loggedSpeedKmh(set, unit, suggestion)
+    if (!(kmh > 0) || kmh > 30) return null
+    const grade = Math.min(40, Math.max(0, Number(val('incline')) || 0))
+    if (id === 'walk' && kmh >= 8) id = 'run'
+    params = { speedKmh: kmh, gradePct: grade }
+  } else if (a.kind === 'watts' || a.kind === 'row') {
+    const w = Number(val('watts'))
+    if (!(w > 0) || w > 1000) return null
+    params = { watts: w }
+  } else if (a.kind === 'steps') {
+    const lvl = Number(val('level'))
+    if (!(lvl >= a.level.min && lvl <= a.level.max)) return null
+    params = { level: lvl }
+  } else if (a.kind === 'stroke') {
+    const s = strokeById(a, val('stroke'))
+    params = { stroke: s.id, level: Math.min(s.levels.length - 1, Math.max(0, Number(val('level')) || 0)) }
+  } else {
+    params = { level: Math.min(a.levels.length - 1, Math.max(0, Number(val('level')) || 0)) }
+  }
+  const rate = netKcalPerMin(id, params, weightKg)
+  return Number.isFinite(rate) && rate > 0 ? Math.round(rate * min) : null
+}
+
+// An entry as it's saved: blank settings take the suggestion they were shown
+// with, a blank distance is worked out from speed × time, and `kcal` is stamped
+// (or dropped when it can't be told). Entries with no minutes are left alone.
+export function finalizeLoggedEntry(set, activity, opts = {}) {
+  if (!(Number(set?.duration) > 0)) return set
+  const { suggestion = null } = opts
+  const out = { ...set }
+  for (const f of LOGGED_SETTING_FIELDS) {
+    if (f !== 'hr' && blank(out[f]) && !blank(suggestion?.[f])) out[f] = suggestion[f]
+  }
+  // Chip activities with nothing picked were counted at the easiest option;
+  // the record says so.
+  const kind = activityById[activity]?.kind
+  if (kind === 'stroke' && blank(out.stroke)) out.stroke = activityById[activity].strokes[0].id
+  if ((kind === 'stroke' || kind === 'level') && blank(out.level)) out.level = 0
+  if (blank(out.distance) && activityById[activity]?.kind === 'speed' && Number(out.speed) > 0) {
+    out.distance = Math.round(((Number(out.speed) * Number(out.duration)) / 60) * 100) / 100
+  }
+  const weightKg = Number(set.kcalKg) > 0 ? Number(set.kcalKg) : opts.weightKg
+  const kcal = loggedKcal(out, activity, { ...opts, weightKg, suggestion: null })
+  if (kcal != null) {
+    out.kcal = kcal
+    out.kcalKg = Math.round(weightKg * 10) / 10
+  } else {
+    delete out.kcal
+    delete out.kcalKg
+  }
+  return out
+}
+
+// "5 km/h · 10% incline · level 8 · 140 bpm" for one saved entry.
+export function loggedSettingsText(set, activity, unit = 'kg') {
+  const a = activityById[activity]
+  const bits = []
+  if (!blank(set.speed)) bits.push(`${trimNum(set.speed)} ${speedUnitFor(unit)}`)
+  if (Number(set.incline) > 0) bits.push(`${trimNum(set.incline)}% incline`)
+  if (!blank(set.watts)) bits.push(`${Math.round(set.watts)} W`)
+  if (!blank(set.level) && a) {
+    if (a.kind === 'steps') bits.push(`level ${trimNum(set.level)}`)
+    else if (a.kind === 'stroke') {
+      const s = strokeById(a, set.stroke)
+      const l = s.levels[Number(set.level)] || s.levels[0]
+      bits.push(s.levels.length > 1 ? `${s.label.toLowerCase()}, ${l.label.toLowerCase()}` : s.label.toLowerCase())
+    } else if (a.kind === 'level') bits.push((a.levels[Number(set.level)] || a.levels[0]).label.toLowerCase())
+  }
+  if (!blank(set.hr)) bits.push(`${Math.round(set.hr)} bpm`)
+  return bits.join(' · ')
+}
+
 // Steps. Flat walking's net cost per metre doesn't depend on speed (the ACSM
 // walking equation is 0.1 ml O2 per kg per metre), so a step costs that times
 // the step's length. Step length from height is the standard pedometer rule of

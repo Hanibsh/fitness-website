@@ -341,13 +341,15 @@ export function restSummary(sessions, now = Date.now(), limit = 6) {
 }
 
 // ---- Cardio --------------------------------------------------------------------------
-// Cardio logged since Monday: sessions with any, minutes, and distance in the
-// display unit's system.
+// Cardio logged since Monday: sessions with any, minutes, distance in the
+// display unit's system, and net calories (entries logged before calories were
+// stamped add nothing).
 export function cardioThisWeek(sessions, unit = 'kg', now = Date.now()) {
   const from = weekStart(now)
   const dist = distanceUnit(unit)
   let minutes = 0
   let distance = 0
+  let kcal = 0
   let days = 0
   for (const s of sessions) {
     if (!inWindow(s, from, now + 1)) continue
@@ -361,11 +363,12 @@ export function cardioThisWeek(sessions, unit = 'kg', now = Date.now()) {
         minutes += m
         const d = Number(set.distance) || 0
         if (d > 0) distance += convertDistance(d, distanceUnit(s.unit || 'kg'), dist)
+        kcal += Number(set.kcal) || 0
       }
     }
     if (any) days++
   }
-  return { days, minutes: Math.round(minutes), distance: Math.round(distance * 10) / 10, distanceUnit: dist }
+  return { days, minutes: Math.round(minutes), distance: Math.round(distance * 10) / 10, distanceUnit: dist, kcal: Math.round(kcal) }
 }
 
 // ---- Training time ----------------------------------------------------------------

@@ -8,6 +8,7 @@
 import { convertWeight, canonicalExerciseId, REST_STALE_SEC } from './workoutStats'
 import { getExercise, exerciseIdForName } from './exerciseLibrary'
 import { lateralityFor, usesBodyweight } from './movements'
+import { LOGGED_SETTING_FIELDS as CARDIO_SETTING_FIELDS } from './cardio'
 
 const DRAFT_KEY = 'leon_workout_draft'
 const HISTORY_KEY = 'leon_workout_history'
@@ -87,6 +88,9 @@ export function createSet(prev, opts = false) {
     rir: prev ? prev.rir : '',
     duration: prev ? prev.duration ?? '' : '', // cardio: minutes
     distance: prev ? prev.distance ?? '' : '', // cardio: km/mi
+    // cardio: the machine settings carry over to the next interval too
+    // (speed, incline, watts, level, stroke, hr — see lib/cardio.js).
+    ...(prev ? Object.fromEntries(CARDIO_SETTING_FIELDS.filter((f) => prev[f] !== '' && prev[f] != null).map((f) => [f, prev[f]])) : {}),
   }
 }
 

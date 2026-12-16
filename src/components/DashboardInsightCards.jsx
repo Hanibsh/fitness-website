@@ -236,10 +236,11 @@ export function CardioCard({ sessions, program, unit, weightKg, now }) {
   return (
     <Card>
       <SectionHeading icon={HeartPulse}>Cardio this week</SectionHeading>
-      <div className="grid grid-cols-3 gap-2.5">
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
         <MiniStat label="Sessions" value={done.days} sub={planned ? `of ${planned.sessions} planned` : null} />
         <MiniStat label="Minutes" value={fmt(done.minutes)} sub={planned?.minutes ? `of ${fmt(planned.minutes)} planned` : null} />
         <MiniStat label="Distance" value={done.distance ? `${done.distance} ${done.distanceUnit}` : '—'} />
+        <MiniStat label="Calories" value={done.kcal ? fmt(done.kcal) : '—'} />
       </div>
     </Card>
   )

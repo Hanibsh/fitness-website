@@ -10,6 +10,7 @@ import { formatDuration } from '../lib/dashboard'
 import { musclesForExercises } from '../lib/engine'
 import { sessionMessage } from '../lib/sessionMessage'
 import { reasonLabel } from '../lib/dayLog'
+import { loggedActivity } from '../lib/cardio'
 
 // What a finished workout looked like, in one card.
 //
@@ -60,6 +61,15 @@ export default function SessionSummary({
   const prs = useMemo(() => sharedPrs || sessionPRs(session, history, sessionUnit), [sharedPrs, session, history, sessionUnit])
 
   const muscles = useMemo(() => [...musclesForExercises(session.exercises)], [session])
+
+  // Net cardio calories stamped at finish (lib/cardio.js); 0 when none were.
+  const cardioKcal = useMemo(() => {
+    let n = 0
+    for (const ex of session.exercises) {
+      if (ex.kind === 'cardio') for (const s of ex.sets) n += Number(s.kcal) || 0
+    }
+    return Math.round(n)
+  }, [session])
 
   // Warm-ups are excluded from `stats.sets`, so they're counted separately
   // rather than silently dropped — they're work you did.
@@ -119,6 +129,7 @@ export default function SessionSummary({
           {stats.volume > 0 && <Stat label={`Volume (${sessionUnit})`} value={stats.volume.toLocaleString()} />}
           {avgRest && <Stat label="Avg rest" value={avgRest} />}
           {warmups > 0 && <Stat label={warmups === 1 ? 'Warm-up' : 'Warm-ups'} value={warmups} />}
+          {cardioKcal > 0 && <Stat label="Cardio cal" value={cardioKcal.toLocaleString()} />}
         </div>
 
         {/* ---- Muscles trained -------------------------------------------- */}
@@ -214,7 +225,7 @@ export default function SessionSummary({
                     <div className="flex flex-wrap gap-1.5 mt-1">
                       {shown.map((s) => (
                         <span key={s.id} className="text-[12px] text-text-secondary bg-cream border border-border px-2 py-0.5 tabular-nums">
-                          {setSummary(s, sessionUnit, ex.kind, du)}
+                          {setSummary(s, sessionUnit, ex.kind, du, ex.kind === 'cardio' ? loggedActivity(ex) : null)}
                         </span>
                       ))}
                     </div>
