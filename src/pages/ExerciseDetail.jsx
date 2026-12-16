@@ -75,7 +75,7 @@ export default function ExerciseDetail() {
             {ex.name}
           </h1>
           <p className="text-text-muted text-[13px]">
-            {titleCase(ex.equipment)} · {titleCase(ex.type)} · {titleCase(ex.laterality)}
+            {titleCase(ex.equipment)} · {titleCase(ex.type)} · {ex.laterality === 'both' ? 'Bi- & unilateral' : titleCase(ex.laterality)}
           </p>
 
           {/* An open injury this movement loads. Full (not compact) here: the
