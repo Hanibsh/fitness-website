@@ -11,6 +11,8 @@ import { musclesForExercises } from '../lib/engine'
 import { sessionMessage } from '../lib/sessionMessage'
 import { reasonLabel } from '../lib/dayLog'
 import { loggedActivity } from '../lib/cardio'
+import { sessionStats as sessionMuscleStats, donutRows } from '../lib/planStats'
+import MuscleDonut from './MuscleDonut'
 
 // What a finished workout looked like, in one card.
 //
@@ -61,6 +63,8 @@ export default function SessionSummary({
   const prs = useMemo(() => sharedPrs || sessionPRs(session, history, sessionUnit), [sharedPrs, session, history, sessionUnit])
 
   const muscles = useMemo(() => [...musclesForExercises(session.exercises)], [session])
+  // Same weighted rows the calendar's day donut uses, so the two agree.
+  const donut = useMemo(() => donutRows(sessionMuscleStats(session).muscles), [session])
 
   // Net cardio calories stamped at finish (lib/cardio.js); 0 when none were.
   const cardioKcal = useMemo(() => {
@@ -136,6 +140,13 @@ export default function SessionSummary({
         {muscles.length > 0 && (
           <div className="mt-6">
             <h3 className="text-[11px] font-medium uppercase tracking-wider text-text-light mb-2">Muscles trained</h3>
+            {/* No centre total: it's weighted, and would contradict the
+                working-set count above. */}
+            {donut.length > 0 && (
+              <div className="mb-3">
+                <MuscleDonut items={donut} unitLabel="sets" showTotal={false} />
+              </div>
+            )}
             {/* Plain chips, deliberately. These are the engine's 20 muscles
                 (Front Delts, Lats, Tibialis…) while the --color-muscle-* palette
                 covers 11 broader groups, so colouring them would mean inventing
