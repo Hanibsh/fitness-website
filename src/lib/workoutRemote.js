@@ -259,7 +259,8 @@ export async function setActiveRemoteProgram(userId, id) {
 export async function deleteRemoteProgramById(userId, id) {
   const state = await fetchRemoteProgramsState(userId)
   const programs = state.programs.filter((p) => p.id !== id)
-  const activeId = state.activeId === id ? (programs[0]?.id || null) : state.activeId
+  const next = programs.find((p) => !p.archived) || programs[0]
+  const activeId = state.activeId === id ? (next?.id || null) : state.activeId
   return upsertRemoteProgramsState(userId, { programs, activeId })
 }
 

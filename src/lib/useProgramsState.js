@@ -90,9 +90,32 @@ export function useProgramsState() {
     return copy
   }
 
+  // Archived splits sit folded away under the list (a flag on the split, so it
+  // rides the same saved list — no table change). The active one can't be
+  // archived; making an archived one active brings it back.
+  function setArchived(id, archived) {
+    setProgramsState((prev) => {
+      if (archived && prev.activeId === id) return prev
+      const programs = prev.programs.map((p) => {
+        if (p.id !== id) return p
+        const { archived: _, ...rest } = p // eslint-disable-line no-unused-vars
+        return archived ? { ...rest, archived: true, updatedAt: Date.now() } : { ...rest, updatedAt: Date.now() }
+      })
+      const next = { ...prev, programs }
+      persistLocal(next)
+      persistRemoteNow(next)
+      return next
+    })
+  }
+
   function setActiveRoutine(id) {
     setProgramsState((prev) => {
-      const next = { ...prev, activeId: id }
+      const programs = prev.programs.map((p) => {
+        if (p.id !== id || !p.archived) return p
+        const { archived: _, ...rest } = p // eslint-disable-line no-unused-vars
+        return rest
+      })
+      const next = { ...prev, programs, activeId: id }
       persistLocal(next)
       persistRemoteNow(next)
       return next
@@ -132,6 +155,7 @@ export function useProgramsState() {
     addRoutine,
     duplicateRoutine,
     setActiveRoutine,
+    setArchived,
     moveRoutine,
     moveRoutineTo,
     deleteRoutine,

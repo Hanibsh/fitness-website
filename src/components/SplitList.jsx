@@ -1,13 +1,13 @@
 import { useState } from 'react'
 import { useNavigate, Link } from 'react-router-dom'
-import { Trash2, Copy, Users, CalendarRange } from 'lucide-react'
+import { Trash2, Copy, Users, CalendarRange, Archive, ArchiveRestore, ChevronDown } from 'lucide-react'
 import ConfirmModal from './ConfirmModal'
 import { SortableList, SortableItem, DragHandle } from './Sortable'
 import { useCoachAccess } from '../lib/useClientsState'
 import { isLockedProgram } from '../lib/coachSync'
 import { scheduleMode } from '../lib/program'
 
-// Your saved splits: drag to reorder (the ⋮⋮ grip), with Set active / Duplicate / Delete, and a
+// Your saved splits: drag to reorder (the ⋮⋮ grip), with Set active / Duplicate / Archive / Delete, and a
 // tap-through to the full-page editor at /split/:id. Lives on the Programs page
 // (it used to be its own tab in the log): Programs is where a split is started,
 // brought in or built, so it's also where the ones you have live.
@@ -15,15 +15,29 @@ import { scheduleMode } from '../lib/program'
 // `programs` is the page's useProgramsState() — passed in rather than called
 // here, because each call holds its own copy of the list and the page needs to
 // see a delete as soon as this card does.
+//
+// Archived splits (any but the active one) fold away under the list, with
+// Restore and Delete.
 export default function SplitList({ programs }) {
   const navigate = useNavigate()
-  const { user, programsState, duplicateRoutine, setActiveRoutine, moveRoutineTo, deleteRoutine } = programs
+  const { user, programsState, setActiveRoutine, setArchived, moveRoutineTo, deleteRoutine } = programs
   const [confirmDelete, setConfirmDelete] = useState(null) // { id, name } | null
+  const [showArchived, setShowArchived] = useState(false)
+  const all = programsState.programs
+  const shown = all.filter((p) => !p.archived)
+  const archived = all.filter((p) => p.archived)
   const { isCoach } = useCoachAccess()
 
+  // The split page makes the copy (SplitLayout, ?from=) — making it here and
+  // opening it raced the save and showed "couldn't be found".
   function handleDuplicate(program) {
-    const copy = duplicateRoutine(program)
-    navigate(`/split/${copy.id}`)
+    navigate(`/split/new?from=${encodeURIComponent(program.id)}`)
+  }
+
+  // Drag indexes are into the shown (unarchived) list; the saved order is the
+  // whole list.
+  function moveShown(from, to) {
+    moveRoutineTo(all.indexOf(shown[from]), all.indexOf(shown[to]))
   }
 
   // "Fixed week · 4 training days" / "5-day rotation · 3 training days" —
@@ -42,18 +56,18 @@ export default function SplitList({ programs }) {
         <p className="text-[12px] text-text-muted mb-4 leading-relaxed">
           The active one is what your log follows — it surfaces today’s session and pre-fills what you planned.
         </p>
-        <SortableList ids={programsState.programs.map((p) => p.id)} onMove={moveRoutineTo}>
+        <SortableList ids={shown.map((p) => p.id)} onMove={moveShown}>
         <div className="space-y-2">
-          {programsState.programs.map((p) => {
+          {shown.map((p) => {
             const isActive = p.id === programsState.activeId
             return (
               <SortableItem
                 key={p.id}
                 id={p.id}
-                className="flex items-center justify-between gap-2 px-3 py-2.5 bg-white border border-border hover:border-border-hover cursor-pointer transition-colors"
+                className="flex flex-wrap items-center justify-between gap-2 px-3 py-2.5 bg-white border border-border hover:border-border-hover cursor-pointer transition-colors"
                 onClick={() => navigate(`/split/${p.id}`)}
               >
-                <div className="min-w-0">
+                <div className="min-w-[6rem] flex-1">
                   <div className="flex items-center gap-2">
                     <span className="text-[13px] font-medium text-text-primary break-words">{p.name}</span>
                     {isActive && (
@@ -66,7 +80,7 @@ export default function SplitList({ programs }) {
                   </div>
                   <p className="text-[11px] text-text-light mt-0.5 truncate">{shapeLabel(p)}</p>
                 </div>
-                <div className="flex items-center gap-1 shrink-0">
+                <div className="flex items-center gap-1 shrink-0 ml-auto">
                   <DragHandle label={`Reorder ${p.name}`} small />
                   {!isActive && (
                     <button
@@ -84,6 +98,16 @@ export default function SplitList({ programs }) {
                   >
                     <Copy className="w-3.5 h-3.5" />
                   </button>
+                  {!isActive && (
+                    <button
+                      onClick={(e) => { e.stopPropagation(); setArchived(p.id, true) }}
+                      aria-label={`Archive ${p.name}`}
+                      title="Archive"
+                      className="text-text-light hover:text-text-primary bg-transparent border-none cursor-pointer p-1"
+                    >
+                      <Archive className="w-3.5 h-3.5" />
+                    </button>
+                  )}
                   {/* Your coach's split comes back on the next load if deleted —
                       it goes when they stop sending it or you unlink. */}
                   {!isLockedProgram(p) && (
@@ -102,6 +126,52 @@ export default function SplitList({ programs }) {
           })}
         </div>
         </SortableList>
+        {archived.length > 0 && (
+          <div className="mt-4">
+            <button
+              onClick={() => setShowArchived((v) => !v)}
+              aria-expanded={showArchived}
+              className="inline-flex items-center gap-1.5 text-[12px] font-medium text-text-muted hover:text-text-primary bg-transparent border-none cursor-pointer p-0 transition-colors"
+            >
+              <ChevronDown className={`w-3.5 h-3.5 transition-transform ${showArchived ? 'rotate-180' : ''}`} />
+              Archived ({archived.length})
+            </button>
+            {showArchived && (
+              <div className="space-y-2 mt-3">
+                {archived.map((p) => (
+                  <div
+                    key={p.id}
+                    onClick={() => navigate(`/split/${p.id}`)}
+                    className="flex flex-wrap items-center justify-between gap-2 px-3 py-2.5 bg-white border border-border hover:border-border-hover cursor-pointer transition-colors"
+                  >
+                    <div className="min-w-[6rem] flex-1">
+                      <span className="text-[13px] font-medium text-text-muted break-words">{p.name}</span>
+                      <p className="text-[11px] text-text-light mt-0.5 truncate">{shapeLabel(p)}</p>
+                    </div>
+                    <div className="flex items-center gap-1 shrink-0 ml-auto">
+                      <button
+                        onClick={(e) => { e.stopPropagation(); setArchived(p.id, false) }}
+                        className="inline-flex items-center gap-1 text-[11px] font-medium text-text-muted hover:text-text-primary bg-white border border-border hover:border-border-hover px-2 py-1 cursor-pointer transition-colors"
+                      >
+                        <ArchiveRestore className="w-3.5 h-3.5" /> Restore
+                      </button>
+                      {!isLockedProgram(p) && (
+                        <button
+                          onClick={(e) => { e.stopPropagation(); setConfirmDelete({ id: p.id, name: p.name }) }}
+                          aria-label={`Delete ${p.name}`}
+                          title="Delete"
+                          className="text-text-light hover:text-red-600 bg-transparent border-none cursor-pointer p-1"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        )}
         <div className="flex items-center justify-between gap-x-4 gap-y-2 flex-wrap mt-4">
           <span className="inline-flex items-center gap-1.5 text-[11px] text-text-light">
             <CalendarRange className="w-3.5 h-3.5" /> Saved automatically{user ? ' to your account' : ' on this device'}.

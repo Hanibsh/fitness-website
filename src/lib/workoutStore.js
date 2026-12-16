@@ -423,7 +423,9 @@ export function setActiveProgram(id) {
 export function deleteProgramById(id) {
   const state = getProgramsState()
   const programs = state.programs.filter((p) => p.id !== id)
-  const activeId = state.activeId === id ? (programs[0]?.id || null) : state.activeId
+  // The next active split is one you haven't archived, when there is one.
+  const next = programs.find((p) => !p.archived) || programs[0]
+  const activeId = state.activeId === id ? (next?.id || null) : state.activeId
   return saveProgramsState({ programs, activeId })
 }
 
