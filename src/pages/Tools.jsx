@@ -1,6 +1,7 @@
 import { motion } from 'framer-motion'
 import { Link } from 'react-router-dom'
-import { Flame, Target, Beef, Pill, Trophy, TrendingDown, Ruler, Dna, ClipboardList, CalendarRange, Footprints } from 'lucide-react'
+import { Flame, Target, Beef, Pill, Trophy, TrendingDown, Ruler, Dna, ClipboardList, CalendarRange, Footprints, Calculator } from 'lucide-react'
+import { openCalculator } from '../lib/calculator'
 
 const tools = [
   {
@@ -14,6 +15,14 @@ const tools = [
     icon: CalendarRange,
     title: 'Training split',
     desc: 'Plan the split your log follows — days, exercises and rep targets, fixed week or rotating.',
+  },
+  // Not a page: opens the pop-up calculator (App's QuickCalculator).
+  {
+    to: 'calculator',
+    onClick: openCalculator,
+    icon: Calculator,
+    title: 'Calculator',
+    desc: 'Quick maths with lb ⇄ kg and in ⇄ cm.',
   },
   {
     to: '/tools/tdee',
@@ -71,6 +80,18 @@ const tools = [
   },
 ]
 
+function ToolCardBody({ tool }) {
+  return (
+    <>
+      <tool.icon className="w-5 h-5 text-text-primary mb-4" />
+      <h3 className="font-heading text-[15px] font-medium text-text-primary mb-1.5 group-hover:text-accent-hover transition-colors">
+        {tool.title}
+      </h3>
+      <p className="text-text-muted text-[13px] leading-relaxed">{tool.desc}</p>
+    </>
+  )
+}
+
 export default function Tools() {
   return (
     <div className="pt-24 pb-16 px-6">
@@ -97,16 +118,21 @@ export default function Tools() {
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.3, delay: i * 0.06 }}
             >
-              <Link
-                to={tool.to}
-                className="block bg-white border border-border rounded-xl p-6 no-underline hover:border-border-hover transition-all group h-full"
-              >
-                <tool.icon className="w-5 h-5 text-text-primary mb-4" />
-                <h3 className="font-heading text-[15px] font-medium text-text-primary mb-1.5 group-hover:text-accent-hover transition-colors">
-                  {tool.title}
-                </h3>
-                <p className="text-text-muted text-[13px] leading-relaxed">{tool.desc}</p>
-              </Link>
+              {tool.onClick ? (
+                <button
+                  onClick={tool.onClick}
+                  className="block w-full text-left bg-white border border-border rounded-xl p-6 cursor-pointer hover:border-border-hover transition-all group h-full"
+                >
+                  <ToolCardBody tool={tool} />
+                </button>
+              ) : (
+                <Link
+                  to={tool.to}
+                  className="block bg-white border border-border rounded-xl p-6 no-underline hover:border-border-hover transition-all group h-full"
+                >
+                  <ToolCardBody tool={tool} />
+                </Link>
+              )}
             </motion.div>
           ))}
         </div>

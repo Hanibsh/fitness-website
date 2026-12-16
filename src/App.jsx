@@ -4,6 +4,7 @@ import Navbar from './components/Navbar'
 import PullToRefresh from './components/PullToRefresh'
 import Home from './pages/Home'
 import InstallPrompt from './components/InstallPrompt'
+import QuickCalculator from './components/QuickCalculator'
 import { useAuth } from './lib/auth'
 import { useTrackReturnPaths } from './lib/returnPath'
 import { pendingInvite, forgetInvite } from './lib/pendingInvite'
@@ -78,6 +79,7 @@ function App() {
   // everywhere (Clients, your profile, Import), so its back link returns there.
   useTrackReturnPaths()
   useResumeInvite(user)
+  const { pathname } = useLocation()
   // Logged-in users land on their dashboard; everyone else gets the marketing
   // home. While auth is resolving, show Home to avoid a flash of empty state.
   const homeElement = user && !loading ? <Dashboard /> : <Home />
@@ -151,6 +153,9 @@ function App() {
       </Suspense>
       <InstallPrompt />
       <PullToRefresh />
+      {/* One calculator for the whole app: a corner bubble on the log, the
+          navbar icon and the Tools card everywhere (lib/calculator.js). */}
+      <QuickCalculator bubble={pathname === '/log'} />
     </div>
   )
 }

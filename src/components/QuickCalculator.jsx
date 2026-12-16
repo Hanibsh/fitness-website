@@ -2,10 +2,13 @@ import { useState, useRef, useEffect, useCallback } from 'react'
 import { createPortal } from 'react-dom'
 import { motion, AnimatePresence } from 'framer-motion'
 import { Calculator, X, Delete } from 'lucide-react'
+import { OPEN_EVENT, TOGGLE_EVENT } from '../lib/calculator'
 
-// A four-function calculator that lives as a bubble in the corner of the log,
-// for the arithmetic that comes up mid-session: plate math, total volume,
-// converting a coach's percentage into a real number.
+// A four-function calculator with lb ⇄ kg and in ⇄ cm keys. Mounted once for
+// the whole app (App.jsx): on the log it sits as a bubble in the corner, for
+// the arithmetic that comes up mid-session (plate math, total volume, a coach's
+// percentage); everywhere else the navbar's calculator icon and the Tools card
+// open it (openCalculator / toggleCalculator in lib/calculator.js).
 //
 // It keeps one accumulator, so `2 + 2 =` leaves 4 on screen and the next
 // operator picks that 4 back up as its left-hand side.
@@ -29,11 +32,17 @@ function apply(a, b, op) {
   }
 }
 
-const LB_TO_KG = 0.45359237 // exact, by definition
+// Both factors are exact, by definition. Each key multiplies by its factor.
+const CONVERSIONS = {
+  'lb-kg': { label: 'lb → kg', factor: 0.45359237 },
+  'kg-lb': { label: 'kg → lb', factor: 1 / 0.45359237 },
+  'in-cm': { label: 'in → cm', factor: 2.54 },
+  'cm-in': { label: 'cm → in', factor: 1 / 2.54 },
+}
 
 const START = { display: '0', acc: null, op: null, history: '', fresh: true, error: false, converted: false }
 
-export default function QuickCalculator() {
+export default function QuickCalculator({ bubble = false }) {
   const [open, setOpen] = useState(false)
   const [calc, setCalc] = useState(START)
   const fabRef = useRef(null)
@@ -93,14 +102,14 @@ export default function QuickCalculator() {
     })
   }, [])
 
-  // lb ⇄ kg on the number on screen, rounded to 2 decimals. A pending
-  // operator stays pending, so `100 + 225 [lb→kg] =` adds the converted value.
-  const convert = useCallback((to) => {
+  // Converts the number on screen, rounded to 2 decimals. A pending operator
+  // stays pending, so `100 + 225 [lb→kg] =` adds the converted value.
+  const convert = useCallback((kind) => {
     setCalc((p) => {
       if (p.error) return p
       const cur = parseFloat(p.display)
-      const res = Math.round((to === 'kg' ? cur * LB_TO_KG : cur / LB_TO_KG) * 100) / 100
-      const label = to === 'kg' ? 'lb → kg' : 'kg → lb'
+      const { label, factor } = CONVERSIONS[kind]
+      const res = Math.round(cur * factor * 100) / 100
       const prefix = p.op != null ? `${fmt(p.acc)} ${p.op} ` : ''
       // fresh: the next digit starts a new number; converted: it's still the
       // operand an operator should fold in.
@@ -111,6 +120,18 @@ export default function QuickCalculator() {
   const clear = useCallback(() => setCalc(START), [])
 
   const close = useCallback(() => setOpen(false), [])
+
+  // The navbar icon toggles, the Tools card opens.
+  useEffect(() => {
+    const onToggle = () => setOpen((o) => !o)
+    const onOpen = () => setOpen(true)
+    window.addEventListener(TOGGLE_EVENT, onToggle)
+    window.addEventListener(OPEN_EVENT, onOpen)
+    return () => {
+      window.removeEventListener(TOGGLE_EVENT, onToggle)
+      window.removeEventListener(OPEN_EVENT, onOpen)
+    }
+  }, [])
 
   // Physical keyboards drive the pad too, but the log page is wall-to-wall
   // weight and rep fields — anything typed into one of those is the user
@@ -200,8 +221,9 @@ export default function QuickCalculator() {
             </div>
 
             <div className="grid grid-cols-4 gap-px bg-border border-t border-border">
-              <button onClick={() => convert('kg')} className={convKey}>lb → kg</button>
-              <button onClick={() => convert('lb')} className={convKey}>kg → lb</button>
+              {Object.entries(CONVERSIONS).map(([kind, { label }]) => (
+                <button key={kind} onClick={() => convert(kind)} className={convKey}>{label}</button>
+              ))}
 
               <button onClick={clear} className={`${opKey} col-span-2`}>C</button>
               <button onClick={back} aria-label="Delete last digit" className={`${opKey} inline-flex items-center justify-center`}>
@@ -232,7 +254,7 @@ export default function QuickCalculator() {
         )}
       </AnimatePresence>
 
-      {!open && (
+      {bubble && !open && (
         <button
           ref={fabRef}
           onClick={() => setOpen(true)}

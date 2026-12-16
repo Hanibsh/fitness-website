@@ -73,7 +73,6 @@ import InjuryBadge from '../components/InjuryBadge'
 import { muscleRecovery, musclesForExercises } from '../lib/engine'
 import UnitHelp from '../components/UnitHelp'
 import LogTabs from '../components/LogTabs'
-import QuickCalculator from '../components/QuickCalculator'
 import RestTimer from '../components/RestTimer'
 import ProgressRing from '../components/ProgressRing'
 import HintBar from '../components/HintBar'
@@ -3792,7 +3791,7 @@ export default function WorkoutTracker() {
           setFocusedSet(null)
         }}
       />
-      <QuickCalculator />
+      {/* The calculator bubble is App's (QuickCalculator, shown on /log). */}
       {sessionUnderway && progress.total > 0 && <ProgressRing done={progress.done} total={progress.total} />}
       {showRestTimer && (
         <RestTimer

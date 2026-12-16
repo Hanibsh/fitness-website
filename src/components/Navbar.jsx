@@ -1,7 +1,8 @@
 import { useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import { motion, AnimatePresence } from 'framer-motion'
-import { Menu, X, LogOut, Users, MessagesSquare, UsersRound, ArrowLeftRight } from 'lucide-react'
+import { Menu, X, LogOut, Users, MessagesSquare, UsersRound, ArrowLeftRight, Calculator } from 'lucide-react'
+import { toggleCalculator } from '../lib/calculator'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../lib/auth'
 import { useCoachAccess } from '../lib/useClientsState'
@@ -110,6 +111,17 @@ export default function Navbar() {
               )}
             </Link>
           )}
+
+          {/* The calculator, from every page (on the log it's also the corner
+              bubble). Opens the same pop-up either way. */}
+          <button
+            onClick={toggleCalculator}
+            aria-label="Calculator"
+            title="Calculator"
+            className="mr-4 lg:mr-6 inline-flex items-center text-text-muted hover:text-text-primary bg-transparent border-none cursor-pointer p-0 transition-colors"
+          >
+            <Calculator className="w-[18px] h-[18px]" />
+          </button>
 
           {/* The full row from 1024px; the menu below that. gap-6 at every
               width. */}
