@@ -20,7 +20,7 @@ import { scheduleMode } from '../lib/program'
 // Restore and Delete.
 export default function SplitList({ programs }) {
   const navigate = useNavigate()
-  const { user, programsState, setActiveRoutine, setArchived, moveRoutineTo, deleteRoutine } = programs
+  const { user, programsState, duplicateRoutine, setActiveRoutine, setArchived, moveRoutineTo, deleteRoutine } = programs
   const [confirmDelete, setConfirmDelete] = useState(null) // { id, name } | null
   const [showArchived, setShowArchived] = useState(false)
   const all = programsState.programs
@@ -28,10 +28,9 @@ export default function SplitList({ programs }) {
   const archived = all.filter((p) => p.archived)
   const { isCoach } = useCoachAccess()
 
-  // The split page makes the copy (SplitLayout, ?from=) — making it here and
-  // opening it raced the save and showed "couldn't be found".
+  // The copy lands right under the original and you stay on the list.
   function handleDuplicate(program) {
-    navigate(`/split/new?from=${encodeURIComponent(program.id)}`)
+    duplicateRoutine(program)
   }
 
   // Drag indexes are into the shown (unarchived) list; the saved order is the

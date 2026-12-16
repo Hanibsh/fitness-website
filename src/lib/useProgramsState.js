@@ -86,7 +86,16 @@ export function useProgramsState() {
     copy.days = JSON.parse(JSON.stringify(program.days))
     // A 7-day rotation must stay a rotation (program.js scheduleMode).
     if (program.schedule) copy.schedule = program.schedule
-    addRoutine(copy)
+    // Right under the original, so it's where you're looking.
+    setProgramsState((prev) => {
+      const at = prev.programs.findIndex((p) => p.id === program.id)
+      const programs = [...prev.programs]
+      programs.splice(at === -1 ? programs.length : at + 1, 0, copy)
+      const next = { programs, activeId: prev.activeId || copy.id }
+      persistLocal(next)
+      persistRemoteNow(next)
+      return next
+    })
     return copy
   }
 

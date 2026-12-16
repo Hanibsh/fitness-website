@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef } from 'react'
-import { Link, Outlet, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom'
+import { Link, Outlet, useLocation, useNavigate, useParams } from 'react-router-dom'
 import { ArrowLeft } from 'lucide-react'
 import { useProgramsState } from '../lib/useProgramsState'
 import { emptyProgram, scheduleMode, effectiveRotation, syncTwins } from '../lib/program'
@@ -21,7 +21,6 @@ export default function SplitLayout() {
   const { id } = useParams()
   const navigate = useNavigate()
   const { pathname } = useLocation()
-  const [searchParams] = useSearchParams()
   const { user, programsState, loading, saveProgram, addRoutine, duplicateRoutine, setActiveRoutine, deleteRoutine } = useProgramsState()
   const isNew = id === 'new'
   const creatingRef = useRef(false)
@@ -32,25 +31,14 @@ export default function SplitLayout() {
   // the swap and the just-created split is already in this hook's in-memory
   // state — no reload, no race. Doing it on the list page navigated to a fresh
   // editor that reloaded storage before the write landed and 404'd.
-  //
-  // `?from=<id>` makes a copy of that split instead of a blank one — the list's
-  // Duplicate button comes here for the same reason (it used to copy on the list
-  // and open the copy before the save landed: "couldn't be found").
-  const fromId = searchParams.get('from')
   useEffect(() => {
     if (isNew && !loading && !creatingRef.current) {
       creatingRef.current = true
-      const source = fromId ? programsState.programs.find((p) => p.id === fromId) : null
-      let program
-      if (source) {
-        program = duplicateRoutine(source)
-      } else {
-        program = emptyProgram()
-        addRoutine(program)
-      }
+      const program = emptyProgram()
+      addRoutine(program)
       navigate(`/split/${program.id}`, { replace: true })
     }
-  }, [isNew, loading, fromId, programsState, addRoutine, duplicateRoutine, navigate])
+  }, [isNew, loading, addRoutine, navigate])
 
   // No ScrollRestoration in this app, so moving between levels would otherwise
   // keep the offset — tapping day 5 landed you halfway down the day page.
