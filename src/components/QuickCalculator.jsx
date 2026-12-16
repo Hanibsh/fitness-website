@@ -4,7 +4,7 @@ import { motion, AnimatePresence } from 'framer-motion'
 import { Calculator, X, Delete } from 'lucide-react'
 import { OPEN_EVENT, TOGGLE_EVENT } from '../lib/calculator'
 
-// A four-function calculator with lb ⇄ kg and in ⇄ cm keys. Mounted once for
+// A four-function calculator with lb|kg and in|cm toggles. Mounted once for
 // the whole app (App.jsx): on the log it sits as a bubble in the corner, for
 // the arithmetic that comes up mid-session (plate math, total volume, a coach's
 // percentage); everywhere else the navbar's calculator icon and the Tools card
@@ -32,15 +32,28 @@ function apply(a, b, op) {
   }
 }
 
-// Both factors are exact, by definition. Each key multiplies by its factor.
-const CONVERSIONS = {
-  'lb-kg': { label: 'lb → kg', factor: 0.45359237 },
-  'kg-lb': { label: 'kg → lb', factor: 1 / 0.45359237 },
-  'in-cm': { label: 'in → cm', factor: 2.54 },
-  'cm-in': { label: 'cm → in', factor: 1 / 2.54 },
+// Two unit toggles. `perBig` is how many of the second unit make one of the
+// first — exact, by definition.
+const UNIT_GROUPS = {
+  mass: { units: ['lb', 'kg'], perBig: 0.45359237 },
+  length: { units: ['in', 'cm'], perBig: 2.54 },
 }
 
-const START = { display: '0', acc: null, op: null, history: '', fresh: true, error: false, converted: false }
+function convertValue(group, value, from, to) {
+  if (from === to) return value
+  const { units, perBig } = UNIT_GROUPS[group]
+  const res = from === units[0] ? value * perBig : value / perBig
+  return Math.round(res * 100) / 100
+}
+
+// `units`: which side of each toggle is lit — the unit the number on screen is
+// in (null until first used). `origin`: the number as it was before this run of
+// toggling ({ group, unit, value }), so flipping back gives it back exactly
+// instead of drifting through rounding. Anything but a toggle drops it.
+const START = {
+  display: '0', acc: null, op: null, history: '', fresh: true, error: false, converted: false,
+  units: { mass: null, length: null }, origin: null,
+}
 
 export default function QuickCalculator({ bubble = false }) {
   const [open, setOpen] = useState(false)
@@ -53,17 +66,17 @@ export default function QuickCalculator({ bubble = false }) {
   const digit = useCallback((d) => {
     setCalc((p) => {
       const base = p.error ? START : p
-      if (base.fresh || base.display === '0') return { ...base, display: d, fresh: false, error: false }
+      if (base.fresh || base.display === '0') return { ...base, display: d, fresh: false, error: false, origin: null }
       if (base.display.replace(/[^0-9]/g, '').length >= 12) return base
-      return { ...base, display: base.display + d, fresh: false }
+      return { ...base, display: base.display + d, fresh: false, origin: null }
     })
   }, [])
 
   const dot = useCallback(() => {
     setCalc((p) => {
       const base = p.error ? START : p
-      if (base.fresh) return { ...base, display: '0.', fresh: false, error: false }
-      return base.display.includes('.') ? base : { ...base, display: base.display + '.' }
+      if (base.fresh) return { ...base, display: '0.', fresh: false, error: false, origin: null }
+      return base.display.includes('.') ? base : { ...base, display: base.display + '.', origin: null }
     })
   }, [])
 
@@ -76,9 +89,9 @@ export default function QuickCalculator({ bubble = false }) {
       if (p.op && (!p.fresh || p.converted)) {
         const res = apply(p.acc, cur, p.op)
         if (res === null) return { ...START, error: true, display: 'Error' }
-        return { ...p, acc: res, display: fmt(res), op: next, fresh: true, converted: false, history: `${fmt(res)} ${next}` }
+        return { ...p, acc: res, display: fmt(res), op: next, fresh: true, converted: false, origin: null, history: `${fmt(res)} ${next}` }
       }
-      return { ...p, acc: cur, op: next, fresh: true, converted: false, history: `${fmt(cur)} ${next}` }
+      return { ...p, acc: cur, op: next, fresh: true, converted: false, origin: null, history: `${fmt(cur)} ${next}` }
     })
   }, [])
 
@@ -86,10 +99,10 @@ export default function QuickCalculator({ bubble = false }) {
     setCalc((p) => {
       if (p.error) return p
       const cur = parseFloat(p.display)
-      if (p.op == null) return { ...p, history: `${fmt(cur)} =`, fresh: true }
+      if (p.op == null) return { ...p, history: `${fmt(cur)} =`, fresh: true, origin: null }
       const res = apply(p.acc, cur, p.op)
       if (res === null) return { ...START, error: true, display: 'Error' }
-      return { display: fmt(res), acc: null, op: null, fresh: true, error: false, history: `${fmt(p.acc)} ${p.op} ${fmt(cur)} =` }
+      return { ...p, display: fmt(res), acc: null, op: null, fresh: true, error: false, converted: false, origin: null, history: `${fmt(p.acc)} ${p.op} ${fmt(cur)} =` }
     })
   }, [])
 
@@ -98,22 +111,29 @@ export default function QuickCalculator({ bubble = false }) {
       if (p.error) return START
       if (p.fresh) return p
       const next = p.display.slice(0, -1)
-      return { ...p, display: next === '' || next === '-' ? '0' : next }
+      return { ...p, display: next === '' || next === '-' ? '0' : next, origin: null }
     })
   }, [])
 
-  // Converts the number on screen, rounded to 2 decimals. A pending operator
-  // stays pending, so `100 + 225 [lb→kg] =` adds the converted value.
-  const convert = useCallback((kind) => {
+  // Puts the number on screen into `to`, rounded to 2 decimals. Tapping the lit
+  // side does nothing; with neither lit, the number is taken to be in the other
+  // unit. A pending operator stays pending, so `100 + 225 [kg] =` adds 102.06.
+  const setUnit = useCallback((group, to) => {
     setCalc((p) => {
       if (p.error) return p
-      const cur = parseFloat(p.display)
-      const { label, factor } = CONVERSIONS[kind]
-      const res = Math.round(cur * factor * 100) / 100
+      const current = p.units[group]
+      if (current === to) return p
+      const from = current ?? UNIT_GROUPS[group].units.find((u) => u !== to)
+      const origin = p.origin?.group === group ? p.origin : { group, unit: from, value: parseFloat(p.display) }
+      const res = convertValue(group, origin.value, origin.unit, to)
       const prefix = p.op != null ? `${fmt(p.acc)} ${p.op} ` : ''
+      const what = to === origin.unit ? `${fmt(origin.value)} ${to}` : `${fmt(origin.value)} ${origin.unit} → ${to}`
       // fresh: the next digit starts a new number; converted: it's still the
       // operand an operator should fold in.
-      return { ...p, display: fmt(res), fresh: true, converted: true, history: `${prefix}${fmt(cur)} ${label}` }
+      return {
+        ...p, display: fmt(res), fresh: true, converted: true, origin,
+        units: { ...p.units, [group]: to }, history: `${prefix}${what}`,
+      }
     })
   }, [])
 
@@ -184,7 +204,6 @@ export default function QuickCalculator({ bubble = false }) {
   const base = 'py-3.5 text-[15px] bg-white border-none cursor-pointer hover:bg-cream-dark active:bg-cream-dark transition-colors'
   const key = `${base} text-text-primary`
   const opKey = `${base} text-text-muted font-medium`
-  const convKey = 'py-3 text-[13px] bg-white border-none cursor-pointer hover:bg-cream-dark active:bg-cream-dark transition-colors text-text-muted font-medium col-span-2'
 
   // Portalled to body: the log wraps its content in a motion.div, and a
   // transform on an ancestor makes it the containing block for anything fixed.
@@ -221,8 +240,26 @@ export default function QuickCalculator({ bubble = false }) {
             </div>
 
             <div className="grid grid-cols-4 gap-px bg-border border-t border-border">
-              {Object.entries(CONVERSIONS).map(([kind, { label }]) => (
-                <button key={kind} onClick={() => convert(kind)} className={convKey}>{label}</button>
+              {Object.entries(UNIT_GROUPS).map(([group, { units }]) => (
+                <div key={group} role="group" aria-label={`${units[0]} or ${units[1]}`} className="col-span-2 grid grid-cols-2 gap-1 bg-white p-1.5">
+                  {units.map((u) => {
+                    const lit = calc.units[group] === u
+                    return (
+                      <button
+                        key={u}
+                        onClick={() => setUnit(group, u)}
+                        aria-pressed={lit}
+                        className={`py-1.5 text-[13px] font-medium border cursor-pointer transition-colors ${
+                          lit
+                            ? 'bg-text-primary text-cream border-text-primary'
+                            : 'bg-white text-text-muted border-border hover:text-text-primary hover:border-border-hover'
+                        }`}
+                      >
+                        {u}
+                      </button>
+                    )
+                  })}
+                </div>
               ))}
 
               <button onClick={clear} className={`${opKey} col-span-2`}>C</button>
