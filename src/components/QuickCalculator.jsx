@@ -29,7 +29,9 @@ function apply(a, b, op) {
   }
 }
 
-const START = { display: '0', acc: null, op: null, history: '', fresh: true, error: false }
+const LB_TO_KG = 0.45359237 // exact, by definition
+
+const START = { display: '0', acc: null, op: null, history: '', fresh: true, error: false, converted: false }
 
 export default function QuickCalculator() {
   const [open, setOpen] = useState(false)
@@ -61,12 +63,13 @@ export default function QuickCalculator() {
       if (p.error) return p
       const cur = parseFloat(p.display)
       // Pressing an operator twice in a row just swaps it — nothing new to fold in.
-      if (p.op && !p.fresh) {
+      // A just-converted number is new, though fresh (see convert).
+      if (p.op && (!p.fresh || p.converted)) {
         const res = apply(p.acc, cur, p.op)
         if (res === null) return { ...START, error: true, display: 'Error' }
-        return { ...p, acc: res, display: fmt(res), op: next, fresh: true, history: `${fmt(res)} ${next}` }
+        return { ...p, acc: res, display: fmt(res), op: next, fresh: true, converted: false, history: `${fmt(res)} ${next}` }
       }
-      return { ...p, acc: cur, op: next, fresh: true, history: `${fmt(cur)} ${next}` }
+      return { ...p, acc: cur, op: next, fresh: true, converted: false, history: `${fmt(cur)} ${next}` }
     })
   }, [])
 
@@ -87,6 +90,21 @@ export default function QuickCalculator() {
       if (p.fresh) return p
       const next = p.display.slice(0, -1)
       return { ...p, display: next === '' || next === '-' ? '0' : next }
+    })
+  }, [])
+
+  // lb ⇄ kg on the number on screen, rounded to 2 decimals. A pending
+  // operator stays pending, so `100 + 225 [lb→kg] =` adds the converted value.
+  const convert = useCallback((to) => {
+    setCalc((p) => {
+      if (p.error) return p
+      const cur = parseFloat(p.display)
+      const res = Math.round((to === 'kg' ? cur * LB_TO_KG : cur / LB_TO_KG) * 100) / 100
+      const label = to === 'kg' ? 'lb → kg' : 'kg → lb'
+      const prefix = p.op != null ? `${fmt(p.acc)} ${p.op} ` : ''
+      // fresh: the next digit starts a new number; converted: it's still the
+      // operand an operator should fold in.
+      return { ...p, display: fmt(res), fresh: true, converted: true, history: `${prefix}${fmt(cur)} ${label}` }
     })
   }, [])
 
@@ -145,6 +163,7 @@ export default function QuickCalculator() {
   const base = 'py-3.5 text-[15px] bg-white border-none cursor-pointer hover:bg-cream-dark active:bg-cream-dark transition-colors'
   const key = `${base} text-text-primary`
   const opKey = `${base} text-text-muted font-medium`
+  const convKey = 'py-3 text-[13px] bg-white border-none cursor-pointer hover:bg-cream-dark active:bg-cream-dark transition-colors text-text-muted font-medium col-span-2'
 
   // Portalled to body: the log wraps its content in a motion.div, and a
   // transform on an ancestor makes it the containing block for anything fixed.
@@ -181,6 +200,9 @@ export default function QuickCalculator() {
             </div>
 
             <div className="grid grid-cols-4 gap-px bg-border border-t border-border">
+              <button onClick={() => convert('kg')} className={convKey}>lb → kg</button>
+              <button onClick={() => convert('lb')} className={convKey}>kg → lb</button>
+
               <button onClick={clear} className={`${opKey} col-span-2`}>C</button>
               <button onClick={back} aria-label="Delete last digit" className={`${opKey} inline-flex items-center justify-center`}>
                 <Delete className="w-4 h-4" />
