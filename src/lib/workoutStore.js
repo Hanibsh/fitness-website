@@ -182,8 +182,9 @@ export function takeHintWeight(prev, next) {
 // too: it only marks a timestamp the app guessed on your behalf as still open
 // to correction, which is a question that dies with the draft.
 export function stripHints(exercises) {
-  // `hintFrom` (where borrowed suggestions came from) is scaffolding as well.
-  return exercises.map(({ hintFrom: _hintFrom, ...ex }) => ({
+  // `hintFrom` / `hintSource` (where borrowed suggestions came from) are
+  // scaffolding as well.
+  return exercises.map(({ hintFrom: _hintFrom, hintSource: _hintSource, ...ex }) => ({
     ...ex,
     sets: ex.sets.map((s) => {
       if (!s.hint && !s.stampAuto) return s
@@ -273,6 +274,45 @@ export function setsFromPrevious(prevEx, fromUnit, toUnit, opts = {}) {
     const wanted = wantedShape(s)
     const shaped = wanted === null || wanted === !!mirrored.left ? mirrored : convertSet(mirrored, wanted)
     return out(shaped)
+  })
+}
+
+// The sets a SWAPPED-IN movement opens with when it has no history of its own:
+// the swapped-out exercise's rows, as grey suggestions. Each field carries what
+// was typed, else the grey number it was still showing, so swapping before
+// logging anything passes last time's numbers along too. Set count, warm-ups
+// and each set's L/R shape come across; a laterality the DB fixes for the new
+// movement still reshapes every row (setsFromPrevious).
+//
+// Weighted <-> bodyweight keeps reps and RIR only: a pulldown's stack weight
+// says nothing about what to hang off a pull-up belt. Strength <-> cardio, or
+// an old exercise with nothing in it, returns null — nothing worth carrying.
+export function hintsFromSwap(oldEx, unit, { kind = 'strength', laterality, bodyweight = false, bw = 0 } = {}) {
+  if (!oldEx || !Array.isArray(oldEx.sets) || !oldEx.sets.length) return null
+  if ((oldEx.kind === 'cardio') !== (kind === 'cardio')) return null
+  const effective = oldEx.sets.map((s) => promoteHint(s))
+  const has = (v) => v !== '' && v != null
+  const anyValue = effective.some((s) =>
+    s.left
+      ? ['left', 'right'].some((k) => ['weight', 'reps', 'rir'].some((f) => has(s[k]?.[f])))
+      : ['weight', 'added', 'reps', 'rir', 'duration', 'distance'].some((f) => has(s[f]) && !(f === 'weight' && s.bw != null))
+  )
+  if (!anyValue) return null
+  let sets = effective
+  if (kind !== 'cardio' && !!oldEx.bodyweight !== !!bodyweight) {
+    sets = effective.map((s) => {
+      const src = s.left ? s.left : s
+      const type = s.type ? { type: s.type } : {}
+      return bodyweight
+        ? { id: s.id, ...type, added: '', reps: src.reps ?? '', rir: src.rir ?? '', bw }
+        : { id: s.id, ...type, weight: '', reps: src.reps ?? '', rir: src.rir ?? '' }
+    })
+  }
+  return setsFromPrevious({ sets, bodyweight: kind !== 'cardio' && !!bodyweight }, unit, unit, {
+    laterality: kind === 'cardio' ? undefined : laterality,
+    bodyweight: kind !== 'cardio' && !!bodyweight,
+    bw,
+    asHint: true,
   })
 }
 

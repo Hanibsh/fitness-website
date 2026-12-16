@@ -11,6 +11,7 @@ import {
   createSet,
   convertSet,
   setsFromPrevious,
+  hintsFromSwap,
   promoteHint,
   takeHintWeight,
   stripHints,
@@ -919,9 +920,16 @@ export default function WorkoutTracker() {
 
   // Replace an exercise's identity (name/kind/DB link) mid-session, keeping
   // its slot (position, superset membership, planned-exercise link) but
-  // resetting its sets to the new movement's shape — same number of sets as
-  // before, blank values, fresh rep-target lookup. The note comes from the
-  // movement you swapped TO: the old one's cue referred to a different lift.
+  // resetting its sets to the new movement's shape — at least as many sets as
+  // before, fresh rep-target lookup. The note comes from the movement you
+  // swapped TO: the old one's cue referred to a different lift.
+  //
+  // Nothing is typed in; the rows open with grey suggestions. The new
+  // movement's own last time wins (loads don't transfer between lifts — a
+  // barbell bench number is no target for a dumbbell press); one it has never
+  // logged borrows the swapped-out exercise's numbers instead, and the fill
+  // button says whose they are. Same in a past workout being edited, where
+  // "last time" means before that workout.
   function substituteExercise(exId, name, kind, exerciseId) {
     const trimmed = name.trim().slice(0, 60)
     if (!trimmed) return
@@ -942,8 +950,18 @@ export default function WorkoutTracker() {
           const setOpts = fresh.bodyweight ? { bodyweight: true, bw } : { unilateral: fresh.unilateral }
           fresh.sets.push(createSet(fresh.sets[fresh.sets.length - 1], setOpts))
         }
+        fresh.plannedExerciseId = e.plannedExerciseId
+        const before = d.editingId || d.backdated ? history.filter((s) => s.id !== d.editingId && s.date < (d.date || Date.now())) : history
+        let hinted = isStrength ? prefillFromHistory(fresh, bw, null, null, before) : fresh
+        if (hinted === fresh) {
+          const carried = hintsFromSwap(e, unit, { kind, laterality, bodyweight, bw })
+          if (carried) {
+            const shapeSet = [...carried].reverse().find((s) => s.type !== 'warmup') || carried[carried.length - 1]
+            hinted = { ...fresh, sets: carried, unilateral: isStrength && !bodyweight ? !!shapeSet.left : fresh.unilateral, hintSource: e.name }
+          }
+        }
         return {
-          ...fresh,
+          ...hinted,
           id: e.id,
           supersetId: kind === 'cardio' || e.kind === 'cardio' ? null : e.supersetId,
           plannedExerciseId: e.plannedExerciseId,
@@ -1597,10 +1615,12 @@ export default function WorkoutTracker() {
   // or added was saved to (splitSync). Last time's warm-ups lend them their
   // suggestions, in order. A row with no opinion (null) replays last time's
   // warm-ups as they were, as it always has.
-  function prefillFromHistory(ex, sessionBw, plannedUnilateral = null, plannedWarmup = null) {
+  // `sessions` narrows where "last time" is looked for (a swap inside a past
+  // workout only looks before it).
+  function prefillFromHistory(ex, sessionBw, plannedUnilateral = null, plannedWarmup = null, sessions = history) {
     if (ex.kind === 'cardio') return ex
     const slotIds = slotRowIds(program, ex.plannedExerciseId)
-    const last = lastLoggedExercise(history, { exerciseId: ex.exerciseId, name: ex.name, slotIds })
+    const last = lastLoggedExercise(sessions, { exerciseId: ex.exerciseId, name: ex.name, slotIds })
     if (!last) return ex
     // A planned exercise borrowing numbers from somewhere else says where, so
     // you know they're a starting point, not this day's own history.
@@ -2884,9 +2904,10 @@ export default function WorkoutTracker() {
             <button
               type="button"
               onClick={() => fillFromHint(ex.id)}
-              className="inline-flex items-center gap-1.5 text-[12px] text-text-muted hover:text-text-primary bg-transparent border-none cursor-pointer mt-1 transition-colors"
+              className="inline-flex max-w-full items-center gap-1.5 text-[12px] text-text-muted hover:text-text-primary bg-transparent border-none cursor-pointer mt-1 transition-colors"
             >
-              <Repeat className="w-3.5 h-3.5 shrink-0" /> Same as last time
+              <Repeat className="w-3.5 h-3.5 shrink-0" />
+              {ex.hintSource ? <span className="min-w-0 truncate">Same as {ex.hintSource}</span> : 'Same as last time'}
               {ex.hintFrom && <span>· from {ex.hintFrom}</span>}
             </button>
           )}
