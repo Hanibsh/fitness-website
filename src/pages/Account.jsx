@@ -15,6 +15,7 @@ import { asset } from '../lib/assets'
 import { trainingYearsFromStart } from '../lib/profilePrefill'
 import FocusPicker from '../components/FocusPicker'
 import DashboardSettings from '../components/DashboardSettings'
+import ToolsSettings from '../components/ToolsSettings'
 import ThemePicker from '../components/ThemePicker'
 import ProfileSection from '../components/ProfileSection'
 import UnitHelp from '../components/UnitHelp'
@@ -89,13 +90,15 @@ export default function Account() {
   // next to the unit picker and the theme, and works logged out.
   const [restTimerOn, setRestTimerOn] = useState(() => getRestTimer().enabled)
 
-  // The dashboard's "Customize" link arrives with #dashboard; the router doesn't
-  // scroll to a hash by itself, and the section only exists once loading ends.
+  // The dashboard's and the Tools page's "Customize" links arrive with
+  // #dashboard / #tools; the router doesn't scroll to a hash by itself, and the
+  // section only exists once loading ends.
   const location = useLocation()
+  const linkedSection = ['#dashboard', '#tools'].includes(location.hash) ? location.hash.slice(1) : null
 
   // Which sections are open (components/ProfileSection.jsx). All start closed;
-  // the dashboard's Customize link opens its own.
-  const [openSections, setOpenSections] = useState(() => new Set(location.hash === '#dashboard' ? ['dashboard'] : []))
+  // a Customize link opens its own.
+  const [openSections, setOpenSections] = useState(() => new Set(linkedSection ? [linkedSection] : []))
   const openSection = (id) => setOpenSections((prev) => (prev.has(id) ? prev : new Set(prev).add(id)))
   const sec = (id) => ({
     open: openSections.has(id),
@@ -108,10 +111,10 @@ export default function Account() {
   })
 
   useEffect(() => {
-    if (location.hash !== '#dashboard' || (user && loading)) return
-    openSection('dashboard')
-    document.getElementById('dashboard')?.scrollIntoView({ block: 'start' })
-  }, [location.hash, loading, user])
+    if (!linkedSection || (user && loading)) return
+    openSection(linkedSection)
+    document.getElementById(linkedSection)?.scrollIntoView({ block: 'start' })
+  }, [linkedSection, loading, user])
 
   function toggleRestTimer(enabled) {
     setRestTimerOn(enabled)
@@ -306,6 +309,15 @@ export default function Account() {
     </ProfileSection>
   )
 
+  // Same as the dashboard's: both branches, device-only signed out. The Tools
+  // page's "Customize" link lands here (#tools).
+  const toolsSection = (
+    <ProfileSection id="tools" title="Tools" {...sec('tools')}>
+      <p className="text-[13px] text-text-muted mb-4">Pick your tools and their order.</p>
+      <ToolsSettings />
+    </ProfileSection>
+  )
+
   // Only for a linked client. Signed out it only ever shows the dev sample.
   const coachSection = coach && <CoachSection coach={coach} onStop={stopCoaching} sectionProps={sec('coach')} />
 
@@ -336,6 +348,7 @@ export default function Account() {
               <div className="space-y-3">
                 {coachSection}
                 {dashboardSection}
+                {toolsSection}
                 {appearanceSection}
                 {restTimerSection}
               </div>
@@ -576,6 +589,7 @@ export default function Account() {
 
                 {/* ---- Dashboard --------------------------------------------------- */}
                 {dashboardSection}
+                {toolsSection}
 
                 {/* ---- Appearance -------------------------------------------------- */}
                 {appearanceSection}

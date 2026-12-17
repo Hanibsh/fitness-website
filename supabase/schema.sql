@@ -57,6 +57,9 @@ create table if not exists public.profiles (
   -- Which dashboard cards show and in what order: { order: [ids], hidden: [ids] }
   -- (lib/dashboardLayout.js). Unknown ids are dropped on read.
   dashboard_layout jsonb,
+  -- Which tools the Tools page shows and in what order, same shape
+  -- (lib/toolsLayout.js).
+  tools_layout jsonb,
   -- The site theme from Profile → Appearance (an id from lib/theme.js THEMES),
   -- so it follows you between devices. Unknown ids are ignored on read.
   theme text,
@@ -89,6 +92,7 @@ alter table public.profiles add column if not exists daily_steps int;
 alter table public.profiles add column if not exists diet text;
 alter table public.profiles add column if not exists training_start_year int;
 alter table public.profiles add column if not exists dashboard_layout jsonb;
+alter table public.profiles add column if not exists tools_layout jsonb;
 alter table public.profiles add column if not exists theme text;
 alter table public.profiles add column if not exists is_coach boolean not null default false;
 
