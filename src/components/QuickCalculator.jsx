@@ -1,10 +1,10 @@
 import { useState, useRef, useEffect, useCallback } from 'react'
 import { createPortal } from 'react-dom'
 import { motion, AnimatePresence } from 'framer-motion'
-import { Calculator, X, Delete } from 'lucide-react'
+import { Calculator, X, Delete, ChevronDown } from 'lucide-react'
 import { OPEN_EVENT, TOGGLE_EVENT } from '../lib/calculator'
 
-// A four-function calculator with lb|kg and in|cm toggles. Mounted once for
+// A four-function calculator with a unit converter (a pair picker + toggle). Mounted once for
 // the whole app (App.jsx): on the log it sits as a bubble in the corner, for
 // the arithmetic that comes up mid-session (plate math, total volume, a coach's
 // percentage); everywhere else the navbar's calculator icon and the Tools card
@@ -32,32 +32,48 @@ function apply(a, b, op) {
   }
 }
 
-// Two unit toggles. `perBig` is how many of the second unit make one of the
-// first — exact, by definition.
-const UNIT_GROUPS = {
-  mass: { units: ['lb', 'kg'], perBig: 0.45359237 },
-  length: { units: ['in', 'cm'], perBig: 2.54 },
-}
+// The conversions a lifter meets. `factor`: how many of the second unit make
+// one of the first — exact by definition (fl oz is the US one).
+const PAIRS = [
+  { id: 'lb-kg', units: ['lb', 'kg'], factor: 0.45359237 },
+  { id: 'oz-g', units: ['oz', 'g'], factor: 28.349523125 },
+  { id: 'kcal-kj', units: ['kcal', 'kJ'], factor: 4.184 },
+  { id: 'floz-ml', units: ['fl oz', 'ml'], factor: 29.5735295625 },
+  { id: 'in-cm', units: ['in', 'cm'], factor: 2.54 },
+  { id: 'mi-km', units: ['mi', 'km'], factor: 1.609344 },
+  { id: 'mph-kmh', units: ['mph', 'km/h'], factor: 1.609344 },
+  { id: 'yd-m', units: ['yd', 'm'], factor: 0.9144 },
+]
+const PAIR_KEY = 'leon_calc_pair' // this device's last pick
 
-function convertValue(group, value, from, to) {
+function convertValue(pair, value, from, to) {
   if (from === to) return value
-  const { units, perBig } = UNIT_GROUPS[group]
-  const res = from === units[0] ? value * perBig : value / perBig
+  const res = from === pair.units[0] ? value * pair.factor : value / pair.factor
   return Math.round(res * 100) / 100
 }
 
-// `units`: which side of each toggle is lit — the unit the number on screen is
-// in (null until first used). `origin`: the number as it was before this run of
-// toggling ({ group, unit, value }), so flipping back gives it back exactly
-// instead of drifting through rounding. Anything but a toggle drops it.
+function savedPair() {
+  try {
+    return PAIRS.find((x) => x.id === localStorage.getItem(PAIR_KEY)) || PAIRS[0]
+  } catch {
+    return PAIRS[0]
+  }
+}
+
+// `lit`: which side of the toggle is lit — the unit the number on screen is in
+// (null until used, and again after a new pair is picked). `origin`: the number
+// as it was before this run of toggling ({ unit, value }), so flipping back
+// gives it back exactly instead of drifting through rounding. Anything but a
+// toggle drops it.
 const START = {
   display: '0', acc: null, op: null, history: '', fresh: true, error: false, converted: false,
-  units: { mass: null, length: null }, origin: null,
+  lit: null, origin: null,
 }
 
 export default function QuickCalculator({ bubble = false }) {
   const [open, setOpen] = useState(false)
   const [calc, setCalc] = useState(START)
+  const [pair, setPair] = useState(savedPair)
   const fabRef = useRef(null)
   const panelRef = useRef(null)
 
@@ -118,25 +134,26 @@ export default function QuickCalculator({ bubble = false }) {
   // Puts the number on screen into `to`, rounded to 2 decimals. Tapping the lit
   // side does nothing; with neither lit, the number is taken to be in the other
   // unit. A pending operator stays pending, so `100 + 225 [kg] =` adds 102.06.
-  const setUnit = useCallback((group, to) => {
+  const setUnit = useCallback((to) => {
     setCalc((p) => {
-      if (p.error) return p
-      const current = p.units[group]
-      if (current === to) return p
-      const from = current ?? UNIT_GROUPS[group].units.find((u) => u !== to)
-      const origin = p.origin?.group === group ? p.origin : { group, unit: from, value: parseFloat(p.display) }
-      const res = convertValue(group, origin.value, origin.unit, to)
+      if (p.error || p.lit === to) return p
+      const from = p.lit ?? pair.units.find((u) => u !== to)
+      const origin = p.origin ?? { unit: from, value: parseFloat(p.display) }
+      const res = convertValue(pair, origin.value, origin.unit, to)
       const prefix = p.op != null ? `${fmt(p.acc)} ${p.op} ` : ''
       const what = to === origin.unit ? `${fmt(origin.value)} ${to}` : `${fmt(origin.value)} ${origin.unit} → ${to}`
       // fresh: the next digit starts a new number; converted: it's still the
-      // operand an operator should fold in. Only one toggle is lit at a time:
-      // a number is a weight or a length, not both.
-      const units = { mass: null, length: null, [group]: to }
-      return {
-        ...p, display: fmt(res), fresh: true, converted: true, origin,
-        units, history: `${prefix}${what}`,
-      }
+      // operand an operator should fold in.
+      return { ...p, display: fmt(res), fresh: true, converted: true, origin, lit: to, history: `${prefix}${what}` }
     })
+  }, [pair])
+
+  // A new pair starts unlit: the number on screen isn't in either unit yet.
+  const pickPair = useCallback((id) => {
+    const next = PAIRS.find((x) => x.id === id) || PAIRS[0]
+    setPair(next)
+    setCalc((p) => ({ ...p, lit: null, origin: null }))
+    try { localStorage.setItem(PAIR_KEY, next.id) } catch { /* private mode: just this visit */ }
   }, [])
 
   const clear = useCallback(() => setCalc(START), [])
@@ -242,16 +259,38 @@ export default function QuickCalculator({ bubble = false }) {
             </div>
 
             <div className="grid grid-cols-4 gap-px bg-border border-t border-border">
-              {Object.entries(UNIT_GROUPS).map(([group, { units }]) => (
-                <div key={group} role="group" aria-label={`${units[0]} or ${units[1]}`} className="col-span-2 grid grid-cols-2 gap-1 bg-white p-1.5">
+              {/* The label is drawn here; the real <select> sits invisibly on top
+                  so a tap opens the phone's own picker. Touch screens force
+                  selects to 16px (index.css, stops iOS zooming), which wouldn't
+                  fit "mph ⇄ km/h" in this box. */}
+              <div className="col-span-2 bg-white p-1.5">
+                <div className="relative h-full flex items-center justify-between gap-1 border border-border hover:border-border-hover focus-within:border-text-primary pl-1.5 pr-1 py-1.5 transition-colors">
+                  <span className="text-[12px] font-medium text-text-primary whitespace-nowrap" aria-hidden="true">
+                    {pair.units[0]} ⇄ {pair.units[1]}
+                  </span>
+                  <ChevronDown className="w-3 h-3 shrink-0 text-text-light" aria-hidden="true" />
+                  <select
+                    value={pair.id}
+                    onChange={(e) => pickPair(e.target.value)}
+                    aria-label="Units to convert"
+                    className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
+                  >
+                    {PAIRS.map((x) => (
+                      <option key={x.id} value={x.id}>{x.units[0]} ⇄ {x.units[1]}</option>
+                    ))}
+                  </select>
+                </div>
+              </div>
+              {[pair].map(({ id, units }) => (
+                <div key={id} role="group" aria-label={`${units[0]} or ${units[1]}`} className="col-span-2 grid grid-cols-2 gap-1 bg-white p-1.5">
                   {units.map((u) => {
-                    const lit = calc.units[group] === u
+                    const lit = calc.lit === u
                     return (
                       <button
                         key={u}
-                        onClick={() => setUnit(group, u)}
+                        onClick={() => setUnit(u)}
                         aria-pressed={lit}
-                        className={`py-1.5 text-[13px] font-medium border cursor-pointer transition-colors ${
+                        className={`py-1.5 px-0.5 text-[13px] font-medium border cursor-pointer whitespace-nowrap transition-colors ${
                           lit
                             ? 'bg-text-primary text-cream border-text-primary'
                             : 'bg-white text-text-muted border-border hover:text-text-primary hover:border-border-hover'

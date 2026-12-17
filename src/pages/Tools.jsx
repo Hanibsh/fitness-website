@@ -22,7 +22,7 @@ const tools = [
     onClick: openCalculator,
     icon: Calculator,
     title: 'Calculator',
-    desc: 'Quick maths with lb ⇄ kg and in ⇄ cm.',
+    desc: 'Quick maths and unit conversions.',
   },
   {
     to: '/tools/tdee',
