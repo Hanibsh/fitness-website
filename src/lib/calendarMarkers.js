@@ -1,4 +1,4 @@
-// The dot/square styles the calendar grid draws, and the legend explains.
+// The dot/square styles and split words the calendar grid draws.
 //
 // Their own module because two components need them (WorkoutCalendar draws
 // them, CalendarPage's legend labels them) and the legend used to keep a
@@ -34,6 +34,42 @@ export function splitColor(name) {
 export function splitBorderColor(name) {
   const n = (name || '').toLowerCase()
   return (SPLIT_COLOR.find(s => n.includes(s.match)) || SPLIT_FALLBACK).border
+}
+
+// The word the full calendar writes on a day: the split's own label when we
+// recognise it, else the first word of the session name. `short` is the phone
+// version — a cell there is ~28px, which fits "Push" but not "Upper".
+const SHORT_LABEL = { Upper: 'Up', Lower: 'Low' }
+
+export function splitLabel(name, { short = false } = {}) {
+  const n = (name || '').toLowerCase()
+  const hit = SPLIT_COLOR.find(s => n.includes(s.match))
+  if (hit) return short ? SHORT_LABEL[hit.label] || hit.label : hit.label
+  const first = (name || '').trim().split(/\s+/)[0] || 'Workout'
+  const max = short ? 4 : 7
+  return first.length > max ? `${first.slice(0, max - 1)}…` : first
+}
+
+export const CARDIO_STYLE = SPLIT_COLOR.find(s => s.match === 'cardio')
+
+// A session that IS cardio: named so, or holding nothing but cardio entries.
+export function isCardioSession(s) {
+  const ex = s?.exercises || []
+  return (s?.name || '').toLowerCase().includes('cardio') || (ex.length > 0 && ex.every(e => e.kind === 'cardio'))
+}
+
+// Cardio done as part of a session — a cardio entry with time or distance on
+// it. Lifting sessions are coloured by their name, so without this the cardio
+// tacked onto an Upper day never showed on the calendar at all.
+export function sessionHasCardio(s) {
+  if (isCardioSession(s)) return true
+  return (s?.exercises || []).some(e => e.kind === 'cardio' &&
+    (e.sets || []).some(set => set.type !== 'warmup' && (Number(set.duration) > 0 || Number(set.distance) > 0)))
+}
+
+// A planned split day that carries cardio.
+export function planHasCardio(day) {
+  return (day?.exercises || []).some(e => e.kind === 'cardio')
 }
 
 // Square markers (not circles) so a day you marked off reads distinctly from a

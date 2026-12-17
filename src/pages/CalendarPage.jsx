@@ -18,7 +18,6 @@ import { openInjuries } from '../lib/injuries'
 import WorkoutCalendar from '../components/WorkoutCalendar'
 import Card from '../components/Card'
 import SectionHeading from '../components/SectionHeading'
-import { REASON_COLOR, STATUS_MARKER, SPLIT_COLOR, INJURY_BAND } from '../lib/calendarMarkers'
 import CalendarDayPanel from '../components/CalendarDayPanel'
 import SessionSummary from '../components/SessionSummary'
 import SendToCoachButton from '../components/SendToCoachButton'
@@ -256,44 +255,7 @@ export default function CalendarPage() {
               size="lg"
             />
 
-            {/* legend — swatches come from the grid's own maps so the two can't
-                drift apart. Split colours first (they're the loudest thing on the
-                grid and the only ones with no other label), then the schedule
-                markers, then the mark-off reasons. */}
-            <div className="flex flex-wrap gap-x-4 gap-y-1.5 mt-5 pt-4 border-t border-border">
-              {SPLIT_COLOR.map((s) => (
-                <span key={s.match} className="inline-flex items-center gap-1.5 text-[11px] text-text-muted">
-                  <span className={`w-1.5 h-1.5 rounded-full ${s.fill}`} /> {s.label}
-                </span>
-              ))}
-              <span className="inline-flex items-center gap-1.5 text-[11px] text-text-muted">
-                <span className={`w-1.5 h-1.5 ${STATUS_MARKER.rest}`} /> Rest day
-              </span>
-              <span className="inline-flex items-center gap-1.5 text-[11px] text-text-muted">
-                <span className={`w-1.5 h-1.5 ${STATUS_MARKER.skipped}`} /> Skipped
-              </span>
-              <span className="inline-flex items-center gap-1.5 text-[11px] text-text-muted">
-                <span className={`w-1.5 h-1.5 ${STATUS_MARKER.unlogged}`} /> Off
-              </span>
-              {DAY_REASONS.map((r) => (
-                <span key={r.id} className="inline-flex items-center gap-1.5 text-[11px] text-text-muted">
-                  <span className={`w-1.5 h-1.5 ${REASON_COLOR[r.id] || REASON_COLOR.other}`} />
-                  {r.label}
-                </span>
-              ))}
-              {/* Drawn as a bar, not a dot, because that's what it is on the grid
-                  — and the shape is the thing that distinguishes "ran through
-                  these days" from "happened on this one".
-                  Labelled "tracked" rather than "Injury": the reason swatch above
-                  is ALSO called Injury (a day you marked off because of one), and
-                  two legend entries with the same word explain nothing. */}
-              {openCount > 0 && (
-                <span className="inline-flex items-center gap-1.5 text-[11px] text-text-muted">
-                  <span className={`w-4 h-[3px] rounded-full ${INJURY_BAND[0]}`} /> Tracked injury
-                </span>
-              )}
-            </div>
-
+            {/* No legend: the grid writes words (lg size), so it explains itself. */}
             {selectedDay && (
               <div>
                 <CalendarDayPanel

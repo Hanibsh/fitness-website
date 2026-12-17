@@ -1,9 +1,12 @@
 import { useMemo, useState } from 'react'
-import { ChevronLeft, ChevronRight } from 'lucide-react'
+import { ChevronLeft, ChevronRight, Heart } from 'lucide-react'
 import { dayStatusesForRange } from '../lib/program'
+import { reasonLabel } from '../lib/dayLog'
 import {
   REASON_COLOR, STATUS_MARKER, splitColor, splitBorderColor,
   INJURY_BAND, INJURY_BAND_MAX, INJURY_BAND_MANAGING,
+  SPLIT_COLOR, SPLIT_FALLBACK, CARDIO_STYLE, splitLabel,
+  isCardioSession, sessionHasCardio, planHasCardio,
 } from '../lib/calendarMarkers'
 import { injuriesOnDay, injuryTitle, injurySpansDay } from '../lib/injuries'
 
@@ -25,6 +28,90 @@ import { injuriesOnDay, injuryTitle, injurySpansDay } from '../lib/injuries'
 // draws its own segment and bleeds sideways into the gap. Week and month
 // wrapping then works for free.
 const WEEKDAYS = ['S', 'M', 'T', 'W', 'T', 'F', 'S']
+
+// The full calendar writes words instead of dots, so it needs no legend:
+//   done     — the split's name, dark, underlined in its split colour
+//   planned  — the name in grey with a dotted underline
+//   skipped  — the name in grey, struck through
+//   marked   — the reason ("Sick", "Travel") in grey
+//   rest/off — nothing
+// Split colours are only ever the underline, never the text: several of them
+// (the yellow especially) are far too light to read as text on cream.
+// A heart marks cardio, done inside a session or planned on the day.
+function splitStyleOf(name) {
+  const n = (name || '').toLowerCase()
+  return SPLIT_COLOR.find((s) => n.includes(s.match)) || SPLIT_FALLBACK
+}
+
+function CardioMark({ planned = false }) {
+  return (
+    <Heart
+      aria-hidden="true"
+      className={`w-2.5 h-2.5 shrink-0 ${planned ? 'text-text-light' : 'text-series-6 fill-current'}`}
+    />
+  )
+}
+
+// The split's word, short on phones and full from md up (md, not sm: between
+// 640 and 768 the summary column squeezes the grid back to phone-sized cells).
+function Label({ name }) {
+  return (
+    <>
+      <span className="md:hidden">{splitLabel(name, { short: true })}</span>
+      <span className="hidden md:inline">{splitLabel(name)}</span>
+    </>
+  )
+}
+
+function DayWords({ sessions, plannedTrain, skippedDay, annotation }) {
+  let word = null
+  if (sessions.length) {
+    // Lifting sessions name the day; cardio rides along as the heart. A day of
+    // nothing but cardio is simply "Cardio".
+    const lifts = sessions.filter((s) => !isCardioSession(s))
+    const cardio = sessions.some(sessionHasCardio)
+    const lead = lifts[0]
+    word = lead ? (
+      <>
+        <span className={`truncate max-w-full border-b-2 leading-tight text-text-primary font-medium ${splitStyleOf(lead.name).border}`}>
+          <Label name={lead.name} />
+          {lifts.length > 1 && <span className="text-text-light font-normal"> +{lifts.length - 1}</span>}
+        </span>
+        {cardio && <CardioMark />}
+      </>
+    ) : (
+      // Cardio only: the heart says it on a phone, where "Cardio" won't fit.
+      <>
+        <span className="md:hidden"><CardioMark /></span>
+        <span className={`hidden md:inline border-b-2 leading-tight text-text-primary font-medium ${CARDIO_STYLE.border}`}>Cardio</span>
+      </>
+    )
+  } else if (plannedTrain) {
+    word = (
+      <>
+        <span className={`truncate max-w-full border-b-2 border-dotted leading-tight text-text-light ${splitStyleOf(plannedTrain.name).border}`}>
+          <Label name={plannedTrain.name} />
+        </span>
+        {planHasCardio(plannedTrain) && <CardioMark planned />}
+      </>
+    )
+  } else if (skippedDay) {
+    word = <span className="truncate max-w-full leading-tight text-text-light line-through"><Label name={skippedDay.name} /></span>
+  }
+
+  return (
+    <span className="flex flex-col items-center gap-0.5 w-full min-h-[14px] text-[10px] sm:text-[11px] font-normal">
+      {word && <span className="flex flex-wrap items-center justify-center gap-0.5 max-w-full">{word}</span>}
+      {annotation && (
+        <span className="truncate max-w-full leading-tight text-text-muted">
+          {annotation.reason === 'travel' ? (
+            <><span className="md:hidden">Trip</span><span className="hidden md:inline">Travel</span></>
+          ) : reasonLabel(annotation.reason)}
+        </span>
+      )}
+    </span>
+  )
+}
 
 function sameDay(a, b) {
   const da = new Date(a)
@@ -140,7 +227,7 @@ export default function WorkoutCalendar({ sessions, onSelectDay, selectedDate, p
             <button
               key={day}
               onClick={() => onSelectDay(date, daySessions)}
-              aria-label={`${date.toLocaleDateString()}${hasWorkout ? `, ${daySessions.length} workout${daySessions.length > 1 ? 's' : ''}` : ''}${annotation ? `, ${annotation.reason}` : ''}${plannedTrain ? `, planned: ${plannedTrain.name}` : ''}${quiet === 'rest' ? ', rest day' : quiet === 'skipped' ? ', skipped' : quiet === 'unlogged' ? ', no workout' : ''}${dayInjuries.length ? `, injury: ${dayInjuries.map(injuryTitle).join(', ')}` : ''}`}
+              aria-label={`${date.toLocaleDateString()}${hasWorkout ? `, ${daySessions.length} workout${daySessions.length > 1 ? 's' : ''}` : ''}${hasWorkout && !daySessions.every(isCardioSession) && daySessions.some(sessionHasCardio) ? ', with cardio' : ''}${annotation ? `, ${annotation.reason}` : ''}${plannedTrain ? `, planned: ${plannedTrain.name}` : ''}${quiet === 'rest' ? ', rest day' : quiet === 'skipped' ? ', skipped' : quiet === 'unlogged' ? ', no workout' : ''}${dayInjuries.length ? `, injury: ${dayInjuries.map(injuryTitle).join(', ')}` : ''}`}
               className={`relative flex flex-col items-center justify-center gap-0.5 cursor-pointer border transition-colors ${lg ? 'min-h-16 text-[13px]' : 'aspect-square text-[12px]'} ${
                 isSelected
                   ? 'border-text-primary bg-cream-dark'
@@ -150,17 +237,30 @@ export default function WorkoutCalendar({ sessions, onSelectDay, selectedDate, p
               } ${hasWorkout ? 'text-text-primary font-medium' : 'text-text-muted'}`}
             >
               <span>{day}</span>
-              <span className={`flex items-center gap-0.5 ${lg ? 'h-2' : 'h-1.5'}`}>
-                {hasWorkout &&
-                  daySessions.slice(0, lg ? 4 : 3).map((s, j) => (
-                    <span key={j} className={`rounded-full ${lg ? 'w-2 h-2' : 'w-1.5 h-1.5'} ${splitColor(s.name)}`} />
-                  ))}
-                {!annotation && plannedTrain && (
-                  <span className={`rounded-full border ${lg ? 'w-2 h-2' : 'w-1.5 h-1.5'} ${splitBorderColor(plannedTrain.name)}`} />
-                )}
-                {quiet && <span className={`${lg ? 'w-1.5 h-1.5' : 'w-1 h-1'} ${STATUS_MARKER[quiet]}`} />}
-                {annotation && <span className={`${lg ? 'w-1.5 h-1.5' : 'w-1 h-1'} ${REASON_COLOR[annotation.reason] || REASON_COLOR.other}`} />}
-              </span>
+              {lg ? (
+                <DayWords
+                  sessions={daySessions}
+                  plannedTrain={annotation ? null : plannedTrain}
+                  skippedDay={quiet === 'skipped' ? state?.day : null}
+                  annotation={annotation}
+                />
+              ) : (
+                <span className="flex items-center gap-0.5 h-1.5">
+                  {hasWorkout &&
+                    daySessions.slice(0, 3).map((s, j) => (
+                      <span key={j} className={`rounded-full w-1.5 h-1.5 ${splitColor(s.name)}`} />
+                    ))}
+                  {/* Cardio done inside a lifting session gets its own dot. */}
+                  {hasWorkout && !daySessions.some(isCardioSession) && daySessions.some(sessionHasCardio) && (
+                    <span className={`rounded-full w-1.5 h-1.5 ${CARDIO_STYLE.fill}`} />
+                  )}
+                  {!annotation && plannedTrain && (
+                    <span className={`rounded-full border w-1.5 h-1.5 ${splitBorderColor(plannedTrain.name)}`} />
+                  )}
+                  {quiet && <span className={`w-1 h-1 ${STATUS_MARKER[quiet]}`} />}
+                  {annotation && <span className={`w-1 h-1 ${REASON_COLOR[annotation.reason] || REASON_COLOR.other}`} />}
+                </span>
+              )}
 
               {/* Injury bands. Each segment bleeds into the grid gap on the sides
                   where the injury continues, so adjacent cells read as one bar;
