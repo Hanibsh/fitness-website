@@ -170,6 +170,7 @@ export default function WorkoutCalendar({ sessions, onSelectDay, selectedDate, p
 
   const cells = [...Array(firstDow).fill(null), ...Array.from({ length: daysInMonth }, (_, i) => i + 1)]
   const monthLabel = new Date(view.year, view.month, 1).toLocaleDateString(undefined, { month: 'long', year: 'numeric' })
+  const onThisMonth = view.year === today.getFullYear() && view.month === today.getMonth()
 
   function shift(delta) {
     setView((v) => {
@@ -188,7 +189,19 @@ export default function WorkoutCalendar({ sessions, onSelectDay, selectedDate, p
         >
           <ChevronLeft className="w-4 h-4" />
         </button>
-        <span className={`font-medium text-text-primary ${lg ? 'text-[15px]' : 'text-[13px]'}`}>{monthLabel}</span>
+        {/* "Back to today" only once you've paged away. It sits in the gap
+            under the month name (absolute), so the grid never jumps. */}
+        <span className="relative flex flex-col items-center">
+          <span className={`font-medium text-text-primary ${lg ? 'text-[15px]' : 'text-[13px]'}`}>{monthLabel}</span>
+          {!onThisMonth && (
+            <button
+              onClick={() => setView({ year: today.getFullYear(), month: today.getMonth() })}
+              className="tap-44 absolute top-full whitespace-nowrap text-[11px] leading-tight text-text-muted hover:text-text-primary underline underline-offset-2 bg-transparent border-none cursor-pointer p-0"
+            >
+              Back to today
+            </button>
+          )}
+        </span>
         <button
           onClick={() => shift(1)}
           aria-label="Next month"
