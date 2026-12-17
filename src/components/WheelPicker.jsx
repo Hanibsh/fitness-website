@@ -27,7 +27,7 @@ function nearestIndex(values, v) {
   return best
 }
 
-function WheelColumn({ values, initialIndex, suffix = '', label, onIndex, autoFocus }) {
+function WheelColumn({ values, initialIndex, suffix = '', format = String, label, onIndex, autoFocus }) {
   const ref = useRef(null)
   const [idx, setIdx] = useState(initialIndex)
   const target = useRef(null) // where wheel/keys are heading mid-animation
@@ -87,7 +87,7 @@ function WheelColumn({ values, initialIndex, suffix = '', label, onIndex, autoFo
       role="spinbutton"
       aria-label={label}
       aria-valuenow={values[idx]}
-      aria-valuetext={`${values[idx]}${suffix}`}
+      aria-valuetext={`${format(values[idx])}${suffix}`}
       onScroll={onScroll}
       onKeyDown={onKeyDown}
       className="relative z-[1] flex-1 min-w-0 overflow-y-scroll overscroll-contain snap-y snap-mandatory outline-none [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
@@ -101,7 +101,7 @@ function WheelColumn({ values, initialIndex, suffix = '', label, onIndex, autoFo
           className={`snap-center flex items-center justify-center cursor-pointer select-none tabular-nums ${i === idx ? 'text-text-primary text-[22px] font-medium' : 'text-text-light text-[18px]'}`}
           style={{ height: ITEM }}
         >
-          {v}{suffix}
+          {format(v)}{suffix}
         </div>
       ))}
       <div style={{ height: ITEM * 2 }} aria-hidden="true" />
@@ -175,6 +175,7 @@ function WheelPopup({ anchor, title, columns, onDone, onCancel, onClear }) {
           values={c.values}
           initialIndex={c.initialIndex}
           suffix={c.suffix}
+          format={c.format}
           label={c.label}
           autoFocus={ci === 0}
           onIndex={(i) => { picks.current[ci] = i }}
@@ -213,7 +214,7 @@ function WheelPopup({ anchor, title, columns, onDone, onCancel, onClear }) {
   )
 }
 
-// The box itself. `columns`: [{ values, current, suffix, label }], where
+// The box itself. `columns`: [{ values, current, suffix, label, format? }], where
 // `current` is the number to open on (the value, or the grey suggestion when
 // empty). `onPick` gets one number per column.
 export default function WheelField({

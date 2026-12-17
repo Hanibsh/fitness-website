@@ -14,6 +14,7 @@ import { CARDIO_PRESETS, netKcalPerMin, durationParts, kmhToMph } from '../../li
 import { estimateTdee } from '../../lib/tdee'
 import { loseSpeeds, gainOptions, recompOptions, GOAL_DEFAULT_TARGET, DEFAULT_TARGET, CALORIE_FLOOR, calorieTargets } from '../../lib/calorieTargets'
 import HeightField from '../../components/HeightField'
+import StepsField from '../../components/StepsField'
 
 const macroMeta = {
   protein: { label: 'Protein', color: 'bg-series-1', kcalPerG: 4 },
@@ -330,7 +331,7 @@ export default function TDEECalculator() {
               </div>
               <div>
                 <label className="text-[11px] text-text-muted uppercase tracking-wider block mb-2">Steps (per day)</label>
-                <input type="number" min={inputBounds.stepsPerDay.min} max={inputBounds.stepsPerDay.max} step={1000} value={stepsPerDay} onChange={e => setStepsPerDay(e.target.value)} placeholder="10000" className="w-full bg-cream border border-border px-4 py-3 text-text-primary text-[13px] outline-none focus:border-text-primary transition-colors" />
+                <StepsField value={stepsPerDay} onValueChange={setStepsPerDay} start={10000} title="Steps per day" className="w-full bg-cream border border-border px-4 py-3 text-text-primary text-[13px] outline-none focus:border-text-primary transition-colors" />
               </div>
             </div>
 
