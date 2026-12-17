@@ -68,6 +68,8 @@ import ExercisePicker from '../components/ExercisePicker'
 import PatternPicker from '../components/PatternPicker'
 import WorkoutCalendar from '../components/WorkoutCalendar'
 import SessionNamePicker from '../components/SessionNamePicker'
+import SetMenu from '../components/SetMenu'
+import UndoBar from '../components/UndoBar'
 import { lateralityFor, usesBodyweight } from '../lib/movements'
 import LimbIcon, { isLowerBody, limbWords } from '../components/LimbIcon'
 import { getExercise, exerciseIdForName } from '../lib/exerciseLibrary'
@@ -93,12 +95,14 @@ import ChangeTodayDay, { SwapDayButton } from '../components/ChangeTodayDay'
 import { formatDuration } from '../lib/dashboard'
 import { adviseTraining } from '../lib/advisor'
 
-// Columns: set no. · weight · reps · RIR · done tick · remove.
-const SET_GRID = 'grid grid-cols-[18px_1fr_1fr_48px_18px_18px] gap-1.5 items-center'
-// Same as SET_GRID plus a trailing column for the per-set laterality toggle —
-// only used on "both" exercises, where a flat row can be split into L/R.
-const SET_GRID_TOGGLE = 'grid grid-cols-[18px_1fr_1fr_44px_18px_18px_18px] gap-1.5 items-center'
-const CARDIO_SET_GRID = 'grid grid-cols-[18px_1fr_1fr_18px_18px] gap-1.5 items-center'
+// Columns: set no. (its menu: type, L/R split, remove) · weight · reps · RIR ·
+// done tick. Remove and the L/R toggle used to be two more 18px columns beside
+// the tick; they live in the set number's menu now, so the tick gets a 44px
+// target and, at 320px, weight and reps get the width to show "102.5".
+// Gaps and input padding tighten below `sm` for the same reason.
+const SET_GRID = 'grid grid-cols-[28px_1fr_1fr_40px_40px] gap-1 sm:gap-1.5 items-center'
+const CARDIO_SET_GRID = 'grid grid-cols-[28px_1fr_1fr_40px] gap-1 sm:gap-1.5 items-center'
+const SET_INPUT = 'w-full min-w-0 bg-white border border-border px-1 sm:px-2 py-2 text-text-primary text-[13px] outline-none focus:border-text-primary transition-colors'
 
 function formatDate(ts) {
   return new Date(ts).toLocaleDateString(undefined, {
@@ -1333,12 +1337,9 @@ export default function WorkoutTracker() {
   // Cycle a set's type: working → warm-up → back-off → working. Warm-ups are
   // logged but excluded from volume/hard-set counts; back-offs are working sets,
   // just labeled.
-  function cycleSetType(exId, setId) {
-    // normal -> warmup -> backoff -> normal. An explicit order array (rather
-    // than a lookup object) avoids ?? ambiguity between "no such key" and "the
-    // next state is genuinely undefined" — the bug that used to send back-off
-    // back to warm-up instead of clearing to normal.
-    const order = ['warmup', 'backoff', undefined]
+  // Picked from the set number's menu. `t` is 'warmup', 'backoff', or
+  // undefined for a working set — which carries no `type` key at all.
+  function setSetType(exId, setId, t) {
     setDraft((d) => ({
       ...d,
       exercises: d.exercises.map((e) =>
@@ -1347,7 +1348,6 @@ export default function WorkoutTracker() {
               ...e,
               sets: e.sets.map((s) => {
                 if (s.id !== setId) return s
-                const t = order[(order.indexOf(s.type) + 1) % order.length]
                 const { type, ...rest } = s // eslint-disable-line no-unused-vars
                 return t ? { ...rest, type: t } : rest
               }),
@@ -1356,6 +1356,29 @@ export default function WorkoutTracker() {
       ),
     }))
   }
+
+  // ---- Undo for removals --------------------------------------------------
+  // One at a time: a newer removal replaces the offer. `afterDraft` is set only
+  // for Discard, which swaps the whole draft — restoring it is only safe while
+  // nothing has been done since, so any change to the draft withdraws it.
+  // Removing a set or an exercise puts back just that item, so those survive
+  // edits elsewhere.
+  const [undo, setUndo] = useState(null)
+  const offerUndo = (label, restore, afterDraft = null) =>
+    setUndo({ id: Date.now(), label, restore, afterDraft })
+  useEffect(() => {
+    if (!undo) return
+    const t = setTimeout(() => setUndo(null), 8000)
+    return () => clearTimeout(t)
+  }, [undo])
+  useEffect(() => {
+    if (undo?.afterDraft && draft !== undo.afterDraft) setUndo(null)
+  }, [draft, undo])
+  function takeUndo() {
+    undo?.restore()
+    setUndo(null)
+  }
+  const insertAt = (list, i, item) => [...list.slice(0, i), item, ...list.slice(i)]
 
   function changeUnit(u) {
     setUnit(u)
@@ -1375,6 +1398,20 @@ export default function WorkoutTracker() {
   }
 
   function removeExercise(exId) {
+    const at = draft.exercises.findIndex((e) => e.id === exId)
+    const removed = draft.exercises[at]
+    if (removed) {
+      const wasDropped = (draft.droppedPlannedIds || []).includes(removed.plannedExerciseId)
+      offerUndo(`${removed.name} removed`, () =>
+        setDraft((d) => {
+          if (d.exercises.some((e) => e.id === exId)) return d
+          const droppedPlannedIds = removed.plannedExerciseId && !wasDropped
+            ? (d.droppedPlannedIds || []).filter((id) => id !== removed.plannedExerciseId)
+            : d.droppedPlannedIds
+          return { ...d, exercises: insertAt(d.exercises, Math.min(at, d.exercises.length), removed), droppedPlannedIds }
+        })
+      )
+    }
     setDraft((d) => {
       const ex = d.exercises.find((e) => e.id === exId)
       // Deleting a planned exercise is a decision; skipping one is running out of
@@ -1583,7 +1620,22 @@ export default function WorkoutTracker() {
   }
   const weightSteps = unit === 'lbs' ? [2.5, 5, 10] : [1.25, 2.5, 5]
 
-  function removeSet(exId, setId) {
+  function removeSet(exId, setId, noun = 'Set') {
+    const ex = draft.exercises.find((e) => e.id === exId)
+    const at = ex ? ex.sets.findIndex((s) => s.id === setId) : -1
+    if (at >= 0) {
+      const removed = ex.sets[at]
+      offerUndo(`${noun} removed`, () =>
+        setDraft((d) => ({
+          ...d,
+          exercises: d.exercises.map((e) =>
+            e.id === exId && !e.sets.some((s) => s.id === setId)
+              ? { ...e, sets: insertAt(e.sets, Math.min(at, e.sets.length), removed) }
+              : e
+          ),
+        }))
+      )
+    }
     setDraft((d) => ({
       ...d,
       exercises: d.exercises.map((e) =>
@@ -1636,9 +1688,11 @@ export default function WorkoutTracker() {
     const stash = getStashedDraft()
     clearStashedDraft()
     clearDraft()
-    setDraft(stash || emptyDraft())
+    const next = stash || emptyDraft()
+    setDraft(next)
     setEditingDate(false)
     clearRestAnchor()
+    return { next, stash }
   }
 
   // Persist the program: locally always, remotely (best-effort) when logged in.
@@ -2140,12 +2194,27 @@ export default function WorkoutTracker() {
   }
 
   function discard() {
+    const before = draft
+    const rest = { anchor: restTimer.anchor ?? null, dismissedAt: restTimer.dismissedAt ?? null }
+    let next
+    let stash = null
     // Editing or a started program session: restore any stashed draft.
-    if (draft.editingId || draft.programId) return exitEditMode()
-    clearDraft()
-    setDraft(emptyDraft())
-    setEditingDate(false)
-    clearRestAnchor()
+    if (draft.editingId || draft.programId) {
+      ({ next, stash } = exitEditMode())
+    } else {
+      clearDraft()
+      next = emptyDraft()
+      setDraft(next)
+      setEditingDate(false)
+      clearRestAnchor()
+    }
+    // Undo puts the discarded draft back, and whatever it had set aside back
+    // in the stash, exactly as it was.
+    offerUndo(draft.editingId ? 'Changes discarded' : 'Session discarded', () => {
+      if (stash) stashDraft(stash)
+      setDraft(before)
+      updateRestTimer(rest)
+    }, next)
   }
 
   async function removeSession(id) {
@@ -2336,7 +2405,7 @@ export default function WorkoutTracker() {
     // type — it's there for the sets you DIDN'T type, taken up in one tap from
     // last week, where tapping it is the only thing that tells the rest clock
     // you've finished one. Tapping a set already marked re-marks it now.
-    const doneTick = (set, i) => {
+    const doneTick = (set, i, size = 'w-full') => {
       const done = !!set.completedAt
       const filled = setHasWork(set, ex.kind)
       return (
@@ -2346,24 +2415,40 @@ export default function WorkoutTracker() {
           disabled={!filled}
           aria-label={done ? `Set ${i + 1} done — mark again to restart rest` : `Mark set ${i + 1} done`}
           title={!filled ? 'Fill the set in first' : done ? 'Done — tap to restart the rest clock' : 'Mark done and start resting'}
-          // Taller than it looks. The mark is 14px like the icons beside it, but
-          // this is the one you reach for between every set, with a thumb, and
-          // the padding is pulled straight back out so the row doesn't grow.
+          // A full 44px target: this is the one you reach for between every
+          // set, with a thumb. Nothing else sits beside it any more — Remove
+          // moved into the set number's menu.
           //
-          // No `transition-colors`, deliberately, and the remove X beside it
-          // doesn't have one either. A colour transition on a themed token
-          // survives the theme toggle: switch to light mid-session and the mark
-          // stays on the dark palette's grey while every icon around it changes.
-          // Same trap the rest widget's progress bar hit.
-          className={`flex justify-center bg-transparent border-none cursor-pointer px-0 py-1.5 -my-1.5 disabled:opacity-30 disabled:cursor-not-allowed ${done ? 'text-text-primary' : 'text-text-light hover:text-text-primary'}`}
+          // No `transition-colors`, deliberately. A colour transition on a
+          // themed token survives the theme toggle: switch to light
+          // mid-session and the mark stays on the dark palette's grey while
+          // every icon around it changes. Same trap the rest widget's progress
+          // bar hit.
+          className={`${size} h-11 -my-0.5 flex items-center justify-center bg-transparent border-none cursor-pointer p-0 disabled:opacity-30 disabled:cursor-not-allowed ${done ? 'text-text-primary' : 'text-text-light hover:text-text-primary'}`}
         >
-          <Check className="w-3.5 h-3.5" />
+          <Check className="w-4 h-4" />
         </button>
       )
     }
     // "Both" exercises can mix bilateral/unilateral set by set, so each row
     // gets its own toggle; fixed-laterality exercises can't mix, so no toggle.
     const showsSetToggle = ex.kind !== 'cardio' && !ex.bodyweight && (ex.laterality || 'both') === 'both'
+    // The set number's menu. Type first (a radio group), then what changes
+    // the row's shape, then Remove — last, and red. Remove isn't offered on
+    // the only set, as before.
+    const setMenuItems = (set, extra = []) => {
+      const types = ex.kind === 'cardio' ? [] : [
+        { label: 'Working set', checked: !set.type, onSelect: () => setSetType(ex.id, set.id, undefined) },
+        { label: 'Warm-up', checked: set.type === 'warmup', onSelect: () => setSetType(ex.id, set.id, 'warmup') },
+        { label: 'Back-off', checked: set.type === 'backoff', onSelect: () => setSetType(ex.id, set.id, 'backoff') },
+      ]
+      const noun = ex.kind === 'cardio' ? 'Entry' : 'Set'
+      const rest = [
+        ...extra,
+        ...(ex.sets.length > 1 ? [{ label: `Remove ${noun.toLowerCase()}`, destructive: true, onSelect: () => removeSet(ex.id, set.id, noun) }] : []),
+      ]
+      return types.length && rest.length ? [...types, { divider: true }, ...rest] : [...types, ...rest]
+    }
     // Feet for lower-body movements, fists for everything else.
     const lower = isLowerBody(ex)
     // A cardio exercise's activity, grey settings and calories per entry.
@@ -2385,7 +2470,7 @@ export default function WorkoutTracker() {
       >
         {/* Wraps: when the labelled action buttons can't sit beside a
             readable name (phones), they drop to their own line below it. */}
-        <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1 px-4 py-3 border-b border-border">
+        <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1 px-3 sm:px-4 py-3 border-b border-border">
           <div className="flex items-center gap-2 min-w-[9rem] flex-1">
             <DragHandle label={`Reorder ${ex.name}`} small className="-ml-1" />
             {inSuperset && (
@@ -2515,7 +2600,7 @@ export default function WorkoutTracker() {
             moment you choose (resolveSlot rebuilds the row), which is also what
             unblocks finishing the session. */}
         {unresolvedSlot ? (
-          <div className="px-4 py-3">
+          <div className="px-3 sm:px-4 py-3">
             <p className="text-[12px] text-text-light mb-2">
               {ex.slot.sets} set{ex.slot.sets === 1 ? '' : 's'}
               {ex.repRange ? ` · ${ex.repRange.low}–${ex.repRange.high} reps` : ''}
@@ -2532,7 +2617,7 @@ export default function WorkoutTracker() {
             />
           </div>
         ) : (
-        <div className="px-4 py-3">
+        <div className="px-3 sm:px-4 py-3">
           {(noteOpenFor.has(ex.id) || !!ex.note) && (
             <textarea
               value={ex.note || ''}
@@ -2616,33 +2701,32 @@ export default function WorkoutTracker() {
                 <span>Min</span>
                 <span>{distUnit}</span>
                 <span />
-                <span />
               </div>
               {ex.sets.map((set, i) => (
                 <div key={set.id} className="mb-3">
                 <div className={`${CARDIO_SET_GRID} mb-1.5`}>
-                  <span className="text-center text-[13px] text-text-muted">{i + 1}</span>
+                  <SetMenu
+                    label={i + 1}
+                    ariaLabel={`Entry ${i + 1} options`}
+                    items={setMenuItems(set)}
+                    className="flex justify-center"
+                    buttonClassName="w-full justify-center text-center text-[13px] text-text-muted"
+                  />
                   <NumberField
                     value={set.duration ?? ''}
                     onValueChange={(v) => updateSet(ex.id, set.id, 'duration', v)}
                     {...hintKeyProps(ex.id, set.id)}
                     placeholder={hintFor(set, 'duration')} aria-label={`Entry ${i + 1} duration in minutes`}
-                    className="w-full min-w-0 bg-white border border-border px-2 py-2 text-text-primary text-[13px] outline-none focus:border-text-primary transition-colors"
+                    className={SET_INPUT}
                   />
                   <NumberField
                     value={set.distance ?? ''}
                     onValueChange={(v) => updateSet(ex.id, set.id, 'distance', v)}
                     {...hintKeyProps(ex.id, set.id)}
                     placeholder={hintFor(set, 'distance', null, distanceGuess(set, cardio.suggestion))} aria-label={`Entry ${i + 1} distance in ${distUnit}`}
-                    className="w-full min-w-0 bg-white border border-border px-2 py-2 text-text-primary text-[13px] outline-none focus:border-text-primary transition-colors"
+                    className={SET_INPUT}
                   />
                   {doneTick(set, i)}
-                  <button
-                    onClick={() => removeSet(ex.id, set.id)} aria-label={`Remove entry ${i + 1}`} disabled={ex.sets.length === 1}
-                    className="flex justify-center text-text-light hover:text-text-primary bg-transparent border-none cursor-pointer disabled:opacity-30 disabled:cursor-not-allowed"
-                  >
-                    <X className="w-3.5 h-3.5" />
-                  </button>
                 </div>
                 <div className="sm:pl-6">
                   <CardioEntrySettings
@@ -2753,7 +2837,7 @@ export default function WorkoutTracker() {
 
               {exIndex === 0 && (
                 <p className="text-[11px] text-text-light mb-3">
-                  Tip: tap a set's number to mark it a warm-up (<span className="text-amber-500 font-semibold">W</span>, excluded from volume) or back-off (<span className="text-sky-500 font-semibold">B</span>).
+                  Tip: tap a set's number for warm-up (<span className="text-amber-500 font-semibold">W</span>, excluded from volume), back-off (<span className="text-sky-500 font-semibold">B</span>) or remove.
                 </p>
               )}
 
@@ -2786,18 +2870,16 @@ export default function WorkoutTracker() {
                       </button>
                     </span>
                     <span />
-                    <span />
                   </div>
                   {ex.sets.map((set, i) => (
                     <div key={set.id} className={`${SET_GRID} mb-2`}>
-                      <button
-                        type="button"
-                        onClick={() => cycleSetType(ex.id, set.id)}
-                        title="Tap: working → warm-up (W) → back-off (B)"
-                        className={`text-center text-[13px] bg-transparent border-none cursor-pointer p-0 ${typeClass(set)}`}
-                      >
-                        {setLabels[i]}
-                      </button>
+                      <SetMenu
+                        label={setLabels[i]}
+                        ariaLabel={`Set ${i + 1} options`}
+                        items={setMenuItems(set)}
+                        className="flex justify-center"
+                        buttonClassName={`w-full justify-center text-center text-[13px] ${typeClass(set)}`}
+                      />
                       <NumberField
                         negative
                         value={set.added ?? ''}
@@ -2805,7 +2887,7 @@ export default function WorkoutTracker() {
                         {...hintKeyProps(ex.id, set.id, null, 'added')}
                         placeholder={hintFor(set, 'added', null, '0')}
                         aria-label={`Set ${i + 1} added weight in ${unit}`}
-                        className="w-full min-w-0 bg-white border border-border px-2 py-2 text-text-primary text-[13px] outline-none focus:border-text-primary transition-colors"
+                        className={SET_INPUT}
                       />
                       <NumberField
                         decimal={false}
@@ -2814,7 +2896,7 @@ export default function WorkoutTracker() {
                         {...hintKeyProps(ex.id, set.id)}
                         placeholder={hintFor(set, 'reps')}
                         aria-label={`Set ${i + 1} reps`}
-                        className="w-full min-w-0 bg-white border border-border px-2 py-2 text-text-primary text-[13px] outline-none focus:border-text-primary transition-colors"
+                        className={SET_INPUT}
                       />
                       {set.type === 'warmup' ? (
                         <span className="text-center text-text-light text-[13px]" aria-hidden="true">—</span>
@@ -2826,16 +2908,10 @@ export default function WorkoutTracker() {
                           onClear={() => updateSet(ex.id, set.id, 'rir', '')}
                           placeholder={hintFor(set, 'rir', null, DEFAULT_RIR)}
                           aria-label={`Set ${i + 1} reps in reserve`}
-                          className="w-full min-w-0 bg-white border border-border px-2 py-2 text-text-primary text-[13px] outline-none focus:border-text-primary transition-colors"
+                          className={SET_INPUT}
                         />
                       )}
                       {doneTick(set, i)}
-                      <button
-                        onClick={() => removeSet(ex.id, set.id)} aria-label={`Remove set ${i + 1}`} disabled={ex.sets.length === 1}
-                        className="flex justify-center text-text-light hover:text-text-primary bg-transparent border-none cursor-pointer disabled:opacity-30 disabled:cursor-not-allowed"
-                      >
-                        <X className="w-3.5 h-3.5" />
-                      </button>
                     </div>
                   ))}
                   <p className="text-[11px] text-text-light mt-1 mb-2">Load = bodyweight + added (use a negative number for assisted reps). Warm-up sets skip RIR.</p>
@@ -2848,7 +2924,7 @@ export default function WorkoutTracker() {
                 </>
               ) : (
                 <>
-                  <div className={`${showsSetToggle ? SET_GRID_TOGGLE : SET_GRID} mb-2 text-[10px] uppercase tracking-wider text-text-light`}>
+                  <div className={`${SET_GRID} mb-2 text-[10px] uppercase tracking-wider text-text-light`}>
                     <span className="text-center">#</span>
                     <span>{unit}</span>
                     <span>Reps</span>
@@ -2858,8 +2934,6 @@ export default function WorkoutTracker() {
                       </button>
                     </span>
                     <span />
-                    <span />
-                    {showsSetToggle && <span />}
                   </div>
                   {/* Each set renders by its OWN shape (set.left), not the
                       exercise-wide flag — a "both" exercise can mix bilateral
@@ -2868,43 +2942,16 @@ export default function WorkoutTracker() {
                     set.left ? (
                       <div key={set.id} className="mb-2.5 pb-2.5 border-b border-border-soft last:border-0 last:pb-0 last:mb-1">
                         <div className="flex items-center justify-between mb-1">
-                          <button
-                            type="button"
-                            onClick={() => cycleSetType(ex.id, set.id)}
-                            title="Tap: working → warm-up (W) → back-off (B)"
-                            className={`text-[11px] bg-transparent border-none cursor-pointer p-0 ${typeClass(set)}`}
-                          >
-                            {set.type === 'warmup' ? 'Warm-up' : set.type === 'backoff' ? 'Back-off' : `Set ${setLabels[i]}`}
-                          </button>
-                          <div className="flex items-center gap-1">
-                            {doneTick(set, i)}
-                            {showsSetToggle && (
-                              <button
-                                type="button"
-                                onClick={() => toggleSetUnilateral(ex.id, set.id)}
-                                aria-label={`Log set ${i + 1} with both limbs together`}
-                                title="Combine into one bilateral set"
-                                className="text-text-light hover:text-text-primary bg-transparent border-none cursor-pointer"
-                              >
-                                <LimbIcon lower={lower} unilateral={false} className="w-3.5 h-3.5" />
-                              </button>
-                            )}
-                            <button
-                              type="button"
-                              onClick={() => swapLimbs(ex.id, set.id)}
-                              aria-label={`Swap left and right for set ${i + 1}`}
-                              title="Swap left / right"
-                              className="text-text-light hover:text-text-primary bg-transparent border-none cursor-pointer"
-                            >
-                              <ArrowLeftRight className="w-3.5 h-3.5" />
-                            </button>
-                            <button
-                              onClick={() => removeSet(ex.id, set.id)} aria-label={`Remove set ${i + 1}`} disabled={ex.sets.length === 1}
-                              className="text-text-light hover:text-text-primary bg-transparent border-none cursor-pointer disabled:opacity-30 disabled:cursor-not-allowed"
-                            >
-                              <X className="w-3.5 h-3.5" />
-                            </button>
-                          </div>
+                          <SetMenu
+                            label={set.type === 'warmup' ? 'Warm-up' : set.type === 'backoff' ? 'Back-off' : `Set ${setLabels[i]}`}
+                            ariaLabel={`Set ${i + 1} options`}
+                            items={setMenuItems(set, [
+                              ...(showsSetToggle ? [{ label: 'Combine into one set', onSelect: () => toggleSetUnilateral(ex.id, set.id) }] : []),
+                              { label: 'Swap left / right', onSelect: () => swapLimbs(ex.id, set.id) },
+                            ])}
+                            buttonClassName={`text-[12px] pr-3 ${typeClass(set)}`}
+                          />
+                          {doneTick(set, i, 'w-11')}
                         </div>
                         {['left', 'right'].map((side) => (
                           <div key={side} className="grid grid-cols-[20px_1fr_1fr_48px] gap-2 items-center mb-1.5 last:mb-0">
@@ -2914,7 +2961,7 @@ export default function WorkoutTracker() {
                               onValueChange={(v) => updateLimbSet(ex.id, set.id, side, 'weight', v)}
                               {...hintKeyProps(ex.id, set.id, side, 'weight')}
                               placeholder={hintFor(set, 'weight', side)} aria-label={`Set ${i + 1} ${side} weight`}
-                              className="w-full min-w-0 bg-white border border-border px-2 py-2 text-text-primary text-[13px] outline-none focus:border-text-primary transition-colors"
+                              className={SET_INPUT}
                             />
                             <NumberField
                               decimal={false}
@@ -2922,7 +2969,7 @@ export default function WorkoutTracker() {
                               onValueChange={(v) => updateLimbSet(ex.id, set.id, side, 'reps', v)}
                               {...hintKeyProps(ex.id, set.id, side)}
                               placeholder={hintFor(set, 'reps', side)} aria-label={`Set ${i + 1} ${side} reps`}
-                              className="w-full min-w-0 bg-white border border-border px-2 py-2 text-text-primary text-[13px] outline-none focus:border-text-primary transition-colors"
+                              className={SET_INPUT}
                             />
                             {set.type === 'warmup' ? (
                               <span className="text-center text-text-light text-[13px]" aria-hidden="true">—</span>
@@ -2933,28 +2980,27 @@ export default function WorkoutTracker() {
                                 onPick={([v]) => updateLimbSet(ex.id, set.id, side, 'rir', String(v))}
                                 onClear={() => updateLimbSet(ex.id, set.id, side, 'rir', '')}
                                 placeholder={hintFor(set, 'rir', side, DEFAULT_RIR)} aria-label={`Set ${i + 1} ${side} reps in reserve`}
-                                className="w-full min-w-0 bg-white border border-border px-2 py-2 text-text-primary text-[13px] outline-none focus:border-text-primary transition-colors"
+                                className={SET_INPUT}
                               />
                             )}
                           </div>
                         ))}
                       </div>
                     ) : (
-                      <div key={set.id} className={`${showsSetToggle ? SET_GRID_TOGGLE : SET_GRID} mb-2`}>
-                        <button
-                          type="button"
-                          onClick={() => cycleSetType(ex.id, set.id)}
-                          title="Tap: working → warm-up (W) → back-off (B)"
-                          className={`text-center text-[13px] bg-transparent border-none cursor-pointer p-0 ${typeClass(set)}`}
-                        >
-                          {setLabels[i]}
-                        </button>
+                      <div key={set.id} className={`${SET_GRID} mb-2`}>
+                        <SetMenu
+                          label={setLabels[i]}
+                          ariaLabel={`Set ${i + 1} options`}
+                          items={setMenuItems(set, showsSetToggle ? [{ label: 'Split left / right', onSelect: () => toggleSetUnilateral(ex.id, set.id) }] : [])}
+                          className="flex justify-center"
+                          buttonClassName={`w-full justify-center text-center text-[13px] ${typeClass(set)}`}
+                        />
                         <NumberField
                           value={set.weight}
                           onValueChange={(v) => updateSet(ex.id, set.id, 'weight', v)}
                           {...hintKeyProps(ex.id, set.id, null, 'weight')}
                           placeholder={hintFor(set, 'weight')} aria-label={`Set ${i + 1} weight in ${unit}`}
-                          className="w-full min-w-0 bg-white border border-border px-2 py-2 text-text-primary text-[13px] outline-none focus:border-text-primary transition-colors"
+                          className={SET_INPUT}
                         />
                         <NumberField
                           decimal={false}
@@ -2962,7 +3008,7 @@ export default function WorkoutTracker() {
                           onValueChange={(v) => updateSet(ex.id, set.id, 'reps', v)}
                           {...hintKeyProps(ex.id, set.id)}
                           placeholder={hintFor(set, 'reps')} aria-label={`Set ${i + 1} reps`}
-                          className="w-full min-w-0 bg-white border border-border px-2 py-2 text-text-primary text-[13px] outline-none focus:border-text-primary transition-colors"
+                          className={SET_INPUT}
                         />
                         {set.type === 'warmup' ? (
                           <span className="text-center text-text-light text-[13px]" aria-hidden="true">—</span>
@@ -2973,27 +3019,10 @@ export default function WorkoutTracker() {
                             onPick={([v]) => updateSet(ex.id, set.id, 'rir', String(v))}
                             onClear={() => updateSet(ex.id, set.id, 'rir', '')}
                             placeholder={hintFor(set, 'rir', null, DEFAULT_RIR)} aria-label={`Set ${i + 1} reps in reserve`}
-                            className="w-full min-w-0 bg-white border border-border px-2 py-2 text-text-primary text-[13px] outline-none focus:border-text-primary transition-colors"
+                            className={SET_INPUT}
                           />
                         )}
                         {doneTick(set, i)}
-                        <button
-                          onClick={() => removeSet(ex.id, set.id)} aria-label={`Remove set ${i + 1}`} disabled={ex.sets.length === 1}
-                          className="flex justify-center text-text-light hover:text-text-primary bg-transparent border-none cursor-pointer disabled:opacity-30 disabled:cursor-not-allowed"
-                        >
-                          <X className="w-3.5 h-3.5" />
-                        </button>
-                        {showsSetToggle && (
-                          <button
-                            type="button"
-                            onClick={() => toggleSetUnilateral(ex.id, set.id)}
-                            aria-label={`Log set ${i + 1} left and right separately`}
-                            title="Split into left / right"
-                            className="flex justify-center text-text-light hover:text-text-primary bg-transparent border-none cursor-pointer"
-                          >
-                            <LimbIcon lower={lower} unilateral className="w-4 h-4" />
-                          </button>
-                        )}
                       </div>
                     )
                   )}
@@ -3936,6 +3965,7 @@ export default function WorkoutTracker() {
           onDismiss={() => updateRestTimer({ dismissedAt: Date.now() })}
         />
       )}
+      {undo && <UndoBar key={undo.id} label={undo.label} onUndo={takeUndo} onClose={() => setUndo(null)} />}
     </div>
   )
 }
