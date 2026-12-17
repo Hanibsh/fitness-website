@@ -32,7 +32,10 @@ import {
   pairSuperset,
   unpairSuperset,
   setExerciseCardio,
+  cardioBeforeIds,
+  setCardioWhen,
 } from '../lib/program'
+import CardioWhenToggle from './CardioWhenToggle'
 
 // One training day's exercises, editable: every row's movement, sets, reps and
 // effort, its order, its note, its superset, its slot — and a picker to add
@@ -126,6 +129,8 @@ export default function DayEditor({
   const groups = supersetLabels(day.exercises)
   const blocks = exerciseBlocks(day.exercises)
   const strengthCount = day.exercises.filter((e) => e.kind !== 'cardio').length
+  // Cardio ahead of the first lift is done before the lifts (by position).
+  const cardioBefore = cardioBeforeIds(day.exercises)
 
   // A superset goes back and forth between its movements, so they want the same
   // number of sets (Hani: "2 and 4 can't be a superset"). Said under the group's
@@ -209,6 +214,15 @@ export default function DayEditor({
               {ex.kind === 'cardio' ? (
                 cardioOf(ex) && (
                   <div className="mt-3">
+                    {strengthCount > 0 && (
+                      <div className="mb-3">
+                        <CardioWhenToggle
+                          value={cardioBefore.has(ex.id) ? 'before' : 'after'}
+                          onChange={(when) => update((p) => setCardioWhen(p, day.id, ex.id, when))}
+                          name={ex.name}
+                        />
+                      </div>
+                    )}
                     <CardioFields
                       value={cardioOf(ex)}
                       onChange={(c) => update((p) => setExerciseCardio(p, day.id, ex.id, c))}

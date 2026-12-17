@@ -27,6 +27,7 @@ import HeightField from '../components/HeightField'
 import { useCoachAccess } from '../lib/useClientsState'
 import { useMyCoach } from '../lib/useMyCoach'
 import CoachSection from '../components/CoachSection'
+import HoldToDelete from '../components/HoldToDelete'
 import { useReturnLink } from '../lib/returnPath'
 
 const NOW_YEAR = new Date().getFullYear()
@@ -40,8 +41,17 @@ const MIN_START_YEAR = NOW_YEAR - MAX_TRAINING_YEARS
 const outOfBounds = (v, b) => v !== '' && !(Number.isFinite(Number(v)) && Number(v) >= b.min && Number(v) <= b.max)
 
 export default function Account() {
-  const { user, signOut, setNickname: setAuthNickname, refreshProfile } = useAuth()
+  const { user, signOut, deleteAccount, setNickname: setAuthNickname, refreshProfile } = useAuth()
   const { isCoach } = useCoachAccess()
+  const [deleteError, setDeleteError] = useState('')
+  async function removeAccount() {
+    setDeleteError('')
+    try {
+      await deleteAccount()
+    } catch {
+      setDeleteError("Couldn't delete your account. Check your connection and try again.")
+    }
+  }
   // The coach this account is linked to, if any (null for nearly everyone).
   const { coach, stopCoaching } = useMyCoach()
   const back = useReturnLink('account', { to: '/log', label: 'Back to workout log' })
@@ -624,6 +634,18 @@ export default function Account() {
                     <Link to="/privacy" className="inline-block mt-5 text-[13px] font-medium text-text-secondary hover:text-text-primary no-underline transition-colors">
                       Full privacy policy →
                     </Link>
+
+                    {/* Not for the coach account — deleting it would cut off every client. */}
+                    {!isCoach && (
+                      <div className="border-t border-border mt-6 pt-6">
+                        <p className="text-[13px] font-medium text-text-primary mb-1">Delete account</p>
+                        <p className="text-[13px] text-text-muted leading-relaxed mb-4">
+                          Removes your account and all its data for good. Can't be undone.
+                        </p>
+                        <HoldToDelete label="Hold to delete account" onConfirm={removeAccount} />
+                        {deleteError && <p className="text-[13px] text-red-600 mt-3">{deleteError}</p>}
+                      </div>
+                    )}
                   </div>
                 </ProfileSection>
               </div>

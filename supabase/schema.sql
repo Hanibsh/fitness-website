@@ -1226,3 +1226,28 @@ create table if not exists public.submission_log (
 alter table public.submission_log enable row level security;
 
 create index if not exists submission_log_ip_time_idx on public.submission_log (ip_hash, created_at desc);
+
+-- ---------------------------------------------------------------------------
+-- 5) DELETE_MY_ACCOUNT — the signed-in user deletes their own account
+--    (Profile → Privacy, added 2026-12-17). Deleting the auth.users row takes
+--    everything else with it: every table above references auth.users with
+--    "on delete cascade". The app removes the user's chat photos/videos
+--    through the Storage API first (Supabase blocks deleting storage files
+--    from SQL). The coach account can't delete itself here — that would cut
+--    off every client.
+-- ---------------------------------------------------------------------------
+create or replace function public.delete_my_account()
+returns void language plpgsql security definer set search_path = public as $$
+begin
+  if auth.uid() is null then
+    raise exception 'Not signed in';
+  end if;
+  if exists (select 1 from public.profiles where id = auth.uid() and is_coach) then
+    raise exception 'The coach account can''t be deleted here';
+  end if;
+  delete from auth.users where id = auth.uid();
+end;
+$$;
+
+revoke execute on function public.delete_my_account() from public, anon;
+grant execute on function public.delete_my_account() to authenticated;

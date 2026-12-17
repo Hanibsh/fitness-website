@@ -84,6 +84,7 @@ import ProgressRing from '../components/ProgressRing'
 import HintBar from '../components/HintBar'
 import NumberField from '../components/NumberField'
 import CardioEntrySettings from '../components/CardioEntrySettings'
+import CardioWhenToggle from '../components/CardioWhenToggle'
 import WheelField, { range } from '../components/WheelPicker'
 import SessionSummary from '../components/SessionSummary'
 import PreviousWorkouts from '../components/PreviousWorkouts'
@@ -216,6 +217,24 @@ function restStamp(prev, next, kind) {
 // A set with an edit applied, stamped if that edit finished it off. `prev` is
 // the same set before the edit — the stamp turns on what CHANGED, not only on
 // where the row ended up.
+// The log's three sections, in the order they're done: cardio before the
+// lifts, the lifts, cardio after. The array is kept in this order too, since
+// the split learns its order (and so where its cardio goes) from it.
+const SECTION_RANK = { pre: 0, lift: 1, post: 2 }
+function logSection(e) {
+  if (e.kind !== 'cardio') return 'lift'
+  return e.cardioWhen === 'before' ? 'pre' : 'post'
+}
+// `ex` at the end of its own section.
+function insertInSection(exercises, ex) {
+  const rank = SECTION_RANK[logSection(ex)]
+  let at = 0
+  exercises.forEach((e, i) => {
+    if (SECTION_RANK[logSection(e)] <= rank) at = i + 1
+  })
+  return [...exercises.slice(0, at), ex, ...exercises.slice(at)]
+}
+
 function withRestStamp(prev, next, kind) {
   return { ...next, ...restStamp(prev, next, kind) }
 }
@@ -495,6 +514,8 @@ export default function WorkoutTracker() {
   // until my next set"). All three live in localStorage rather than React
   // state, so reloading mid-rest doesn't silently throw them away.
   const [restTimer, setRestTimer] = useState(() => getRestTimer())
+  // The "Cardio before lifts" picker, opened from its link.
+  const [preCardioOpen, setPreCardioOpen] = useState(false)
   // Which set the caret is in, so the hint bar knows whose suggestion to offer.
   const [focusedSet, setFocusedSet] = useState(null) // { exId, setId, side }
   const [hp, setHp] = useState('') // honeypot — real users leave this empty
@@ -597,6 +618,9 @@ export default function WorkoutTracker() {
     let exerciseId = null
     let warmup = false
     for (const ex of draft.exercises) {
+      // Cardio is never something you rest after — it used to restart the
+      // clock with no target, counting through the walk you'd just logged.
+      if (ex.kind === 'cardio') continue
       for (const s of ex.sets) {
         if (!isStampedSet(s, ex.kind) || s.completedAt <= at) continue
         at = s.completedAt
@@ -621,7 +645,27 @@ export default function WorkoutTracker() {
   // logged set takes it back. `dismissedAt` hides the number the same way,
   // until a newer set revives it — the widget itself stays put, showing its
   // idle face, so there's always something to tap to start a rest.
-  const anchorCandidate = Math.max(restTimer.anchor || 0, lastLogged?.at || 0) || null
+  //
+  // The clock stops after your last lift. Two signals, either is enough:
+  // every lifting row holds work (nothing left to rest for), or an after-lifts
+  // cardio entry was logged after it (you've moved on, even past a set you
+  // skipped). Cardio BEFORE the lifts doesn't count — backfilling the warm-up
+  // walk mid-session isn't moving on. A tap on the bubble still starts a rest.
+  const liftsFinished = useMemo(() => {
+    const lifts = draft.exercises.filter((e) => e.kind !== 'cardio')
+    if (!lifts.length || !lastLogged) return false
+    if (lifts.every((e) => e.sets.length > 0 && e.sets.every((s) => setHasWork(s, e.kind)))) return true
+    for (const ex of draft.exercises) {
+      if (ex.kind !== 'cardio' || ex.cardioWhen === 'before') continue
+      if (ex.sets.some((s) => isStampedSet(s, ex.kind) && s.completedAt > lastLogged.at)) return true
+    }
+    return false
+  }, [draft, lastLogged])
+  const derivedAnchor = liftsFinished ? 0 : lastLogged?.at || 0
+  // A manual tap only counts if it came after your latest set: an old tap
+  // must not come back to life once the derived anchor stops.
+  const manualAnchor = (restTimer.anchor || 0) > (lastLogged?.at || 0) ? restTimer.anchor : 0
+  const anchorCandidate = Math.max(manualAnchor, derivedAnchor) || null
   const restAnchorTs = anchorCandidate > (restTimer.dismissedAt || 0) ? anchorCandidate : null
   // Only once a session is genuinely underway — the draft holds at least one
   // exercise and isn't a leftover from another day. Without that last clause the
@@ -653,6 +697,7 @@ export default function WorkoutTracker() {
   const draftEmpty = draft.exercises.length === 0
   useEffect(() => {
     setSetAside(draftEmpty ? migrateDraft(getStashedDraft()) : null)
+    if (draftEmpty) setPreCardioOpen(false)
   }, [draftEmpty])
 
   // The manual taps are per-session, so they die with the draft. Called
@@ -934,7 +979,7 @@ export default function WorkoutTracker() {
     })
   }
 
-  function addExercise(name, kind, exerciseId) {
+  function addExercise(name, kind, exerciseId, when = 'after') {
     const trimmed = name.trim().slice(0, 60)
     if (!trimmed) return
     const isStrength = kind !== 'cardio'
@@ -949,17 +994,12 @@ export default function WorkoutTracker() {
     setDraft((d) => {
       const bw = bodyweight ? (d.bodyweight != null && d.bodyweight !== '' ? d.bodyweight : prefillBodyweight()) : undefined
       const ex = createExercise(trimmed, kind, { laterality, repRange, bodyweight, bw: Number(bw) || 0, exerciseId: exerciseId || null, note })
-      // File it after the last exercise of its OWN kind rather than at the end
-      // of the array: the logger renders resistance and cardio as two sections,
-      // and the split learns its order from this array. Appending blindly would
-      // teach the plan to put a new lift behind the cardio block.
-      const isCardio = kind === 'cardio'
-      let at = -1
-      d.exercises.forEach((e, i) => {
-        if ((e.kind === 'cardio') === isCardio) at = i
-      })
-      const insertAt = at !== -1 ? at + 1 : isCardio ? d.exercises.length : 0
-      const next = { ...d, exercises: [...d.exercises.slice(0, insertAt), ex, ...d.exercises.slice(insertAt)] }
+      if (kind === 'cardio' && when === 'before') ex.cardioWhen = 'before'
+      // File it at the end of its OWN section rather than of the array: the
+      // logger renders cardio-before, lifts and cardio-after apart, and the
+      // split learns its order from this array. Appending blindly would teach
+      // the plan to put a new lift behind the cardio block.
+      const next = { ...d, exercises: insertInSection(d.exercises, ex) }
       if (bodyweight && (d.bodyweight == null || d.bodyweight === '')) next.bodyweight = bw
       // The session clock starts here when you went straight into the log
       // instead of tapping "Start session" (which stamps it itself). Not
@@ -1235,16 +1275,28 @@ export default function WorkoutTracker() {
   // and cardio reordered independently (they render in separate sections) and
   // superset groups moving as a single unit (exerciseBlocks treats a
   // contiguous group as one block, so this can't split them apart).
-  function moveExerciseBlockTo(isCardio, from, to) {
+  function moveExerciseBlockTo(section, from, to) {
     setDraft((d) => {
-      const sameKind = d.exercises.filter((e) => (e.kind === 'cardio') === isCardio)
+      const sameKind = d.exercises.filter((e) => logSection(e) === section)
       const blocks = exerciseBlocks(sameKind)
       const moved = moveItem(blocks, from, to)
       if (moved === blocks) return d
       const newSameKindOrder = moved.flat()
       let ptr = 0
-      const exercises = d.exercises.map((e) => ((e.kind === 'cardio') === isCardio ? newSameKindOrder[ptr++] : e))
+      const exercises = d.exercises.map((e) => (logSection(e) === section ? newSameKindOrder[ptr++] : e))
       return { ...d, exercises }
+    })
+  }
+
+  // A cardio card's Before lifts | After lifts: the field flips and the card
+  // moves to the end of its new section, which is also what the split learns.
+  function setCardioWhenInLog(exId, when) {
+    setDraft((d) => {
+      const ex = d.exercises.find((e) => e.id === exId)
+      if (!ex || ex.kind !== 'cardio') return d
+      const { cardioWhen: _old, ...rest } = ex
+      const moved = when === 'before' ? { ...rest, cardioWhen: 'before' } : rest
+      return { ...d, exercises: insertInSection(d.exercises.filter((e) => e.id !== exId), moved) }
     })
   }
 
@@ -2338,7 +2390,8 @@ export default function WorkoutTracker() {
       ? `Your ${liveStats.sets} logged set${liveStats.sets === 1 ? ' is' : 's are'} saved first`
       : 'What you’ve logged is saved first'
   const resistanceExercises = draft.exercises.filter((e) => e.kind !== 'cardio')
-  const cardioExercises = draft.exercises.filter((e) => e.kind === 'cardio')
+  const cardioExercises = draft.exercises.filter((e) => logSection(e) === 'post')
+  const cardioBeforeExercises = draft.exercises.filter((e) => logSection(e) === 'pre')
   // Superset grouping is a resistance-only concept, derived from each exercise's
   // `linkedToPrev` flag over the section in order.
   const resistanceGroups = supersetLabels(resistanceExercises)
@@ -2380,11 +2433,11 @@ export default function WorkoutTracker() {
     return String(Math.round(((perHour * Number(set.duration)) / 60) * 100) / 100)
   }
 
-  const renderSection = (list, isCardio) => {
+  const renderSection = (list, section) => {
     const blocks = exerciseBlocks(list)
     const indexOf = new Map(list.map((e, i) => [e.id, i]))
     return (
-      <SortableList ids={blocks.map((b) => b[0].id)} onMove={(from, to) => moveExerciseBlockTo(isCardio, from, to)}>
+      <SortableList ids={blocks.map((b) => b[0].id)} onMove={(from, to) => moveExerciseBlockTo(section, from, to)}>
         {blocks.map((block) => (
           <SortableItem key={block[0].id} id={block[0].id} className="mb-4 space-y-4">
             {block.map((ex) => renderExercise(ex, indexOf.get(ex.id)))}
@@ -2695,6 +2748,15 @@ export default function WorkoutTracker() {
           )}
           {ex.kind === 'cardio' ? (
             <>
+              {resistanceExercises.length > 0 && (
+                <div className="mb-3">
+                  <CardioWhenToggle
+                    value={logSection(ex) === 'pre' ? 'before' : 'after'}
+                    onChange={(when) => setCardioWhenInLog(ex.id, when)}
+                    name={ex.name}
+                  />
+                </div>
+              )}
               {/* What the split asks of this cardio, read-only — it belongs to
                   the split, so it's edited there. */}
               {ex.cardio && (
@@ -3434,13 +3496,49 @@ export default function WorkoutTracker() {
               />
             </div>
 
+            {/* Cardio before the lifts. Just a link until there's some, so a
+                normal day doesn't open on an empty section. */}
+            {cardioBeforeExercises.length > 0 || preCardioOpen ? (
+              <div className="mb-8">
+                <div className="flex items-center gap-2 mb-3">
+                  <Activity className="w-4 h-4 text-text-primary" />
+                  <h3 className="text-[12px] font-medium uppercase tracking-wider text-text-secondary">Cardio before lifts</h3>
+                  {cardioBeforeExercises.length === 0 && (
+                    <button
+                      type="button"
+                      onClick={() => setPreCardioOpen(false)}
+                      aria-label="Close cardio before lifts"
+                      className="ml-auto w-11 h-11 -my-3 -mr-3 inline-flex items-center justify-center text-text-light hover:text-text-primary bg-transparent border-none cursor-pointer p-0"
+                    >
+                      <X className="w-4 h-4" />
+                    </button>
+                  )}
+                </div>
+                {renderSection(cardioBeforeExercises, 'pre')}
+                <ExercisePicker
+                  onSelect={(name, _cat, id) => addExercise(name, 'cardio', id, 'before')}
+                  recentNames={recentByKind.cardio}
+                  onlyCategory="Cardio"
+                  placeholder="Search for a cardio exercise…"
+                />
+              </div>
+            ) : (
+              <button
+                type="button"
+                onClick={() => setPreCardioOpen(true)}
+                className="mb-4 -mt-2 min-h-[44px] inline-flex items-center gap-1.5 text-[12px] text-text-secondary hover:text-text-primary bg-transparent border-none cursor-pointer p-0"
+              >
+                <Plus className="w-3.5 h-3.5" /> Cardio before lifts
+              </button>
+            )}
+
             {/* Resistance training */}
             <div className="mb-8">
               <div className="flex items-center gap-2 mb-3">
                 <Dumbbell className="w-4 h-4 text-text-primary" />
                 <h3 className="text-[12px] font-medium uppercase tracking-wider text-text-secondary">Resistance training</h3>
               </div>
-              {renderSection(resistanceExercises, false)}
+              {renderSection(resistanceExercises, 'lift')}
               <ExercisePicker
                 onSelect={(name, _cat, id) => addExercise(name, 'strength', id)}
                 recentNames={recentByKind.resistance}
@@ -3453,9 +3551,9 @@ export default function WorkoutTracker() {
             <div>
               <div className="flex items-center gap-2 mb-3">
                 <Activity className="w-4 h-4 text-text-primary" />
-                <h3 className="text-[12px] font-medium uppercase tracking-wider text-text-secondary">Cardio</h3>
+                <h3 className="text-[12px] font-medium uppercase tracking-wider text-text-secondary">{cardioBeforeExercises.length > 0 ? 'Cardio after lifts' : 'Cardio'}</h3>
               </div>
-              {renderSection(cardioExercises, true)}
+              {renderSection(cardioExercises, 'post')}
               <ExercisePicker
                 onSelect={(name, _cat, id) => addExercise(name, 'cardio', id)}
                 recentNames={recentByKind.cardio}

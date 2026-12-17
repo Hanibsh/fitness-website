@@ -44,7 +44,20 @@ const AuthContext = createContext({
   mergeProfile: () => {},
   signOut: async () => {},
   switchAccount: async () => {},
+  deleteAccount: async () => {},
 })
+
+// After deleting an account: drop this device's copy of its data (every
+// leon_* key). Kept: the other remembered accounts, the theme, the install
+// banner choice, and the dev tools' own keys.
+const KEEP_KEYS = new Set(['leon_accounts', 'leon_theme', 'leon_install_dismissed'])
+function clearDeviceData() {
+  try {
+    Object.keys(localStorage)
+      .filter((k) => k.startsWith('leon_') && !KEEP_KEYS.has(k) && !k.startsWith('leon_dev_') && !k.startsWith('leon_debug_'))
+      .forEach((k) => localStorage.removeItem(k))
+  } catch { /* no storage */ }
+}
 
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(null)
@@ -186,6 +199,28 @@ export function AuthProvider({ children }) {
     await supabase.auth.signOut()
   }
 
+  // Deletes the signed-in account for good (Profile → Privacy). Chat files the
+  // user sent go first — Supabase won't delete storage files from SQL — then
+  // delete_my_account() removes the login, and every table follows it
+  // (supabase/schema.sql §5). Last, this device forgets the account and its
+  // copy of the data, and the page reloads on the home page, signed out.
+  async function deleteAccount() {
+    if (!supabase || !user) return
+    const { data: sent } = await supabase
+      .from('messages').select('media_path')
+      .eq('sender_id', user.id).not('media_path', 'is', null)
+    const paths = (sent || []).map((m) => m.media_path).filter((p) => p && !p.startsWith('data:'))
+    if (paths.length) await supabase.storage.from('chat-media').remove(paths).catch(() => {})
+
+    const { error } = await supabase.rpc('delete_my_account')
+    if (error) throw error
+
+    forgetAccount(user.id)
+    clearDeviceData()
+    await supabase.auth.signOut({ scope: 'local' }).catch(() => {})
+    window.location.assign('/')
+  }
+
   // Swaps the session for another remembered account, then reloads so every
   // page starts clean on the new account. A token that no longer works (that
   // account logged out everywhere) drops it from the list and throws.
@@ -204,7 +239,7 @@ export function AuthProvider({ children }) {
   }
 
   return (
-    <AuthContext.Provider value={{ user, loading, profile, profileLoading, nickname, setNickname, refreshProfile, mergeProfile, signOut, switchAccount }}>
+    <AuthContext.Provider value={{ user, loading, profile, profileLoading, nickname, setNickname, refreshProfile, mergeProfile, signOut, switchAccount, deleteAccount }}>
       {children}
     </AuthContext.Provider>
   )

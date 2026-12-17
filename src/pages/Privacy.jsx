@@ -57,7 +57,8 @@ const sections = [
     body: [
       'You can use everything as a guest and share nothing.',
       'You can turn data-sharing on or off anytime on your account page.',
-      'You can ask me to show you what account data I hold, or to delete your account and its data entirely — just message me (contact below).',
+      'You can delete your account and all its data yourself, anytime: Profile → Privacy → Delete account.',
+      'You can ask me to show you what account data I hold — just message me (contact below).',
     ],
   },
   {
@@ -96,7 +97,7 @@ export default function Privacy() {
 
         <motion.div initial={{ opacity: 0, y: 15 }} animate={{ opacity: 1, y: 0 }}>
           <h1 className="font-heading text-4xl font-medium text-text-primary mb-2">Privacy</h1>
-          <p className="text-[12px] text-text-light mb-10">Last updated: October 2026</p>
+          <p className="text-[12px] text-text-light mb-10">Last updated: December 2026</p>
 
           <div className="space-y-8">
             {sections.map((s) => (

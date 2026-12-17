@@ -390,6 +390,35 @@ export function moveExerciseBlockTo(program, dayId, from, to) {
   return withDay(program, dayId, (d) => ({ ...d, exercises: moveItem(exerciseBlocks(d.exercises), from, to).flat() }))
 }
 
+// ---- Cardio before / after the lifts ----------------------------------------
+// Where a day's cardio falls is its POSITION, not a field: a cardio row ahead
+// of the day's first lift is done before the lifts, everything else after.
+// Position is what export, import and the finish-time split sync already
+// carry, so nothing new has to travel. A day with no lifts has no "before".
+export function cardioBeforeIds(exercises) {
+  const ids = new Set()
+  const list = exercises || []
+  if (!list.some((e) => e.kind !== 'cardio')) return ids
+  for (const e of list) {
+    if (e.kind !== 'cardio') break
+    ids.add(e.id)
+  }
+  return ids
+}
+
+// Move a cardio row before the lifts (behind any cardio already there) or
+// after them (to the end of the day).
+export function setCardioWhen(program, dayId, exId, when) {
+  return withDay(program, dayId, (d) => {
+    const row = d.exercises.find((e) => e.id === exId)
+    if (!row || row.kind !== 'cardio') return d
+    const rest = d.exercises.filter((e) => e.id !== exId)
+    if (when !== 'before') return { ...d, exercises: [...rest, row] }
+    const lead = cardioBeforeIds(rest).size
+    return { ...d, exercises: [...rest.slice(0, lead), row, ...rest.slice(lead)] }
+  })
+}
+
 export function setExerciseSets(program, dayId, exId, value) {
   const sets = value === '' ? '' : Math.max(1, Math.min(20, parseInt(value, 10) || 1))
   return withExercise(program, dayId, exId, (e) => ({ ...e, sets }))
@@ -1205,6 +1234,7 @@ export function plannedLaterality(pe) {
 // targets all match. `bodyweight` is the session bodyweight for BW-loaded moves.
 export function draftFromDay(day, opts = {}) {
   const sessionBw = Number(opts.bodyweight) || 0
+  const before = cardioBeforeIds(day?.exercises)
   return (day?.exercises || []).map((pe) => {
     // An OPEN slot starts the session as a question rather than an exercise:
     // no library row, no laterality, and NO SETS, so it can't be logged until
@@ -1260,6 +1290,8 @@ export function draftFromDay(day, opts = {}) {
     if (!strength) {
       const cardio = cardioOf(pe)
       if (cardio) ex.cardio = cardio
+      // The logger keeps this as a field (its sections render apart).
+      if (before.has(pe.id)) ex.cardioWhen = 'before'
     }
     // Planned supersets carry into the session: partners share the same group
     // id in the plan, so the log renders the same A1/A2 pairing.
