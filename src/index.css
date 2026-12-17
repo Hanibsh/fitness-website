@@ -405,6 +405,23 @@ body {
   }
 }
 
+/* A 44px tap target (Apple's minimum) without growing the control: the
+   pseudo-element widens the hit area, nothing visible changes. Sets
+   position: relative, so only for statically positioned controls, and only
+   where the neighbours are at least ~20px away or the areas would overlap. */
+@utility tap-44 {
+  position: relative;
+  &::after {
+    content: '';
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: max(100%, 44px);
+    height: max(100%, 44px);
+    transform: translate(-50%, -50%);
+  }
+}
+
 /* The row being dragged (components/Sortable.jsx): a hairline in the ink
    colour around it, so it reads as lifted without a shadow. */
 [data-dragging] {

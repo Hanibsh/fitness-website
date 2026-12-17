@@ -145,7 +145,7 @@ export default function RestTimer({
             exit={{ opacity: 0, scale: 0.94, y: 8 }}
             transition={{ duration: 0.14 }}
             style={{ transformOrigin: 'bottom left' }}
-            className="fixed bottom-4 left-4 z-[80] w-60 max-w-[calc(100vw-2rem)] bg-white border border-border shadow-xl outline-none"
+            className="fixed bottom-[max(1rem,env(safe-area-inset-bottom))] left-[max(1rem,env(safe-area-inset-left))] z-[80] w-60 max-w-[calc(100vw-2rem)] bg-white border border-border shadow-xl outline-none"
           >
             <div className="flex items-start justify-between gap-2 px-3 pt-2.5 pb-2">
               <div className="min-w-0 flex-1">
@@ -234,8 +234,8 @@ export default function RestTimer({
           title={stale ? 'Start rest timer' : `Resting ${display}`}
           className={
             stale
-              ? 'fixed bottom-4 left-4 z-[80] w-12 h-12 rounded-full bg-text-primary text-cream border-none cursor-pointer shadow-lg inline-flex items-center justify-center hover:bg-accent-hover transition-colors'
-              : `fixed bottom-4 left-4 z-[80] h-12 px-4 rounded-full bg-text-primary text-cream cursor-pointer shadow-lg inline-flex items-center gap-2 hover:bg-accent-hover transition-colors border-2 ${past ? 'border-cream' : 'border-transparent'}`
+              ? 'fixed bottom-[max(1rem,env(safe-area-inset-bottom))] left-[max(1rem,env(safe-area-inset-left))] z-[80] w-12 h-12 rounded-full bg-text-primary text-cream border-none cursor-pointer shadow-lg inline-flex items-center justify-center hover:bg-accent-hover transition-colors'
+              : `fixed bottom-[max(1rem,env(safe-area-inset-bottom))] left-[max(1rem,env(safe-area-inset-left))] z-[80] h-12 px-4 rounded-full bg-text-primary text-cream cursor-pointer shadow-lg inline-flex items-center gap-2 hover:bg-accent-hover transition-colors border-2 ${past ? 'border-cream' : 'border-transparent'}`
           }
         >
           <Timer className="w-5 h-5 shrink-0" />

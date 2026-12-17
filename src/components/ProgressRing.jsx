@@ -16,7 +16,7 @@ export default function ProgressRing({ done, total }) {
       role="img"
       aria-label={`${done} of ${total} sets done`}
       title={`${done} of ${total} sets`}
-      className="fixed bottom-20 right-4 z-[79] w-12 h-12 rounded-full bg-text-primary shadow-lg"
+      className="fixed bottom-[calc(max(1rem,env(safe-area-inset-bottom))_+_4rem)] right-[max(1rem,env(safe-area-inset-right))] z-[79] w-12 h-12 rounded-full bg-text-primary shadow-lg"
     >
       <svg width={size} height={size} className="-rotate-90 block">
         <circle cx={size / 2} cy={size / 2} r={r} fill="none" strokeWidth={stroke} className="stroke-cream-30" />

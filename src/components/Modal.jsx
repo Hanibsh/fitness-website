@@ -27,7 +27,7 @@ export default function Modal({ onClose, children, maxWidth = 'max-w-lg' }) {
           <button
             onClick={onClose}
             aria-label="Close"
-            className="absolute top-4 right-4 text-text-light hover:text-text-primary bg-transparent border-none cursor-pointer z-10"
+            className="absolute top-1 right-1 p-3 text-text-light hover:text-text-primary bg-transparent border-none cursor-pointer z-10"
           >
             <X className="w-5 h-5" />
           </button>

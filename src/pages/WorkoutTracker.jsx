@@ -2426,7 +2426,11 @@ export default function WorkoutTracker() {
           // bar hit.
           className={`${size} h-11 -my-0.5 flex items-center justify-center bg-transparent border-none cursor-pointer p-0 disabled:opacity-30 disabled:cursor-not-allowed ${done ? 'text-text-primary' : 'text-text-light hover:text-text-primary'}`}
         >
-          <Check className="w-4 h-4" />
+          {/* Done is a filled box, not just a darker tick: the state reads
+              by shape, so it survives any theme and colour vision. */}
+          <span className={`w-6 h-6 inline-flex items-center justify-center border ${done ? 'bg-text-primary border-text-primary text-cream' : 'border-current'}`}>
+            <Check className="w-3.5 h-3.5" />
+          </span>
         </button>
       )
     }
@@ -2476,7 +2480,7 @@ export default function WorkoutTracker() {
             {inSuperset && (
               <span
                 title={`Superset ${group.letter}`}
-                className="shrink-0 inline-flex items-center justify-center text-[10px] font-semibold text-cream bg-text-primary px-1.5 py-0.5 tracking-wide"
+                className="shrink-0 inline-flex items-center justify-center text-[11px] font-semibold text-cream bg-text-primary px-1.5 py-0.5 tracking-wide"
               >
                 {group.label}
               </span>
@@ -2508,46 +2512,48 @@ export default function WorkoutTracker() {
                 aria-expanded={supersetMenuFor === ex.id}
                 aria-label={`Superset options for ${ex.name}`}
                 title={inSuperset ? `In superset ${group.letter}` : 'Superset with another exercise'}
-                className={`flex flex-col items-center gap-0.5 bg-transparent border-none cursor-pointer p-1 transition-colors ${
+                className={`flex flex-col items-center justify-center gap-0.5 min-w-[40px] min-h-[44px] -my-1 bg-transparent border-none cursor-pointer px-1 transition-colors ${
                   inSuperset ? 'text-text-primary' : 'text-text-light hover:text-text-primary'
                 }`}
               >
                 <Link2 className="w-4 h-4" />
-                <span className="text-[10px] leading-none">Superset</span>
+                <span className="text-[11px] leading-none">Superset</span>
               </button>
             )}
             <button
               onClick={() => toggleNote(ex.id)}
               aria-label={ex.note ? `Edit note for ${ex.name}` : `Add note for ${ex.name}`}
               title="Note"
-              className={`flex flex-col items-center gap-0.5 bg-transparent border-none cursor-pointer p-1 transition-colors ${ex.note ? 'text-text-primary' : 'text-text-light hover:text-text-primary'}`}
+              className={`flex flex-col items-center justify-center gap-0.5 min-w-[40px] min-h-[44px] -my-1 bg-transparent border-none cursor-pointer px-1 transition-colors ${ex.note ? 'text-text-primary' : 'text-text-light hover:text-text-primary'}`}
             >
               <StickyNote className="w-4 h-4" />
-              <span className="text-[10px] leading-none">Note</span>
+              <span className="text-[11px] leading-none">Note</span>
             </button>
             <button
               onClick={() => { setSubstituteFor(substituteFor === ex.id ? null : ex.id); setPendingSub(null) }}
               aria-label={`Substitute ${ex.name}`}
               aria-pressed={substituteFor === ex.id}
               title="Substitute exercise"
-              className={`flex flex-col items-center gap-0.5 bg-transparent border-none cursor-pointer p-1 transition-colors ${substituteFor === ex.id ? 'text-text-primary' : 'text-text-light hover:text-text-primary'}`}
+              className={`flex flex-col items-center justify-center gap-0.5 min-w-[40px] min-h-[44px] -my-1 bg-transparent border-none cursor-pointer px-1 transition-colors ${substituteFor === ex.id ? 'text-text-primary' : 'text-text-light hover:text-text-primary'}`}
             >
               <Repeat className="w-4 h-4" />
-              <span className="text-[10px] leading-none">Swap</span>
+              <span className="text-[11px] leading-none">Swap</span>
             </button>
             <button
               onClick={() => setProgressExercise({ name: ex.name, kind: ex.kind })}
               aria-label={`View ${ex.name} progress`}
-              className="text-text-light hover:text-text-primary bg-transparent border-none cursor-pointer p-1"
+              className="flex flex-col items-center justify-center gap-0.5 min-w-[40px] min-h-[44px] -my-1 bg-transparent border-none cursor-pointer px-1 transition-colors text-text-light hover:text-text-primary"
             >
               <LineChart className="w-4 h-4" />
+              <span className="text-[11px] leading-none" aria-hidden="true">Chart</span>
             </button>
             <button
               onClick={() => removeExercise(ex.id)}
               aria-label={`Remove ${ex.name}`}
-              className="text-text-light hover:text-text-primary bg-transparent border-none cursor-pointer p-1"
+              className="flex flex-col items-center justify-center gap-0.5 min-w-[40px] min-h-[44px] -my-1 bg-transparent border-none cursor-pointer px-1 transition-colors text-text-light hover:text-text-primary"
             >
               <X className="w-4 h-4" />
+              <span className="text-[11px] leading-none" aria-hidden="true">Remove</span>
             </button>
 
             {/* Superset picker — anchored to the button cluster's right edge so
@@ -2556,7 +2562,7 @@ export default function WorkoutTracker() {
               <>
                 <div className="fixed inset-0 z-20" onClick={() => setSupersetMenuFor(null)} />
                 <div className="absolute right-0 top-full z-30 mt-1 w-56 max-w-[calc(100vw-3rem)] bg-white border border-border shadow-lg">
-                  <p className="px-3 py-2 text-[10px] uppercase tracking-wider text-text-light border-b border-border">
+                  <p className="px-3 py-2 text-[11px] uppercase tracking-wider text-text-light border-b border-border">
                     Superset with
                   </p>
                   <div className="max-h-56 overflow-y-auto">
@@ -2567,11 +2573,11 @@ export default function WorkoutTracker() {
                         <button
                           key={o.id}
                           onClick={() => { pairSuperset(ex.id, o.id); setSupersetMenuFor(null) }}
-                          className="w-full flex items-center justify-between gap-2 px-3 py-2 text-left bg-transparent border-none cursor-pointer hover:bg-cream transition-colors"
+                          className="w-full min-h-[44px] flex items-center justify-between gap-2 px-3 py-2 text-left bg-transparent border-none cursor-pointer hover:bg-cream transition-colors"
                         >
                           <span className="text-[12px] text-text-primary truncate">{o.name}</span>
                           {(og || together) && (
-                            <span className="shrink-0 text-[9px] font-semibold text-cream bg-text-primary px-1 py-0.5">
+                            <span className="shrink-0 text-[11px] font-semibold text-cream bg-text-primary px-1 py-0.5">
                               {together ? 'paired' : og.label}
                             </span>
                           )}
@@ -2582,7 +2588,7 @@ export default function WorkoutTracker() {
                   {inSuperset && (
                     <button
                       onClick={() => { removeFromSuperset(ex.id); setSupersetMenuFor(null) }}
-                      className="w-full text-left px-3 py-2 text-[12px] text-red-700 dark:text-red-400 bg-transparent border-t border-border cursor-pointer hover:bg-cream transition-colors"
+                      className="w-full min-h-[44px] text-left px-3 py-2 text-[12px] text-red-700 dark:text-red-400 bg-transparent border-t border-border cursor-pointer hover:bg-cream transition-colors"
                     >
                       Remove from superset
                     </button>
@@ -2696,7 +2702,7 @@ export default function WorkoutTracker() {
                   Target: {cardioLabel(ex.cardio, unit, person.weightKg)}
                 </p>
               )}
-              <div className={`${CARDIO_SET_GRID} mb-2 text-[10px] uppercase tracking-wider text-text-light`}>
+              <div className={`${CARDIO_SET_GRID} mb-2 text-[11px] uppercase tracking-wider text-text-light`}>
                 <span className="text-center">#</span>
                 <span>Min</span>
                 <span>{distUnit}</span>
@@ -2745,7 +2751,7 @@ export default function WorkoutTracker() {
               <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 mt-1">
                 <button
                   onClick={() => addSet(ex.id)}
-                  className="inline-flex items-center gap-1.5 text-[12px] text-text-muted hover:text-text-primary bg-transparent border-none cursor-pointer transition-colors"
+                  className="inline-flex items-center gap-1.5 min-h-[44px] text-[12px] text-text-muted hover:text-text-primary bg-transparent border-none cursor-pointer transition-colors"
                 >
                   <Plus className="w-3.5 h-3.5" /> Add interval
                 </button>
@@ -2765,7 +2771,7 @@ export default function WorkoutTracker() {
                     onClick={() => toggleUnilateral(ex.id)}
                     aria-pressed={!!ex.unilateral}
                     title={ex.unilateral ? 'Logging each limb separately' : 'Log both limbs together'}
-                    className={`inline-flex items-center gap-1.5 px-2.5 py-1 text-[11px] font-medium border cursor-pointer transition-colors ${
+                    className={`tap-44 inline-flex items-center gap-1.5 px-2.5 py-1 text-[11px] font-medium border cursor-pointer transition-colors ${
                       ex.unilateral ? 'bg-text-primary text-cream border-text-primary' : 'bg-white text-text-muted border-border hover:border-border-hover'
                     }`}
                   >
@@ -2783,7 +2789,7 @@ export default function WorkoutTracker() {
                 )}
                 {ex.repRange ? (
                   <div className="flex items-center gap-1.5">
-                    <span className="text-[10px] uppercase tracking-wider text-text-light">Target</span>
+                    <span className="text-[11px] uppercase tracking-wider text-text-light">Target</span>
                     <NumberField
                       decimal={false}
                       value={ex.repRange?.low ?? ''}
@@ -2804,7 +2810,7 @@ export default function WorkoutTracker() {
                       type="button"
                       onClick={() => setRepTarget(ex.id, null)}
                       aria-label="Remove rep target"
-                      className="text-text-light hover:text-text-primary bg-transparent border-none cursor-pointer p-0.5 ml-0.5"
+                      className="tap-44 text-text-light hover:text-text-primary bg-transparent border-none cursor-pointer p-0.5 ml-0.5"
                     >
                       <X className="w-3 h-3" />
                     </button>
@@ -2813,7 +2819,7 @@ export default function WorkoutTracker() {
                   <button
                     type="button"
                     onClick={() => setRepTarget(ex.id, { low: 6, high: 10 })}
-                    className="inline-flex items-center gap-1 text-[11px] text-text-muted hover:text-text-primary bg-white border border-border hover:border-border-hover px-2 py-1 cursor-pointer transition-colors"
+                    className="tap-44 inline-flex items-center gap-1 text-[11px] text-text-muted hover:text-text-primary bg-white border border-border hover:border-border-hover px-2 py-1 cursor-pointer transition-colors"
                   >
                     <Plus className="w-3 h-3" /> Rep target
                   </button>
@@ -2850,7 +2856,7 @@ export default function WorkoutTracker() {
               {ex.bodyweight ? (
                 <>
                   <div className="flex items-center gap-1.5 mb-3">
-                    <span className="text-[10px] uppercase tracking-wider text-text-light">Bodyweight</span>
+                    <span className="text-[11px] uppercase tracking-wider text-text-light">Bodyweight</span>
                     <NumberField
                       value={draft.bodyweight ?? ''}
                       onValueChange={setSessionBodyweight}
@@ -2860,15 +2866,13 @@ export default function WorkoutTracker() {
                     />
                     <span className="text-[11px] text-text-light">{unit} · counted as load</span>
                   </div>
-                  <div className={`${SET_GRID} mb-2 text-[10px] uppercase tracking-wider text-text-light`}>
+                  <div className={`${SET_GRID} mb-2 text-[11px] uppercase tracking-wider text-text-light`}>
                     <span className="text-center">#</span>
                     <span>+{unit}</span>
                     <span>Reps</span>
-                    <span className="flex items-center gap-1">RIR
-                      <button type="button" onClick={() => setShowRirHelp(true)} aria-label="What is RIR?" className="text-text-light hover:text-text-primary bg-transparent border-none cursor-pointer p-0 leading-none">
-                        <HelpCircle className="w-3 h-3" />
-                      </button>
-                    </span>
+                    <button type="button" onClick={() => setShowRirHelp(true)} aria-label="RIR — what is it?" className="inline-flex items-center gap-1 py-2 -my-2 uppercase tracking-wider text-text-light hover:text-text-primary bg-transparent border-none cursor-pointer px-0 leading-none">
+                      RIR <HelpCircle className="w-3 h-3" />
+                    </button>
                     <span />
                   </div>
                   {ex.sets.map((set, i) => (
@@ -2917,22 +2921,20 @@ export default function WorkoutTracker() {
                   <p className="text-[11px] text-text-light mt-1 mb-2">Load = bodyweight + added (use a negative number for assisted reps). Warm-up sets skip RIR.</p>
                   <button
                     onClick={() => addSet(ex.id)}
-                    className="inline-flex items-center gap-1.5 text-[12px] text-text-muted hover:text-text-primary bg-transparent border-none cursor-pointer mt-1 transition-colors"
+                    className="inline-flex items-center gap-1.5 min-h-[44px] text-[12px] text-text-muted hover:text-text-primary bg-transparent border-none cursor-pointer transition-colors"
                   >
                     <Plus className="w-3.5 h-3.5" /> Add set
                   </button>
                 </>
               ) : (
                 <>
-                  <div className={`${SET_GRID} mb-2 text-[10px] uppercase tracking-wider text-text-light`}>
+                  <div className={`${SET_GRID} mb-2 text-[11px] uppercase tracking-wider text-text-light`}>
                     <span className="text-center">#</span>
                     <span>{unit}</span>
                     <span>Reps</span>
-                    <span className="flex items-center gap-1">RIR
-                      <button type="button" onClick={() => setShowRirHelp(true)} aria-label="What is RIR?" className="text-text-light hover:text-text-primary bg-transparent border-none cursor-pointer p-0 leading-none">
-                        <HelpCircle className="w-3 h-3" />
-                      </button>
-                    </span>
+                    <button type="button" onClick={() => setShowRirHelp(true)} aria-label="RIR — what is it?" className="inline-flex items-center gap-1 py-2 -my-2 uppercase tracking-wider text-text-light hover:text-text-primary bg-transparent border-none cursor-pointer px-0 leading-none">
+                      RIR <HelpCircle className="w-3 h-3" />
+                    </button>
                     <span />
                   </div>
                   {/* Each set renders by its OWN shape (set.left), not the
@@ -3028,7 +3030,7 @@ export default function WorkoutTracker() {
                   )}
                   <button
                     onClick={() => addSet(ex.id)}
-                    className="inline-flex items-center gap-1.5 text-[12px] text-text-muted hover:text-text-primary bg-transparent border-none cursor-pointer mt-1 transition-colors"
+                    className="inline-flex items-center gap-1.5 min-h-[44px] text-[12px] text-text-muted hover:text-text-primary bg-transparent border-none cursor-pointer transition-colors"
                   >
                     <Plus className="w-3.5 h-3.5" /> Add set
                   </button>
@@ -3044,7 +3046,7 @@ export default function WorkoutTracker() {
             <button
               type="button"
               onClick={() => fillFromHint(ex.id)}
-              className="inline-flex max-w-full items-center gap-1.5 text-[12px] text-text-muted hover:text-text-primary bg-transparent border-none cursor-pointer mt-1 transition-colors"
+              className="inline-flex max-w-full items-center gap-1.5 min-h-[44px] text-[12px] text-text-muted hover:text-text-primary bg-transparent border-none cursor-pointer transition-colors"
             >
               <Repeat className="w-3.5 h-3.5 shrink-0" />
               {ex.hintSource ? <span className="min-w-0 truncate">Same as {ex.hintSource}</span> : 'Same as last time'}
@@ -3078,7 +3080,7 @@ export default function WorkoutTracker() {
                   <CalendarDays className="w-4 h-4 text-cream-70 shrink-0" />
                   <p className="text-[11px] uppercase tracking-wider text-cream-60">Today’s session</p>
                 </div>
-                <Link to={`/split/${program.id}`} className="text-[11px] text-cream-70 underline hover:text-cream no-underline shrink-0">Edit split</Link>
+                <Link to={`/split/${program.id}`} className="tap-44 text-[11px] text-cream-70 underline hover:text-cream no-underline shrink-0">Edit split</Link>
               </div>
               {dayPickerOpen && canChangeToday && (
                 <ChangeTodayDay program={program} currentDayId={todayDay.id} onPick={changeTodayDay} onClose={() => setDayPickerOpen(false)} />
@@ -3273,7 +3275,7 @@ export default function WorkoutTracker() {
                 ) : (
                   <button
                     onClick={() => setEditingDate(true)}
-                    className="group flex items-center gap-1.5 bg-transparent border-none cursor-pointer p-0"
+                    className="tap-44 group flex items-center gap-1.5 bg-transparent border-none cursor-pointer p-0"
                   >
                     <span className="font-heading text-lg font-medium text-text-primary">{formatDate(draftDate)}</span>
                     <Calendar className="w-3.5 h-3.5 text-text-light group-hover:text-text-primary transition-colors" />
@@ -3287,7 +3289,7 @@ export default function WorkoutTracker() {
                       <button
                         key={u}
                         onClick={() => changeUnit(u)}
-                        className={`px-3 py-1.5 text-[12px] font-medium cursor-pointer transition-colors ${
+                        className={`tap-44 px-3 py-1.5 text-[12px] font-medium cursor-pointer transition-colors ${
                           unit === u ? 'bg-text-primary text-cream' : 'bg-white text-text-muted hover:text-text-primary'
                         }`}
                       >
@@ -3365,7 +3367,7 @@ export default function WorkoutTracker() {
                 <button
                   type="button"
                   onClick={restoreSetAside}
-                  className="ml-auto text-[11px] font-medium uppercase tracking-wider text-text-primary bg-transparent border-none cursor-pointer shrink-0"
+                  className="ml-auto h-11 -my-2.5 px-2 text-[11px] font-medium uppercase tracking-wider text-text-primary bg-transparent border-none cursor-pointer shrink-0"
                 >
                   Restore
                 </button>
@@ -3373,7 +3375,7 @@ export default function WorkoutTracker() {
                   type="button"
                   onClick={dropSetAside}
                   aria-label="Discard the session that was set aside"
-                  className="text-text-light hover:text-text-primary bg-transparent border-none cursor-pointer p-0 shrink-0"
+                  className="w-11 h-11 -my-2.5 -mr-3 inline-flex items-center justify-center text-text-light hover:text-text-primary bg-transparent border-none cursor-pointer p-0 shrink-0"
                 >
                   <X className="w-3.5 h-3.5" />
                 </button>
@@ -3397,7 +3399,7 @@ export default function WorkoutTracker() {
                 <button
                   type="button"
                   onClick={undoSplitSync}
-                  className="ml-auto text-[11px] font-medium uppercase tracking-wider text-text-primary bg-transparent border-none cursor-pointer shrink-0"
+                  className="ml-auto h-11 -my-2.5 px-2 text-[11px] font-medium uppercase tracking-wider text-text-primary bg-transparent border-none cursor-pointer shrink-0"
                 >
                   Undo
                 </button>
@@ -3405,7 +3407,7 @@ export default function WorkoutTracker() {
                   type="button"
                   onClick={() => setSplitSyncDone(null)}
                   aria-label="Dismiss"
-                  className="text-text-light hover:text-text-primary bg-transparent border-none cursor-pointer p-0 shrink-0"
+                  className="w-11 h-11 -my-2.5 -mr-3 inline-flex items-center justify-center text-text-light hover:text-text-primary bg-transparent border-none cursor-pointer p-0 shrink-0"
                 >
                   <X className="w-3.5 h-3.5" />
                 </button>
@@ -3489,7 +3491,7 @@ export default function WorkoutTracker() {
                     type="button"
                     onClick={() => openInjuryPrompt('session', draftDate)}
                     disabled={saving}
-                    className="mt-3 w-full inline-flex items-center justify-center gap-2 py-2.5 text-text-muted hover:text-text-primary bg-white border border-border hover:border-border-hover cursor-pointer text-[12px] transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
+                    className="mt-3 w-full min-h-[44px] inline-flex items-center justify-center gap-2 py-2.5 text-text-muted hover:text-text-primary bg-white border border-border hover:border-border-hover cursor-pointer text-[12px] transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
                   >
                     <Bandage className="w-3.5 h-3.5" /> Injured — end session
                   </button>
@@ -3886,7 +3888,7 @@ export default function WorkoutTracker() {
                 question about nothing. */}
             {openInjuryList.length > 0 && (
               <div className="mb-4">
-                <p className="text-[10px] uppercase tracking-wider text-text-light mb-2">Is this one you’re tracking?</p>
+                <p className="text-[11px] uppercase tracking-wider text-text-light mb-2">Is this one you’re tracking?</p>
                 <div className="flex flex-wrap gap-1.5">
                   {openInjuryList.map((i) => (
                     <button

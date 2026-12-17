@@ -118,7 +118,7 @@ export default function Navbar() {
             onClick={toggleCalculator}
             aria-label="Calculator"
             title="Calculator"
-            className="mr-4 lg:mr-6 inline-flex items-center text-text-muted hover:text-text-primary bg-transparent border-none cursor-pointer p-0 transition-colors"
+            className="tap-44 mr-4 lg:mr-6 inline-flex items-center text-text-muted hover:text-text-primary bg-transparent border-none cursor-pointer p-0 transition-colors"
           >
             <Calculator className="w-[18px] h-[18px]" />
           </button>
@@ -195,7 +195,7 @@ export default function Navbar() {
           onClick={() => setIsOpen(!isOpen)}
           aria-label={isOpen ? 'Close menu' : 'Open menu'}
           aria-expanded={isOpen}
-          className="lg:hidden text-text-primary bg-transparent border-none cursor-pointer"
+          className="tap-44 lg:hidden text-text-primary bg-transparent border-none cursor-pointer"
         >
           {isOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
         </button>

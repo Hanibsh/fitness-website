@@ -21,7 +21,7 @@ export default function UnitHelp({ align = 'left' }) {
         type="button"
         onClick={() => setOpen((o) => !o)}
         aria-label="What do metric and imperial mean?"
-        className="text-text-light hover:text-text-primary bg-transparent border-none cursor-pointer p-0.5 leading-none"
+        className="tap-44 text-text-light hover:text-text-primary bg-transparent border-none cursor-pointer p-0.5 leading-none"
       >
         <HelpCircle className="w-3.5 h-3.5" />
       </button>

@@ -16,7 +16,7 @@ export default function LogTabs({ active }) {
   return (
     // The scroller is a floor for large-text accessibility settings, not the
     // plan: at every normal size both labels fit without it.
-    <div className="mb-10 overflow-x-auto">
+    <div className="-mt-1.5 py-1.5 mb-[34px] overflow-x-auto">
       <div className="inline-flex border border-border">
         {TABS.map((t) => {
           const isActive = t.to === active
@@ -25,7 +25,7 @@ export default function LogTabs({ active }) {
               key={t.to}
               to={t.to}
               aria-current={isActive ? 'page' : undefined}
-              className={`shrink-0 px-3 py-1.5 text-[13px] font-medium no-underline transition-colors ${
+              className={`tap-44 shrink-0 px-3 py-1.5 text-[13px] font-medium no-underline transition-colors ${
                 isActive ? 'bg-text-primary text-cream' : 'bg-white text-text-muted hover:text-text-primary'
               }`}
             >
