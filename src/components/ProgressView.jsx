@@ -76,6 +76,14 @@ export default function ProgressView({ sessions = [], bodyweight = [], weekly = 
     const weight = weightTrend(bodyweight, unit, { days: range.days === Infinity ? 36500 : range.days, now })
     return { workouts, prs, weight, intake: intakeAverages(weekly, cutoff), fat: bodyFatTrend(weekly, cutoff) }
   }, [sessions, bodyweight, weekly, unit, cutoff, range, now])
+  const lifetime = useMemo(() => {
+    if (!sessions.length) return null
+    const first = Math.min(...sessions.map((s) => s.date))
+    return {
+      since: new Date(first).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' }),
+      total: sessions.length,
+    }
+  }, [sessions])
   const vsTarget = (target, unitLabel) => (target ? `target ${target.toLocaleString('en-US')}${unitLabel}` : 'a day')
 
   const strength = useMemo(
@@ -117,6 +125,13 @@ export default function ProgressView({ sessions = [], bodyweight = [], weekly = 
           sub={vsTarget(targets?.protein, ' g')}
         />
       </div>
+      {/* Lifetime, whatever range is picked — the quick way to see where the
+          log starts. */}
+      {lifetime && (
+        <p className="-mt-5 mb-7 text-[12px] text-text-muted">
+          Logging since {lifetime.since} · {lifetime.total} workout{lifetime.total !== 1 ? 's' : ''}
+        </p>
+      )}
 
       <div className="space-y-7">
         {/* Only a client's view passes a compareKey, so it doubles as "say they". */}
