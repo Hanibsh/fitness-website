@@ -61,10 +61,13 @@
   --color-text-primary: #1a1a1a;
   --color-text-secondary: #555555;
   /* #999/#bbb failed WCAG AA contrast (2.9:1 / 2:1) for the body copy that
-     uses them everywhere. These are the closest passing/near-passing grays
-     that keep the muted hierarchy readable. */
+     uses them everywhere. text-light was then #8c8c8c (3.2:1 on cream), still
+     short for the small labels, tips and grey "last time" hints it carries;
+     every theme's text-light now clears 4.5:1 on both cream and white
+     (2026-12-17, HIG review). In light and olive that leaves it a hair lighter
+     than text-muted — hierarchy there comes from size and weight. */
   --color-text-muted: #6f6f6f;
-  --color-text-light: #8c8c8c;
+  --color-text-light: #727272;
   --color-accent: #1a1a1a;
   --color-accent-hover: #333333;
   /* Pre-composited translucent variants of the tokens above. Use these instead
@@ -126,7 +129,7 @@
   --color-text-primary: #f0efeb;
   --color-text-secondary: #c6c5c0;
   --color-text-muted: #9b9a94;
-  --color-text-light: #83837d;
+  --color-text-light: #888882;
   --color-accent: #f0efeb;
   --color-accent-hover: #ffffff;
   --color-surface-nav: rgba(30, 32, 39, 0.9);
@@ -200,7 +203,7 @@
   --color-text-primary: #3A4628;
   --color-text-secondary: #4E4A39;
   --color-text-muted: #67614D;
-  --color-text-light: #7D7660;
+  --color-text-light: #6E6855;
   --color-accent: #3A4628;
   --color-accent-hover: #4A5934;
   --color-surface-nav: rgba(230, 222, 201, 0.9);

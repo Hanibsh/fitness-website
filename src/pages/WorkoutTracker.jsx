@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef, useMemo } from 'react'
 import { motion } from 'framer-motion'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
-import { Plus, X, Check, Dumbbell, Activity, Trash2, ChevronRight, HelpCircle, LineChart, Calendar, CalendarDays, ArrowLeftRight, Link2, Pencil, Timer, StickyNote, Repeat, Bandage, History, Route, Play } from 'lucide-react'
+import { Plus, X, Check, Dumbbell, Activity, Trash2, ChevronRight, HelpCircle, LineChart, Calendar, CalendarDays, ArrowLeftRight, Link2, Pencil, Timer, StickyNote, Repeat, Bandage, History, Route, Play, TriangleAlert } from 'lucide-react'
 import {
   getDraft,
   saveDraft,
@@ -102,7 +102,7 @@ import { adviseTraining } from '../lib/advisor'
 // Gaps and input padding tighten below `sm` for the same reason.
 const SET_GRID = 'grid grid-cols-[28px_1fr_1fr_40px_40px] gap-1 sm:gap-1.5 items-center'
 const CARDIO_SET_GRID = 'grid grid-cols-[28px_1fr_1fr_40px] gap-1 sm:gap-1.5 items-center'
-const SET_INPUT = 'w-full min-w-0 bg-white border border-border px-1 sm:px-2 py-2 text-text-primary text-[13px] outline-none focus:border-text-primary transition-colors'
+const SET_INPUT = 'w-full min-w-0 bg-white border border-border px-1 sm:px-2 py-2 text-text-primary placeholder:text-text-muted text-[13px] outline-none focus:border-text-primary transition-colors'
 
 function formatDate(ts) {
   return new Date(ts).toLocaleDateString(undefined, {
@@ -2399,7 +2399,7 @@ export default function WorkoutTracker() {
     // Working-set numbering: warm-ups show "W", back-offs "B", the rest count 1,2,3…
     let workNo = 0
     const setLabels = ex.sets.map((s) => (s.type === 'warmup' ? 'W' : s.type === 'backoff' ? 'B' : String(++workNo)))
-    const typeClass = (s) => (s.type === 'warmup' ? 'text-amber-500 font-semibold' : s.type === 'backoff' ? 'text-sky-500 font-semibold' : 'text-text-muted')
+    const typeClass = (s) => (s.type === 'warmup' ? 'text-amber-800 dark:text-amber-500 font-semibold' : s.type === 'backoff' ? 'text-sky-700 dark:text-sky-500 font-semibold' : 'text-text-muted')
     // The done tick, in whichever of the three row shapes is being drawn. Filled
     // in means done, which is why the mark is already set for you the moment you
     // type — it's there for the sets you DIDN'T type, taken up in one tap from
@@ -2582,7 +2582,7 @@ export default function WorkoutTracker() {
                   {inSuperset && (
                     <button
                       onClick={() => { removeFromSuperset(ex.id); setSupersetMenuFor(null) }}
-                      className="w-full text-left px-3 py-2 text-[12px] text-red-600 bg-transparent border-t border-border cursor-pointer hover:bg-cream transition-colors"
+                      className="w-full text-left px-3 py-2 text-[12px] text-red-700 dark:text-red-400 bg-transparent border-t border-border cursor-pointer hover:bg-cream transition-colors"
                     >
                       Remove from superset
                     </button>
@@ -2837,7 +2837,7 @@ export default function WorkoutTracker() {
 
               {exIndex === 0 && (
                 <p className="text-[11px] text-text-light mb-3">
-                  Tip: tap a set's number for warm-up (<span className="text-amber-500 font-semibold">W</span>, excluded from volume), back-off (<span className="text-sky-500 font-semibold">B</span>) or remove.
+                  Tip: tap a set's number for warm-up (<span className="text-amber-800 dark:text-amber-500 font-semibold">W</span>, excluded from volume), back-off (<span className="text-sky-700 dark:text-sky-500 font-semibold">B</span>) or remove.
                 </p>
               )}
 
@@ -3208,9 +3208,13 @@ export default function WorkoutTracker() {
                   )}
                   {recoveringToday.length > 0 && (
                     /* This card inverts with the theme (near-black in light,
-                       near-white in dark), so the amber flips too. */
-                    <p className="text-[12px] text-amber-300 dark:text-amber-700 -mt-3 mb-5">
-                      Still recovering: {recoveringToday.map((m) => `${m.muscle} ${m.recoveryPct}%`).join(' · ')}
+                       light in the dark themes). Amber reads on the dark card;
+                       on the light ones no amber clears 4.5:1 against gold, so
+                       it takes the card's own ink there, and the warning sign
+                       carries the meaning in every theme. */
+                    <p className="flex items-start gap-1.5 text-[12px] text-amber-300 dark:text-cream -mt-3 mb-5">
+                      <TriangleAlert className="w-3.5 h-3.5 shrink-0 mt-px" aria-hidden="true" />
+                      <span>Still recovering: {recoveringToday.map((m) => `${m.muscle} ${m.recoveryPct}%`).join(' · ')}</span>
                     </p>
                   )}
                   <div className="flex items-center gap-3 flex-wrap">
@@ -3460,7 +3464,7 @@ export default function WorkoutTracker() {
 
             {draft.exercises.length > 0 && (
               <div className="mt-6 pt-6 border-t border-border">
-                {saveError && <p className="text-[13px] text-red-600 mb-3">{saveError}</p>}
+                {saveError && <p className="text-[13px] text-red-700 dark:text-red-400 mb-3">{saveError}</p>}
                 <div className="flex gap-3">
                   <button
                     onClick={finish}
@@ -3522,7 +3526,7 @@ export default function WorkoutTracker() {
             <p className="mt-14 text-[13px] text-text-muted">Loading your workouts…</p>
           )}
           {loadError && !loadingHistory && (
-            <p className="mt-14 text-[13px] text-red-600">{loadError}</p>
+            <p className="mt-14 text-[13px] text-red-700 dark:text-red-400">{loadError}</p>
           )}
 
           {/* History */}
@@ -3531,7 +3535,7 @@ export default function WorkoutTracker() {
               <h2 className="font-heading text-xl font-medium text-text-primary mb-6">History</h2>
 
               {saveError && draft.exercises.length === 0 && (
-                <p className="text-[13px] text-red-600 mb-4">{saveError}</p>
+                <p className="text-[13px] text-red-700 dark:text-red-400 mb-4">{saveError}</p>
               )}
 
               {/* Browse past days — tap a day to see and edit that day's workouts. */}
@@ -3722,7 +3726,7 @@ export default function WorkoutTracker() {
                                 {draft.editingId !== session.id && (
                                   <button
                                     onClick={() => removeSession(session.id)}
-                                    className="inline-flex items-center gap-1.5 text-[12px] text-text-light hover:text-red-600 bg-transparent border-none cursor-pointer transition-colors"
+                                    className="inline-flex items-center gap-1.5 text-[12px] text-text-light hover:text-red-700 dark:hover:text-red-400 bg-transparent border-none cursor-pointer transition-colors"
                                   >
                                     <Trash2 className="w-3.5 h-3.5" /> Delete session
                                   </button>
