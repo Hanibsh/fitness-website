@@ -813,6 +813,15 @@ export default function WorkoutTracker() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [location.state, loadingHistory])
 
+  // Arriving via the dashboard's rest-day "Log cardio": straight to the cardio
+  // search. Waits for the load — the log isn't rendered before it.
+  useEffect(() => {
+    if (!location.state?.logCardio || loadingHistory) return
+    focusCardioPicker()
+    navigate(location.pathname, { replace: true, state: {} })
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [location.state, loadingHistory])
+
   // Arriving via the calendar's "Start today's session" / "Log this workout":
   // open the draft for that split day straight away, so the tap that says start
   // actually starts it instead of landing you on a card with another button.
@@ -1905,6 +1914,17 @@ export default function WorkoutTracker() {
     setSplitSyncDone(null)
     lastFinishedRef.current = null
     setTimeout(() => window.scrollTo({ top: 0, behavior: 'smooth' }), 40)
+  }
+
+  // Rest-day "Log cardio": an ordinary entry, tied to no split day, so the
+  // rotation never moves for it. Just takes you to the cardio search.
+  function focusCardioPicker() {
+    setTimeout(() => {
+      const section = document.getElementById('log-cardio')
+      if (!section) return
+      section.scrollIntoView({ behavior: 'smooth', block: 'center' })
+      section.querySelector('input')?.focus({ preventScroll: true })
+    }, 60)
   }
 
   // Advance the rotation past `day` without logging anything — "Skip — move to
@@ -3176,7 +3196,13 @@ export default function WorkoutTracker() {
                       {nextUp ? ` Next up: ${nextUp.day.name} ${nextDayLabel(nextUp.date)}.` : ''}
                     </p>
                   </div>
-                  <div className="shrink-0">
+                  <div className="shrink-0 flex flex-wrap gap-2">
+                    <button
+                      onClick={focusCardioPicker}
+                      className="inline-flex items-center justify-center gap-2 bg-cream text-text-primary font-medium px-5 py-2.5 border-none cursor-pointer text-[13px] hover:bg-white transition-colors"
+                    >
+                      <Activity className="w-4 h-4" /> Log cardio
+                    </button>
                     <button
                       onClick={() => startPlannedSession(todayDay)}
                       className="inline-flex items-center justify-center gap-2 bg-transparent text-cream border border-cream-30 font-medium px-5 py-2.5 cursor-pointer text-[13px] hover:border-cream-60 transition-colors"
@@ -3215,12 +3241,19 @@ export default function WorkoutTracker() {
                     )}
                   </div>
                   <div className="shrink-0 flex flex-wrap gap-2">
-                    {hasPlannedWork(todayDay) && (
+                    {hasPlannedWork(todayDay) ? (
                       <button
                         onClick={() => startPlannedSession(todayDay)}
                         className="inline-flex items-center justify-center gap-2 bg-cream text-text-primary font-medium px-5 py-2.5 border-none cursor-pointer text-[13px] hover:bg-white transition-colors"
                       >
                         <Play className="w-4 h-4" /> Start cardio
+                      </button>
+                    ) : (
+                      <button
+                        onClick={focusCardioPicker}
+                        className="inline-flex items-center justify-center gap-2 bg-cream text-text-primary font-medium px-5 py-2.5 border-none cursor-pointer text-[13px] hover:bg-white transition-colors"
+                      >
+                        <Activity className="w-4 h-4" /> Log cardio
                       </button>
                     )}
                     {/* No "Mark rest done": a rest day passes on its own at
@@ -3552,7 +3585,7 @@ export default function WorkoutTracker() {
             </div>
 
             {/* Cardio */}
-            <div>
+            <div id="log-cardio">
               <div className="flex items-center gap-2 mb-3">
                 <Activity className="w-4 h-4 text-text-primary" />
                 <h3 className="text-[12px] font-medium uppercase tracking-wider text-text-secondary">{cardioBeforeExercises.length > 0 ? 'Cardio after lifts' : 'Cardio'}</h3>
