@@ -651,22 +651,26 @@ export default function WorkoutTracker() {
   // cardio entry was logged after it (you've moved on, even past a set you
   // skipped). Cardio BEFORE the lifts doesn't count — backfilling the warm-up
   // walk mid-session isn't moving on. A tap on the bubble still starts a rest.
+  const lastAfterCardioAt = useMemo(() => {
+    let at = 0
+    for (const ex of draft.exercises) {
+      if (ex.kind !== 'cardio' || ex.cardioWhen === 'before') continue
+      for (const s of ex.sets) if (isStampedSet(s, ex.kind) && s.completedAt > at) at = s.completedAt
+    }
+    return at
+  }, [draft])
   const liftsFinished = useMemo(() => {
     const lifts = draft.exercises.filter((e) => e.kind !== 'cardio')
     if (!lifts.length || !lastLogged) return false
-    if (lifts.every((e) => e.sets.length > 0 && e.sets.every((s) => setHasWork(s, e.kind)))) return true
-    for (const ex of draft.exercises) {
-      if (ex.kind !== 'cardio' || ex.cardioWhen === 'before') continue
-      if (ex.sets.some((s) => isStampedSet(s, ex.kind) && s.completedAt > lastLogged.at)) return true
-    }
-    return false
+    return lifts.every((e) => e.sets.length > 0 && e.sets.every((s) => setHasWork(s, e.kind)))
   }, [draft, lastLogged])
   const derivedAnchor = liftsFinished ? 0 : lastLogged?.at || 0
   // A manual tap only counts if it came after your latest set: an old tap
   // must not come back to life once the derived anchor stops.
   const manualAnchor = (restTimer.anchor || 0) > (lastLogged?.at || 0) ? restTimer.anchor : 0
   const anchorCandidate = Math.max(manualAnchor, derivedAnchor) || null
-  const restAnchorTs = anchorCandidate > (restTimer.dismissedAt || 0) ? anchorCandidate : null
+  const restAnchorTs =
+    anchorCandidate > (restTimer.dismissedAt || 0) && anchorCandidate >= lastAfterCardioAt ? anchorCandidate : null
   // Only once a session is genuinely underway — the draft holds at least one
   // exercise and isn't a leftover from another day. Without that last clause the
   // bubble sat on the log screen permanently, next to the "Start session" card,
