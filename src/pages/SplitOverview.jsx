@@ -9,9 +9,53 @@ import ScheduleSwitch from '../components/ScheduleSwitch'
 import { SortableList, SortableItem, DragHandle } from '../components/Sortable'
 import { createDay, appendDay, removeDay, moveDayTo, setProgramName, setPointerToDay, splitSetCap, hasPlannedWork, otherTwins } from '../lib/program'
 import { cardioOf, cardioTargetText } from '../lib/cardio'
-import { dayStats } from '../lib/planStats'
+import { dayStats, donutRows, splitWeekMuscles } from '../lib/planStats'
+import MuscleDonut from '../components/MuscleDonut'
 
 const WEEKDAY_NAMES = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday']
+
+// Average weeks in a month (365.25 / 12 / 7).
+const WEEKS_PER_MONTH = 365.25 / 12 / 7
+
+// The whole split as one picture: planned sets per muscle over a week or a
+// month. A rotation is averaged to 7 days and says so — an averaged number must
+// never read as a literal one. Month values are whole sets; a tenth of a set a
+// month is noise.
+function SplitVolumeDonut({ program, isWeekly }) {
+  const [range, setRange] = useState('week')
+  const week = donutRows(splitWeekMuscles(program, { weekly: isWeekly }))
+  if (!week.length) return null
+  const items =
+    range === 'week'
+      ? week
+      : week.map((x) => ({ ...x, value: Math.round(x.value * WEEKS_PER_MONTH) })).filter((x) => x.value > 0)
+  const span = range === 'week' ? 'week' : 'month'
+  return (
+    <div className="bg-white border border-border p-5 sm:p-6 mt-6">
+      <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 mb-4">
+        <p className="text-[11px] uppercase tracking-wider text-text-light">
+          {isWeekly ? `Every ${span}` : `Average ${span} · ${program.days.length}-day rotation`}
+        </p>
+        <div className="flex shrink-0 border border-border" role="group" aria-label="Volume over">
+          {['week', 'month'].map((r) => (
+            <button
+              key={r}
+              type="button"
+              onClick={() => setRange(r)}
+              aria-pressed={r === range}
+              className={`px-3 py-1 text-[12px] font-medium border-none cursor-pointer transition-colors ${
+                r === range ? 'bg-text-primary text-cream' : 'bg-white text-text-muted hover:text-text-primary'
+              }`}
+            >
+              {r === 'week' ? 'Week' : 'Month'}
+            </button>
+          ))}
+        </div>
+      </div>
+      <MuscleDonut items={items} unitLabel={`sets per ${span}`} />
+    </div>
+  )
+}
 
 // Level 2 of the split: the split's name and its days, one card each.
 //
@@ -203,6 +247,8 @@ export default function SplitOverview() {
           })}
         </SortableList>
 
+        {locked && <SplitVolumeDonut program={program} isWeekly={isWeekly} />}
+
         {/* Add day / delete split */}
         {!locked && (
           <>
@@ -214,6 +260,8 @@ export default function SplitOverview() {
                 <Plus className="w-4 h-4" /> Rest day
               </button>
             </div>
+
+            <SplitVolumeDonut program={program} isWeekly={isWeekly} />
 
             <button onClick={() => setConfirmDelete(true)} className="inline-flex items-center gap-1.5 text-[12px] text-text-light hover:text-red-600 bg-transparent border-none cursor-pointer mt-8 transition-colors">
               <Trash2 className="w-3.5 h-3.5" /> Delete this split

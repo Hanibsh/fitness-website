@@ -260,6 +260,22 @@ export function sessionStats(session) {
   return { ...summarise(acc, rows.length), durationMs: session?.durationMs || null }
 }
 
+// A whole split's planned volume per engine muscle, for an average WEEK. A fixed
+// week is its seven days as written; a rotation is its cycle scaled to 7 days
+// (a 5-day rotation runs 1.4 times a week), the same average the wizard's
+// preview draws. Rows are dayStats' weighted ones, so a split's donut and its
+// day cards are the same numbers.
+export function splitWeekMuscles(program, { weekly = false } = {}) {
+  const days = program?.days || []
+  if (!days.length) return []
+  const per = weekly ? 1 : 7 / days.length
+  const totals = {}
+  for (const day of days) {
+    for (const row of dayStats(day).muscles) totals[row.muscle] = (totals[row.muscle] || 0) + row.sets
+  }
+  return Object.entries(totals).map(([muscle, sets]) => ({ muscle, sets: sets * per }))
+}
+
 // Working sets per logged exercise, for the chips on a done card ("Bench · 4×").
 export function workingSetCount(ex) {
   const cardio = ex?.kind === 'cardio'
