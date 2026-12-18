@@ -6,7 +6,7 @@ import { supabase } from './supabase'
 import { mergeCoachPrograms, isLockedProgram } from './coachSync'
 import { guardWrite, reconcileRotations } from './rotationSync'
 import { getProgramsState } from './workoutStore'
-import { saveSnapshotPart, patchSnapshotPart, upsertById, updateById, removeById } from './snapshot'
+import { saveSnapshotPart, saveSnapshotParts, patchSnapshotPart, readSnapshot, currentAccountId, upsertById, updateById, removeById } from './snapshot'
 
 // DB row <-> app session shape (dates are ms in the app, timestamptz in the DB).
 function fromRow(row) {
@@ -59,15 +59,80 @@ function stripTiming(row) {
   return rest
 }
 
-export async function fetchRemoteHistory(userId) {
+// The whole workout history, newest first.
+//
+// For the signed-in account it doesn't download everything each time: this
+// device keeps a copy (lib/snapshot.js) and asks only for the sessions
+// changed since (sessions.updated_at, stamped by the database), plus the bare
+// list of ids so a session deleted on another device drops out here too.
+// Anything off — no copy yet, the column not in the database yet, a copy that
+// doesn't add up to the server's list — downloads the whole history as before.
+//
+// Pages often ask at the same moment (the dashboard and its training-hours
+// card); they share one download. Each gets its own array.
+const historyInFlight = new Map()
+export function fetchRemoteHistory(userId) {
+  let pending = historyInFlight.get(userId)
+  if (!pending) {
+    pending = loadHistory(userId).finally(() => historyInFlight.delete(userId))
+    historyInFlight.set(userId, pending)
+  }
+  return pending.then((list) => list.slice())
+}
+
+// Rows changed a moment before the last visit are asked for again: a write
+// that started before that visit can land after it.
+const CURSOR_OVERLAP_MS = 5 * 60 * 1000
+
+function newestUpdate(rows, from = null) {
+  let max = from
+  for (const r of rows) if (r.updated_at && (!max || Date.parse(r.updated_at) > Date.parse(max))) max = r.updated_at
+  return max
+}
+
+// The column isn't in the database yet (schema.sql not re-run).
+const missingUpdatedAt = (error) => !!error && (error.code === '42703' || /updated_at/.test(error.message || ''))
+
+async function loadHistory(userId) {
+  const own = userId === currentAccountId()
+  const snap = own ? readSnapshot(userId) : null
+  if (Array.isArray(snap?.sessions) && snap.sessionsCursor) {
+    const synced = await syncHistory(userId, snap.sessions, snap.sessionsCursor)
+    if (synced) return synced
+  }
+  return fullHistory(userId, own)
+}
+
+async function fullHistory(userId, own) {
   const { data, error } = await supabase
     .from('sessions')
     .select('*')
     .eq('user_id', userId)
     .order('date', { ascending: false })
   if (error) throw error
-  const sessions = (data || []).map(fromRow)
-  saveSnapshotPart(userId, 'sessions', sessions)
+  const rows = data || []
+  const sessions = rows.map(fromRow)
+  if (own) saveSnapshotParts(userId, { sessions, sessionsCursor: newestUpdate(rows) })
+  return sessions
+}
+
+// Null means "download it all instead".
+async function syncHistory(userId, cached, cursor) {
+  const since = new Date(Date.parse(cursor) - CURSOR_OVERLAP_MS).toISOString()
+  const [changed, ids] = await Promise.all([
+    supabase.from('sessions').select('*').eq('user_id', userId).gt('updated_at', since),
+    supabase.from('sessions').select('id').eq('user_id', userId),
+  ])
+  if (missingUpdatedAt(changed.error)) return null
+  if (changed.error) throw changed.error
+  if (ids.error) throw ids.error
+  const onServer = new Set((ids.data || []).map((r) => r.id))
+  const sessions = upsertById(cached.filter((s) => onServer.has(s.id)), (changed.data || []).map(fromRow))
+  // Every server session should now be here exactly once; if not, the copy
+  // missed something the changes don't cover.
+  if (sessions.length !== onServer.size) return null
+  if (!changed.data?.length && sessions.length === cached.length) return sessions // nothing new
+  saveSnapshotParts(userId, { sessions, sessionsCursor: newestUpdate(changed.data || [], cursor) })
   return sessions
 }
 

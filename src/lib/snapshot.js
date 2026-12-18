@@ -5,6 +5,9 @@
 // One entry per account (the account switcher keeps several signed in), under
 // `leon_snapshot_<userId>`. Parts:
 //   sessions     — the workout history, as fetchRemoteHistory returns it
+//   sessionsCursor — the newest `updated_at` among them (server time), so the
+//                  next visit downloads only what changed since; null when
+//                  the list can't be trusted to be whole
 //   program      — the active split, as fetchRemoteProgram returns it (may be null)
 //   blocks       — as fetchRemoteBlocks returns it (may be null)
 //   annotations  — as fetchRemoteDayAnnotations returns it
@@ -65,7 +68,8 @@ function write(userId, snap) {
   if (tryWrite(userId, snap)) return
   if (Array.isArray(snap.sessions)) {
     const cutoff = Date.now() - YEAR_MS
-    snap = { ...snap, sessions: snap.sessions.filter((s) => s.date >= cutoff) }
+    // No longer the whole history, so the next visit downloads it all again.
+    snap = { ...snap, sessions: snap.sessions.filter((s) => s.date >= cutoff), sessionsCursor: null }
     if (tryWrite(userId, snap)) return
   }
   try {
@@ -77,10 +81,14 @@ function write(userId, snap) {
   dropSnapshot(userId)
 }
 
-// Store one part as the server just gave it.
-export function saveSnapshotPart(userId, part, value) {
+// Store parts as the server just gave them.
+export function saveSnapshotParts(userId, parts) {
   if (!userId || userId !== currentAccountId()) return
-  write(userId, { ...(readSnapshot(userId) || {}), [part]: value, savedAt: Date.now() })
+  write(userId, { ...(readSnapshot(userId) || {}), ...parts, savedAt: Date.now() })
+}
+
+export function saveSnapshotPart(userId, part, value) {
+  saveSnapshotParts(userId, { [part]: value })
 }
 
 // Change one part after a write on this device. Only a part that's already

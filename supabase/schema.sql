@@ -176,6 +176,26 @@ create table if not exists public.sessions (
 alter table public.sessions add column if not exists duration_ms bigint;
 alter table public.sessions add column if not exists started_at timestamptz;
 alter table public.sessions add column if not exists ended_at timestamptz;
+-- When the row last changed, stamped by the database (the trigger below), never
+-- by the app. Lets the app download only the sessions changed since its last
+-- visit instead of the whole history (lib/workoutRemote.js fetchRemoteHistory).
+-- Existing rows get the time this line first runs, which is all that needs.
+alter table public.sessions add column if not exists updated_at timestamptz not null default now();
+
+create or replace function public.touch_updated_at()
+returns trigger language plpgsql as $$
+begin
+  new.updated_at = now();
+  return new;
+end;
+$$;
+
+drop trigger if exists sessions_touch_updated_at on public.sessions;
+create trigger sessions_touch_updated_at
+  before update on public.sessions
+  for each row execute function public.touch_updated_at();
+
+create index if not exists sessions_user_updated_idx on public.sessions (user_id, updated_at);
 
 alter table public.sessions enable row level security;
 
