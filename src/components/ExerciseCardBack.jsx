@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom'
-import { ArrowLeft, ArrowRight } from 'lucide-react'
+import { ArrowRight } from 'lucide-react'
 import { titleCase, fmtRecovery, fmtRest, tierLabel } from '../lib/exerciseBank'
 
 // The back of a logger exercise card: the exercise library's row, cut down to
@@ -39,7 +39,7 @@ export default function ExerciseCardBack({ exercise, onBack }) {
           onClick={onBack}
           className="inline-flex items-center gap-1 min-h-[44px] -my-2 bg-transparent border-none cursor-pointer px-0 text-[12px] text-text-primary hover:text-accent-hover"
         >
-          <ArrowLeft className="w-3.5 h-3.5" /> Back
+          Hide
         </button>
         <Link
           to={`/exercises/${exercise.id}`}
