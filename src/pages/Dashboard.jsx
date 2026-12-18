@@ -8,6 +8,7 @@ import {
   SlidersHorizontal, ArrowLeftRight,
 } from 'lucide-react'
 import { useAuth } from '../lib/auth'
+import { readSnapshot, hasDashboardSnapshot } from '../lib/snapshot'
 import { useLocalDay } from '../lib/useLocalDay'
 import { getHistory, getUnit, getGoals, saveGoals, getProgram, getBlocks, saveBlocks, deleteSession, getDayAnnotations, getDraft, clearDraft, stashDraft, getStashedDraft, getProgramsState, getSplitNudgeDismissed, dismissSplitNudge, getBodyweightLog, saveProgram } from '../lib/workoutStore'
 import { fetchRemoteHistory, fetchRemoteProgram, fetchRemoteBlocks, upsertRemoteBlocks, deleteRemoteSession, fetchRemoteDayAnnotations, fetchRemoteBodyweight, pushRemoteProgram } from '../lib/workoutRemote'
@@ -384,11 +385,19 @@ export default function Dashboard() {
   // Nickname lives in the auth context so the navbar reflects edits instantly.
   const { user, profile, nickname, setNickname } = useAuth()
   const navigate = useNavigate()
-  const [sessions, setSessions] = useState([])
-  const [program, setProgram] = useState(null)
-  const [blocks, setBlocks] = useState([])
-  const [annotations, setAnnotations] = useState([])
-  const [loading, setLoading] = useState(true)
+  // Opens on this device's copy of the account's data (lib/snapshot.js) when
+  // there is one, so there's no wait for the server; its answer lands on top.
+  const [snap] = useState(() => {
+    const s = user ? readSnapshot(user.id) : null
+    return hasDashboardSnapshot(s) ? s : null
+  })
+  const [sessions, setSessions] = useState(() => snap?.sessions || [])
+  const [program, setProgram] = useState(() => (snap ? snap.program || getProgram() : null))
+  const [blocks, setBlocks] = useState(() => (snap ? snap.blocks || getBlocks() : []))
+  const [annotations, setAnnotations] = useState(() => snap?.annotations || [])
+  const [loading, setLoading] = useState(() => !snap)
+  // Whose copy the first frame already shows, so the load below doesn't redraw it.
+  const shownFor = useRef(snap ? user.id : null)
   const [unit, setUnit] = useState(() => getUnit())
   const [selectedDay, setSelectedDay] = useState(null) // { date, sessions }
   const [summarySession, setSummarySession] = useState(null) // the open summary card
@@ -429,18 +438,30 @@ export default function Dashboard() {
   useEffect(() => {
     let cancelled = false
     async function load() {
-      setLoading(true)
       setUnit(getUnit())
       if (user) {
+        // The saved copy is on screen already when there is one: refresh
+        // quietly behind it, and keep it if the server can't be reached.
+        const saved = readSnapshot(user.id)
+        const shown = hasDashboardSnapshot(saved)
+        if (shown && shownFor.current !== user.id) {
+          setSessions(saved.sessions); setProgram(saved.program || getProgram()); setBlocks(saved.blocks || getBlocks()); setAnnotations(saved.annotations)
+          setLoading(false)
+        } else if (shown) {
+          setLoading(false)
+        } else {
+          setLoading(true)
+        }
         try {
           const [remote, prog, blks, annos] = await Promise.all([
             fetchRemoteHistory(user.id), fetchRemoteProgram(user.id), fetchRemoteBlocks(user.id), fetchRemoteDayAnnotations(user.id),
           ])
           if (!cancelled) { setSessions(remote); setProgram(prog || getProgram()); setBlocks(blks || getBlocks()); setAnnotations(annos) }
         } catch {
-          if (!cancelled) { setSessions(getHistory()); setProgram(getProgram()); setBlocks(getBlocks()); setAnnotations(getDayAnnotations()) }
+          if (!cancelled && !shown) { setSessions(getHistory()); setProgram(getProgram()); setBlocks(getBlocks()); setAnnotations(getDayAnnotations()) }
         }
       } else {
+        setLoading(true)
         setSessions(getHistory())
         setProgram(getProgram())
         setBlocks(getBlocks())

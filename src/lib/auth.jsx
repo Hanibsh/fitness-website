@@ -5,6 +5,7 @@ import { setTheme, storedTheme, themeById } from './theme'
 import { claimWorkoutSlots, getCachedNickname, getExerciseNotesMap, parkedWorkoutKey, saveCachedNickname, saveExerciseNotesMap } from './workoutStore'
 import { fetchRemoteExerciseNotes, upsertRemoteExerciseNotes } from './workoutRemote'
 import { forgetAccount, listAccounts, rememberSession, setAccountName } from './accounts'
+import { dropSnapshot, readSnapshot, saveSnapshotPart } from './snapshot'
 
 // Tracks the signed-in user across the app. If Supabase isn't configured
 // (no env vars), it stays "signed out" and everything runs anonymously.
@@ -60,10 +61,34 @@ function clearDeviceData(userId) {
   } catch { /* no storage */ }
 }
 
+// The account supabase-js saved on this device last time, read straight from
+// storage so the app opens on it without waiting for the server. Supabase
+// still checks the session in the background: if it's no longer valid,
+// supabase-js deletes it and announces SIGNED_OUT, and the app signs out then.
+// While there's no signal, the saved session stays, so neither does a failed
+// token refresh on a bad connection sign you out.
+function savedUser() {
+  if (!supabase) return null
+  try {
+    const s = JSON.parse(localStorage.getItem(supabase.auth.storageKey))
+    return s?.refresh_token && s.user?.id ? s.user : null
+  } catch {
+    return null
+  }
+}
+
+// A sign-in link (email confirmation, password reset) brings its session in
+// the address bar; supabase-js reads it from there, so that one open waits.
+function arrivingFromLink() {
+  return /access_token=|[?&]code=/.test(window.location.hash + window.location.search)
+}
+
 export function AuthProvider({ children }) {
-  const [user, setUser] = useState(null)
-  const [loading, setLoading] = useState(true)
-  const [profile, setProfile] = useState(null)
+  const [user, setUser] = useState(savedUser)
+  const [loading, setLoading] = useState(() => !!supabase && !savedUser() && arrivingFromLink())
+  // The device's copy of the profile row first (lib/snapshot.js), so cards that
+  // need your bodyweight or settings don't pop in late; the server's replaces it.
+  const [profile, setProfile] = useState(() => readSnapshot(savedUser()?.id)?.profile ?? null)
   // Which account the profile (or its failure) has come back for. A page that
   // depends on a profile flag — the coach area — waits while this lags the
   // signed-in user, rather than reading "no profile yet" as "not allowed".
@@ -78,7 +103,7 @@ export function AuthProvider({ children }) {
       return
     }
     supabase.auth.getSession().then(({ data }) => {
-      const next = data.session?.user ?? null
+      const next = data.session?.user ?? savedUser()
       setUser((prev) => (prev && next && prev.id === next.id ? prev : next))
       setLoading(false)
     })
@@ -95,8 +120,13 @@ export function AuthProvider({ children }) {
     // Only while the app is first loading does it reload in place, so a link
     // opened straight to a page still lands there.
     let lastId = null
+    let knownId = savedUser()?.id ?? null // whose copy to forget on a sign-out
     const { data: sub } = supabase.auth.onAuthStateChange((event, session) => {
-      const id = session?.user?.id ?? null
+      // The first announcement comes with no session when the token couldn't
+      // be refreshed (no signal); the saved one still counts until Supabase
+      // deletes it.
+      const next = session?.user ?? (event === 'INITIAL_SESSION' ? savedUser() : null)
+      const id = next?.id ?? null
       if (session) rememberSession(session)
       const moved = claimWorkoutSlots(id)
       if (moved || (event === 'SIGNED_IN' && lastId && id && id !== lastId)) {
@@ -104,13 +134,16 @@ export function AuthProvider({ children }) {
         else window.location.assign('/')
         return
       }
+      // Signed out by the server (the session ended elsewhere): this device
+      // forgets that account's copy of its data too, as signOut does.
+      if (event === 'SIGNED_OUT' && knownId) dropSnapshot(knownId)
       lastId = id
+      if (id) knownId = id
       // Supabase announces the session again every time the app comes back
       // into view and on every token refresh, each time with a NEW user
       // object. Same account → keep the one we have, or every page keyed on
       // `user` reloads its data (and the coach area unmounted a half-built
       // program). A real change to the account (USER_UPDATED) still lands.
-      const next = session?.user ?? null
       setUser((prev) => (prev && next && prev.id === next.id && event !== 'USER_UPDATED' ? prev : next))
     })
     return () => sub.subscription.unsubscribe()
@@ -124,9 +157,10 @@ export function AuthProvider({ children }) {
       setNicknameState('') // in-memory only — the device's copy waits for the next sign-in
       return
     }
-    // Show the last name we knew for this account straight away, then let the
-    // server's answer correct it.
+    // Show the last name and profile we knew for this account straight away,
+    // then let the server's answer correct them.
     setNicknameState(getCachedNickname(user.id))
+    setProfile((p) => (p && p.id === user.id ? p : readSnapshot(user.id)?.profile ?? null))
     fetchProfile(user.id)
       .then((p) => {
         if (cancelled) return
@@ -204,9 +238,17 @@ export function AuthProvider({ children }) {
 
   const profileLoading = !!user && profileSettledFor !== user.id
 
+  // Keep the device's copy in step with every change (a fetch, a save, a merge).
+  useEffect(() => {
+    if (user && profile && profile.id === user.id) saveSnapshotPart(user.id, 'profile', profile)
+  }, [user, profile])
+
   async function signOut() {
     if (!supabase) return
-    if (user) forgetAccount(user.id)
+    if (user) {
+      forgetAccount(user.id)
+      dropSnapshot(user.id)
+    }
     await supabase.auth.signOut()
   }
 

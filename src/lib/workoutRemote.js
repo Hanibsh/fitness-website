@@ -6,6 +6,7 @@ import { supabase } from './supabase'
 import { mergeCoachPrograms, isLockedProgram } from './coachSync'
 import { guardWrite, reconcileRotations } from './rotationSync'
 import { getProgramsState } from './workoutStore'
+import { saveSnapshotPart, patchSnapshotPart, upsertById, updateById, removeById } from './snapshot'
 
 // DB row <-> app session shape (dates are ms in the app, timestamptz in the DB).
 function fromRow(row) {
@@ -65,8 +66,13 @@ export async function fetchRemoteHistory(userId) {
     .eq('user_id', userId)
     .order('date', { ascending: false })
   if (error) throw error
-  return (data || []).map(fromRow)
+  const sessions = (data || []).map(fromRow)
+  saveSnapshotPart(userId, 'sessions', sessions)
+  return sessions
 }
+
+// The device's copy (lib/snapshot.js) takes each saved change straight away.
+const patchSessions = (userId, fn) => patchSnapshotPart(userId, 'sessions', fn)
 
 export async function insertRemoteSession(userId, session) {
   const row = toRow(userId, session)
@@ -75,6 +81,7 @@ export async function insertRemoteSession(userId, session) {
     ;({ error } = await supabase.from('sessions').insert(stripTiming(row)))
   }
   if (error) throw error
+  patchSessions(userId, (list) => upsertById(list, [fromRow(row)]))
   return session
 }
 
@@ -86,11 +93,13 @@ export async function insertRemoteSessions(userId, sessions) {
     ;({ error } = await supabase.from('sessions').insert(rows.map(stripTiming)))
   }
   if (error) throw error
+  patchSessions(userId, (list) => upsertById(list, rows.map(fromRow)))
 }
 
 export async function deleteRemoteSession(id) {
   const { error } = await supabase.from('sessions').delete().eq('id', id)
   if (error) throw error
+  patchSessions(null, (list) => removeById(list, id))
 }
 
 // Move a saved session to another day. Only the date changes; RLS keeps this
@@ -101,6 +110,8 @@ export async function updateRemoteSessionDate(id, date) {
     .update({ date: new Date(date).toISOString() })
     .eq('id', id)
   if (error) throw error
+  const at = new Date(new Date(date).toISOString()).getTime()
+  patchSessions(null, (list) => updateById(list, id, (s) => ({ ...s, date: at })))
 }
 
 // Correct when a saved session started and ended. Only the timing columns
@@ -115,6 +126,11 @@ export async function updateRemoteSessionTimes(id, startedAt, endedAt, durationM
   }
   const { error } = await supabase.from('sessions').update(patch).eq('id', id)
   if (error && !missingTimingColumn(error)) throw error
+  if (!error) {
+    patchSessions(null, (list) => updateById(list, id, (s) => ({
+      ...s, startedAt: startedAt || null, endedAt: endedAt || null, durationMs: durationMs ?? null,
+    })))
+  }
 }
 
 // Overwrite a saved session in place (editing a past workout). Updates the
@@ -126,6 +142,7 @@ export async function updateRemoteSession(userId, session) {
     ;({ error } = await supabase.from('sessions').update(stripTiming(row)).eq('id', session.id))
   }
   if (error) throw error
+  patchSessions(userId, (list) => updateById(list, session.id, () => fromRow(row)))
   return session
 }
 
@@ -169,7 +186,13 @@ export async function fetchRemoteProgramsState(userId, { coach = true } = {}) {
   // is — reading a failure as "no programs" would unlock every sent split.
   const merged = rows === null || (!rows.length && !state.programs.some(isLockedProgram)) ? state : mergeCoachPrograms(state, rows)
   if (merged !== fetched) upsertRemoteProgramsState(userId, merged).catch(() => {})
+  snapshotProgram(userId, merged)
   return merged
+}
+
+// The device's copy keeps the active split, as fetchRemoteProgram returns it.
+function snapshotProgram(userId, state) {
+  saveSnapshotPart(userId, 'program', state.programs.find((p) => p.id === state.activeId) || null)
 }
 
 // The programs this account's CURRENT coach has sent it (RLS hides any from a
@@ -186,6 +209,7 @@ export async function fetchRemoteCoachPrograms(userId) {
 export async function upsertRemoteProgramsState(userId, state) {
   const { error } = await supabase.from('programs').upsert({ user_id: userId, data: state, updated_at: new Date().toISOString() })
   if (error && !missingProgramsTable(error)) throw error
+  snapshotProgram(userId, state)
   return state
 }
 
@@ -275,15 +299,21 @@ function missingBlocksTable(error) {
 export async function fetchRemoteBlocks(userId) {
   const { data, error } = await supabase.from('blocks').select('data').eq('user_id', userId).maybeSingle()
   if (error) {
-    if (error.code === 'PGRST116' || missingBlocksTable(error)) return null
+    if (error.code === 'PGRST116' || missingBlocksTable(error)) {
+      saveSnapshotPart(userId, 'blocks', null)
+      return null
+    }
     throw error
   }
-  return Array.isArray(data?.data) ? data.data : null
+  const blocks = Array.isArray(data?.data) ? data.data : null
+  saveSnapshotPart(userId, 'blocks', blocks)
+  return blocks
 }
 
 export async function upsertRemoteBlocks(userId, blocks) {
   const { error } = await supabase.from('blocks').upsert({ user_id: userId, data: blocks, updated_at: new Date().toISOString() })
   if (error && !missingBlocksTable(error)) throw error
+  if (!error) saveSnapshotPart(userId, 'blocks', blocks)
   return blocks
 }
 
@@ -455,10 +485,15 @@ export async function fetchRemoteDayAnnotations(userId) {
     .eq('user_id', userId)
     .order('date', { ascending: false })
   if (error) {
-    if (missingDayAnnotationsTable(error)) return []
+    if (missingDayAnnotationsTable(error)) {
+      saveSnapshotPart(userId, 'annotations', [])
+      return []
+    }
     throw error
   }
-  return (data || []).map(dayLogFromRow)
+  const annotations = (data || []).map(dayLogFromRow)
+  saveSnapshotPart(userId, 'annotations', annotations)
+  return annotations
 }
 
 export async function upsertRemoteDayAnnotation(userId, entry) {
@@ -469,12 +504,14 @@ export async function upsertRemoteDayAnnotation(userId, entry) {
     ;({ error } = await supabase.from('day_annotations').upsert(rest))
   }
   if (error) throw error
+  patchSnapshotPart(userId, 'annotations', (list) => upsertById(list, [dayLogFromRow(row)]))
   return entry
 }
 
 export async function deleteRemoteDayAnnotation(id) {
   const { error } = await supabase.from('day_annotations').delete().eq('id', id)
   if (error) throw error
+  patchSnapshotPart(null, 'annotations', (list) => removeById(list, id))
 }
 
 // ---- Injuries ----------------------------------------------------------------

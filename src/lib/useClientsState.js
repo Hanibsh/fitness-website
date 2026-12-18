@@ -121,5 +121,9 @@ export function useCoachAccess() {
       // storage unavailable — no override
     }
   }
-  return { checking: !devCoach && (loading || profileLoading), isCoach: devCoach || profile?.is_coach === true }
+  // The device's copy of the profile can let the coach in before the server
+  // answers (row-level security still guards the data); it never shuts anyone
+  // out — only the server's answer does.
+  const isCoach = devCoach || profile?.is_coach === true
+  return { checking: !devCoach && (loading || (profileLoading && !isCoach)), isCoach }
 }
