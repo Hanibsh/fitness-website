@@ -221,6 +221,8 @@ export default function WheelField({
   columns,
   display,
   placeholder = '',
+  // Colour of the grey placeholder; the logger passes its fainter hint tone.
+  placeholderClassName = 'text-text-light',
   blank,
   title,
   onPick,
@@ -247,7 +249,7 @@ export default function WheelField({
         onClick={() => setOpen(true)}
         className={`${className} text-left cursor-pointer truncate`}
       >
-        {blank ? <span className="text-text-light">{placeholder}</span> : display}
+        {blank ? <span className={placeholderClassName}>{placeholder}</span> : display}
       </button>
       {open && (
         <WheelPopup

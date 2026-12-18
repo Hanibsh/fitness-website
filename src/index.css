@@ -68,6 +68,10 @@
      than text-muted — hierarchy there comes from size and weight. */
   --color-text-muted: #6f6f6f;
   --color-text-light: #727272;
+  /* Grey suggestion numbers in the logger (last time's weight/reps/RIR).
+     Deliberately faint, well below text-light, so a suggestion never reads
+     as a number you've logged. Placeholder-only: never use for real copy. */
+  --color-text-hint: #b0b0b0;
   --color-accent: #1a1a1a;
   --color-accent-hover: #333333;
   /* Pre-composited translucent variants of the tokens above. Use these instead
@@ -130,6 +134,7 @@
   --color-text-secondary: #c6c5c0;
   --color-text-muted: #9b9a94;
   --color-text-light: #888882;
+  --color-text-hint: #62625f;
   --color-accent: #f0efeb;
   --color-accent-hover: #ffffff;
   --color-surface-nav: rgba(30, 32, 39, 0.9);
@@ -204,6 +209,7 @@
   --color-text-secondary: #4E4A39;
   --color-text-muted: #67614D;
   --color-text-light: #6E6855;
+  --color-text-hint: #ADA691;
   --color-accent: #3A4628;
   --color-accent-hover: #4A5934;
   --color-surface-nav: rgba(230, 222, 201, 0.9);
@@ -253,6 +259,7 @@
   --color-text-secondary: #D2C3B3;
   --color-text-muted: #A8968A;
   --color-text-light: #948276;
+  --color-text-hint: #6A5A52;
   --color-accent: #EFE4D4;
   --color-accent-hover: #FBF4EA;
   --color-surface-nav: rgba(31, 11, 15, 0.9);
@@ -302,6 +309,7 @@
   --color-text-secondary: #C9C0AC;
   --color-text-muted: #A39A88;
   --color-text-light: #8C846F;
+  --color-text-hint: #605A4C;
   --color-accent: #C8AB6E;
   --color-accent-hover: #D6BC84;
   --color-surface-nav: rgba(21, 19, 15, 0.9);

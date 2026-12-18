@@ -102,7 +102,7 @@ import { adviseTraining } from '../lib/advisor'
 // Gaps and input padding tighten below `sm` for the same reason.
 const SET_GRID = 'grid grid-cols-[28px_1fr_1fr_40px_40px] gap-1 sm:gap-1.5 items-center'
 const CARDIO_SET_GRID = 'grid grid-cols-[28px_1fr_1fr_40px] gap-1 sm:gap-1.5 items-center'
-const SET_INPUT = 'w-full min-w-0 bg-white border border-border px-1 sm:px-2 py-2 text-text-primary placeholder:text-text-muted text-[13px] outline-none focus:border-text-primary transition-colors'
+const SET_INPUT = 'w-full min-w-0 bg-white border border-border px-1 sm:px-2 py-2 text-text-primary placeholder:text-text-hint text-[13px] outline-none focus:border-text-primary transition-colors'
 
 function formatDate(ts) {
   return new Date(ts).toLocaleDateString(undefined, {
@@ -1579,12 +1579,14 @@ export default function WorkoutTracker() {
   // implication — that set is behind you — and it's the only way to say it once
   // "Same as last time" has filled every row and left nothing to type. Works on
   // a warm-up too: the clock counts rest after those the same as after anything.
+  // On a set still showing grey suggestions it takes them up first (blanks only,
+  // both limbs), so one tap logs "same as last time".
   function markSetDone(exId, setId) {
     setDraft((d) => ({
       ...d,
       exercises: d.exercises.map((e) =>
         e.id === exId
-          ? { ...e, sets: e.sets.map((s) => (s.id === setId ? withDoneStamp(withDefaultRir(s, e.kind), e.kind) : s)) }
+          ? { ...e, sets: e.sets.map((s) => (s.id === setId ? withDoneStamp(withDefaultRir(promoteHint(s), e.kind), e.kind) : s)) }
           : e
       ),
     }))
@@ -2472,13 +2474,15 @@ export default function WorkoutTracker() {
     const doneTick = (set, i, size = 'w-full') => {
       const done = !!set.completedAt
       const filled = setHasWork(set, ex.kind)
+      // A blank set with grey numbers can still be ticked: the tap fills them in.
+      const canMark = filled || setHasWork(promoteHint(set), ex.kind)
       return (
         <button
           type="button"
           onClick={() => markSetDone(ex.id, set.id)}
-          disabled={!filled}
+          disabled={!canMark}
           aria-label={done ? `Set ${i + 1} done — mark again to restart rest` : `Mark set ${i + 1} done`}
-          title={!filled ? 'Fill the set in first' : done ? 'Done — tap to restart the rest clock' : 'Mark done and start resting'}
+          title={!canMark ? 'Fill the set in first' : !filled ? 'Use the grey numbers and mark done' : done ? 'Done — tap to restart the rest clock' : 'Mark done and start resting'}
           // A full 44px target: this is the one you reach for between every
           // set, with a thumb. Nothing else sits beside it any more — Remove
           // moved into the set number's menu.
@@ -2974,7 +2978,7 @@ export default function WorkoutTracker() {
                           blank={set.rir === '' || set.rir == null} display={set.rir}
                           onPick={([v]) => updateSet(ex.id, set.id, 'rir', String(v))}
                           onClear={() => updateSet(ex.id, set.id, 'rir', '')}
-                          placeholder={hintFor(set, 'rir', null, DEFAULT_RIR)}
+                          placeholder={hintFor(set, 'rir', null, DEFAULT_RIR)} placeholderClassName="text-text-hint"
                           aria-label={`Set ${i + 1} reps in reserve`}
                           className={SET_INPUT}
                         />
@@ -3045,7 +3049,7 @@ export default function WorkoutTracker() {
                                 blank={set[side]?.rir === '' || set[side]?.rir == null} display={set[side]?.rir}
                                 onPick={([v]) => updateLimbSet(ex.id, set.id, side, 'rir', String(v))}
                                 onClear={() => updateLimbSet(ex.id, set.id, side, 'rir', '')}
-                                placeholder={hintFor(set, 'rir', side, DEFAULT_RIR)} aria-label={`Set ${i + 1} ${side} reps in reserve`}
+                                placeholder={hintFor(set, 'rir', side, DEFAULT_RIR)} placeholderClassName="text-text-hint" aria-label={`Set ${i + 1} ${side} reps in reserve`}
                                 className={SET_INPUT}
                               />
                             )}
@@ -3084,7 +3088,7 @@ export default function WorkoutTracker() {
                             blank={set.rir === '' || set.rir == null} display={set.rir}
                             onPick={([v]) => updateSet(ex.id, set.id, 'rir', String(v))}
                             onClear={() => updateSet(ex.id, set.id, 'rir', '')}
-                            placeholder={hintFor(set, 'rir', null, DEFAULT_RIR)} aria-label={`Set ${i + 1} reps in reserve`}
+                            placeholder={hintFor(set, 'rir', null, DEFAULT_RIR)} placeholderClassName="text-text-hint" aria-label={`Set ${i + 1} reps in reserve`}
                             className={SET_INPUT}
                           />
                         )}
