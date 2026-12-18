@@ -84,20 +84,24 @@ export function AuthProvider({ children }) {
     })
     // Every session is remembered for the account switcher (lib/accounts.js),
     // refreshes included, so its stored token is never a spent one. Logging
-    // into a second account straight over the first ("Add account") reloads,
-    // like a switch, so no page carries the old account's state across.
+    // into a second account straight over the first ("Add account") reloads
+    // on the home page, like a switch, so no page carries the old account's
+    // state across and the new account opens on its dashboard.
     //
     // The workout in progress is device-only, so it's handed over here too: the
     // old account's is put away and the new one's comes back (workoutStore
     // claimWorkoutSlots). If that changed anything, the page reloads, so no
     // open logger keeps showing (and saving) the other account's session.
+    // Only while the app is first loading does it reload in place, so a link
+    // opened straight to a page still lands there.
     let lastId = null
     const { data: sub } = supabase.auth.onAuthStateChange((event, session) => {
       const id = session?.user?.id ?? null
       if (session) rememberSession(session)
       const moved = claimWorkoutSlots(id)
       if (moved || (event === 'SIGNED_IN' && lastId && id && id !== lastId)) {
-        window.location.reload()
+        if (event === 'INITIAL_SESSION') window.location.reload()
+        else window.location.assign('/')
         return
       }
       lastId = id
@@ -228,8 +232,8 @@ export function AuthProvider({ children }) {
     window.location.assign('/')
   }
 
-  // Swaps the session for another remembered account, then reloads so every
-  // page starts clean on the new account. A token that no longer works (that
+  // Swaps the session for another remembered account, then reloads on the
+  // home page so the new account starts clean, on its dashboard. A token that no longer works (that
   // account logged out everywhere) drops it from the list and throws.
   async function switchAccount(id) {
     const a = listAccounts().find((r) => r.id === id)
@@ -242,7 +246,7 @@ export function AuthProvider({ children }) {
       forgetAccount(id)
       throw error
     }
-    window.location.reload()
+    window.location.assign('/')
   }
 
   return (
