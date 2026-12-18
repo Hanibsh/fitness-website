@@ -1,5 +1,5 @@
-// Before lifts | After lifts, on a cardio row. Shared by the split editor
-// (DayEditor) and the logger so both read the same.
+// Before lifts | After lifts, on a cardio row in the split editor (DayEditor).
+// The logger has no toggle: its "Cardio before lifts" section is the choice.
 export default function CardioWhenToggle({ value = 'after', onChange, name = '' }) {
   const opt = (when, label) => {
     const on = value === when

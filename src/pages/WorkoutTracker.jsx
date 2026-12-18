@@ -84,7 +84,6 @@ import ProgressRing from '../components/ProgressRing'
 import HintBar from '../components/HintBar'
 import NumberField from '../components/NumberField'
 import CardioEntrySettings from '../components/CardioEntrySettings'
-import CardioWhenToggle from '../components/CardioWhenToggle'
 import WheelField, { range } from '../components/WheelPicker'
 import SessionSummary from '../components/SessionSummary'
 import PreviousWorkouts from '../components/PreviousWorkouts'
@@ -1298,18 +1297,6 @@ export default function WorkoutTracker() {
       let ptr = 0
       const exercises = d.exercises.map((e) => (logSection(e) === section ? newSameKindOrder[ptr++] : e))
       return { ...d, exercises }
-    })
-  }
-
-  // A cardio card's Before lifts | After lifts: the field flips and the card
-  // moves to the end of its new section, which is also what the split learns.
-  function setCardioWhenInLog(exId, when) {
-    setDraft((d) => {
-      const ex = d.exercises.find((e) => e.id === exId)
-      if (!ex || ex.kind !== 'cardio') return d
-      const { cardioWhen: _old, ...rest } = ex
-      const moved = when === 'before' ? { ...rest, cardioWhen: 'before' } : rest
-      return { ...d, exercises: insertInSection(d.exercises.filter((e) => e.id !== exId), moved) }
     })
   }
 
@@ -2772,15 +2759,6 @@ export default function WorkoutTracker() {
           )}
           {ex.kind === 'cardio' ? (
             <>
-              {resistanceExercises.length > 0 && (
-                <div className="mb-3">
-                  <CardioWhenToggle
-                    value={logSection(ex) === 'pre' ? 'before' : 'after'}
-                    onChange={(when) => setCardioWhenInLog(ex.id, when)}
-                    name={ex.name}
-                  />
-                </div>
-              )}
               {/* What the split asks of this cardio, read-only — it belongs to
                   the split, so it's edited there. */}
               {ex.cardio && (
