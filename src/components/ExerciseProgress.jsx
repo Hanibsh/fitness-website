@@ -22,6 +22,7 @@ export default function ExerciseProgress({
   kind = 'strength',
   exerciseId = null,
   compact = false,
+  eyebrow = 'Progress',
 }) {
   const isCardio = kind === 'cardio'
   const metrics = isCardio ? CARDIO_METRICS : METRICS
@@ -61,7 +62,7 @@ export default function ExerciseProgress({
     <div className={compact ? '' : 'p-6 md:p-8 pt-8'}>
       {!compact && (
         <>
-          <p className="text-[11px] uppercase tracking-wider text-text-light mb-1">Progress</p>
+          <p className="text-[11px] uppercase tracking-wider text-text-light mb-1">{eyebrow}</p>
           <h2 className="font-heading text-2xl font-medium text-text-primary mb-6 break-words">{exerciseName}</h2>
         </>
       )}

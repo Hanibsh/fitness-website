@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef, useMemo } from 'react'
 import { motion } from 'framer-motion'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
-import { Plus, X, Check, Dumbbell, Activity, Trash2, ChevronRight, HelpCircle, LineChart, Calendar, CalendarDays, ArrowLeftRight, Link2, Pencil, Timer, StickyNote, Repeat, Bandage, History, Route, Play, TriangleAlert } from 'lucide-react'
+import { Plus, X, Check, Dumbbell, Activity, Trash2, ChevronRight, HelpCircle, LineChart, Calendar, CalendarDays, ArrowLeftRight, Link2, Pencil, Timer, StickyNote, Repeat, Bandage, History, Route, Play, TriangleAlert, Info } from 'lucide-react'
 import {
   getDraft,
   saveDraft,
@@ -64,6 +64,8 @@ import { useAuth } from '../lib/auth'
 import { useLocalDay } from '../lib/useLocalDay'
 import Modal from '../components/Modal'
 import ExerciseProgress from '../components/ExerciseProgress'
+import ExerciseCardBack from '../components/ExerciseCardBack'
+import { getFullExercise } from '../lib/exerciseBank'
 import ExercisePicker from '../components/ExercisePicker'
 import PatternPicker from '../components/PatternPicker'
 import WorkoutCalendar from '../components/WorkoutCalendar'
@@ -532,6 +534,13 @@ export default function WorkoutTracker() {
   const [supersetMenuFor, setSupersetMenuFor] = useState(null)
   const [noteOpenFor, setNoteOpenFor] = useState(() => new Set())
   const [substituteFor, setSubstituteFor] = useState(null)
+  // Cards showing their back (the exercise library summary) instead of sets.
+  const [flippedCards, setFlippedCards] = useState(() => new Set())
+  const toggleFlip = (id) => setFlippedCards((prev) => {
+    const next = new Set(prev)
+    if (next.has(id)) next.delete(id); else next.add(id)
+    return next
+  })
   const [pendingSub, setPendingSub] = useState(null) // { exId, name, kind, exerciseId, plannedExerciseId, dayId }
   // The finish is waiting on the review sheet — only ever set when the split day
   // was inferred rather than known. { day, changes, confident }
@@ -2585,6 +2594,10 @@ export default function WorkoutTracker() {
     // A row the split left open, still waiting for a movement. It carries a
     // slot and no exercise, and until that changes there is nothing to log.
     const unresolvedSlot = !!ex.slot && !ex.exerciseId
+    // The library row behind the card's back side. Cardio and open slots
+    // have none, so they don't flip.
+    const libraryRow = ex.kind !== 'cardio' && !unresolvedSlot ? getFullExercise(ex.exerciseId) : null
+    const flipped = !!libraryRow && flippedCards.has(ex.id)
     return (
       <motion.div
         key={ex.id}
@@ -2616,7 +2629,19 @@ export default function WorkoutTracker() {
             <div className="min-w-0">
               <span className="flex items-start gap-1 text-[14px] font-medium text-text-primary break-words">
                 {unresolvedSlot && <Route className="w-3.5 h-3.5 shrink-0 mt-0.5 text-text-light" />}
-                <span className="break-words">{ex.name}</span>
+                {libraryRow ? (
+                  <button
+                    onClick={() => toggleFlip(ex.id)}
+                    aria-pressed={flipped}
+                    aria-label={flipped ? `Show sets for ${ex.name}` : `Show details for ${ex.name}`}
+                    className="inline text-left break-words bg-transparent border-none p-0 cursor-pointer text-[14px] font-medium text-text-primary"
+                  >
+                    {ex.name}
+                    <Info className={`inline-block w-3.5 h-3.5 ml-1 -mt-0.5 align-middle ${flipped ? 'text-text-primary' : 'text-text-light'}`} />
+                  </button>
+                ) : (
+                  <span className="break-words">{ex.name}</span>
+                )}
               </span>
               {injuryRisk.get(ex.exerciseId) && (
                 <span className="block mt-1">
@@ -2633,7 +2658,7 @@ export default function WorkoutTracker() {
                 aria-expanded={supersetMenuFor === ex.id}
                 aria-label={`Superset options for ${ex.name}`}
                 title={inSuperset ? `In superset ${group.letter}` : 'Superset with another exercise'}
-                className={`flex flex-col items-center justify-center gap-0.5 min-w-[40px] min-h-[44px] -my-1 bg-transparent border-none cursor-pointer px-1 transition-colors ${
+                className={`flex flex-col items-center justify-center gap-0.5 min-w-[40px] min-h-[44px] -my-1 bg-transparent border-none cursor-pointer px-0.5 transition-colors ${
                   inSuperset ? 'text-text-primary' : 'text-text-light hover:text-text-primary'
                 }`}
               >
@@ -2645,7 +2670,7 @@ export default function WorkoutTracker() {
               onClick={() => toggleNote(ex.id)}
               aria-label={ex.note ? `Edit note for ${ex.name}` : `Add note for ${ex.name}`}
               title="Note"
-              className={`flex flex-col items-center justify-center gap-0.5 min-w-[40px] min-h-[44px] -my-1 bg-transparent border-none cursor-pointer px-1 transition-colors ${ex.note ? 'text-text-primary' : 'text-text-light hover:text-text-primary'}`}
+              className={`flex flex-col items-center justify-center gap-0.5 min-w-[40px] min-h-[44px] -my-1 bg-transparent border-none cursor-pointer px-0.5 transition-colors ${ex.note ? 'text-text-primary' : 'text-text-light hover:text-text-primary'}`}
             >
               <StickyNote className="w-4 h-4" />
               <span className="text-[11px] leading-none">Note</span>
@@ -2655,23 +2680,23 @@ export default function WorkoutTracker() {
               aria-label={`Substitute ${ex.name}`}
               aria-pressed={substituteFor === ex.id}
               title="Substitute exercise"
-              className={`flex flex-col items-center justify-center gap-0.5 min-w-[40px] min-h-[44px] -my-1 bg-transparent border-none cursor-pointer px-1 transition-colors ${substituteFor === ex.id ? 'text-text-primary' : 'text-text-light hover:text-text-primary'}`}
+              className={`flex flex-col items-center justify-center gap-0.5 min-w-[40px] min-h-[44px] -my-1 bg-transparent border-none cursor-pointer px-0.5 transition-colors ${substituteFor === ex.id ? 'text-text-primary' : 'text-text-light hover:text-text-primary'}`}
             >
               <Repeat className="w-4 h-4" />
               <span className="text-[11px] leading-none">Swap</span>
             </button>
             <button
               onClick={() => setProgressExercise({ name: ex.name, kind: ex.kind })}
-              aria-label={`View ${ex.name} progress`}
-              className="flex flex-col items-center justify-center gap-0.5 min-w-[40px] min-h-[44px] -my-1 bg-transparent border-none cursor-pointer px-1 transition-colors text-text-light hover:text-text-primary"
+              aria-label={`${ex.name} insights`}
+              className="flex flex-col items-center justify-center gap-0.5 min-w-[40px] min-h-[44px] -my-1 bg-transparent border-none cursor-pointer px-0.5 transition-colors text-text-light hover:text-text-primary"
             >
               <LineChart className="w-4 h-4" />
-              <span className="text-[11px] leading-none" aria-hidden="true">Chart</span>
+              <span className="text-[11px] leading-none" aria-hidden="true">Insights</span>
             </button>
             <button
               onClick={() => removeExercise(ex.id)}
               aria-label={`Remove ${ex.name}`}
-              className="flex flex-col items-center justify-center gap-0.5 min-w-[40px] min-h-[44px] -my-1 bg-transparent border-none cursor-pointer px-1 transition-colors text-text-light hover:text-text-primary"
+              className="flex flex-col items-center justify-center gap-0.5 min-w-[40px] min-h-[44px] -my-1 bg-transparent border-none cursor-pointer px-0.5 transition-colors text-text-light hover:text-text-primary"
             >
               <X className="w-4 h-4" />
               <span className="text-[11px] leading-none" aria-hidden="true">Remove</span>
@@ -2743,6 +2768,8 @@ export default function WorkoutTracker() {
               onPick={(o) => resolveSlot(ex.id, o.name, o.category, o.id)}
             />
           </div>
+        ) : flipped ? (
+          <ExerciseCardBack exercise={libraryRow} onBack={() => toggleFlip(ex.id)} />
         ) : (
         <div className="px-3 sm:px-4 py-3">
           {(noteOpenFor.has(ex.id) || !!ex.note) && (
@@ -4004,10 +4031,10 @@ export default function WorkoutTracker() {
         </Modal>
       )}
 
-      {/* Exercise progress graph */}
+      {/* Exercise insights (progress graph) */}
       {progressExercise && (
         <Modal onClose={() => setProgressExercise(null)} maxWidth="max-w-xl">
-          <ExerciseProgress exerciseName={progressExercise.name} kind={progressExercise.kind} sessions={progressSessions} unit={unit} />
+          <ExerciseProgress exerciseName={progressExercise.name} kind={progressExercise.kind} sessions={progressSessions} unit={unit} eyebrow="Insights" />
         </Modal>
       )}
 
