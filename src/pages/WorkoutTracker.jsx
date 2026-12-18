@@ -300,6 +300,46 @@ function withDoneStamp(next, kind) {
   return { ...next, completedAt: Date.now(), stampAuto: undefined }
 }
 
+// Which values the tick just filled in from the grey suggestions: the fields
+// that were blank before and hold something after. Null when it filled nothing.
+const TICK_FIELDS = ['weight', 'reps', 'rir', 'added', 'duration', 'distance']
+function tickFillOf(before, after) {
+  const pick = (b = {}, a = {}) => {
+    const out = {}
+    for (const f of TICK_FIELDS) if ((b[f] === '' || b[f] == null) && a[f] !== '' && a[f] != null) out[f] = a[f]
+    return Object.keys(out).length ? out : null
+  }
+  if (after.left) {
+    const left = pick(before.left, after.left)
+    const right = pick(before.right, after.right)
+    return left || right ? { ...(left ? { left } : {}), ...(right ? { right } : {}) } : null
+  }
+  return pick(before, after)
+}
+
+// Untick. Numbers the tick filled in go back to grey — unless you've changed
+// them since, in which case they're yours now. Numbers you typed stay.
+function withoutDone(s) {
+  const { completedAt: _c, stampAuto: _a, tickFill, ...rest } = s
+  if (!tickFill) return rest
+  const clear = (cur = {}, filled = {}) => {
+    const out = { ...cur }
+    for (const [f, v] of Object.entries(filled)) if (String(out[f]) === String(v)) out[f] = ''
+    return out
+  }
+  if (rest.left) {
+    return {
+      ...rest,
+      ...(tickFill.left ? { left: clear(rest.left, tickFill.left) } : {}),
+      ...(tickFill.right ? { right: clear(rest.right, tickFill.right) } : {}),
+    }
+  }
+  const out = clear(rest, tickFill)
+  // Bodyweight moves keep `weight` as bodyweight + added.
+  if (out.bw != null) out.weight = (Number(out.bw) || 0) + (Number(out.added) || 0)
+  return out
+}
+
 // Drafts saved before laterality existed have no `laterality` on their
 // exercises, so they'd fall back to "both" and wrongly show the toggle (e.g.
 // a unilateral toggle on Bench Press). Backfill it from the DB on load and
@@ -1580,15 +1620,27 @@ export default function WorkoutTracker() {
   // "Same as last time" has filled every row and left nothing to type. Works on
   // a warm-up too: the clock counts rest after those the same as after anything.
   // On a set still showing grey suggestions it takes them up first (blanks only,
-  // both limbs), so one tap logs "same as last time".
-  function markSetDone(exId, setId) {
+  // both limbs), so one tap logs "same as last time". Tapping a ticked set
+  // unticks it (see withoutDone); the rest clock then falls back to the set
+  // before, since it always counts from the latest ticked one.
+  function toggleSetDone(exId, setId) {
     setDraft((d) => ({
       ...d,
-      exercises: d.exercises.map((e) =>
-        e.id === exId
-          ? { ...e, sets: e.sets.map((s) => (s.id === setId ? withDoneStamp(withDefaultRir(promoteHint(s), e.kind), e.kind) : s)) }
-          : e
-      ),
+      exercises: d.exercises.map((e) => {
+        if (e.id !== exId) return e
+        return {
+          ...e,
+          sets: e.sets.map((s) => {
+            if (s.id !== setId) return s
+            if (s.completedAt) return withoutDone(s)
+            const filled = withDefaultRir(promoteHint(s), e.kind)
+            const done = withDoneStamp(filled, e.kind)
+            if (done === filled) return s
+            const tickFill = tickFillOf(s, filled)
+            return tickFill ? { ...done, tickFill } : done
+          }),
+        }
+      }),
     }))
   }
 
@@ -2470,7 +2522,7 @@ export default function WorkoutTracker() {
     // in means done, which is why the mark is already set for you the moment you
     // type — it's there for the sets you DIDN'T type, taken up in one tap from
     // last week, where tapping it is the only thing that tells the rest clock
-    // you've finished one. Tapping a set already marked re-marks it now.
+    // you've finished one. Tapping a ticked set unticks it.
     const doneTick = (set, i, size = 'w-full') => {
       const done = !!set.completedAt
       const filled = setHasWork(set, ex.kind)
@@ -2479,10 +2531,11 @@ export default function WorkoutTracker() {
       return (
         <button
           type="button"
-          onClick={() => markSetDone(ex.id, set.id)}
-          disabled={!canMark}
-          aria-label={done ? `Set ${i + 1} done — mark again to restart rest` : `Mark set ${i + 1} done`}
-          title={!canMark ? 'Fill the set in first' : !filled ? 'Use the grey numbers and mark done' : done ? 'Done — tap to restart the rest clock' : 'Mark done and start resting'}
+          onClick={() => toggleSetDone(ex.id, set.id)}
+          disabled={!done && !canMark}
+          aria-pressed={done}
+          aria-label={done ? `Set ${i + 1} done — tap to untick` : `Mark set ${i + 1} done`}
+          title={!canMark ? 'Fill the set in first' : !filled ? 'Use the grey numbers and mark done' : done ? 'Done — tap to untick' : 'Mark done and start resting'}
           // A full 44px target: this is the one you reach for between every
           // set, with a thumb. Nothing else sits beside it any more — Remove
           // moved into the set number's menu.

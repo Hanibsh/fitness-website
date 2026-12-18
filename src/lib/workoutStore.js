@@ -184,15 +184,16 @@ export function takeHintWeight(prev, next) {
 // part of the record — and leaving them in would make the NEXT session's
 // suggestions come from the last one's suggestions. `stampAuto` is scaffolding
 // too: it only marks a timestamp the app guessed on your behalf as still open
-// to correction, which is a question that dies with the draft.
+// to correction, which is a question that dies with the draft. So is
+// `tickFill`: what the done tick filled in, kept only so unticking can undo it.
 export function stripHints(exercises) {
   // `hintFrom` / `hintSource` (where borrowed suggestions came from) are
   // scaffolding as well.
   return exercises.map(({ hintFrom: _hintFrom, hintSource: _hintSource, ...ex }) => ({
     ...ex,
     sets: ex.sets.map((s) => {
-      if (!s.hint && !s.stampAuto) return s
-      const { hint: _hint, stampAuto: _stampAuto, ...rest } = s
+      if (!s.hint && !s.stampAuto && !s.tickFill) return s
+      const { hint: _hint, stampAuto: _stampAuto, tickFill: _tickFill, ...rest } = s
       return rest
     }),
   }))
