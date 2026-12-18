@@ -2,7 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useState } from 'rea
 import { supabase } from './supabase'
 import { fetchProfile, saveProfile } from './profile'
 import { setTheme, storedTheme, themeById } from './theme'
-import { getCachedNickname, getExerciseNotesMap, saveCachedNickname, saveExerciseNotesMap } from './workoutStore'
+import { claimWorkoutSlots, getCachedNickname, getExerciseNotesMap, parkedWorkoutKey, saveCachedNickname, saveExerciseNotesMap } from './workoutStore'
 import { fetchRemoteExerciseNotes, upsertRemoteExerciseNotes } from './workoutRemote'
 import { forgetAccount, listAccounts, rememberSession, setAccountName } from './accounts'
 
@@ -48,13 +48,14 @@ const AuthContext = createContext({
 })
 
 // After deleting an account: drop this device's copy of its data (every
-// leon_* key). Kept: the other remembered accounts, the theme, the install
-// banner choice, and the dev tools' own keys.
+// leon_* key). Kept: the other remembered accounts and the workouts they have
+// in progress, the theme, the install banner choice, and the dev tools' own keys.
 const KEEP_KEYS = new Set(['leon_accounts', 'leon_theme', 'leon_install_dismissed'])
-function clearDeviceData() {
+function clearDeviceData(userId) {
+  const others = (k) => k.startsWith(parkedWorkoutKey('')) && k !== parkedWorkoutKey(userId)
   try {
     Object.keys(localStorage)
-      .filter((k) => k.startsWith('leon_') && !KEEP_KEYS.has(k) && !k.startsWith('leon_dev_') && !k.startsWith('leon_debug_'))
+      .filter((k) => k.startsWith('leon_') && !KEEP_KEYS.has(k) && !others(k) && !k.startsWith('leon_dev_') && !k.startsWith('leon_debug_'))
       .forEach((k) => localStorage.removeItem(k))
   } catch { /* no storage */ }
 }
@@ -85,11 +86,17 @@ export function AuthProvider({ children }) {
     // refreshes included, so its stored token is never a spent one. Logging
     // into a second account straight over the first ("Add account") reloads,
     // like a switch, so no page carries the old account's state across.
+    //
+    // The workout in progress is device-only, so it's handed over here too: the
+    // old account's is put away and the new one's comes back (workoutStore
+    // claimWorkoutSlots). If that changed anything, the page reloads, so no
+    // open logger keeps showing (and saving) the other account's session.
     let lastId = null
     const { data: sub } = supabase.auth.onAuthStateChange((event, session) => {
       const id = session?.user?.id ?? null
       if (session) rememberSession(session)
-      if (event === 'SIGNED_IN' && lastId && id && id !== lastId) {
+      const moved = claimWorkoutSlots(id)
+      if (moved || (event === 'SIGNED_IN' && lastId && id && id !== lastId)) {
         window.location.reload()
         return
       }
@@ -216,7 +223,7 @@ export function AuthProvider({ children }) {
     if (error) throw error
 
     forgetAccount(user.id)
-    clearDeviceData()
+    clearDeviceData(user.id)
     await supabase.auth.signOut({ scope: 'local' }).catch(() => {})
     window.location.assign('/')
   }

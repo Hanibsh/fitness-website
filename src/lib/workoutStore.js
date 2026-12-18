@@ -635,6 +635,74 @@ export function clearStashedDraft() {
   }
 }
 
+// ---- Whose in-progress session this is -------------------------------------
+//
+// The draft, its stash and the rest timer live only on this device, in one
+// set of slots, while everything else is read from the signed-in account. So
+// the slots are tagged with the account they belong to. When a different
+// account takes over (switch, "Add account", sign out, another tab), the old
+// owner's set is put away under its id and the new owner's comes back.
+// Idempotent: a second call for the same account does nothing, so every auth
+// event can call it safely. Returns true when the slots changed, so a page
+// already showing the old owner's session can be reloaded.
+//
+// Coming from a guest (or a device from before the tag existed), the session
+// carries into the account, as it always has: start logging, then sign in.
+const OWNER_KEY = 'leon_workout_owner'
+const PARKED_PREFIX = 'leon_workout_parked_'
+const SESSION_KEYS = [DRAFT_KEY, DRAFT_STASH_KEY, REST_TIMER_KEY]
+
+export function parkedWorkoutKey(userId) {
+  return PARKED_PREFIX + userId
+}
+
+function takeSessionSlots() {
+  const slots = {}
+  for (const k of SESSION_KEYS) {
+    try {
+      const raw = localStorage.getItem(k)
+      if (raw != null) slots[k] = raw
+      localStorage.removeItem(k)
+    } catch { /* no storage */ }
+  }
+  return slots
+}
+
+export function claimWorkoutSlots(userId) {
+  let owner
+  try { owner = localStorage.getItem(OWNER_KEY) } catch { return false }
+  const next = userId || ''
+  if ((owner || '') === next) return false
+  let moved = false
+  if (owner) {
+    // A real account's session: put it away for that account.
+    const slots = takeSessionSlots()
+    try {
+      if (Object.keys(slots).length) {
+        moved = true
+        localStorage.setItem(parkedWorkoutKey(owner), JSON.stringify(slots))
+      } else localStorage.removeItem(parkedWorkoutKey(owner))
+    } catch { /* storage full: dropping beats handing it to the wrong account */ }
+  }
+  if (next) {
+    const parked = read(parkedWorkoutKey(next), null)
+    // From a guest, a session already in progress wins over one put away.
+    if (parked && !(!owner && getDraft())) {
+      takeSessionSlots()
+      moved = true
+      try {
+        for (const [k, raw] of Object.entries(parked)) localStorage.setItem(k, raw)
+        localStorage.removeItem(parkedWorkoutKey(next))
+      } catch { /* no storage */ }
+    }
+  }
+  try {
+    if (next) localStorage.setItem(OWNER_KEY, next)
+    else localStorage.removeItem(OWNER_KEY)
+  } catch { /* no storage */ }
+  return moved
+}
+
 // ---- History (completed sessions) -----------------------------------------
 
 export function getHistory() {
