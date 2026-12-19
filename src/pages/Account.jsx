@@ -29,6 +29,7 @@ import { useMyCoach } from '../lib/useMyCoach'
 import CoachSection from '../components/CoachSection'
 import HoldToDelete from '../components/HoldToDelete'
 import { useReturnLink } from '../lib/returnPath'
+import { copiedNotes, removeCopiedNotes } from '../lib/notesCleanup'
 
 const NOW_YEAR = new Date().getFullYear()
 const MIN_BIRTH_YEAR = NOW_YEAR - AGE_BOUNDS.max
@@ -57,6 +58,26 @@ export default function Account() {
   const back = useReturnLink('account', { to: '/log', label: 'Back to workout log' })
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
+  // Notes another account on this phone has word for word — copied by the old
+  // sign-in merge (lib/notesCleanup.js). Shown until removed.
+  const [copied, setCopied] = useState([])
+  const [copiedBusy, setCopiedBusy] = useState(false)
+  const [copiedError, setCopiedError] = useState('')
+  useEffect(() => {
+    setCopied(user ? copiedNotes(user.id) : [])
+  }, [user])
+  async function removeCopied() {
+    if (!user || copiedBusy) return
+    setCopiedBusy(true)
+    setCopiedError('')
+    try {
+      await removeCopiedNotes(user.id, copied.flatMap((c) => c.keys))
+    } catch {
+      setCopiedError('Couldn’t remove them online. Check your connection and try again.')
+    }
+    setCopied(copiedNotes(user.id))
+    setCopiedBusy(false)
+  }
   const [saved, setSaved] = useState(false)
   const [error, setError] = useState('')
   // Whether the profile row failed to load. Saving is blocked while it's true:
@@ -386,6 +407,27 @@ export default function Account() {
                   </Link>
                 )}
               </div>
+
+              {copied.length > 0 && (() => {
+                const count = new Set(copied.flatMap((c) => c.keys)).size
+                const from = copied.map((c) => c.name).join(', ')
+                return (
+                  <div className="mb-6 border border-border bg-white px-4 py-3 flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+                    <p className="text-[13px] text-text-secondary min-w-0 break-words">
+                      {count} note{count === 1 ? '' : 's'} match {from}’s — copied by a bug.
+                    </p>
+                    <button
+                      type="button"
+                      onClick={removeCopied}
+                      disabled={copiedBusy}
+                      className="min-h-[44px] px-4 text-[13px] font-medium bg-text-primary text-cream border-none cursor-pointer hover:bg-accent-hover disabled:opacity-40 disabled:cursor-not-allowed"
+                    >
+                      {copiedBusy ? 'Removing…' : 'Remove them'}
+                    </button>
+                    {copiedError && <p className="w-full text-[12px] text-red-700 dark:text-red-400">{copiedError}</p>}
+                  </div>
+                )
+              })()}
 
               <p className="text-[13px] text-text-muted mb-10 leading-relaxed">
                 Everything here is optional — fill in whatever helps us tailor your training.
