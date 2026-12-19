@@ -233,9 +233,14 @@ export function CardioCard({ sessions, program, unit, weightKg, now }) {
     [program, weightKg]
   )
   const planned = plan && plan.sessions > 0 ? plan : null
+  const seeAll = (
+    <Link to="/cardio" className="inline-flex items-center gap-1 text-[13px] font-medium text-text-secondary hover:text-text-primary no-underline">
+      See all <ChevronRight className="w-4 h-4" />
+    </Link>
+  )
   return (
     <Card>
-      <SectionHeading icon={HeartPulse}>Cardio this week</SectionHeading>
+      <SectionHeading icon={HeartPulse} right={seeAll}>Cardio this week</SectionHeading>
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
         <MiniStat label="Sessions" value={done.days} sub={planned ? `of ${planned.sessions} planned` : null} />
         <MiniStat label="Minutes" value={fmt(done.minutes)} sub={planned?.minutes ? `of ${fmt(planned.minutes)} planned` : null} />

@@ -345,14 +345,18 @@ export function restSummary(sessions, now = Date.now(), limit = 6) {
 // display unit's system, and net calories (entries logged before calories were
 // stamped add nothing).
 export function cardioThisWeek(sessions, unit = 'kg', now = Date.now()) {
-  const from = weekStart(now)
+  return cardioInWindow(sessions, unit, weekStart(now), now + 1)
+}
+
+// The same totals for any window [from, to) — the Cardio page's weeks.
+export function cardioInWindow(sessions, unit, from, to) {
   const dist = distanceUnit(unit)
   let minutes = 0
   let distance = 0
   let kcal = 0
   let days = 0
   for (const s of sessions) {
-    if (!inWindow(s, from, now + 1)) continue
+    if (!inWindow(s, from, to)) continue
     let any = false
     for (const ex of s.exercises) {
       if (ex.kind !== 'cardio') continue
