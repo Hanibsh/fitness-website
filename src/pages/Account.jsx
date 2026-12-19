@@ -102,10 +102,12 @@ export default function Account() {
   const [restTimerOn, setRestTimerOn] = useState(() => getRestTimer().enabled)
 
   // The dashboard's and the Tools page's "Customize" links arrive with
-  // #dashboard / #tools; the router doesn't scroll to a hash by itself, and the
-  // section only exists once loading ends.
+  // #dashboard / #tools — both pickers live in the "Dashboard & tools" section.
+  // The router doesn't scroll to a hash by itself, and the section only exists
+  // once loading ends.
   const location = useLocation()
-  const linkedSection = ['#dashboard', '#tools'].includes(location.hash) ? location.hash.slice(1) : null
+  const linkedAnchor = ['#dashboard', '#tools'].includes(location.hash) ? location.hash.slice(1) : null
+  const linkedSection = linkedAnchor ? 'customize' : null
 
   // Which sections are open (components/ProfileSection.jsx). All start closed;
   // a Customize link opens its own.
@@ -124,8 +126,9 @@ export default function Account() {
   useEffect(() => {
     if (!linkedSection || (user && loading)) return
     openSection(linkedSection)
-    document.getElementById(linkedSection)?.scrollIntoView({ block: 'start' })
-  }, [linkedSection, loading, user])
+    // The picker renders on the next paint, once its section is open.
+    requestAnimationFrame(() => document.getElementById(linkedAnchor)?.scrollIntoView({ block: 'start' }))
+  }, [linkedSection, linkedAnchor, loading, user])
 
   function toggleRestTimer(enabled) {
     setRestTimerOn(enabled)
@@ -207,18 +210,18 @@ export default function Account() {
     if (height !== '') {
       const h = Number(height), b = HEIGHT_BOUNDS[unit] || HEIGHT_BOUNDS.kg
       if (!Number.isFinite(h) || h < b.min || h > b.max) {
-        openSection('body'); setError(`Height should be between ${b.min} and ${b.max} ${b.label}.`); return
+        openSection('about'); setError(`Height should be between ${b.min} and ${b.max} ${b.label}.`); return
       }
     }
     if (outOfBounds(bodyFat, BODY_FAT_BOUNDS)) {
-      openSection('body'); setError(`Body fat should be between ${BODY_FAT_BOUNDS.min} and ${BODY_FAT_BOUNDS.max}%.`); return
+      openSection('about'); setError(`Body fat should be between ${BODY_FAT_BOUNDS.min} and ${BODY_FAT_BOUNDS.max}%.`); return
     }
     for (const [label, v, bounds] of [['Wrist', wrist, WRIST_BOUNDS], ['Ankle', ankle, ANKLE_BOUNDS]]) {
       const b = bounds[unit] || bounds.kg
-      if (outOfBounds(v, b)) { openSection('body'); setError(`${label} should be between ${b.min} and ${b.max} ${b.label}.`); return }
+      if (outOfBounds(v, b)) { openSection('about'); setError(`${label} should be between ${b.min} and ${b.max} ${b.label}.`); return }
     }
     if (outOfBounds(dailySteps, STEPS_BOUNDS)) {
-      openSection('activity'); setError(`Daily steps should be between ${STEPS_BOUNDS.min} and ${STEPS_BOUNDS.max.toLocaleString()}.`); return
+      openSection('about'); setError(`Daily steps should be between ${STEPS_BOUNDS.min} and ${STEPS_BOUNDS.max.toLocaleString()}.`); return
     }
     if (trainingStart !== '') {
       const y = Number(trainingStart)
@@ -289,56 +292,61 @@ export default function Account() {
   const labelCls = 'text-[11px] text-text-muted uppercase tracking-wider block mb-2'
   const inputCls = 'w-full bg-cream border border-border px-4 py-3 text-text-primary text-[13px] outline-none focus:border-text-primary transition-colors'
 
-  // Rendered in both branches below — it's device settings, not account data,
-  // so it has to survive the logged-out short-circuit.
-  const restTimerSection = (
-    <ProfileSection id="rest-timer" title="Rest timer" {...sec('rest-timer')}>
-      <div>
-        <label className="flex items-start gap-3 cursor-pointer">
-          <input
-            type="checkbox"
-            checked={restTimerOn}
-            onChange={(e) => toggleRestTimer(e.target.checked)}
-            className="mt-0.5 w-4 h-4 shrink-0 accent-text-primary cursor-pointer"
-          />
-          <span className="text-[13px] text-text-secondary leading-relaxed">
-            <span className="font-medium text-text-primary">Show the rest timer while I log.</span>{' '}
-            Counts the time since your last set.
-          </span>
-        </label>
-        <p className="text-[12px] text-text-light mt-4">Saved on this device.</p>
+  const subHeadCls = 'font-heading text-base font-medium text-text-primary mb-1'
+  const anchorStyle = { scrollMarginTop: 'calc(5rem + env(safe-area-inset-top, 0px))' }
+
+  // Rendered in both branches below: signed out these live on this device only.
+  // The dashboard's and Tools page's "Customize" links land on #dashboard /
+  // #tools inside it.
+  const customizeSection = (
+    <ProfileSection id="customize" title="Dashboard & tools" {...sec('customize')}>
+      <div className="space-y-8">
+        <div id="dashboard" style={anchorStyle}>
+          <h3 className={subHeadCls}>Dashboard</h3>
+          <p className="text-[13px] text-text-muted mb-4">Pick your cards and their order.</p>
+          <DashboardSettings />
+        </div>
+        <div id="tools" className="border-t border-border pt-8" style={anchorStyle}>
+          <h3 className={subHeadCls}>Tools</h3>
+          <p className="text-[13px] text-text-muted mb-4">Pick your tools and their order.</p>
+          <ToolsSettings />
+        </div>
       </div>
     </ProfileSection>
   )
 
-  // Also in both branches: signed out it lives on this device only. The
-  // dashboard's "Customize" link lands here (#dashboard).
-  const dashboardSection = (
-    <ProfileSection id="dashboard" title="Dashboard" {...sec('dashboard')}>
-      <p className="text-[13px] text-text-muted mb-4">Pick your cards and their order.</p>
-      <DashboardSettings />
-    </ProfileSection>
-  )
-
-  // Same as the dashboard's: both branches, device-only signed out. The Tools
-  // page's "Customize" link lands here (#tools).
-  const toolsSection = (
-    <ProfileSection id="tools" title="Tools" {...sec('tools')}>
-      <p className="text-[13px] text-text-muted mb-4">Pick your tools and their order.</p>
-      <ToolsSettings />
+  // Theme + rest timer. Both work signed out, so both branches. The rest timer
+  // is always device-only; the theme follows the account when signed in.
+  const settingsSection = (
+    <ProfileSection id="settings" title="Settings" {...sec('settings')}>
+      <div className="space-y-8">
+        <div>
+          <h3 className={subHeadCls}>Appearance</h3>
+          <p className="text-[13px] text-text-muted mb-4">{user ? 'Saved to your account.' : 'Saved on this device.'}</p>
+          <ThemePicker />
+        </div>
+        <div className="border-t border-border pt-8">
+          <h3 className={`${subHeadCls} mb-4`}>Rest timer</h3>
+          <label className="flex items-start gap-3 cursor-pointer">
+            <input
+              type="checkbox"
+              checked={restTimerOn}
+              onChange={(e) => toggleRestTimer(e.target.checked)}
+              className="mt-0.5 w-4 h-4 shrink-0 accent-text-primary cursor-pointer"
+            />
+            <span className="text-[13px] text-text-secondary leading-relaxed">
+              <span className="font-medium text-text-primary">Show the rest timer while I log.</span>{' '}
+              Counts the time since your last set.
+            </span>
+          </label>
+          <p className="text-[12px] text-text-light mt-4">Saved on this device.</p>
+        </div>
+      </div>
     </ProfileSection>
   )
 
   // Only for a linked client. Signed out it only ever shows the dev sample.
   const coachSection = coach && <CoachSection coach={coach} onStop={stopCoaching} sectionProps={sec('coach')} />
-
-  // Works signed out too (device only), so in both branches.
-  const appearanceSection = (
-    <ProfileSection id="appearance" title="Appearance" {...sec('appearance')}>
-      <p className="text-[13px] text-text-muted mb-4">{user ? 'Saved to your account.' : 'Saved on this device.'}</p>
-      <ThemePicker />
-    </ProfileSection>
-  )
 
   return (
     <div className="pt-28 pb-24 px-6">
@@ -358,10 +366,8 @@ export default function Account() {
               </p>
               <div className="space-y-3">
                 {coachSection}
-                {dashboardSection}
-                {toolsSection}
-                {appearanceSection}
-                {restTimerSection}
+                {customizeSection}
+                {settingsSection}
               </div>
             </>
           ) : loading ? (
@@ -395,157 +401,159 @@ export default function Account() {
                 {/* ---- Coach (linked clients only) ---------------------------------- */}
                 {coachSection}
 
-                {/* ---- About you ---------------------------------------------------- */}
+                {/* ---- About you: basics, body, daily life ------------------------ */}
                 <ProfileSection id="about" title="About you" {...sec('about')}>
-                  <div className="space-y-7">
-                    <div>
-                      <label className={labelCls}>Nickname</label>
-                      <input
-                        type="text"
-                        value={nickname}
-                        maxLength={NICKNAME_MAX}
-                        onChange={(e) => { setNickname(e.target.value); edited() }}
-                        placeholder="What should we call you?"
-                        className={inputCls}
-                      />
-                      <p className="text-[11px] text-text-light mt-1.5">Shown on your dashboard.</p>
-                    </div>
-
-                    <div>
-                      <label className={labelCls}>Sex</label>
-                      <div className="grid grid-cols-2 gap-3">
-                        {choice(sex === 'male', () => setSex(sex === 'male' ? '' : 'male'), 'Male')}
-                        {choice(sex === 'female', () => setSex(sex === 'female' ? '' : 'female'), 'Female')}
-                      </div>
-                    </div>
-
-                    <div>
-                      <label className={labelCls}>Birth year</label>
-                      <NumberField
-                        decimal={false}
-                        value={birthYear}
-                        onValueChange={(v) => { setBirthYear(v); edited() }}
-                        placeholder="1998"
-                        className={`${inputCls} max-w-[140px]`}
-                      />
-                    </div>
-
-                    <div>
-                      <label className="text-[11px] text-text-muted uppercase tracking-wider mb-2 flex items-center gap-1.5">Preferred unit <UnitHelp /></label>
-                      <div className="grid grid-cols-2 gap-3">
-                        {choice(unit === 'kg', () => switchUnit('kg'), 'Metric (kg/cm)')}
-                        {choice(unit === 'lbs', () => switchUnit('lbs'), 'Imperial (lbs/in)')}
-                      </div>
-                    </div>
-                  </div>
-                </ProfileSection>
-
-                {/* ---- Your body ---------------------------------------------------- */}
-                <ProfileSection id="body" title="Your body" {...sec('body')}>
-                  <p className="text-[13px] text-text-muted mb-6 leading-relaxed">
-                    The calculators fill these in for you.
-                  </p>
-                  <div className="space-y-7">
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div className="space-y-8">
+                    <div className="space-y-7">
                       <div>
-                        <label className={labelCls}>Bodyweight ({unit})</label>
-                        <NumberField
-                          value={bodyweight}
-                          onValueChange={(v) => { setBodyweight(v); edited() }}
-                          placeholder={unit === 'kg' ? '80' : '176'}
+                        <label className={labelCls}>Nickname</label>
+                        <input
+                          type="text"
+                          value={nickname}
+                          maxLength={NICKNAME_MAX}
+                          onChange={(e) => { setNickname(e.target.value); edited() }}
+                          placeholder="What should we call you?"
                           className={inputCls}
                         />
+                        <p className="text-[11px] text-text-light mt-1.5">Shown on your dashboard.</p>
                       </div>
-                      <div>
-                        <label className={labelCls}>Height ({unit === 'lbs' ? 'ft / in' : 'cm'})</label>
-                        <HeightField
-                          imperial={unit === 'lbs'}
-                          value={height}
-                          onValueChange={(v) => { setHeight(v); edited() }}
-                          className={inputCls}
-                        />
-                      </div>
-                    </div>
 
-                    <div>
-                      <label className={labelCls}>Body fat (%)</label>
-                      <div className="flex items-center gap-3">
+                      <div>
+                        <label className={labelCls}>Sex</label>
+                        <div className="grid grid-cols-2 gap-3">
+                          {choice(sex === 'male', () => setSex(sex === 'male' ? '' : 'male'), 'Male')}
+                          {choice(sex === 'female', () => setSex(sex === 'female' ? '' : 'female'), 'Female')}
+                        </div>
+                      </div>
+
+                      <div>
+                        <label className={labelCls}>Birth year</label>
                         <NumberField
                           decimal={false}
-                          value={bodyFat}
-                          onValueChange={(v) => { setBodyFat(v); edited() }}
-                          placeholder={sex === 'female' ? '24' : '20'}
+                          value={birthYear}
+                          onValueChange={(v) => { setBirthYear(v); edited() }}
+                          placeholder="1998"
                           className={`${inputCls} max-w-[140px]`}
                         />
-                        {bodyFat !== '' && !outOfBounds(bodyFat, BODY_FAT_BOUNDS) && (
-                          <span className="text-[13px] text-text-muted">≈ {nearestBodyFatLabel(sex || 'male', Number(bodyFat))}</span>
-                        )}
                       </div>
-                      <button
-                        type="button"
-                        onClick={() => setShowBfChart((v) => !v)}
-                        aria-expanded={showBfChart}
-                        className="mt-2 text-[12px] text-text-muted underline underline-offset-2 hover:text-text-primary bg-transparent border-none p-0 cursor-pointer"
-                      >
-                        {showBfChart ? 'Hide the chart' : 'Not sure? See the chart'}
-                      </button>
-                      {showBfChart && (
-                        <img src={asset('images/bodyfat-chart.jpeg')} alt="Body fat percentage reference chart" className="w-full border border-border mt-3" />
-                      )}
+
+                      <div>
+                        <label className="text-[11px] text-text-muted uppercase tracking-wider mb-2 flex items-center gap-1.5">Preferred unit <UnitHelp /></label>
+                        <div className="grid grid-cols-2 gap-3">
+                          {choice(unit === 'kg', () => switchUnit('kg'), 'Metric (kg/cm)')}
+                          {choice(unit === 'lbs', () => switchUnit('lbs'), 'Imperial (lbs/in)')}
+                        </div>
+                      </div>
                     </div>
 
-                    <div>
-                      <div className="grid grid-cols-2 gap-4">
-                        <div>
-                          <label className={labelCls}>Wrist ({(WRIST_BOUNDS[unit] || WRIST_BOUNDS.kg).label})</label>
-                          <NumberField
-                            value={wrist}
-                            onValueChange={(v) => { setWrist(v); edited() }}
-                            placeholder={unit === 'kg' ? '17' : '6.7'}
-                            className={inputCls}
-                          />
-                        </div>
-                        <div>
-                          <label className={labelCls}>Ankle ({(ANKLE_BOUNDS[unit] || ANKLE_BOUNDS.kg).label})</label>
-                          <NumberField
-                            value={ankle}
-                            onValueChange={(v) => { setAnkle(v); edited() }}
-                            placeholder={unit === 'kg' ? '22' : '8.7'}
-                            className={inputCls}
-                          />
-                        </div>
-                      </div>
-                      <p className="text-[11px] text-text-light mt-1.5 leading-relaxed">
-                        Wrist just past the bony bump, ankle at its narrowest.
+                    <div className="border-t border-border pt-8">
+                      <h3 className={subHeadCls}>Body</h3>
+                      <p className="text-[13px] text-text-muted mb-6 leading-relaxed">
+                        The calculators fill these in for you.
                       </p>
-                    </div>
-                  </div>
-                </ProfileSection>
+                      <div className="space-y-7">
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                          <div>
+                            <label className={labelCls}>Bodyweight ({unit})</label>
+                            <NumberField
+                              value={bodyweight}
+                              onValueChange={(v) => { setBodyweight(v); edited() }}
+                              placeholder={unit === 'kg' ? '80' : '176'}
+                              className={inputCls}
+                            />
+                          </div>
+                          <div>
+                            <label className={labelCls}>Height ({unit === 'lbs' ? 'ft / in' : 'cm'})</label>
+                            <HeightField
+                              imperial={unit === 'lbs'}
+                              value={height}
+                              onValueChange={(v) => { setHeight(v); edited() }}
+                              className={inputCls}
+                            />
+                          </div>
+                        </div>
 
-                {/* ---- Activity & diet --------------------------------------------- */}
-                <ProfileSection id="activity" title="Activity & diet" {...sec('activity')}>
-                  <div className="space-y-7">
-                    <div>
-                      <label className={labelCls}>Daily steps</label>
-                      <StepsField
-                        value={dailySteps}
-                        onValueChange={(v) => { setDailySteps(v); edited() }}
-                        className={`${inputCls} max-w-[140px]`}
-                      />
-                      <p className="text-[11px] text-text-light mt-1.5">Your usual day — check your phone or watch.</p>
+                        <div>
+                          <label className={labelCls}>Body fat (%)</label>
+                          <div className="flex items-center gap-3">
+                            <NumberField
+                              decimal={false}
+                              value={bodyFat}
+                              onValueChange={(v) => { setBodyFat(v); edited() }}
+                              placeholder={sex === 'female' ? '24' : '20'}
+                              className={`${inputCls} max-w-[140px]`}
+                            />
+                            {bodyFat !== '' && !outOfBounds(bodyFat, BODY_FAT_BOUNDS) && (
+                              <span className="text-[13px] text-text-muted">≈ {nearestBodyFatLabel(sex || 'male', Number(bodyFat))}</span>
+                            )}
+                          </div>
+                          <button
+                            type="button"
+                            onClick={() => setShowBfChart((v) => !v)}
+                            aria-expanded={showBfChart}
+                            className="mt-2 text-[12px] text-text-muted underline underline-offset-2 hover:text-text-primary bg-transparent border-none p-0 cursor-pointer"
+                          >
+                            {showBfChart ? 'Hide the chart' : 'Not sure? See the chart'}
+                          </button>
+                          {showBfChart && (
+                            <img src={asset('images/bodyfat-chart.jpeg')} alt="Body fat percentage reference chart" className="w-full border border-border mt-3" />
+                          )}
+                        </div>
+
+                        <div>
+                          <div className="grid grid-cols-2 gap-4">
+                            <div>
+                              <label className={labelCls}>Wrist ({(WRIST_BOUNDS[unit] || WRIST_BOUNDS.kg).label})</label>
+                              <NumberField
+                                value={wrist}
+                                onValueChange={(v) => { setWrist(v); edited() }}
+                                placeholder={unit === 'kg' ? '17' : '6.7'}
+                                className={inputCls}
+                              />
+                            </div>
+                            <div>
+                              <label className={labelCls}>Ankle ({(ANKLE_BOUNDS[unit] || ANKLE_BOUNDS.kg).label})</label>
+                              <NumberField
+                                value={ankle}
+                                onValueChange={(v) => { setAnkle(v); edited() }}
+                                placeholder={unit === 'kg' ? '22' : '8.7'}
+                                className={inputCls}
+                              />
+                            </div>
+                          </div>
+                          <p className="text-[11px] text-text-light mt-1.5 leading-relaxed">
+                            Wrist just past the bony bump, ankle at its narrowest.
+                          </p>
+                        </div>
+                      </div>
                     </div>
 
-                    <div>
-                      <label className={labelCls}>Diet</label>
-                      <div className="grid grid-cols-2 gap-3">
-                        {DIETS.map((d) => choice(diet === d.value, () => setDiet(diet === d.value ? '' : d.value), d.label))}
+                    <div className="border-t border-border pt-8">
+                      <h3 className={`${subHeadCls} mb-6`}>Daily life</h3>
+                      <div className="space-y-7">
+                        <div>
+                          <label className={labelCls}>Daily steps</label>
+                          <StepsField
+                            value={dailySteps}
+                            onValueChange={(v) => { setDailySteps(v); edited() }}
+                            className={`${inputCls} max-w-[140px]`}
+                          />
+                          <p className="text-[11px] text-text-light mt-1.5">Your usual day — check your phone or watch.</p>
+                        </div>
+
+                        <div>
+                          <label className={labelCls}>Diet</label>
+                          <div className="grid grid-cols-2 gap-3">
+                            {DIETS.map((d) => choice(diet === d.value, () => setDiet(diet === d.value ? '' : d.value), d.label))}
+                          </div>
+                        </div>
                       </div>
                     </div>
                   </div>
                 </ProfileSection>
 
                 {/* ---- Your training ----------------------------------------------- */}
-                <ProfileSection id="training" title="Your training" {...sec('training')}>
+                <ProfileSection id="training" title="Training" {...sec('training')}>
                   <div className="space-y-7">
                     <div>
                       <label className={labelCls}>Primary goal</label>
@@ -596,18 +604,12 @@ export default function Account() {
                   </div>
                 </ProfileSection>
 
-                {/* ---- Dashboard --------------------------------------------------- */}
-                {dashboardSection}
-                {toolsSection}
-
-                {/* ---- Appearance -------------------------------------------------- */}
-                {appearanceSection}
-
-                {/* ---- Rest timer -------------------------------------------------- */}
-                {restTimerSection}
+                {/* ---- Dashboard & tools, Settings --------------------------------- */}
+                {customizeSection}
+                {settingsSection}
 
                 {/* ---- Privacy ----------------------------------------------------- */}
-                <ProfileSection id="privacy" title="Privacy" {...sec('privacy')}>
+                <ProfileSection id="privacy" title="Privacy & account" {...sec('privacy')}>
                   <div>
                     {/* Who sees what — a linked coach reads everything, the community only what's posted. */}
                     <ul className="space-y-1.5 m-0 p-0 list-none mb-5 text-[13px] text-text-secondary leading-relaxed">
@@ -683,10 +685,6 @@ export default function Account() {
                   <LogOut className="w-4 h-4" /> Log out
                 </button>
               </div>
-
-              <p className="text-[12px] text-text-light leading-relaxed mt-6">
-                Only used to tailor your training. Never shown to anyone else.
-              </p>
             </>
           )}
         </motion.div>
