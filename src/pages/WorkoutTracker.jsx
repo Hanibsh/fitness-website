@@ -82,6 +82,8 @@ import { muscleRecovery, musclesForExercises } from '../lib/engine'
 import UnitHelp from '../components/UnitHelp'
 import LogTabs from '../components/LogTabs'
 import RestTimer from '../components/RestTimer'
+import CardioTimer from '../components/CardioTimer'
+import { startTimer, pauseTimer, timerMinutes, timerRunning } from '../lib/cardioTimer'
 import ProgressRing from '../components/ProgressRing'
 import HintBar from '../components/HintBar'
 import NumberField from '../components/NumberField'
@@ -699,11 +701,16 @@ export default function WorkoutTracker() {
   // cardio entry was logged after it (you've moved on, even past a set you
   // skipped). Cardio BEFORE the lifts doesn't count — backfilling the warm-up
   // walk mid-session isn't moving on. A tap on the bubble still starts a rest.
+  // Starting an after-lifts cardio timer counts as moving on too — the clock
+  // stops the moment you press Start, not when you finally log the minutes.
   const lastAfterCardioAt = useMemo(() => {
     let at = 0
     for (const ex of draft.exercises) {
       if (ex.kind !== 'cardio' || ex.cardioWhen === 'before') continue
-      for (const s of ex.sets) if (isStampedSet(s, ex.kind) && s.completedAt > at) at = s.completedAt
+      for (const s of ex.sets) {
+        if (isStampedSet(s, ex.kind) && s.completedAt > at) at = s.completedAt
+        if (s.timer?.from > at) at = s.timer.from
+      }
     }
     return at
   }, [draft])
@@ -712,13 +719,17 @@ export default function WorkoutTracker() {
     if (!lifts.length || !lastLogged) return false
     return lifts.every((e) => e.sets.length > 0 && e.sets.every((s) => setHasWork(s, e.kind)))
   }, [draft, lastLogged])
-  const derivedAnchor = liftsFinished ? 0 : lastLogged?.at || 0
+  // "Done lifting" said outright — for the day you skip a lift and every row
+  // never fills. Holds until a lift set is logged after it.
+  const liftsDoneAt = draft.liftsDoneAt && draft.liftsDoneAt >= (lastLogged?.at || 0) ? draft.liftsDoneAt : 0
+  const liftsDone = liftsFinished || !!liftsDoneAt
+  const derivedAnchor = liftsDone ? 0 : lastLogged?.at || 0
   // A manual tap only counts if it came after your latest set: an old tap
   // must not come back to life once the derived anchor stops.
   const manualAnchor = (restTimer.anchor || 0) > (lastLogged?.at || 0) ? restTimer.anchor : 0
   const anchorCandidate = Math.max(manualAnchor, derivedAnchor) || null
   const restAnchorTs =
-    anchorCandidate > (restTimer.dismissedAt || 0) && anchorCandidate >= lastAfterCardioAt ? anchorCandidate : null
+    anchorCandidate > (restTimer.dismissedAt || 0) && anchorCandidate >= lastAfterCardioAt && anchorCandidate >= liftsDoneAt ? anchorCandidate : null
   // Only once a session is genuinely underway — the draft holds at least one
   // exercise and isn't a leftover from another day. Without that last clause the
   // bubble sat on the log screen permanently, next to the "Start session" card,
@@ -727,7 +738,10 @@ export default function WorkoutTracker() {
   // is the point of it; just not before your first exercise.
   const sessionUnderway = draft.exercises.length > 0 && !staleDraft
   const setAsideSummary = useMemo(() => liveDraft(setAside), [setAside])
-  const showRestTimer = restTimer.enabled && !isEditing && (isToday || liveOvernight) && sessionUnderway
+  // A workout happening now — not a past session open for editing. The rest
+  // clock, the cardio stopwatch and Done lifting only make sense here.
+  const liveSession = !isEditing && (isToday || liveOvernight)
+  const showRestTimer = restTimer.enabled && liveSession && sessionUnderway
 
   // No target after a warm-up. The DB's rest figure is what to take between
   // working sets, and offering three minutes after a set of the empty bar would
@@ -1029,14 +1043,76 @@ export default function WorkoutTracker() {
     }))
   }
 
+  // The entry stopwatch (lib/cardioTimer.js). One runs at a time: starting
+  // one pauses any other.
+  function startCardioTimer(exId, setId) {
+    const now = Date.now()
+    setDraft((d) => ({
+      ...d,
+      exercises: d.exercises.map((e) =>
+        e.kind !== 'cardio'
+          ? e
+          : {
+              ...e,
+              sets: e.sets.map((s) =>
+                e.id === exId && s.id === setId
+                  ? { ...s, timer: startTimer(s.timer, now) }
+                  : timerRunning(s.timer) ? { ...s, timer: pauseTimer(s.timer, now) } : s
+              ),
+            }
+      ),
+    }))
+  }
+
+  function pauseCardioTimer(exId, setId) {
+    const now = Date.now()
+    setDraft((d) => ({
+      ...d,
+      exercises: d.exercises.map((e) =>
+        e.id === exId ? { ...e, sets: e.sets.map((s) => (s.id === setId ? { ...s, timer: pauseTimer(s.timer, now) } : s)) } : e
+      ),
+    }))
+  }
+
+  // Done: the minutes go in the entry and it's ticked, as if typed.
+  function finishCardioTimer(exId, setId) {
+    const now = Date.now()
+    setDraft((d) => ({
+      ...d,
+      exercises: d.exercises.map((e) => {
+        if (e.id !== exId) return e
+        return {
+          ...e,
+          sets: e.sets.map((s) => {
+            if (s.id !== setId) return s
+            const min = timerMinutes(s.timer, now)
+            const { timer: _t, ...rest } = s
+            if (min == null) return rest
+            const next = settingsOnFirstDuration(s, { ...rest, duration: String(min) }, e)
+            return { ...next, completedAt: now, stampAuto: undefined }
+          }),
+        }
+      }),
+    }))
+  }
+
   // Every cardio entry as it's saved: settings, distance and calories stamped.
+  // A stopwatch still going at finish gives its minutes to a blank entry.
   function withCardioCalories(exercises) {
     const person = cardioPerson()
+    const now = Date.now()
     return exercises.map((e) => {
       if (e.kind !== 'cardio') return e
       const activity = loggedActivity(e)
       const suggestion = cardioSuggestion(e)
-      return { ...e, sets: e.sets.map((s) => finalizeLoggedEntry(s, activity, { ...person, suggestion })) }
+      return {
+        ...e,
+        sets: e.sets.map((s) => {
+          const min = !(Number(s.duration) > 0) && s.timer ? timerMinutes(s.timer, now) : null
+          const timed = min != null ? { ...s, duration: String(min), completedAt: s.completedAt || now } : s
+          return finalizeLoggedEntry(timed, activity, { ...person, suggestion })
+        }),
+      }
     })
   }
 
@@ -2469,6 +2545,13 @@ export default function WorkoutTracker() {
   // Superset grouping is a resistance-only concept, derived from each exercise's
   // `linkedToPrev` flag over the section in order.
   const resistanceGroups = supersetLabels(resistanceExercises)
+  // Everything's behind you: lifting done (or none today), every cardio entry
+  // logged, no stopwatch left going. Finish session pulses to say so.
+  const allCardio = draft.exercises.filter((e) => e.kind === 'cardio')
+  const allDone =
+    liveSession && hasLoggedSets && !saving &&
+    (resistanceExercises.length === 0 || liftsDone) &&
+    allCardio.every((e) => e.sets.every((st) => !st.timer && isStampedSet(st, e.kind)))
 
   const CHIP_TONE = {
     go: 'text-green-700 bg-green-50 border-green-300',
@@ -2882,6 +2965,17 @@ export default function WorkoutTracker() {
                   />
                   {doneTick(set, i)}
                 </div>
+                {liveSession && (set.timer || (!set.completedAt && !(Number(set.duration) > 0))) && (
+                  <div className="sm:pl-6 mb-1.5">
+                    <CardioTimer
+                      timer={set.timer}
+                      entryNo={i + 1}
+                      onStart={() => startCardioTimer(ex.id, set.id)}
+                      onPause={() => pauseCardioTimer(ex.id, set.id)}
+                      onDone={() => finishCardioTimer(ex.id, set.id)}
+                    />
+                  </div>
+                )}
                 <div className="sm:pl-6">
                   <CardioEntrySettings
                     activity={cardio.activity}
@@ -3644,6 +3738,26 @@ export default function WorkoutTracker() {
                 excludeCategory="Cardio"
                 placeholder="Search for a resistance exercise…"
               />
+              {/* Done lifting: stops the rest clock even with a lift skipped.
+                  Done on its own once every lift row holds work. */}
+              {liveSession && resistanceExercises.length > 0 && (
+                liftsFinished ? (
+                  <p className="mt-3 min-h-[44px] w-full inline-flex items-center justify-center gap-2 text-[13px] font-medium text-text-primary border border-border bg-white">
+                    <Check className="w-4 h-4" /> Lifting done
+                  </p>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => setDraft((d) => ({ ...d, liftsDoneAt: liftsDoneAt ? null : Date.now() }))}
+                    aria-pressed={!!liftsDoneAt}
+                    className={`mt-3 min-h-[44px] w-full inline-flex items-center justify-center gap-2 text-[13px] font-medium border cursor-pointer ${
+                      liftsDoneAt ? 'bg-text-primary text-cream border-text-primary' : 'bg-white text-text-primary border-border hover:border-border-hover'
+                    }`}
+                  >
+                    <Check className="w-4 h-4" /> {liftsDoneAt ? 'Lifting done — tap to undo' : 'Done lifting'}
+                  </button>
+                )
+              )}
             </div>
 
             {/* Cardio */}
@@ -3668,7 +3782,7 @@ export default function WorkoutTracker() {
                   <button
                     onClick={finish}
                     disabled={!hasLoggedSets || saving}
-                    className="flex-1 inline-flex items-center justify-center gap-2 bg-text-primary text-cream font-medium py-3.5 border-none cursor-pointer text-[14px] hover:bg-accent-hover transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
+                    className={`${allDone ? 'finish-pulse ' : ''}flex-1 inline-flex items-center justify-center gap-2 bg-text-primary text-cream font-medium py-3.5 border-none cursor-pointer text-[14px] hover:bg-accent-hover transition-colors disabled:opacity-40 disabled:cursor-not-allowed`}
                   >
                     <Check className="w-4 h-4" /> {saving ? 'Saving…' : isEditing ? 'Save changes' : 'Finish session'}
                   </button>

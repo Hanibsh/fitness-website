@@ -192,8 +192,9 @@ export function stripHints(exercises) {
   return exercises.map(({ hintFrom: _hintFrom, hintSource: _hintSource, ...ex }) => ({
     ...ex,
     sets: ex.sets.map((s) => {
-      if (!s.hint && !s.stampAuto && !s.tickFill) return s
-      const { hint: _hint, stampAuto: _stampAuto, tickFill: _tickFill, ...rest } = s
+      // `timer` is a cardio entry's live stopwatch — see cardioTimer.js.
+      if (!s.hint && !s.stampAuto && !s.tickFill && !s.timer) return s
+      const { hint: _hint, stampAuto: _stampAuto, tickFill: _tickFill, timer: _timer, ...rest } = s
       return rest
     }),
   }))
