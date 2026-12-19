@@ -657,6 +657,48 @@ export function parkedWorkoutKey(userId) {
   return PARKED_PREFIX + userId
 }
 
+// Per-movement notes and rep targets are this device's copy of ONE account's
+// data, so they're handed over on a switch the same way. They used to sit in a
+// shared slot, and signing in merged that slot into the new account's saved
+// notes — copying one account's notes into another for good. Unlike the
+// workout slots these are maps, so a guest's carry into the account by
+// merging (the guest's typed-just-now note wins) rather than by replacing.
+const ACCOUNT_PARKED_PREFIX = 'leon_account_parked_'
+const ACCOUNT_MAP_KEYS = ['leon_exercise_notes', 'leon_exercise_targets']
+
+export function parkedAccountKey(userId) {
+  return ACCOUNT_PARKED_PREFIX + userId
+}
+
+function takeAccountMaps() {
+  const maps = {}
+  for (const k of ACCOUNT_MAP_KEYS) {
+    const m = read(k, null)
+    if (m && typeof m === 'object') maps[k] = m
+    try { localStorage.removeItem(k) } catch { /* no storage */ }
+  }
+  return maps
+}
+
+function handOverAccountMaps(owner, next) {
+  const current = takeAccountMaps()
+  if (owner) {
+    try {
+      if (Object.keys(current).length) localStorage.setItem(parkedAccountKey(owner), JSON.stringify(current))
+      else localStorage.removeItem(parkedAccountKey(owner))
+    } catch { /* storage full: dropping beats handing it to the wrong account */ }
+  }
+  if (!next) return
+  const parked = read(parkedAccountKey(next), {}) || {}
+  // From a guest, what was typed signed-out comes along into the account.
+  const carried = owner ? {} : current
+  for (const k of ACCOUNT_MAP_KEYS) {
+    const merged = { ...(parked[k] || {}), ...(carried[k] || {}) }
+    if (Object.keys(merged).length) write(k, merged)
+  }
+  try { localStorage.removeItem(parkedAccountKey(next)) } catch { /* no storage */ }
+}
+
 function takeSessionSlots() {
   const slots = {}
   for (const k of SESSION_KEYS) {
@@ -697,6 +739,7 @@ export function claimWorkoutSlots(userId) {
       } catch { /* no storage */ }
     }
   }
+  handOverAccountMaps(owner || '', next)
   try {
     if (next) localStorage.setItem(OWNER_KEY, next)
     else localStorage.removeItem(OWNER_KEY)
@@ -1065,7 +1108,7 @@ export function sessionStats(session) {
 // ---- Per-exercise rep-range targets (double progression) -------------------
 // Remembered on the device, keyed by exercise name, so re-adding an exercise
 // prefills the range you last trained it in.
-const EX_TARGETS_KEY = 'leon_exercise_targets'
+const EX_TARGETS_KEY = 'leon_exercise_targets' // handed over per account: see ACCOUNT_MAP_KEYS
 
 export function getExerciseTarget(name) {
   const map = read(EX_TARGETS_KEY, {})
@@ -1092,7 +1135,7 @@ export function saveExerciseTarget(name, repRange) {
 // and hand-typed rows predate the id link, and without that step "Dumbbell
 // Curl" typed by hand would keep a note of its own, separate from the one the
 // same movement carries everywhere it was picked from the bank.
-const EX_NOTES_KEY = 'leon_exercise_notes'
+const EX_NOTES_KEY = 'leon_exercise_notes' // handed over per account: see ACCOUNT_MAP_KEYS
 
 // Can this movement be logged either way? Only one the DB leaves open ("both"),
 // which is exactly the set of movements that get the L/R toggle in the builder
