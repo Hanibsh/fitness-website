@@ -105,6 +105,9 @@ import { adviseTraining } from '../lib/advisor'
 // target and, at 320px, weight and reps get the width to show "102.5".
 // Gaps and input padding tighten below `sm` for the same reason.
 const SET_GRID = 'grid grid-cols-[28px_1fr_1fr_40px_40px] gap-1 sm:gap-1.5 items-center'
+// How long Finish session's tap pulse runs before the save starts — matches
+// the .finish-pulse animation in index.css.
+const FINISH_PULSE_MS = 450
 const CARDIO_SET_GRID = 'grid grid-cols-[28px_1fr_1fr_40px] gap-1 sm:gap-1.5 items-center'
 const SET_INPUT = 'w-full min-w-0 bg-white border border-border px-1 sm:px-2 py-2 text-text-primary placeholder:text-text-hint text-[13px] outline-none focus:border-text-primary transition-colors'
 
@@ -557,6 +560,8 @@ export default function WorkoutTracker() {
   const [progressExercise, setProgressExercise] = useState(null)
   const [editingDate, setEditingDate] = useState(false)
   const [saving, setSaving] = useState(false)
+  // Finish session pulses once when tapped (index.css .finish-pulse).
+  const [finishPulsing, setFinishPulsing] = useState(false)
   const [saveError, setSaveError] = useState('')
   const [guestShare, setGuestShare] = useState(() => getGuestShare())
   // Rest timer: the on/off preference plus the two taps that override the
@@ -2182,6 +2187,19 @@ export default function WorkoutTracker() {
   // list, then commit with the answer. The double-submit guard is READ but not
   // armed here — nothing has been written yet, so coming back through the sheet
   // isn't a second finish, it's the same one continuing.
+  // One pulse, then finish. The save waits for it — otherwise the form
+  // collapses and jumps to the top before the pulse is ever seen. No pulse and
+  // no wait with reduced motion.
+  function tapFinish() {
+    if (finishPulsing || saving) return
+    if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return finish()
+    setFinishPulsing(true)
+    setTimeout(() => {
+      setFinishPulsing(false)
+      finish()
+    }, FINISH_PULSE_MS)
+  }
+
   async function finish() {
     if (saving || pendingSync || lastFinishedRef.current === draft.startedAt) return
     const sync = splitSyncPlan()
@@ -2553,13 +2571,6 @@ export default function WorkoutTracker() {
   // Superset grouping is a resistance-only concept, derived from each exercise's
   // `linkedToPrev` flag over the section in order.
   const resistanceGroups = supersetLabels(resistanceExercises)
-  // Everything's behind you: lifting done (or none today), every cardio entry
-  // logged, no stopwatch left going. Finish session pulses to say so.
-  const allCardio = draft.exercises.filter((e) => e.kind === 'cardio')
-  const allDone =
-    liveSession && hasLoggedSets && !saving &&
-    (resistanceExercises.length === 0 || liftsDone) &&
-    allCardio.every((e) => e.sets.every((st) => !st.timer && isStampedSet(st, e.kind)))
 
   const CHIP_TONE = {
     go: 'text-green-700 bg-green-50 border-green-300',
@@ -3788,9 +3799,9 @@ export default function WorkoutTracker() {
                 {saveError && <p className="text-[13px] text-red-700 dark:text-red-400 mb-3">{saveError}</p>}
                 <div className="flex gap-3">
                   <button
-                    onClick={finish}
+                    onClick={tapFinish}
                     disabled={!hasLoggedSets || saving}
-                    className={`${allDone ? 'finish-pulse ' : ''}flex-1 inline-flex items-center justify-center gap-2 bg-text-primary text-cream font-medium py-3.5 border-none cursor-pointer text-[14px] hover:bg-accent-hover transition-colors disabled:opacity-40 disabled:cursor-not-allowed`}
+                    className={`${finishPulsing ? 'finish-pulse ' : ''}flex-1 inline-flex items-center justify-center gap-2 bg-text-primary text-cream font-medium py-3.5 border-none cursor-pointer text-[14px] hover:bg-accent-hover transition-colors disabled:opacity-40 disabled:cursor-not-allowed`}
                   >
                     <Check className="w-4 h-4" /> {saving ? 'Saving…' : isEditing ? 'Save changes' : 'Finish session'}
                   </button>

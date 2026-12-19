@@ -484,7 +484,7 @@ body {
   }
 }
 
-/* Finish session, once everything's done: a soft ring that grows and fades.
+/* Finish session, when tapped: one soft ring that grows and fades.
    Transform + opacity only, so it stays on the compositor — the site
    animations were reverted for not being smooth on a phone. Fades with the
    opacity property, never /opacity on a themed token (iOS 15.8). */
@@ -497,7 +497,7 @@ body {
   inset: 0;
   border: 2px solid var(--color-text-primary);
   pointer-events: none;
-  animation: finish-pulse 1.8s ease-out infinite;
+  animation: finish-pulse 450ms ease-out 1 forwards;
   will-change: transform, opacity;
 }
 @keyframes finish-pulse {
