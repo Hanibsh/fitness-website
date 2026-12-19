@@ -2209,6 +2209,12 @@ export default function WorkoutTracker() {
     if (sync) commitSession({ day: sync.day, accepted: [...(sync.auto || []), ...accepted] })
   }
 
+  // The workout form collapses once saved, so the page shrinks under you and
+  // leaves you in the history list. Land on today's summary instead.
+  function scrollToTopAfterSave() {
+    setTimeout(() => window.scrollTo({ top: 0, behavior: 'auto' }), 40)
+  }
+
   async function commitSession(sync) {
     if (saving || lastFinishedRef.current === draft.startedAt) return
     lastFinishedRef.current = draft.startedAt
@@ -2304,6 +2310,7 @@ export default function WorkoutTracker() {
         }
         setSplitSyncDone(banner)
         exitEditMode()
+        scrollToTopAfterSave()
       } catch {
         rollback()
         lastFinishedRef.current = null
@@ -2366,6 +2373,7 @@ export default function WorkoutTracker() {
       setDraft(stash || emptyDraft())
       setEditingDate(false)
       clearRestAnchor()
+      scrollToTopAfterSave()
     } catch {
       // Allow retrying this same draft after a failed save.
       rollback()

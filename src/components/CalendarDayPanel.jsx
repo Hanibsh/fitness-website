@@ -241,7 +241,8 @@ export default function CalendarDayPanel({ selectedDay, program, annotations = [
               ) : state.status === 'today' ? (
                 <StatusChip tone="dark">Today</StatusChip>
               ) : state.status === 'rest' ? (
-                <StatusChip tone="muted">Rest</StatusChip>
+                // No badge when the name already says it — "Rest  REST".
+                /rest/i.test(state.day?.name || 'Rest') ? null : <StatusChip tone="muted">Rest</StatusChip>
               ) : (
                 <StatusChip tone="muted">Upcoming</StatusChip>
               )}

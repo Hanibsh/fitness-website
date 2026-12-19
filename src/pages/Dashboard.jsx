@@ -1084,12 +1084,14 @@ export default function Dashboard() {
           const untouched = recovery.muscles.filter((m) => !m.lastTrained)
           if (!trained.length) return <p className="text-[13px] text-text-muted">Nothing logged in the last two weeks — everything's fully recovered.</p>
           const strainTone = recovery.systemic.level === 'high' ? 'red' : recovery.systemic.level === 'moderate' ? 'amber' : 'green'
+          // The engine's level names the STRAIN; the chip reads as freshness, so the word flips with the number.
+          const freshWord = recovery.systemic.level === 'high' ? 'low' : recovery.systemic.level === 'moderate' ? 'moderate' : 'high'
           return (
             <div className="space-y-2">
               <div className="flex justify-between items-center gap-2 flex-wrap text-[12px] border-b border-border pb-3 mb-3">
                 <span className="text-text-secondary">Systemic freshness <span className="text-text-light">· whole-body</span></span>
                 {/* Engine tracks strain (100 = wrecked); shown flipped so higher = better, like the muscle rows. */}
-                <StatusChip tone={strainTone}>{recovery.systemic.level} · {100 - recovery.systemic.pct}%</StatusChip>
+                <StatusChip tone={strainTone}>{freshWord} · {100 - recovery.systemic.pct}%</StatusChip>
               </div>
               {trained.map((m) => {
                 const expandable = m.atoms?.length > 0
