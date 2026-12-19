@@ -153,6 +153,11 @@ group('A fixed week')
 {
   const p = { ...split(), schedule: 'weekly' }
   check('finishing doesn\'t touch the pointer (the weekday decides)', P.advanceProgram(p, 'U1', { sessionDate: at(0, 18), now: at(0, 18) }) === p)
+  // Thu 10 Dec is R2, a rest day. Its optional cardio, once logged, ends the
+  // day — the card must not offer "Start cardio" a second time.
+  check('a rest day reads rest before anything is logged', P.todayPlan(p, { now: at(0, 9) }).status === 'rest')
+  check('a rest day with its cardio logged reads done', P.todayPlan(p, { now: at(0, 19), trainedToday: true }).status === 'done', P.todayPlan(p, { now: at(0, 19), trainedToday: true }).status)
+  check('a training day with a session logged reads done', P.todayPlan(p, { now: at(1, 19), trainedToday: true }).status === 'done')
 }
 
 await server.close()

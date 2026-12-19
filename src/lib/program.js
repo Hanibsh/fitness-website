@@ -778,7 +778,9 @@ export function todayPlan(program, { now = Date.now(), annotations = [], trained
   const annotation = annotations.find((a) => startOfDay(a.date) === today) || null
   if (scheduleMode(program) === 'weekly') {
     const day = program.days[mondayIndex(today)]
-    if (day.kind === 'train' && trainedToday) return { status: 'done', day, annotation }
+    // A rest day counts too: once its optional cardio (or anything) is logged,
+    // offering "Start cardio" again just invites logging it twice.
+    if (trainedToday) return { status: 'done', day, annotation }
     if (annotation) return { status: 'off', day, annotation }
     return { status: day.kind === 'rest' ? 'rest' : 'train', day, annotation }
   }
