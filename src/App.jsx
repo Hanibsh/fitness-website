@@ -1,5 +1,5 @@
-import { lazy, Suspense, useEffect } from 'react'
-import { Routes, Route, Navigate, useParams, useNavigate, useLocation } from 'react-router-dom'
+import { lazy, Suspense, useEffect, useLayoutEffect } from 'react'
+import { Routes, Route, Navigate, useParams, useNavigate, useLocation, useNavigationType } from 'react-router-dom'
 import Navbar from './components/Navbar'
 import PullToRefresh from './components/PullToRefresh'
 import Home from './pages/Home'
@@ -75,12 +75,28 @@ function useResumeInvite(user) {
   }, [user, pathname, navigate])
 }
 
+// Every page you open starts at the top (2026-12-20) — without this the
+// browser kept the last page's offset, so "See all" from low on the dashboard
+// opened Cardio near its bottom. Back/forward (POP) is left to the browser so
+// you return to where you were. Chats open at the newest message, and a link
+// to a section (/account#dashboard) jumps there, so both are left alone.
+const CHAT = /^\/messages$|^\/coach\/[^/]+\/messages$/
+function useScrollTopOnNavigate() {
+  const { pathname, hash } = useLocation()
+  const type = useNavigationType()
+  useLayoutEffect(() => {
+    if (type === 'POP' || hash || CHAT.test(pathname)) return
+    window.scrollTo(0, 0)
+  }, [pathname]) // eslint-disable-line react-hooks/exhaustive-deps
+}
+
 function App() {
   const { user, loading } = useAuth()
   // Remembers where you were before opening a page that's a tap away from
   // everywhere (Clients, your profile, Import), so its back link returns there.
   useTrackReturnPaths()
   useResumeInvite(user)
+  useScrollTopOnNavigate()
   const { pathname } = useLocation()
   // Logged-in users land on their dashboard; everyone else gets the marketing
   // home. While auth is resolving, show Home to avoid a flash of empty state.
