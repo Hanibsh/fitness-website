@@ -5,7 +5,7 @@ import {
   Flame, TrendingUp, Trophy, Target, Activity, History,
   ChevronRight, Award, CalendarDays, Plus, Pencil, MessageCircle, ArrowRight, Crosshair,
   BatteryCharging, Lightbulb, CalendarRange, HelpCircle, Trash2, PlayCircle, Wand2, X, Sparkles, Bandage,
-  SlidersHorizontal, ArrowLeftRight,
+  SlidersHorizontal, ArrowLeftRight, Info,
 } from 'lucide-react'
 import { useAuth } from '../lib/auth'
 import { readSnapshot, hasDashboardSnapshot } from '../lib/snapshot'
@@ -65,6 +65,7 @@ import ExerciseProgress from '../components/ExerciseProgress'
 import ExerciseSelect from '../components/ExerciseSelect'
 import BodyweightTracker from '../components/BodyweightTracker'
 import SeeAllLink from '../components/SeeAllLink'
+import { useStoredState } from '../lib/useStoredState'
 import GoalsModal from '../components/GoalsModal'
 import NicknameModal from '../components/NicknameModal'
 import ConfirmModal from '../components/ConfirmModal'
@@ -131,6 +132,48 @@ function Bar({ label, value, max, suffix }) {
       <div className="w-full h-2 bg-cream border border-border overflow-hidden">
         <div className="h-full bg-text-primary transition-all" style={{ width: `${pct}%` }} />
       </div>
+    </div>
+  )
+}
+
+// A card's one-line note, with an × that hides it (remembered on this
+// device); NoteButton beside the title brings it back.
+function CardNote({ shown, onHide, children }) {
+  if (!shown) return null
+  return (
+    <div className="flex items-start gap-2 mb-3 -mt-2">
+      <p className="flex-1 text-[12px] text-text-muted">{children}</p>
+      <button onClick={onHide} aria-label="Hide note" className="shrink-0 p-2 -m-2 -mt-2.5 text-text-light hover:text-text-primary bg-transparent border-none cursor-pointer">
+        <X className="w-3.5 h-3.5" />
+      </button>
+    </div>
+  )
+}
+
+function NoteButton({ shown, onShow }) {
+  if (shown) return null
+  return (
+    <button onClick={onShow} aria-label="Show note" className="ml-0.5 -my-2 align-middle inline-flex p-2 text-text-light hover:text-text-primary bg-transparent border-none cursor-pointer">
+      <Info className="w-3.5 h-3.5" />
+    </button>
+  )
+}
+
+// Two-way sort switch under a card's title.
+function SortSwitch({ value, onChange, options }) {
+  return (
+    <div className="flex flex-wrap gap-1.5 mb-3">
+      {options.map(([id, label]) => (
+        <button
+          key={id}
+          onClick={() => onChange(id)}
+          className={`px-2.5 py-1 text-[11px] font-medium border cursor-pointer transition-colors ${
+            value === id ? 'bg-cream-dark text-text-primary border-border-hover' : 'bg-white text-text-light border-border hover:border-border-hover'
+          }`}
+        >
+          {label}
+        </button>
+      ))}
     </div>
   )
 }
@@ -409,6 +452,11 @@ export default function Dashboard() {
   const [expandedMuscle, setExpandedMuscle] = useState(null) // weekly-volume drill-down
   const [expandedRecovery, setExpandedRecovery] = useState(null) // recovery drill-down
   const [volumeRangeDays, setVolumeRangeDays] = useState(7) // weekly-volume window: 7/30/90
+  // Each card's note can be hidden and its rows sorted; this device remembers both.
+  const [volumeNote, setVolumeNote] = useStoredState('leon_note_volume', true)
+  const [volumeSort, setVolumeSort] = useStoredState('leon_sort_volume', 'least')
+  const [recoveryNote, setRecoveryNote] = useStoredState('leon_note_recovery', true)
+  const [recoverySort, setRecoverySort] = useStoredState('leon_sort_recovery', 'least')
   const [editingNick, setEditingNick] = useState(false)
   // The unfinished session, read straight from this device's draft slot (it's
   // local-only, exactly as in the logger — there's nothing to sync).
@@ -999,15 +1047,19 @@ export default function Dashboard() {
           }
         >
           Muscle volume
+          <NoteButton shown={volumeNote} onShow={() => setVolumeNote(true)} />
         </SectionHeading>
-        <p className="text-[12px] text-text-muted mb-4 -mt-2">
-          Effective sets per muscle over {VOLUME_RANGES.find((r) => r.days === volumeRangeDays).windowLabel} — weighted by how directly each set trains the muscle, how close to failure, and diminishing returns within a marathon session. More volume keeps adding growth, just less and less per set, so these are efficiency bands rather than a pass mark — “high efficiency” is the sweet spot, not a floor to beat. Tap a muscle for the breakdown, or the ? to learn what it is.
-        </p>
+        <CardNote shown={volumeNote} onHide={() => setVolumeNote(false)}>
+          Effective sets per muscle. Green is the sweet spot.
+        </CardNote>
+        {volume.some((v) => v.sets > 0) && (
+          <SortSwitch value={volumeSort} onChange={setVolumeSort} options={[['least', 'Least trained'], ['most', 'Most trained']]} />
+        )}
         {volume.every((v) => v.sets === 0) ? (
           <p className="text-[13px] text-text-muted">No sets logged in this range.</p>
         ) : (
           <div className="space-y-2">
-            {volume.map((v) => {
+            {[...volume].sort((a, b) => (volumeSort === 'most' ? b.sets - a.sets : a.sets - b.sets)).map((v) => {
               const barColor = TIER_BAR[v.status] || 'bg-amber-400'
               const pct = Math.min(100, Math.round((v.sets / v.landmarks.high) * 100))
               const expandable = v.atoms.length > 0
@@ -1069,14 +1121,17 @@ export default function Dashboard() {
     // SECTION 5c — RECOVERY (engine v2: per-muscle fatigue model)
     recovery: (
       <Card>
-        <SectionHeading icon={BatteryCharging}>Recovery</SectionHeading>
-        <p className="text-[12px] text-text-muted mb-4 -mt-2">
-          How recovered each muscle is right now — from how hard, how directly and how recently you trained it.
-          Tap a muscle for the sub-muscle breakdown, or the ? to learn what it is; a group carries the combined load
-          of its parts, so it can read lower than any single one. Estimates to guide the next session, not gospel.
-        </p>
+        <SectionHeading icon={BatteryCharging}>
+          Recovery
+          <NoteButton shown={recoveryNote} onShow={() => setRecoveryNote(true)} />
+        </SectionHeading>
+        <CardNote shown={recoveryNote} onHide={() => setRecoveryNote(false)}>
+          How fresh each muscle is now. An estimate.
+        </CardNote>
         {(() => {
-          const trained = recovery.muscles.filter((m) => m.lastTrained).sort((a, b) => a.recoveryPct - b.recoveryPct)
+          const trained = recovery.muscles
+            .filter((m) => m.lastTrained)
+            .sort((a, b) => (recoverySort === 'most' ? b.recoveryPct - a.recoveryPct : a.recoveryPct - b.recoveryPct))
           const untouched = recovery.muscles.filter((m) => !m.lastTrained)
           if (!trained.length) return <p className="text-[13px] text-text-muted">Nothing logged in the last two weeks — everything's fully recovered.</p>
           const strainTone = recovery.systemic.level === 'high' ? 'red' : recovery.systemic.level === 'moderate' ? 'amber' : 'green'
@@ -1084,6 +1139,7 @@ export default function Dashboard() {
           const freshWord = recovery.systemic.level === 'high' ? 'low' : recovery.systemic.level === 'moderate' ? 'moderate' : 'high'
           return (
             <div className="space-y-2">
+              <SortSwitch value={recoverySort} onChange={setRecoverySort} options={[['least', 'Least fresh'], ['most', 'Most fresh']]} />
               <div className="flex justify-between items-center gap-2 flex-wrap text-[12px] border-b border-border pb-3 mb-3">
                 <span className="text-text-secondary">Systemic freshness <span className="text-text-light">· whole-body</span></span>
                 {/* Engine tracks strain (100 = wrecked); shown flipped so higher = better, like the muscle rows. */}
@@ -1161,10 +1217,10 @@ export default function Dashboard() {
               )}
               {recovery.personal.observations > 0 && (
                 <p className="text-[11px] text-text-light pt-2">
-                  Recovery speeds personalized from {recovery.personal.observations} performance observation{recovery.personal.observations !== 1 ? 's' : ''}
+                  Tuned to you from {recovery.personal.observations} observation{recovery.personal.observations !== 1 ? 's' : ''}
                   {recovery.personal.notes.length > 0 && (
-                    <> — {recovery.personal.notes.map((n) => `${displayMuscle(n.muscle)} ${n.mult < 1 ? 'faster' : 'slower'}`).join(' · ')} than default for you</>
-                  )}.
+                    <> · {recovery.personal.notes.map((n) => `${displayMuscle(n.muscle)} ${n.mult < 1 ? 'faster' : 'slower'}`).join(' · ')}</>
+                  )}
                 </p>
               )}
             </div>
