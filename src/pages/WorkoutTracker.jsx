@@ -48,7 +48,7 @@ import {
   saveDayAnnotation,
 } from '../lib/workoutStore'
 import { fetchRemoteHistory, insertRemoteSession, insertRemoteSessions, deleteRemoteSession, updateRemoteSessionDate, updateRemoteSessionTimes, updateRemoteSession, insertSharedLifts, submitGuestLifts, fetchRemoteProgram, pushRemoteProgram, remoteSessionExists, fetchRemoteDayAnnotations, upsertRemoteDayAnnotation, upsertRemoteExerciseNotes } from '../lib/workoutRemote'
-import { moveItem, todayPlan, advanceProgram, draftFromDay, scheduleMode, nextTrainingDate, nextDayLabel, dayForSession, dayForPlannedExercise, slotRowIds, plannedRowFor, plannedLaterality, plannedWarmups, reasonConsumesSlot, rirLabel, hasPlannedWork, syncTwins, setPointerToDay, restsSkippedTo } from '../lib/program'
+import { moveItem, todayPlan, advanceProgram, draftFromDay, scheduleMode, nextTrainingDate, nextDayLabel, dayForSession, dayForPlannedExercise, slotRowIds, plannedRowFor, plannedLaterality, plannedWarmups, reasonConsumesSlot, rirLabel, hasPlannedWork, syncTwins, setPointerToDay, restsSkippedTo, cardioBeforeIds } from '../lib/program'
 import { markSplitEdited } from '../lib/rotationSync'
 import { cardioOf, cardioLabel, cardioTargetText, loggedActivity, loggedSettingsFromPlan, lastLoggedSettings, loggedKcal, loggedSpeedKmh, finalizeLoggedEntry, LOGGED_SETTING_FIELDS, kmhToMph } from '../lib/cardio'
 import { ageFromBirthYear } from '../lib/profilePrefill'
@@ -224,21 +224,14 @@ function restStamp(prev, next, kind) {
 // A set with an edit applied, stamped if that edit finished it off. `prev` is
 // the same set before the edit — the stamp turns on what CHANGED, not only on
 // where the row ended up.
-// The log's three sections, in the order they're done: cardio before the
-// lifts, the lifts, cardio after. The array is kept in this order too, since
-// the split learns its order (and so where its cardio goes) from it.
-const SECTION_RANK = { pre: 0, lift: 1, post: 2 }
-function logSection(e) {
-  if (e.kind !== 'cardio') return 'lift'
-  return e.cardioWhen === 'before' ? 'pre' : 'post'
-}
-// `ex` at the end of its own section.
-function insertInSection(exercises, ex) {
-  const rank = SECTION_RANK[logSection(ex)]
-  let at = 0
-  exercises.forEach((e, i) => {
-    if (SECTION_RANK[logSection(e)] <= rank) at = i + 1
-  })
+// Where a new row lands. Cardio goes to the end; a lift goes after the last
+// lift, so trailing cardio stays last. The array order IS the workout's order —
+// cardio can sit before, between or after the lifts, and the split learns that
+// order from here.
+function insertNewExercise(exercises, ex) {
+  if (ex.kind === 'cardio') return [...exercises, ex]
+  const last = exercises.findLastIndex((e) => e.kind !== 'cardio')
+  const at = last === -1 ? exercises.length : last + 1
   return [...exercises.slice(0, at), ex, ...exercises.slice(at)]
 }
 
@@ -570,8 +563,8 @@ export default function WorkoutTracker() {
   // until my next set"). All three live in localStorage rather than React
   // state, so reloading mid-rest doesn't silently throw them away.
   const [restTimer, setRestTimer] = useState(() => getRestTimer())
-  // The "Cardio before lifts" picker, opened from its link.
-  const [preCardioOpen, setPreCardioOpen] = useState(false)
+  // The cardio picker under the list, opened from "Add cardio".
+  const [cardioPickerOpen, setCardioPickerOpen] = useState(false)
   // Which set the caret is in, so the hint bar knows whose suggestion to offer.
   const [focusedSet, setFocusedSet] = useState(null) // { exId, setId, side }
   const [hp, setHp] = useState('') // honeypot — real users leave this empty
@@ -703,16 +696,18 @@ export default function WorkoutTracker() {
   // idle face, so there's always something to tap to start a rest.
   //
   // The clock stops after your last lift. Two signals, either is enough:
-  // every lifting row holds work (nothing left to rest for), or an after-lifts
-  // cardio entry was logged after it (you've moved on, even past a set you
-  // skipped). Cardio BEFORE the lifts doesn't count — backfilling the warm-up
-  // walk mid-session isn't moving on. A tap on the bubble still starts a rest.
-  // Starting an after-lifts cardio timer counts as moving on too — the clock
-  // stops the moment you press Start, not when you finally log the minutes.
+  // every lifting row holds work (nothing left to rest for), or a cardio entry
+  // was logged after it (you've moved on, even past a set you skipped). Cardio
+  // AHEAD of the first lift doesn't count — backfilling the warm-up walk
+  // mid-session isn't moving on. Cardio between lifts pauses the clock until
+  // the next set. A tap on the bubble still starts a rest. Starting a cardio
+  // timer counts as moving on too — the clock stops the moment you press
+  // Start, not when you finally log the minutes.
   const lastAfterCardioAt = useMemo(() => {
     let at = 0
+    const warmup = cardioBeforeIds(draft.exercises)
     for (const ex of draft.exercises) {
-      if (ex.kind !== 'cardio' || ex.cardioWhen === 'before') continue
+      if (ex.kind !== 'cardio' || warmup.has(ex.id)) continue
       for (const s of ex.sets) {
         if (isStampedSet(s, ex.kind) && s.completedAt > at) at = s.completedAt
         if (s.timer?.from > at) at = s.timer.from
@@ -769,7 +764,7 @@ export default function WorkoutTracker() {
   const draftEmpty = draft.exercises.length === 0
   useEffect(() => {
     setSetAside(draftEmpty ? migrateDraft(getStashedDraft()) : null)
-    if (draftEmpty) setPreCardioOpen(false)
+    if (draftEmpty) setCardioPickerOpen(false)
   }, [draftEmpty])
 
   // The manual taps are per-session, so they die with the draft. Called
@@ -1122,7 +1117,7 @@ export default function WorkoutTracker() {
     })
   }
 
-  function addExercise(name, kind, exerciseId, when = 'after') {
+  function addExercise(name, kind, exerciseId) {
     const trimmed = name.trim().slice(0, 60)
     if (!trimmed) return
     const isStrength = kind !== 'cardio'
@@ -1137,12 +1132,7 @@ export default function WorkoutTracker() {
     setDraft((d) => {
       const bw = bodyweight ? (d.bodyweight != null && d.bodyweight !== '' ? d.bodyweight : prefillBodyweight()) : undefined
       const ex = createExercise(trimmed, kind, { laterality, repRange, bodyweight, bw: Number(bw) || 0, exerciseId: exerciseId || null, note })
-      if (kind === 'cardio' && when === 'before') ex.cardioWhen = 'before'
-      // File it at the end of its OWN section rather than of the array: the
-      // logger renders cardio-before, lifts and cardio-after apart, and the
-      // split learns its order from this array. Appending blindly would teach
-      // the plan to put a new lift behind the cardio block.
-      const next = { ...d, exercises: insertInSection(d.exercises, ex) }
+      const next = { ...d, exercises: insertNewExercise(d.exercises, ex) }
       if (bodyweight && (d.bodyweight == null || d.bodyweight === '')) next.bodyweight = bw
       // The session clock starts here when you went straight into the log
       // instead of tapping "Start session" (which stamps it itself). Not
@@ -1414,20 +1404,16 @@ export default function WorkoutTracker() {
     setSplitSyncDone(null)
   }
 
-  // Drag-and-drop reorder: block `from` lands at block `to`, keeping resistance
-  // and cardio reordered independently (they render in separate sections) and
-  // superset groups moving as a single unit (exerciseBlocks treats a
-  // contiguous group as one block, so this can't split them apart).
-  function moveExerciseBlockTo(section, from, to) {
+  // Drag-and-drop reorder over the one list: block `from` lands at block `to`.
+  // Cardio moves freely among the lifts; a superset moves as a single unit
+  // (exerciseBlocks treats a contiguous group as one block, so nothing can land
+  // inside it).
+  function moveExerciseBlockTo(from, to) {
     setDraft((d) => {
-      const sameKind = d.exercises.filter((e) => logSection(e) === section)
-      const blocks = exerciseBlocks(sameKind)
+      const blocks = exerciseBlocks(d.exercises)
       const moved = moveItem(blocks, from, to)
       if (moved === blocks) return d
-      const newSameKindOrder = moved.flat()
-      let ptr = 0
-      const exercises = d.exercises.map((e) => (logSection(e) === section ? newSameKindOrder[ptr++] : e))
-      return { ...d, exercises }
+      return { ...d, exercises: moved.flat() }
     })
   }
 
@@ -2051,6 +2037,7 @@ export default function WorkoutTracker() {
   // Rest-day "Log cardio": an ordinary entry, tied to no split day, so the
   // rotation never moves for it. Just takes you to the cardio search.
   function focusCardioPicker() {
+    setCardioPickerOpen(true)
     setTimeout(() => {
       const section = document.getElementById('log-cardio')
       if (!section) return
@@ -2567,8 +2554,8 @@ export default function WorkoutTracker() {
       ? `Your ${liveStats.sets} logged set${liveStats.sets === 1 ? ' is' : 's are'} saved first`
       : 'What you’ve logged is saved first'
   const resistanceExercises = draft.exercises.filter((e) => e.kind !== 'cardio')
-  const cardioExercises = draft.exercises.filter((e) => logSection(e) === 'post')
-  const cardioBeforeExercises = draft.exercises.filter((e) => logSection(e) === 'pre')
+  // Position among the lifts only, for the first-lift tips.
+  const liftIndex = new Map(resistanceExercises.map((e, i) => [e.id, i]))
   // Superset grouping is a resistance-only concept, derived from each exercise's
   // `linkedToPrev` flag over the section in order.
   const resistanceGroups = supersetLabels(resistanceExercises)
@@ -2610,14 +2597,13 @@ export default function WorkoutTracker() {
     return String(Math.round(((perHour * Number(set.duration)) / 60) * 100) / 100)
   }
 
-  const renderSection = (list, section) => {
+  const renderSection = (list) => {
     const blocks = exerciseBlocks(list)
-    const indexOf = new Map(list.map((e, i) => [e.id, i]))
     return (
-      <SortableList ids={blocks.map((b) => b[0].id)} onMove={(from, to) => moveExerciseBlockTo(section, from, to)}>
+      <SortableList ids={blocks.map((b) => b[0].id)} onMove={(from, to) => moveExerciseBlockTo(from, to)}>
         {blocks.map((block) => (
           <SortableItem key={block[0].id} id={block[0].id} className="mb-4 space-y-4">
-            {block.map((ex) => renderExercise(ex, indexOf.get(ex.id)))}
+            {block.map((ex) => renderExercise(ex, liftIndex.get(ex.id) ?? -1))}
           </SortableItem>
         ))}
       </SortableList>
@@ -3709,55 +3695,52 @@ export default function WorkoutTracker() {
               />
             </div>
 
-            {/* Cardio before the lifts. Just a link until there's some, so a
-                normal day doesn't open on an empty section. */}
-            {cardioBeforeExercises.length > 0 || preCardioOpen ? (
-              <div className="mb-8">
-                <div className="flex items-center gap-2 mb-3">
-                  <Activity className="w-4 h-4 text-text-primary" />
-                  <h3 className="text-[12px] font-medium uppercase tracking-wider text-text-secondary">Cardio before lifts</h3>
-                  {cardioBeforeExercises.length === 0 && (
-                    <button
-                      type="button"
-                      onClick={() => setPreCardioOpen(false)}
-                      aria-label="Close cardio before lifts"
-                      className="ml-auto w-11 h-11 -my-3 -mr-3 inline-flex items-center justify-center text-text-light hover:text-text-primary bg-transparent border-none cursor-pointer p-0"
-                    >
-                      <X className="w-4 h-4" />
-                    </button>
-                  )}
-                </div>
-                {renderSection(cardioBeforeExercises, 'pre')}
-                <ExercisePicker
-                  onSelect={(name, _cat, id) => addExercise(name, 'cardio', id, 'before')}
-                  recentNames={recentByKind.cardio}
-                  onlyCategory="Cardio"
-                  placeholder="Search for a cardio exercise…"
-                />
-              </div>
-            ) : (
-              <button
-                type="button"
-                onClick={() => setPreCardioOpen(true)}
-                className="mb-4 -mt-2 min-h-[44px] inline-flex items-center gap-1.5 text-[12px] text-text-secondary hover:text-text-primary bg-transparent border-none cursor-pointer p-0"
-              >
-                <Plus className="w-3.5 h-3.5" /> Cardio before lifts
-              </button>
-            )}
-
-            {/* Resistance training */}
+            {/* The workout, in the order it's done: lifts and cardio in one
+                list. Cardio can sit before, between or after the lifts —
+                drag the grip to move it. */}
             <div className="mb-8">
               <div className="flex items-center gap-2 mb-3">
                 <Dumbbell className="w-4 h-4 text-text-primary" />
-                <h3 className="text-[12px] font-medium uppercase tracking-wider text-text-secondary">Resistance training</h3>
+                <h3 className="text-[12px] font-medium uppercase tracking-wider text-text-secondary">Workout</h3>
               </div>
-              {renderSection(resistanceExercises, 'lift')}
+              {renderSection(draft.exercises)}
               <ExercisePicker
                 onSelect={(name, _cat, id) => addExercise(name, 'strength', id)}
                 recentNames={recentByKind.resistance}
                 excludeCategory="Cardio"
                 placeholder="Search for a resistance exercise…"
               />
+              <div id="log-cardio" className="mt-2">
+                {cardioPickerOpen ? (
+                  <div className="flex items-start gap-1">
+                    <div className="flex-1 min-w-0">
+                      <ExercisePicker
+                        onSelect={(name, _cat, id) => { addExercise(name, 'cardio', id); setCardioPickerOpen(false) }}
+                        recentNames={recentByKind.cardio}
+                        onlyCategory="Cardio"
+                        placeholder="Search for a cardio exercise…"
+                        autoFocus
+                      />
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setCardioPickerOpen(false)}
+                      aria-label="Close cardio search"
+                      className="shrink-0 w-11 h-11 inline-flex items-center justify-center text-text-light hover:text-text-primary bg-transparent border-none cursor-pointer p-0"
+                    >
+                      <X className="w-4 h-4" />
+                    </button>
+                  </div>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => setCardioPickerOpen(true)}
+                    className="min-h-[44px] inline-flex items-center gap-1.5 text-[12px] text-text-secondary hover:text-text-primary bg-transparent border-none cursor-pointer p-0"
+                  >
+                    <Plus className="w-3.5 h-3.5" /> <Activity className="w-3.5 h-3.5" /> Add cardio
+                  </button>
+                )}
+              </div>
               {/* Done lifting: stops the rest clock even with a lift skipped.
                   Done on its own once every lift row holds work. */}
               {liveSession && resistanceExercises.length > 0 && (
@@ -3778,21 +3761,6 @@ export default function WorkoutTracker() {
                   </button>
                 )
               )}
-            </div>
-
-            {/* Cardio */}
-            <div id="log-cardio">
-              <div className="flex items-center gap-2 mb-3">
-                <Activity className="w-4 h-4 text-text-primary" />
-                <h3 className="text-[12px] font-medium uppercase tracking-wider text-text-secondary">{cardioBeforeExercises.length > 0 ? 'Cardio after lifts' : 'Cardio'}</h3>
-              </div>
-              {renderSection(cardioExercises, 'post')}
-              <ExercisePicker
-                onSelect={(name, _cat, id) => addExercise(name, 'cardio', id)}
-                recentNames={recentByKind.cardio}
-                onlyCategory="Cardio"
-                placeholder="Search for a cardio exercise…"
-              />
             </div>
 
             {draft.exercises.length > 0 && (

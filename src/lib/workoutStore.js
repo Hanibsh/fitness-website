@@ -771,7 +771,12 @@ export function makeSession(draft, unit = 'kg') {
     startedAt,
     endedAt,
     durationMs,
-    exercises: stripHints(draft.exercises),
+    // Rows started from a split remember which split, so its stats page
+    // (splitStats.js) can count the session even after a duplicate shares its
+    // row ids. Kept on the rows, not the session: no table change.
+    exercises: stripHints(draft.exercises).map((ex) =>
+      draft.programId && ex.plannedExerciseId && !ex.programId ? { ...ex, programId: draft.programId } : ex
+    ),
   }
 }
 

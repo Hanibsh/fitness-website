@@ -10,7 +10,7 @@ import SearchField from './SearchField'
 // own previously-logged exercises, surfaced first) as you type. Picking is
 // restricted to the library — no free-text custom exercises — so every logged
 // exercise has real muscle data behind it and counts toward effective volume.
-export default function ExercisePicker({ onSelect, recentNames = [], onlyCategory, excludeCategory, placeholder = 'Search for an exercise…' }) {
+export default function ExercisePicker({ onSelect, recentNames = [], onlyCategory, excludeCategory, placeholder = 'Search for an exercise…', autoFocus = false }) {
   const [query, setQuery] = useState('')
   const [open, setOpen] = useState(false)
   const boxRef = useRef(null)
@@ -50,6 +50,7 @@ export default function ExercisePicker({ onSelect, recentNames = [], onlyCategor
         maxLength={60}
         placeholder={placeholder}
         padY="py-3"
+        autoFocus={autoFocus}
       />
 
       {open && (

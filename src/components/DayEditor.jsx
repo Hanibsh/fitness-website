@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react'
 import { Link, useLocation } from 'react-router-dom'
-import { X, StickyNote, Repeat, Link2, BookOpen, Route, Pin, PinOff } from 'lucide-react'
+import { X, StickyNote, Repeat, Link2, BookOpen, Route, Pin, PinOff, Plus, Activity } from 'lucide-react'
 import ExercisePicker from './ExercisePicker'
 import SlotSwapPanel from './SlotSwapPanel'
 import NumberField from './NumberField'
@@ -32,10 +32,7 @@ import {
   pairSuperset,
   unpairSuperset,
   setExerciseCardio,
-  cardioBeforeIds,
-  setCardioWhen,
 } from '../lib/program'
-import CardioWhenToggle from './CardioWhenToggle'
 
 // One training day's exercises, editable: every row's movement, sets, reps and
 // effort, its order, its note, its superset, its slot — and a picker to add
@@ -78,6 +75,7 @@ export default function DayEditor({
   const [noteOpenFor, setNoteOpenFor] = useState(() => new Set())
   const [swapOpenFor, setSwapOpenFor] = useState(null)
   const [supersetMenuFor, setSupersetMenuFor] = useState(null)
+  const [cardioPickerOpen, setCardioPickerOpen] = useState(false)
   // Logged sessions, loaded the first time a swap panel opens rather than on
   // mount: the suggestions read it to favour movements you already train and to
   // spot ones you've drifted away from, and everyone who never opens a swap
@@ -129,8 +127,6 @@ export default function DayEditor({
   const groups = supersetLabels(day.exercises)
   const blocks = exerciseBlocks(day.exercises)
   const strengthCount = day.exercises.filter((e) => e.kind !== 'cardio').length
-  // Cardio ahead of the first lift is done before the lifts (by position).
-  const cardioBefore = cardioBeforeIds(day.exercises)
 
   // A superset goes back and forth between its movements, so they want the same
   // number of sets (Hani: "2 and 4 can't be a superset"). Said under the group's
@@ -214,15 +210,6 @@ export default function DayEditor({
               {ex.kind === 'cardio' ? (
                 cardioOf(ex) && (
                   <div className="mt-3">
-                    {strengthCount > 0 && (
-                      <div className="mb-3">
-                        <CardioWhenToggle
-                          value={cardioBefore.has(ex.id) ? 'before' : 'after'}
-                          onChange={(when) => update((p) => setCardioWhen(p, day.id, ex.id, when))}
-                          name={ex.name}
-                        />
-                      </div>
-                    )}
                     <CardioFields
                       value={cardioOf(ex)}
                       onChange={(c) => update((p) => setExerciseCardio(p, day.id, ex.id, c))}
@@ -472,8 +459,34 @@ export default function DayEditor({
       <ExercisePicker
         onSelect={(name, category, id) => update((p) => addExercise(p, day.id, { name, category, exerciseId: id }, { sharedNotes }))}
         onlyCategory={cardioOnly ? 'Cardio' : undefined}
+        excludeCategory={cardioOnly ? undefined : 'Cardio'}
         placeholder={cardioOnly ? 'Add cardio…' : 'Add an exercise…'}
       />
+      {/* Cardio on a lifting day: its own picker, so it's findable. It lands
+          at the end; the grip puts it anywhere — before, between or after. */}
+      {!cardioOnly && (
+        cardioPickerOpen ? (
+          <div className="mt-2">
+            <ExercisePicker
+              onSelect={(name, category, id) => { update((p) => addExercise(p, day.id, { name, category, exerciseId: id }, { sharedNotes })); setCardioPickerOpen(false) }}
+              onlyCategory="Cardio"
+              placeholder="Add cardio…"
+              autoFocus
+            />
+          </div>
+        ) : (
+          <button
+            type="button"
+            onClick={() => setCardioPickerOpen(true)}
+            className="mt-2 min-h-[44px] inline-flex items-center gap-1.5 text-[12px] text-text-secondary hover:text-text-primary bg-transparent border-none cursor-pointer p-0"
+          >
+            <Plus className="w-3.5 h-3.5" /> <Activity className="w-3.5 h-3.5" /> Add cardio
+          </button>
+        )
+      )}
+      {!cardioOnly && day.exercises.some((e) => e.kind === 'cardio') && strengthCount > 0 && (
+        <p className="mt-1 text-[11px] text-text-light">Drag ⋮⋮ to do cardio before, between or after lifts.</p>
+      )}
     </>
   )
 }

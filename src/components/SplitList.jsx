@@ -6,6 +6,9 @@ import { SortableList, SortableItem, DragHandle } from './Sortable'
 import { useCoachAccess } from '../lib/useClientsState'
 import { isLockedProgram } from '../lib/coachSync'
 import { scheduleMode } from '../lib/program'
+import { useSplitHistory } from '../lib/useSplitHistory'
+import { splitSummaryLine, shouldAskReview } from '../lib/splitStats'
+import RateSplitModal from './RateSplitModal'
 
 // Your saved splits: drag to reorder (the ⋮⋮ grip), with Set active / Duplicate / Archive / Delete, and a
 // tap-through to the full-page editor at /split/:id. Lives on the Programs page
@@ -20,13 +23,29 @@ import { scheduleMode } from '../lib/program'
 // Restore and Delete.
 export default function SplitList({ programs }) {
   const navigate = useNavigate()
-  const { user, programsState, duplicateRoutine, setActiveRoutine, setArchived, moveRoutineTo, deleteRoutine } = programs
+  const { user, programsState, duplicateRoutine, setActiveRoutine, setArchived, moveRoutineTo, deleteRoutine, saveProgram } = programs
   const [confirmDelete, setConfirmDelete] = useState(null) // { id, name } | null
   const [showArchived, setShowArchived] = useState(false)
   const all = programsState.programs
   const shown = all.filter((p) => !p.archived)
   const archived = all.filter((p) => p.archived)
   const { isCoach } = useCoachAccess()
+  // How long each split ran, from the log (lib/splitStats.js).
+  const { bySplit } = useSplitHistory(user, all)
+  const [askReview, setAskReview] = useState(null)
+  const summary = (p) => {
+    const line = splitSummaryLine(bySplit.get(p.id), { ongoing: p.id === programsState.activeId })
+    const rated = p.review ? `★ ${p.review.rating}/5` : null
+    return [line, rated].filter(Boolean).join(' · ')
+  }
+
+  // Switching splits asks how the one you're leaving went — once, and only if
+  // you trained on it.
+  function setActive(id) {
+    const leaving = all.find((p) => p.id === programsState.activeId)
+    setActiveRoutine(id)
+    if (leaving && leaving.id !== id && shouldAskReview(leaving, bySplit)) setAskReview(leaving)
+  }
 
   // The copy lands right under the original and you stay on the list.
   function handleDuplicate(program) {
@@ -78,12 +97,13 @@ export default function SplitList({ programs }) {
                     )}
                   </div>
                   <p className="text-[11px] text-text-light mt-0.5 truncate">{shapeLabel(p)}</p>
+                  {summary(p) && <p className="text-[11px] text-text-muted mt-0.5 break-words">{summary(p)}</p>}
                 </div>
                 <div className="flex items-center gap-1 shrink-0 ml-auto">
                   <DragHandle label={`Reorder ${p.name}`} small />
                   {!isActive && (
                     <button
-                      onClick={(e) => { e.stopPropagation(); setActiveRoutine(p.id) }}
+                      onClick={(e) => { e.stopPropagation(); setActive(p.id) }}
                       className="text-[11px] font-medium text-text-muted hover:text-text-primary bg-white border border-border hover:border-border-hover px-2 py-1 cursor-pointer transition-colors"
                     >
                       Set active
@@ -146,6 +166,7 @@ export default function SplitList({ programs }) {
                     <div className="min-w-[6rem] flex-1">
                       <span className="text-[13px] font-medium text-text-muted break-words">{p.name}</span>
                       <p className="text-[11px] text-text-light mt-0.5 truncate">{shapeLabel(p)}</p>
+                      {summary(p) && <p className="text-[11px] text-text-muted mt-0.5 break-words">{summary(p)}</p>}
                     </div>
                     <div className="flex items-center gap-1 shrink-0 ml-auto">
                       <button
@@ -184,6 +205,8 @@ export default function SplitList({ programs }) {
           )}
         </div>
       </div>
+
+      {askReview && <RateSplitModal program={askReview} onSave={saveProgram} onClose={() => setAskReview(null)} />}
 
       {confirmDelete && (
         <ConfirmModal

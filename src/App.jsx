@@ -27,6 +27,7 @@ const WorkoutTracker = lazy(() => import('./pages/WorkoutTracker'))
 const SplitLayout = lazy(() => import('./pages/SplitLayout'))
 const SplitOverview = lazy(() => import('./pages/SplitOverview'))
 const SplitDay = lazy(() => import('./pages/SplitDay'))
+const SplitStats = lazy(() => import('./pages/SplitStats'))
 const ImportSplit = lazy(() => import('./pages/ImportSplit'))
 const SessionGenerator = lazy(() => import('./pages/SessionGenerator'))
 // The coach's client area — only reachable on the coach's account (CoachLayout).
@@ -132,6 +133,7 @@ function App() {
         <Route path="/split/:id" element={<SplitLayout />}>
           <Route index element={<SplitOverview />} />
           <Route path="day/:dayId" element={<SplitDay />} />
+          <Route path="stats" element={<SplitStats />} />
         </Route>
         {/* The coach's clients: the list, one client, a program for them in the
             same split editor. CoachLayout gates it and holds the list. */}

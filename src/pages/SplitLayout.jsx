@@ -5,6 +5,9 @@ import { useProgramsState } from '../lib/useProgramsState'
 import { emptyProgram, scheduleMode, effectiveRotation, syncTwins } from '../lib/program'
 import { getDayAnnotations } from '../lib/workoutStore'
 import { isLockedProgram } from '../lib/coachSync'
+import { useSplitHistory } from '../lib/useSplitHistory'
+import RateSplitModal from '../components/RateSplitModal'
+import { shouldAskReview } from '../lib/splitStats'
 
 // Shell for ONE training split. Owns the split's data and hands it to whichever
 // level is showing: the overview (a card per day) at /split/:id, or one day's
@@ -48,6 +51,19 @@ export default function SplitLayout() {
 
   const program = programsState.programs.find((p) => p.id === id) || null
   const isActive = !!program && program.id === programsState.activeId
+
+  // The log, for "How it went" (lib/splitStats.js).
+  const history = useSplitHistory(user, programsState.programs)
+  const splitHistory = { ...history, programs: programsState.programs }
+
+  // Switching splits asks how the one you're leaving went — once, and only
+  // if you trained on it.
+  const [askReview, setAskReview] = useState(null)
+  function setActive(nextId) {
+    const leaving = programsState.programs.find((p) => p.id === programsState.activeId)
+    setActiveRoutine(nextId)
+    if (leaving && leaving.id !== nextId && shouldAskReview(leaving, history.bySplit)) setAskReview(leaving)
+  }
 
   // The one write path for every mutator in lib/program.js. A day that comes
   // round twice (3-version rotation) changes on both turns (syncTwins).
@@ -107,8 +123,9 @@ export default function SplitLayout() {
             program,
             update,
             isActive,
-            setActiveRoutine,
+            setActiveRoutine: setActive,
             deleteRoutine,
+            splitHistory,
             isWeekly,
             todayWeekdayIndex,
             pointerIndex,
@@ -119,6 +136,7 @@ export default function SplitLayout() {
           }}
         />
       </div>
+      {askReview && <RateSplitModal program={askReview} onSave={saveProgram} onClose={() => setAskReview(null)} />}
     </div>
   )
 }

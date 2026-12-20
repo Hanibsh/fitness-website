@@ -1,7 +1,7 @@
-import { useState } from 'react'
+import { useState, useMemo } from 'react'
 import { motion } from 'framer-motion'
 import { Link, useNavigate, useOutletContext } from 'react-router-dom'
-import { ArrowLeft, Plus, X, Dumbbell, Moon, Trash2, Locate, FileOutput, Copy } from 'lucide-react'
+import { ArrowLeft, Plus, X, Dumbbell, Moon, Trash2, Locate, FileOutput, Copy, TrendingUp } from 'lucide-react'
 import ConfirmModal from '../components/ConfirmModal'
 import ExportModal from '../components/ExportModal'
 import DayCard from '../components/DayCard'
@@ -11,6 +11,12 @@ import { createDay, appendDay, removeDay, moveDayTo, setProgramName, setPointerT
 import { cardioOf, cardioTargetText } from '../lib/cardio'
 import { dayStats, donutRows, splitWeekMuscles } from '../lib/planStats'
 import MuscleDonut from '../components/MuscleDonut'
+import Card from '../components/Card'
+import SectionHeading from '../components/SectionHeading'
+import MiniStat from '../components/MiniStat'
+import SeeAllLink from '../components/SeeAllLink'
+import { splitStats, spanLabel } from '../lib/splitStats'
+import { getUnit } from '../lib/workoutStore'
 
 const WEEKDAY_NAMES = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday']
 
@@ -57,6 +63,35 @@ function SplitVolumeDonut({ program, isWeekly }) {
   )
 }
 
+// How the split went, at a glance; "See all" opens the full page.
+function HowItWentCard({ program, isActive, splitHistory, to }) {
+  const { sessions, bySplit, weighIns, loading } = splitHistory
+  const unit = getUnit()
+  const stats = useMemo(
+    () => splitStats(program, bySplit.get(program.id) || [], { allSessions: sessions, weighIns, unit, ongoing: isActive }),
+    [program, bySplit, sessions, weighIns, unit, isActive]
+  )
+  if (loading) return null
+  return (
+    <Card className="mb-6">
+      <SectionHeading icon={TrendingUp} right={stats ? <SeeAllLink to={to} /> : null}>How it went</SectionHeading>
+      {!stats ? (
+        <p className="text-[13px] text-text-muted">Nothing logged from this split yet.</p>
+      ) : (
+        <>
+          <p className="text-[12px] text-text-muted -mt-2 mb-3">{spanLabel(stats)}</p>
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+            <MiniStat label={stats.ongoing ? 'Running' : 'Ran'} value={`${stats.weeks} wk${stats.weeks === 1 ? '' : 's'}`} />
+            <MiniStat label="Sessions" value={stats.sessions} sub={stats.adherence != null ? `${stats.adherence}% done` : null} />
+            <MiniStat label="Typical lift" value={stats.strength != null ? `${stats.strength > 0 ? '+' : ''}${stats.strength}%` : '—'} />
+            <MiniStat label="PRs" value={stats.prs} />
+          </div>
+        </>
+      )}
+    </Card>
+  )
+}
+
 // Level 2 of the split: the split's name and its days, one card each.
 //
 // The days used to be edited inline here, all of them at once, which is what
@@ -76,7 +111,7 @@ export default function SplitOverview() {
   const {
     program, update, isActive, setActiveRoutine, deleteRoutine, isWeekly, todayWeekdayIndex, pointerIndex, highlightIndex,
     mode = 'own', client = null, basePath = `/split/${program.id}`, listPath = '/programs', listLabel = 'Back to programs',
-    locked = false, duplicateRoutine = null, liveOnAccount = false,
+    locked = false, duplicateRoutine = null, liveOnAccount = false, splitHistory = null,
   } = useOutletContext()
   const own = mode !== 'client'
   const navigate = useNavigate()
@@ -165,6 +200,8 @@ export default function SplitOverview() {
             </button>
           )}
         </div>
+
+        {own && splitHistory && <HowItWentCard program={program} isActive={isActive} splitHistory={splitHistory} to={`${basePath}/stats`} />}
 
         {/* Day cards — drag the ⋮⋮ grip to reorder (components/Sortable.jsx). */}
         <SortableList ids={program.days.map((d) => d.id)} onMove={(from, to) => update((p) => moveDayTo(p, from, to))}>
