@@ -8,7 +8,7 @@ import WheelField, { range } from './WheelPicker'
 const STEPS = range(0, 40000, 500)
 const fmt = (n) => Number(n).toLocaleString('en-US')
 
-export default function StepsField({ value, onValueChange, start = 8000, title = 'Daily steps', className = '' }) {
+export default function StepsField({ value, onValueChange, start = 8000, title = 'Daily steps', className = '', ...rest }) {
   const blank = value === '' || value == null || !Number.isFinite(Number(value))
   return (
     <WheelField
@@ -21,6 +21,7 @@ export default function StepsField({ value, onValueChange, start = 8000, title =
       onPick={([n]) => onValueChange(String(n))}
       onClear={() => onValueChange('')}
       className={className}
+      {...rest}
     />
   )
 }

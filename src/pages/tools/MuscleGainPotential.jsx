@@ -10,6 +10,7 @@ import { convertLengthText } from '../../lib/units'
 import { MAX_TRAINING_YEARS } from '../../lib/profileFields'
 import { asset } from '../../lib/assets'
 import HeightField from '../../components/HeightField'
+import NumberWheel from '../../components/NumberWheel'
 
 const inputBounds = {
   height: { metric: { min: 100, max: 250 }, imperial: { min: 39, max: 98 } },
@@ -147,11 +148,11 @@ export default function MuscleGainPotential() {
               </div>
               <div>
                 <label className="text-[11px] text-text-muted uppercase tracking-wider block mb-2">Wrist ({unit === 'metric' ? 'cm' : 'in'})</label>
-                <input type="number" min={inputBounds.wrist[unit].min} max={inputBounds.wrist[unit].max} value={wrist} onChange={e => setWrist(e.target.value)} placeholder={unit === 'metric' ? '17' : '6.7'} className="w-full bg-cream border border-border px-4 py-3 text-text-primary text-[13px] outline-none focus:border-text-primary transition-colors" />
+                <NumberWheel min={inputBounds.wrist[unit].min} max={inputBounds.wrist[unit].max} step={0.1} suffix={unit === 'metric' ? ' cm' : ' in'} title="Wrist" aria-label="Wrist" value={wrist} onValueChange={setWrist} placeholder={unit === 'metric' ? '17' : '6.7'} className="w-full bg-cream border border-border px-4 py-3 text-text-primary text-[13px] outline-none focus:border-text-primary transition-colors" />
               </div>
               <div>
                 <label className="text-[11px] text-text-muted uppercase tracking-wider block mb-2">Ankle ({unit === 'metric' ? 'cm' : 'in'})</label>
-                <input type="number" min={inputBounds.ankle[unit].min} max={inputBounds.ankle[unit].max} value={ankle} onChange={e => setAnkle(e.target.value)} placeholder={unit === 'metric' ? '22' : '8.7'} className="w-full bg-cream border border-border px-4 py-3 text-text-primary text-[13px] outline-none focus:border-text-primary transition-colors" />
+                <NumberWheel min={inputBounds.ankle[unit].min} max={inputBounds.ankle[unit].max} step={0.1} suffix={unit === 'metric' ? ' cm' : ' in'} title="Ankle" aria-label="Ankle" value={ankle} onValueChange={setAnkle} placeholder={unit === 'metric' ? '22' : '8.7'} className="w-full bg-cream border border-border px-4 py-3 text-text-primary text-[13px] outline-none focus:border-text-primary transition-colors" />
               </div>
             </div>
             <p className="text-[12px] text-text-light -mt-4">Measure your wrist just past the bony bump (styloid process), and your ankle at its narrowest point — see below for details. Small measurement errors meaningfully change the result.</p>
@@ -182,7 +183,7 @@ export default function MuscleGainPotential() {
 
             <div>
               <label className="text-[11px] text-text-muted uppercase tracking-wider block mb-2">Years of consistent training</label>
-              <input type="number" min={inputBounds.years.min} max={inputBounds.years.max} value={years} onChange={e => setYears(e.target.value)} placeholder="2" className="w-full bg-cream border border-border px-4 py-3 text-text-primary text-[13px] outline-none focus:border-text-primary transition-colors" />
+              <NumberWheel min={inputBounds.years.min} max={inputBounds.years.max} suffix=" yr" title="Years training" aria-label="Years training" value={years} onValueChange={setYears} placeholder="2" className="w-full bg-cream border border-border px-4 py-3 text-text-primary text-[13px] outline-none focus:border-text-primary transition-colors" />
             </div>
 
             {error && <p className="text-[13px] text-red-600">{error}</p>}

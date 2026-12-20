@@ -1,10 +1,11 @@
 import NumberField from './NumberField'
+import NumberWheel from './NumberWheel'
 import { INTAKE_BOUNDS } from '../lib/weeklyLog'
 
 const FIELDS = [
   { key: 'calories', label: 'Calories a day', unit: 'cal', decimal: false },
   { key: 'protein', label: 'Protein a day', unit: 'g', decimal: false },
-  { key: 'bodyFat', label: 'Body fat', unit: '%', decimal: true, hint: 'If you measured' },
+  { key: 'bodyFat', label: 'Body fat', unit: '%', hint: 'If you measured', wheel: { step: 0.1, start: 20, suffix: '%', title: 'Body fat' } },
 ]
 
 // The weekly food fields — the week's average calories and protein a day, and
@@ -15,17 +16,19 @@ const FIELDS = [
 export default function FoodFields({ value, onChange, error = null, idPrefix = 'food' }) {
   return (
     <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
-      {FIELDS.map((f) => (
+      {FIELDS.map((f) => { const Field = f.wheel ? NumberWheel : NumberField; return (
         <div key={f.key} className="min-w-0">
           <label htmlFor={`${idPrefix}-${f.key}`} className="block text-[11px] text-text-muted mb-1 truncate">
             {f.label}
           </label>
           <div className="relative">
-            <NumberField
+            {/* Calories and protein stay typed (exact numbers from a food
+                app); body fat spins. */}
+            <Field
               id={`${idPrefix}-${f.key}`}
               value={value[f.key]}
               onValueChange={(v) => onChange({ ...value, [f.key]: v })}
-              decimal={f.decimal}
+              {...(f.wheel ? { ...f.wheel, min: INTAKE_BOUNDS[f.key].min, max: INTAKE_BOUNDS[f.key].max } : { decimal: f.decimal })}
               placeholder={f.hint ? '—' : ''}
               aria-invalid={error === f.key || undefined}
               className={`w-full bg-cream border px-2.5 py-2 pr-8 text-[13px] text-text-primary outline-none focus:border-text-primary transition-colors ${
@@ -41,7 +44,7 @@ export default function FoodFields({ value, onChange, error = null, idPrefix = '
           )}
           {f.hint && error !== f.key && <p className="text-[10px] text-text-light mt-1">{f.hint}</p>}
         </div>
-      ))}
+      )})}
     </div>
   )
 }

@@ -15,6 +15,7 @@ import { estimateTdee } from '../../lib/tdee'
 import { loseSpeeds, gainOptions, recompOptions, GOAL_DEFAULT_TARGET, DEFAULT_TARGET, CALORIE_FLOOR, calorieTargets } from '../../lib/calorieTargets'
 import HeightField from '../../components/HeightField'
 import StepsField from '../../components/StepsField'
+import NumberWheel from '../../components/NumberWheel'
 
 const macroMeta = {
   protein: { label: 'Protein', color: 'bg-series-1', kcalPerG: 4 },
@@ -317,6 +318,8 @@ export default function TDEECalculator() {
                   <label className="text-[11px] text-text-muted uppercase tracking-wider block mb-2">{label}{label !== 'Age' ? ` (${label === 'Weight' ? (unit === 'metric' ? 'kg' : 'lbs') : (unit === 'metric' ? 'cm' : 'ft / in')})` : ''}</label>
                   {label === 'Height' ? (
                     <HeightField imperial={unit === 'imperial'} value={val} onValueChange={set} className="w-full bg-cream border border-border px-4 py-3 text-text-primary text-[13px] outline-none focus:border-text-primary transition-colors" />
+                  ) : label === 'Age' ? (
+                    <NumberWheel min={min} max={max} value={val} onValueChange={set} placeholder={ph} title="Age" aria-label="Age" className="w-full bg-cream border border-border px-4 py-3 text-text-primary text-[13px] outline-none focus:border-text-primary transition-colors" />
                   ) : (
                     <input type="number" min={min} max={max} value={val} onChange={e => set(e.target.value)} placeholder={ph} className="w-full bg-cream border border-border px-4 py-3 text-text-primary text-[13px] outline-none focus:border-text-primary transition-colors" />
                   )}
@@ -327,7 +330,7 @@ export default function TDEECalculator() {
             <div className="grid grid-cols-2 gap-4 items-end">
               <div>
                 <label className="text-[11px] text-text-muted uppercase tracking-wider block mb-2">Workout (hrs/week)</label>
-                <input type="number" min={inputBounds.workoutHours.min} max={inputBounds.workoutHours.max} value={workoutHours} onChange={e => setWorkoutHours(e.target.value)} placeholder="4" className="w-full bg-cream border border-border px-4 py-3 text-text-primary text-[13px] outline-none focus:border-text-primary transition-colors" />
+                <NumberWheel min={inputBounds.workoutHours.min} max={inputBounds.workoutHours.max} step={0.5} suffix=" h" title="Workout hours a week" aria-label="Workout hours a week" value={workoutHours} onValueChange={setWorkoutHours} placeholder="4" className="w-full bg-cream border border-border px-4 py-3 text-text-primary text-[13px] outline-none focus:border-text-primary transition-colors" />
               </div>
               <div>
                 <label className="text-[11px] text-text-muted uppercase tracking-wider block mb-2">Steps (per day)</label>

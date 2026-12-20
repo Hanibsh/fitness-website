@@ -1,5 +1,5 @@
-import NumberField from './NumberField'
-import { activityById, strokeById, speedUnitFor } from '../lib/cardio'
+import NumberWheel from './NumberWheel'
+import { activityById, strokeById, speedUnitFor, kmhToMph } from '../lib/cardio'
 
 // The optional machine settings under one logged cardio entry, and the calories
 // they work out to. Every field can stay blank: what the split (or last time)
@@ -38,18 +38,33 @@ function Chip({ active, suggested, onClick, children }) {
   )
 }
 
+// The wheel across the activity's own speed limits, in the unit the entry is
+// logged in.
+function speedWheel(a, mph) {
+  const shown = (kmh) => (mph ? kmhToMph(kmh) : kmh)
+  return {
+    min: Math.ceil(shown(a.speedKmh.min) * 10) / 10,
+    max: Math.floor(shown(a.speedKmh.max) * 10) / 10,
+    step: 0.1,
+    suffix: mph ? ' mph' : ' km/h',
+    start: Math.round(shown(a.speedKmh.default) * 10) / 10,
+  }
+}
+
 export default function CardioEntrySettings({ activity, set, suggestion, unit, onField, onPatch, kcal, entryNo }) {
   const a = activityById[activity]
   const sug = suggestion || {}
   const ph = (f) => (blank(sug[f]) ? '—' : String(sug[f]))
-  const field = (f, tag, label, decimal = true) => (
+  // Every setting spins on a wheel; `wheel` is its min/max/step/suffix.
+  const field = (f, tag, label, wheel) => (
     <label className="flex items-center gap-1">
       <span className={tagCls}>{tag}</span>
-      <NumberField
-        decimal={decimal}
+      <NumberWheel
+        {...wheel}
         value={set[f] ?? ''}
         onValueChange={(v) => onField(f, v)}
         placeholder={ph(f)}
+        title={`${tag} · entry ${entryNo}`}
         aria-label={`Entry ${entryNo} ${label}`}
         className={inputCls}
       />
@@ -71,14 +86,14 @@ export default function CardioEntrySettings({ activity, set, suggestion, unit, o
   if (a?.kind === 'speed') {
     settings = (
       <>
-        {field('speed', speedUnitFor(unit), `speed in ${speedUnitFor(unit)}`)}
-        {field('incline', 'Incline %', 'incline percent')}
+        {field('speed', speedUnitFor(unit), `speed in ${speedUnitFor(unit)}`, speedWheel(a, speedUnitFor(unit) === 'mph'))}
+        {field('incline', 'Incline %', 'incline percent', { min: 0, max: a.grade.max, step: 0.5, suffix: '%' })}
       </>
     )
   } else if (a?.kind === 'watts' || a?.kind === 'row') {
-    settings = field('watts', 'Watts', 'watts', false)
+    settings = field('watts', 'Watts', 'watts', { min: a.watts.min, max: a.watts.max, step: 5, suffix: ' W', start: a.watts.default })
   } else if (a?.kind === 'steps') {
-    settings = field('level', 'Level', 'machine level', false)
+    settings = field('level', 'Level', 'machine level', { min: a.level.min, max: a.level.max, start: a.level.default })
   } else if (a?.kind === 'level' && a.levels.length > 1) {
     settings = <div className="flex flex-wrap gap-1">{levelChips(a.levels)}</div>
   } else if (a?.kind === 'stroke') {
@@ -104,7 +119,7 @@ export default function CardioEntrySettings({ activity, set, suggestion, unit, o
   return (
     <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
       {settings}
-      {field('hr', 'Avg HR', 'average heart rate', false)}
+      {field('hr', 'Avg HR', 'average heart rate', { min: 60, max: 200, suffix: ' bpm', start: 130 })}
       {kcal != null && <span className="ml-auto text-[12px] text-text-secondary tabular-nums">≈ {kcal} cal</span>}
     </div>
   )

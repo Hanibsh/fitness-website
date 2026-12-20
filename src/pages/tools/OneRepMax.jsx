@@ -5,6 +5,7 @@ import { Link } from 'react-router-dom'
 import UnitHelp from '../../components/UnitHelp'
 import { usePrefillEffect } from '../../lib/profilePrefill'
 import { convertMassText } from '../../lib/units'
+import NumberWheel from '../../components/NumberWheel'
 
 const inputBounds = {
   weight: { metric: { min: 1, max: 500 }, imperial: { min: 2, max: 1100 } },
@@ -105,7 +106,7 @@ export default function OneRepMax() {
               </div>
               <div>
                 <label className="text-[11px] text-text-muted uppercase tracking-wider block mb-2">Reps completed</label>
-                <input type="number" min={inputBounds.reps.min} max={inputBounds.reps.max} value={reps} onChange={e => setReps(e.target.value)} placeholder="5" className="w-full bg-cream border border-border px-4 py-3 text-text-primary text-[13px] outline-none focus:border-text-primary transition-colors" />
+                <NumberWheel min={inputBounds.reps.min} max={inputBounds.reps.max} title="Reps" aria-label="Reps" value={reps} onValueChange={setReps} placeholder="5" className="w-full bg-cream border border-border px-4 py-3 text-text-primary text-[13px] outline-none focus:border-text-primary transition-colors" />
               </div>
             </div>
 

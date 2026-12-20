@@ -3,7 +3,7 @@ import { Link, useLocation } from 'react-router-dom'
 import { X, StickyNote, Repeat, Link2, BookOpen, Route, Pin, PinOff, Plus, Activity } from 'lucide-react'
 import ExercisePicker from './ExercisePicker'
 import SlotSwapPanel from './SlotSwapPanel'
-import NumberField from './NumberField'
+import NumberWheel from './NumberWheel'
 import CardioFields from './CardioFields'
 import { supersetLabels, exerciseBlocks } from '../lib/workoutStats'
 import { SortableList, SortableItem, DragHandle } from './Sortable'
@@ -32,6 +32,7 @@ import {
   pairSuperset,
   unpairSuperset,
   setExerciseCardio,
+  MAX_WARMUP_SETS,
 } from '../lib/program'
 
 // One training day's exercises, editable: every row's movement, sets, reps and
@@ -226,10 +227,10 @@ export default function DayEditor({
                     "whatever I warmed up with last time". */}
                 <div className="flex items-center gap-1.5">
                   <span className="text-[10px] uppercase tracking-wider text-text-light">Warm-up</span>
-                  <NumberField
-                    decimal={false}
+                  <NumberWheel
+                    min={0} max={MAX_WARMUP_SETS}
                     value={ex.warmupSets ?? ''}
-                    placeholder="0"
+                    placeholder="0" title="Warm-up sets"
                     onValueChange={(v) => update((p) => setExerciseWarmups(p, day.id, ex.id, v))}
                     aria-label={`${ex.name} warm-up sets`}
                     className="w-12 bg-cream border border-border px-1 py-1.5 text-center text-text-primary text-[13px] outline-none focus:border-text-primary transition-colors"
@@ -237,9 +238,9 @@ export default function DayEditor({
                 </div>
                 <div className="flex items-center gap-1.5">
                   <span className="text-[10px] uppercase tracking-wider text-text-light">Sets</span>
-                  <NumberField
-                    decimal={false}
-                    value={ex.sets}
+                  <NumberWheel
+                    min={1} max={20} clearable={false} start={3}
+                    value={ex.sets} title="Sets"
                     onValueChange={(v) => update((p) => setExerciseSets(p, day.id, ex.id, v))}
                     aria-label={`${ex.name} target sets`}
                     className="w-12 bg-cream border border-border px-1 py-1.5 text-center text-text-primary text-[13px] outline-none focus:border-text-primary transition-colors"
@@ -247,16 +248,16 @@ export default function DayEditor({
                 </div>
                 <div className="flex items-center gap-1.5">
                   <span className="text-[10px] uppercase tracking-wider text-text-light">Reps</span>
-                  <NumberField
-                    decimal={false}
+                  <NumberWheel
+                    min={1} max={50} start={6} title="Reps · low"
                     value={ex.repRange?.low ?? ''}
                     onValueChange={(v) => update((p) => setExerciseRep(p, day.id, ex.id, 'low', v))}
                     aria-label={`${ex.name} rep low`}
                     className="w-12 bg-cream border border-border px-1 py-1.5 text-center text-text-primary text-[13px] outline-none focus:border-text-primary transition-colors"
                   />
                   <span className="text-text-light text-[12px]">–</span>
-                  <NumberField
-                    decimal={false}
+                  <NumberWheel
+                    min={1} max={50} start={10} title="Reps · high"
                     value={ex.repRange?.high ?? ''}
                     onValueChange={(v) => update((p) => setExerciseRep(p, day.id, ex.id, 'high', v))}
                     aria-label={`${ex.name} rep high`}
@@ -269,16 +270,16 @@ export default function DayEditor({
                 {ex.kind !== 'cardio' && (
                   <div className="flex items-center gap-1.5">
                     <span className="text-[10px] uppercase tracking-wider text-text-light">RIR</span>
-                    <NumberField
-                      decimal={false}
+                    <NumberWheel
+                      min={0} max={10} start={1} title="RIR · low"
                       value={ex.rirTarget?.low ?? ''}
                       onValueChange={(v) => update((p) => setExerciseRir(p, day.id, ex.id, 'low', v))}
                       aria-label={`${ex.name} RIR target low`}
                       className="w-12 bg-cream border border-border px-1 py-1.5 text-center text-text-primary text-[13px] outline-none focus:border-text-primary transition-colors"
                     />
                     <span className="text-text-light text-[12px]">–</span>
-                    <NumberField
-                      decimal={false}
+                    <NumberWheel
+                      min={0} max={10} start={3} title="RIR · high"
                       value={ex.rirTarget?.high ?? ''}
                       onValueChange={(v) => update((p) => setExerciseRir(p, day.id, ex.id, 'high', v))}
                       aria-label={`${ex.name} RIR target high`}

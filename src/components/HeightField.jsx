@@ -13,7 +13,7 @@ const START_IN_TOTAL = 65 // 5′5″
 
 const fmt = (n) => String(Math.round(n * 10) / 10)
 
-export default function HeightField({ value, onValueChange, imperial, className = '' }) {
+export default function HeightField({ value, onValueChange, imperial, className = '', ...rest }) {
   const blank = value === '' || value == null || !Number.isFinite(Number(value))
 
   if (!imperial) {
@@ -28,6 +28,7 @@ export default function HeightField({ value, onValueChange, imperial, className 
         onPick={([cm]) => onValueChange(String(cm))}
         onClear={() => onValueChange('')}
         className={className}
+        {...rest}
       />
     )
   }
@@ -49,6 +50,7 @@ export default function HeightField({ value, onValueChange, imperial, className 
       onPick={([f, i]) => onValueChange(String(f * 12 + i))}
       onClear={() => onValueChange('')}
       className={className}
+      {...rest}
     />
   )
 }

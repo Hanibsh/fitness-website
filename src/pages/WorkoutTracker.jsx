@@ -90,6 +90,7 @@ import HintBar from '../components/HintBar'
 import NumberField from '../components/NumberField'
 import CardioEntrySettings from '../components/CardioEntrySettings'
 import WheelField, { range } from '../components/WheelPicker'
+import NumberWheel from '../components/NumberWheel'
 import SessionSummary from '../components/SessionSummary'
 import PreviousWorkouts from '../components/PreviousWorkouts'
 import SendToCoachButton from '../components/SendToCoachButton'
@@ -2955,11 +2956,12 @@ export default function WorkoutTracker() {
                     className="flex justify-center"
                     buttonClassName="w-full justify-center text-center text-[13px] text-text-muted"
                   />
-                  <NumberField
+                  <NumberWheel
+                    min={1} max={240} suffix=" min" start={20}
                     value={set.duration ?? ''}
                     onValueChange={(v) => updateSet(ex.id, set.id, 'duration', v)}
-                    {...hintKeyProps(ex.id, set.id)}
-                    placeholder={hintFor(set, 'duration')} aria-label={`Entry ${i + 1} duration in minutes`}
+                    placeholder={hintFor(set, 'duration')} placeholderClassName="text-text-hint"
+                    title={`Minutes · entry ${i + 1}`} aria-label={`Entry ${i + 1} duration in minutes`}
                     className={SET_INPUT}
                   />
                   <NumberField
@@ -3038,16 +3040,16 @@ export default function WorkoutTracker() {
                 {ex.repRange ? (
                   <div className="flex items-center gap-1.5">
                     <span className="text-[11px] uppercase tracking-wider text-text-light">Target</span>
-                    <NumberField
-                      decimal={false}
+                    <NumberWheel
+                      min={1} max={50} start={6} title="Target reps · low"
                       value={ex.repRange?.low ?? ''}
                       onValueChange={(v) => setRepRange(ex.id, 'low', v)}
                       aria-label="Target rep range low"
                       className="w-11 bg-white border border-border px-1.5 py-1 text-center text-text-primary text-[12px] outline-none focus:border-text-primary transition-colors"
                     />
                     <span className="text-text-light text-[12px]">–</span>
-                    <NumberField
-                      decimal={false}
+                    <NumberWheel
+                      min={1} max={50} start={10} title="Target reps · high"
                       value={ex.repRange?.high ?? ''}
                       onValueChange={(v) => setRepRange(ex.id, 'high', v)}
                       aria-label="Target rep range high"

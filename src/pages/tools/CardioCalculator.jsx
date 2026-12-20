@@ -4,6 +4,8 @@ import { ArrowLeft } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import UnitHelp from '../../components/UnitHelp'
 import PrefillNote from '../../components/PrefillNote'
+import NumberWheel from '../../components/NumberWheel'
+import WheelField, { range } from '../../components/WheelPicker'
 import { usePrefillEffect } from '../../lib/profilePrefill'
 import { convertMassText } from '../../lib/units'
 import {
@@ -59,6 +61,32 @@ function splitText(sec) {
 function parseSplit(text) {
   const m = /^\s*(\d{1,2}):([0-5]?\d(?:\.\d+)?)\s*$/.exec(text)
   return m ? Number(m[1]) * 60 + Number(m[2]) : NaN
+}
+
+// The split on a min : sec wheel, the way the monitor shows it. Seconds are
+// whole; a split already typed with tenths stays until the wheel is turned.
+const SPLIT_MIN = range(1, 3)
+const SPLIT_SEC = range(0, 59)
+function SplitWheel({ value, onValueChange, className }) {
+  const sec = parseSplit(value)
+  const blank = !(sec > 0)
+  const opensOn = blank ? 150 : Math.round(sec)
+  return (
+    <WheelField
+      title="Split /500 m"
+      aria-label="Average split, minutes and seconds per 500 m"
+      columns={[
+        { values: SPLIT_MIN, current: Math.floor(opensOn / 60), suffix: ' min', label: 'Minutes' },
+        { values: SPLIT_SEC, current: opensOn % 60, format: (n) => String(n).padStart(2, '0'), suffix: ' s', label: 'Seconds' },
+      ]}
+      blank={blank}
+      display={value}
+      placeholder="2:30"
+      onPick={([m, s]) => onValueChange(`${m}:${String(s).padStart(2, '0')}`)}
+      onClear={() => onValueChange('')}
+      className={className}
+    />
+  )
 }
 
 export default function CardioCalculator() {
@@ -273,7 +301,7 @@ export default function CardioCalculator() {
               ) : (
                 <div>
                   <label className={fieldLabel}>Minutes</label>
-                  <input type="number" min={inputBounds.minutes.min} max={inputBounds.minutes.max} step={5} value={minutesDone} onChange={e => setMinutesDone(e.target.value)} className={fieldInput} />
+                  <NumberWheel min={5} max={inputBounds.minutes.max} step={5} suffix=" min" start={30} value={minutesDone} onValueChange={setMinutesDone} title="Minutes" aria-label="Minutes" className={fieldInput} />
                   {mins >= 60 && <p className={hint}>That's {formatDuration(mins)}.</p>}
                 </div>
               )}
@@ -304,11 +332,11 @@ export default function CardioCalculator() {
                   <div className="grid grid-cols-2 gap-4 items-end">
                     <div>
                       <label className={fieldLabel}>Age</label>
-                      <input type="number" min={inputBounds.age.min} max={inputBounds.age.max} value={age} onChange={e => setAge(e.target.value)} placeholder="25" className={fieldInput} />
+                      <NumberWheel min={inputBounds.age.min} max={inputBounds.age.max} value={age} onValueChange={setAge} placeholder="25" title="Age" aria-label="Age" className={fieldInput} />
                     </div>
                     <div>
                       <label className={fieldLabel}>Avg heart rate (bpm)</label>
-                      <input type="number" min={HR_BOUNDS.min} max={HR_BOUNDS.max} value={hr} onChange={e => setHr(e.target.value)} placeholder="130" className={fieldInput} />
+                      <NumberWheel min={HR_BOUNDS.min} max={HR_BOUNDS.max} suffix=" bpm" value={hr} onValueChange={setHr} placeholder="130" title="Avg heart rate" aria-label="Average heart rate in bpm" className={fieldInput} />
                     </div>
                   </div>
                   <p className={hint}>Your average for the session, from a watch or chest strap. It works on any machine, which helps when the console has no watts or its levels don't mean the same thing between brands.</p>
@@ -326,11 +354,16 @@ export default function CardioCalculator() {
                       <div className="grid grid-cols-2 gap-4 items-end">
                         <div>
                           <label className={fieldLabel}>Speed ({speedUnitLabel})</label>
-                          <input type="number" step={0.1} value={speed} onChange={e => setSpeed(e.target.value)} className={fieldInput} />
+                          <NumberWheel
+                            min={Math.ceil(speedNum(activity.speedKmh.min, unit) * 10) / 10}
+                            max={Math.floor((unit === 'imperial' ? kmhToMph(activity.speedKmh.max) : activity.speedKmh.max) * 10) / 10}
+                            step={0.1} suffix={` ${speedUnitLabel}`} start={speedNum(activity.speedKmh.default, unit)}
+                            value={speed} onValueChange={setSpeed} title="Speed" aria-label={`Speed in ${speedUnitLabel}`} className={fieldInput}
+                          />
                         </div>
                         <div>
                           <label className={fieldLabel}>Incline (%)</label>
-                          <input type="number" min={0} max={activity.grade.max} step={0.5} value={grade} onChange={e => setGrade(e.target.value)} placeholder="0" className={fieldInput} />
+                          <NumberWheel min={0} max={activity.grade.max} step={0.5} suffix="%" value={grade} onValueChange={setGrade} placeholder="0" title="Incline" aria-label="Incline percent" className={fieldInput} />
                         </div>
                       </div>
                       {activity.id === 'run' && outdoors && (
@@ -345,7 +378,7 @@ export default function CardioCalculator() {
                   {activity.kind === 'watts' && (
                     <div>
                       <label className={fieldLabel}>Power (watts)</label>
-                      <input type="number" min={activity.watts.min} max={activity.watts.max} step={5} value={watts} onChange={e => setWatts(e.target.value)} className={fieldInput} />
+                      <NumberWheel min={activity.watts.min} max={activity.watts.max} step={5} suffix=" W" start={activity.watts.default} value={watts} onValueChange={setWatts} title="Power" aria-label="Power in watts" className={fieldInput} />
                       <p className={hint}>Most bikes show watts on the console. Around 100 W is a steady, conversational ride for most people. No watts on yours? Use heart rate instead.</p>
                     </div>
                   )}
@@ -359,12 +392,12 @@ export default function CardioCalculator() {
                       {rowBy === 'watts' ? (
                         <div>
                           <label className={fieldLabel}>Average watts</label>
-                          <input type="number" min={activity.watts.min} max={activity.watts.max} step={5} value={rowWatts} onChange={e => setRowWatts(e.target.value)} className={fieldInput} />
+                          <NumberWheel min={activity.watts.min} max={activity.watts.max} step={5} suffix=" W" start={activity.watts.default} value={rowWatts} onValueChange={setRowWatts} title="Average watts" aria-label="Average watts" className={fieldInput} />
                         </div>
                       ) : (
                         <div>
                           <label className={fieldLabel}>Average split (min:sec per 500 m)</label>
-                          <input type="text" inputMode="decimal" value={rowSplit} onChange={e => setRowSplit(e.target.value)} placeholder="2:30" className={fieldInput} />
+                          <SplitWheel value={rowSplit} onValueChange={setRowSplit} className={fieldInput} />
                         </div>
                       )}
                       <p className={hint}>
@@ -383,12 +416,12 @@ export default function CardioCalculator() {
                       {stairBy === 'level' ? (
                         <div>
                           <label className={fieldLabel}>Level ({activity.level.min}–{activity.level.max})</label>
-                          <input type="number" min={activity.level.min} max={activity.level.max} step={1} value={stairLevel} onChange={e => setStairLevel(e.target.value)} className={fieldInput} />
+                          <NumberWheel min={activity.level.min} max={activity.level.max} start={activity.level.default} value={stairLevel} onValueChange={setStairLevel} title="Level" aria-label="Machine level" className={fieldInput} />
                         </div>
                       ) : (
                         <div>
                           <label className={fieldLabel}>Steps per minute</label>
-                          <input type="number" min={activity.spm.min} max={activity.spm.max} step={1} value={stairSpm} onChange={e => setStairSpm(e.target.value)} className={fieldInput} />
+                          <NumberWheel min={activity.spm.min} max={activity.spm.max} start={Math.round(stairLevelToSpm(activity.level.default))} value={stairSpm} onValueChange={setStairSpm} title="Steps per minute" aria-label="Steps per minute" className={fieldInput} />
                         </div>
                       )}
                       <p className={hint}>

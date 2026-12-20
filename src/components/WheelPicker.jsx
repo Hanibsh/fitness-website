@@ -74,10 +74,32 @@ function WheelColumn({ values, initialIndex, suffix = '', format = String, label
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [values.length])
 
+  // PC: type the number and the wheel jumps there. "1", "19", "199", "1998"
+  // walks a year wheel down to 1998; a pause of a second starts over.
+  const typed = useRef('')
+  const typedAt = useRef(0)
+  function jumpTo(text) {
+    let i = values.findIndex((v) => String(v).startsWith(text))
+    if (i < 0) i = nearestIndex(values, text)
+    goTo(i)
+  }
+
   function onKeyDown(e) {
     const base = target.current ?? idx
     if (e.key === 'ArrowDown') { e.preventDefault(); goTo(base + 1) }
     else if (e.key === 'ArrowUp') { e.preventDefault(); goTo(base - 1) }
+    else if (/^[0-9.]$/.test(e.key) && !e.ctrlKey && !e.metaKey && !e.altKey) {
+      e.preventDefault()
+      const now = Date.now()
+      typed.current = (now - typedAt.current > 1000 ? '' : typed.current) + e.key
+      typedAt.current = now
+      jumpTo(typed.current)
+    } else if (e.key === 'Backspace' && typed.current) {
+      e.preventDefault()
+      typed.current = typed.current.slice(0, -1)
+      typedAt.current = Date.now()
+      if (typed.current) jumpTo(typed.current)
+    }
   }
 
   return (
@@ -247,7 +269,7 @@ export default function WheelField({
         data-wheel-trigger=""
         {...rest}
         onClick={() => setOpen(true)}
-        className={`${className} text-left cursor-pointer truncate`}
+        className={`${className} ${/\btext-(center|right)\b/.test(className) ? '' : 'text-left'} cursor-pointer truncate disabled:cursor-not-allowed`}
       >
         {blank ? <span className={placeholderClassName}>{placeholder}</span> : display}
       </button>

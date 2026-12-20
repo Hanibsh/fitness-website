@@ -3,6 +3,9 @@ import { motion } from 'framer-motion'
 import { Link, useNavigate, useOutletContext, useParams } from 'react-router-dom'
 import { ArrowLeft, Plus, Sparkles, FileOutput, Trash2, X, FileInput, Send } from 'lucide-react'
 import NumberField from '../components/NumberField'
+import NumberWheel from '../components/NumberWheel'
+import HeightField from '../components/HeightField'
+import StepsField from '../components/StepsField'
 import FocusPicker from '../components/FocusPicker'
 import ConfirmModal from '../components/ConfirmModal'
 import ExportModal from '../components/ExportModal'
@@ -17,7 +20,7 @@ import ClientCheckinsCard from '../components/ClientCheckinsCard'
 import { useLinkedClient } from '../lib/useClientData'
 import { InjuryScope } from '../lib/useInjuries'
 import { blankClientProgram, withProgram, withoutProgram, withAccountProfile, sameProfile } from '../lib/clients'
-import { GOALS, EXPERIENCE_LEVELS, EQUIPMENT_PRESETS, DIETS, HEIGHT_BOUNDS, WRIST_BOUNDS, cleanFocus } from '../lib/profileFields'
+import { GOALS, EXPERIENCE_LEVELS, EQUIPMENT_PRESETS, DIETS, HEIGHT_BOUNDS, WRIST_BOUNDS, ANKLE_BOUNDS, AGE_BOUNDS, BODY_FAT_BOUNDS, MAX_TRAINING_YEARS, cleanFocus } from '../lib/profileFields'
 import { convertMassText, convertLengthText } from '../lib/units'
 import { sendMessage, DEV_COACH_ID } from '../lib/messages'
 import { splitCard } from '../lib/chatCards'
@@ -150,6 +153,21 @@ export default function ClientDetail() {
       })}
     </div>
   )
+  // A wheel where the number has a clear range, the same boxes as the
+  // profile page; bodyweight stays typed.
+  const wheel = (key, label, Field, props) => (
+    <div>
+      <label className={labelCls} htmlFor={`client-${key}`}>{label}</label>
+      <Field
+        id={`client-${key}`}
+        {...props}
+        value={p[key] ?? ''}
+        onValueChange={(v) => setField(key, v)}
+        disabled={locked(key)}
+        className={`${inputCls} disabled:opacity-60`}
+      />
+    </div>
+  )
   const number = (key, label, opts = {}) => (
     <div>
       <label className={labelCls} htmlFor={`client-${key}`}>{label}</label>
@@ -165,6 +183,7 @@ export default function ClientDetail() {
     </div>
   )
   const lengthUnit = HEIGHT_BOUNDS[unit].label
+  const NOW_YEAR = new Date().getFullYear()
   // One line each for the folded sections.
   const optionLabel = (options, value) => options.find((o) => o.value === value)?.label
   const profileSummary =
@@ -309,14 +328,14 @@ export default function ClientDetail() {
               {choices('sex', [{ value: 'male', label: 'Male' }, { value: 'female', label: 'Female' }])}
             </div>
             <div className="grid grid-cols-2 gap-4">
-              {number('birth_year', 'Birth year', { decimal: false, placeholder: '1998' })}
-              {number('training_start_year', 'Training since', { decimal: false, placeholder: '2021' })}
-              {number('height', `Height (${lengthUnit})`)}
+              {wheel('birth_year', 'Birth year', NumberWheel, { min: NOW_YEAR - AGE_BOUNDS.max, max: NOW_YEAR - AGE_BOUNDS.min, placeholder: '1998', title: 'Birth year' })}
+              {wheel('training_start_year', 'Training since', NumberWheel, { min: NOW_YEAR - MAX_TRAINING_YEARS, max: NOW_YEAR, placeholder: String(NOW_YEAR - 3), title: 'Training since' })}
+              {wheel('height', `Height (${lengthUnit})`, HeightField, { imperial: unit === 'lbs' })}
               {number('bodyweight', `Bodyweight (${unit})`)}
-              {number('body_fat', 'Body fat (%)')}
-              {number('daily_steps', 'Steps a day', { decimal: false })}
-              {number('wrist', `Wrist (${WRIST_BOUNDS[unit].label})`)}
-              {number('ankle', `Ankle (${WRIST_BOUNDS[unit].label})`)}
+              {wheel('body_fat', 'Body fat (%)', NumberWheel, { min: BODY_FAT_BOUNDS.min, max: BODY_FAT_BOUNDS.max, suffix: '%', title: 'Body fat', start: 20 })}
+              {wheel('daily_steps', 'Steps a day', StepsField, { title: 'Steps a day' })}
+              {wheel('wrist', `Wrist (${WRIST_BOUNDS[unit].label})`, NumberWheel, { min: WRIST_BOUNDS[unit].min, max: WRIST_BOUNDS[unit].max, step: 0.1, suffix: ` ${WRIST_BOUNDS[unit].label}`, title: 'Wrist', start: unit === 'lbs' ? 6.7 : 17 })}
+              {wheel('ankle', `Ankle (${ANKLE_BOUNDS[unit].label})`, NumberWheel, { min: ANKLE_BOUNDS[unit].min, max: ANKLE_BOUNDS[unit].max, step: 0.1, suffix: ` ${ANKLE_BOUNDS[unit].label}`, title: 'Ankle', start: unit === 'lbs' ? 8.7 : 22 })}
             </div>
             <div>
               <span className={labelCls}>Goal</span>

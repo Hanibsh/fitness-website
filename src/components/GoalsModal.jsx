@@ -3,6 +3,7 @@ import { Plus, X } from 'lucide-react'
 import Modal from './Modal'
 import { newGoalId } from '../lib/workoutStore'
 import NumberField from './NumberField'
+import NumberWheel from './NumberWheel'
 import ExerciseSelect from './ExerciseSelect'
 
 // Editor for the dashboard's goals: a monthly workout target plus any number of
@@ -52,8 +53,8 @@ export default function GoalsModal({ goals, exerciseNames, unit, onSave, onClose
 
         <div className="mb-6">
           <label className="text-[11px] text-text-muted uppercase tracking-wider block mb-2">Monthly workout goal</label>
-          <NumberField
-            decimal={false}
+          <NumberWheel
+            min={1} max={31} start={12} clearable={false} title="Workouts a month"
             value={monthly}
             onValueChange={setMonthly}
             className={`${inputBase} w-full max-w-[120px]`}
@@ -112,13 +113,25 @@ export default function GoalsModal({ goals, exerciseNames, unit, onSave, onClose
                         <option key={m.id} value={m.id}>{m.label}</option>
                       ))}
                     </select>
-                    <NumberField
-                      value={l.target}
-                      onValueChange={(v) => updateLift(l.id, { target: v })}
-                      placeholder={metric.unitLabel(unit)}
-                      aria-label="Target value"
-                      className={`${inputBase} w-24 shrink-0 ml-auto`}
-                    />
+                    {/* A rep goal spins; a weight goal stays typed. */}
+                    {metric.id === 'reps' ? (
+                      <NumberWheel
+                        min={1} max={50} start={10} suffix=" reps" title="Target reps"
+                        value={l.target}
+                        onValueChange={(v) => updateLift(l.id, { target: v })}
+                        placeholder={metric.unitLabel(unit)}
+                        aria-label="Target value"
+                        className={`${inputBase} w-24 shrink-0 ml-auto`}
+                      />
+                    ) : (
+                      <NumberField
+                        value={l.target}
+                        onValueChange={(v) => updateLift(l.id, { target: v })}
+                        placeholder={metric.unitLabel(unit)}
+                        aria-label="Target value"
+                        className={`${inputBase} w-24 shrink-0 ml-auto`}
+                      />
+                    )}
                   </div>
                 </div>
               )

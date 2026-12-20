@@ -9,6 +9,7 @@ import { usePrefillEffect } from '../../lib/profilePrefill'
 import { convertMassText } from '../../lib/units'
 import { asset } from '../../lib/assets'
 import { proteinRange } from '../../lib/macros'
+import NumberWheel from '../../components/NumberWheel'
 
 const inputBounds = {
   age: { min: 10, max: 100 },
@@ -184,7 +185,7 @@ export default function ProteinCalculator() {
             <div className="grid grid-cols-2 gap-4 items-end">
               <div>
                 <label className="text-[11px] text-text-muted uppercase tracking-wider block mb-2">Age</label>
-                <input type="number" min={inputBounds.age.min} max={inputBounds.age.max} value={age} onChange={e => setAge(e.target.value)} placeholder="25" className="w-full bg-cream border border-border px-4 py-3 text-text-primary text-[13px] outline-none focus:border-text-primary transition-colors" />
+                <NumberWheel min={inputBounds.age.min} max={inputBounds.age.max} title="Age" aria-label="Age" value={age} onValueChange={setAge} placeholder="25" className="w-full bg-cream border border-border px-4 py-3 text-text-primary text-[13px] outline-none focus:border-text-primary transition-colors" />
               </div>
               <div>
                 <label className="text-[11px] text-text-muted uppercase tracking-wider block mb-2">Weight ({unit === 'metric' ? 'kg' : 'lbs'})</label>
@@ -194,7 +195,7 @@ export default function ProteinCalculator() {
 
             <div>
               <label className="text-[11px] text-text-muted uppercase tracking-wider block mb-2">Training (hrs/week)</label>
-              <input type="number" min={inputBounds.trainingHours.min} max={inputBounds.trainingHours.max} value={trainingHours} onChange={e => setTrainingHours(e.target.value)} placeholder="5" className="w-full bg-cream border border-border px-4 py-3 text-text-primary text-[13px] outline-none focus:border-text-primary transition-colors" />
+              <NumberWheel min={inputBounds.trainingHours.min} max={inputBounds.trainingHours.max} step={0.5} suffix=" h" title="Training hours a week" aria-label="Training hours a week" value={trainingHours} onValueChange={setTrainingHours} placeholder="5" className="w-full bg-cream border border-border px-4 py-3 text-text-primary text-[13px] outline-none focus:border-text-primary transition-colors" />
             </div>
 
             <div className="flex gap-3">

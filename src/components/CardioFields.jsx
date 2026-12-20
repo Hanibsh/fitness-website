@@ -1,5 +1,5 @@
-import { useState } from 'react'
 import NumberField from './NumberField'
+import NumberWheel from './NumberWheel'
 import {
   CARDIO_ACTIVITIES, activityById, strokeById, kmhToMph, mphToKmh, stairLevelToSpm, wattsToSplit,
   defaultCardioParams, sessionMinutes, sessionKcal, DEFAULT_CARDIO_TARGET,
@@ -40,22 +40,21 @@ function Chip({ active, onClick, children, sub }) {
   )
 }
 
-// A decimal stored in one unit and shown in another (speed: km/h stored, mph
-// shown). Keeps what you typed while it still means the stored number, so "3."
-// lives long enough to become 3.5 instead of snapping back to "3".
-function MeasureField({ stored, toShown = (n) => n, fromShown = (n) => n, onStored, ...rest }) {
-  const [typed, setTyped] = useState(null)
+// Speed on a wheel: stored in km/h, shown in mph for lbs users. The wheel runs
+// across the activity's own speed limits (the equation holds inside them).
+function SpeedWheel({ stored, range, imperial, onStored, ...rest }) {
+  const shown = (kmh) => (imperial ? kmhToMph(kmh) : kmh)
   const empty = stored === '' || stored == null
-  const derived = empty ? '' : String(round1(toShown(Number(stored))))
-  const stillTyped = typed != null && (typed === '' ? empty : !empty && Math.abs(fromShown(Number(typed)) - Number(stored)) < 1e-9)
   return (
-    <NumberField
+    <NumberWheel
       {...rest}
-      value={stillTyped ? typed : derived}
-      onValueChange={(v) => {
-        setTyped(v)
-        onStored(v === '' || !Number.isFinite(Number(v)) ? '' : fromShown(Number(v)))
-      }}
+      min={Math.ceil(shown(range.min) * 10) / 10}
+      max={Math.floor(shown(range.max) * 10) / 10}
+      step={0.1}
+      suffix={imperial ? ' mph' : ' km/h'}
+      value={empty ? '' : String(round1(shown(Number(stored))))}
+      start={round1(shown(range.default))}
+      onValueChange={(v) => onStored(v === '' ? '' : imperial ? mphToKmh(Number(v)) : Number(v))}
     />
   )
 }
@@ -90,18 +89,24 @@ export default function CardioFields({ value, onChange, unit = 'kg', weightKg = 
       <>
         <div className="flex items-center gap-1.5">
           <span className={tagCls}>{imperial ? 'mph' : 'km/h'}</span>
-          <MeasureField
+          <SpeedWheel
             stored={p.speedKmh}
-            toShown={imperial ? kmhToMph : undefined}
-            fromShown={imperial ? mphToKmh : undefined}
+            range={a.speedKmh}
+            imperial={imperial}
             onStored={(v) => setParams({ speedKmh: v })}
+            title="Speed"
             aria-label={`${label} speed in ${imperial ? 'mph' : 'km/h'}`}
             className={`w-14 ${inputCls}`}
           />
         </div>
         <div className="flex items-center gap-1.5">
           <span className={tagCls}>Incline %</span>
-          <MeasureField stored={p.gradePct ?? 0} onStored={(v) => setParams({ gradePct: v })} aria-label={`${label} incline percent`} className={`w-12 ${inputCls}`} />
+          <NumberWheel
+            min={0} max={a.grade.max} step={0.5} suffix="%" clearable={false}
+            value={String(p.gradePct ?? 0)}
+            onValueChange={(v) => setParams({ gradePct: Number(v) })}
+            title="Incline" aria-label={`${label} incline percent`} className={`w-12 ${inputCls}`}
+          />
         </div>
         {value.activity === 'run' && (
           <div className="flex gap-1">
@@ -115,7 +120,11 @@ export default function CardioFields({ value, onChange, unit = 'kg', weightKg = 
     settings = (
       <div className="flex items-center gap-1.5">
         <span className={tagCls}>Watts</span>
-        <IntField value={p.watts} onValue={(v) => setParams({ watts: v })} aria-label={`${label} watts`} className={`w-14 ${inputCls}`} />
+        <NumberWheel
+          min={a.watts.min} max={a.watts.max} step={5} suffix=" W" start={a.watts.default}
+          value={p.watts ?? ''} onValueChange={(v) => setParams({ watts: v === '' ? '' : Number(v) })}
+          title="Watts" aria-label={`${label} watts`} className={`w-14 ${inputCls}`}
+        />
         {a.kind === 'row' && Number(p.watts) > 0 && (
           <span className="text-[11px] text-text-light">≈ {splitClock(wattsToSplit(Number(p.watts)))} /500 m</span>
         )}
@@ -125,7 +134,11 @@ export default function CardioFields({ value, onChange, unit = 'kg', weightKg = 
     settings = (
       <div className="flex items-center gap-1.5">
         <span className={tagCls}>Level</span>
-        <IntField value={p.level} onValue={(v) => setParams({ level: v })} aria-label={`${label} machine level`} className={`w-12 ${inputCls}`} />
+        <NumberWheel
+          min={a.level.min} max={a.level.max} start={a.level.default}
+          value={p.level ?? ''} onValueChange={(v) => setParams({ level: v === '' ? '' : Number(v) })}
+          title="Machine level" aria-label={`${label} machine level`} className={`w-12 ${inputCls}`}
+        />
         {Number(p.level) >= a.level.min && Number(p.level) <= a.level.max && (
           <span className="text-[11px] text-text-light">≈ {Math.round(stairLevelToSpm(Number(p.level)))} steps/min</span>
         )}
@@ -175,12 +188,20 @@ export default function CardioFields({ value, onChange, unit = 'kg', weightKg = 
           <Chip active={t.by !== 'kcal'} onClick={() => pickBy('minutes')}>Minutes</Chip>
           <Chip active={t.by === 'kcal'} onClick={() => pickBy('kcal')}>Calories</Chip>
         </div>
-        <IntField
-          value={t.value}
-          onValue={(v) => setTarget({ value: v })}
-          aria-label={`${label} ${t.by === 'kcal' ? 'calories' : 'minutes'} per session`}
-          className={`w-14 ${inputCls}`}
-        />
+        {t.by === 'kcal' ? (
+          <IntField
+            value={t.value}
+            onValue={(v) => setTarget({ value: v })}
+            aria-label={`${label} calories per session`}
+            className={`w-14 ${inputCls}`}
+          />
+        ) : (
+          <NumberWheel
+            min={1} max={180} suffix=" min" start={20}
+            value={t.value ?? ''} onValueChange={(v) => setTarget({ value: v === '' ? '' : Number(v) })}
+            title="Minutes per session" aria-label={`${label} minutes per session`} className={`w-14 ${inputCls}`}
+          />
+        )}
         {other ? (
           <span className="text-[11px] text-text-light">
             ≈ {t.by === 'kcal' ? `${Math.round(other)} min` : `${Math.round(other / 5) * 5} cal`}

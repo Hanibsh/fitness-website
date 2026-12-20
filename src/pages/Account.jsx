@@ -22,6 +22,7 @@ import UnitHelp from '../components/UnitHelp'
 import { getRestTimer, saveRestTimer } from '../lib/workoutStore'
 import { logBodyFatThisWeek } from '../lib/useWeeklyLog'
 import NumberField from '../components/NumberField'
+import NumberWheel from '../components/NumberWheel'
 import StepsField from '../components/StepsField'
 import HeightField from '../components/HeightField'
 import { useCoachAccess } from '../lib/useClientsState'
@@ -428,8 +429,8 @@ export default function Account() {
 
                       <div>
                         <label className={labelCls}>Birth year</label>
-                        <NumberField
-                          decimal={false}
+                        <NumberWheel
+                          min={MIN_BIRTH_YEAR} max={MAX_BIRTH_YEAR} title="Birth year" aria-label="Birth year"
                           value={birthYear}
                           onValueChange={(v) => { setBirthYear(v); edited() }}
                           placeholder="1998"
@@ -476,8 +477,8 @@ export default function Account() {
                         <div>
                           <label className={labelCls}>Body fat (%)</label>
                           <div className="flex items-center gap-3">
-                            <NumberField
-                              decimal={false}
+                            <NumberWheel
+                              min={BODY_FAT_BOUNDS.min} max={BODY_FAT_BOUNDS.max} suffix="%" title="Body fat" aria-label="Body fat percent"
                               value={bodyFat}
                               onValueChange={(v) => { setBodyFat(v); edited() }}
                               placeholder={sex === 'female' ? '24' : '20'}
@@ -504,7 +505,9 @@ export default function Account() {
                           <div className="grid grid-cols-2 gap-4">
                             <div>
                               <label className={labelCls}>Wrist ({(WRIST_BOUNDS[unit] || WRIST_BOUNDS.kg).label})</label>
-                              <NumberField
+                              <NumberWheel
+                                min={(WRIST_BOUNDS[unit] || WRIST_BOUNDS.kg).min} max={(WRIST_BOUNDS[unit] || WRIST_BOUNDS.kg).max} step={0.1}
+                                suffix={` ${(WRIST_BOUNDS[unit] || WRIST_BOUNDS.kg).label}`} title="Wrist" aria-label="Wrist"
                                 value={wrist}
                                 onValueChange={(v) => { setWrist(v); edited() }}
                                 placeholder={unit === 'kg' ? '17' : '6.7'}
@@ -513,7 +516,9 @@ export default function Account() {
                             </div>
                             <div>
                               <label className={labelCls}>Ankle ({(ANKLE_BOUNDS[unit] || ANKLE_BOUNDS.kg).label})</label>
-                              <NumberField
+                              <NumberWheel
+                                min={(ANKLE_BOUNDS[unit] || ANKLE_BOUNDS.kg).min} max={(ANKLE_BOUNDS[unit] || ANKLE_BOUNDS.kg).max} step={0.1}
+                                suffix={` ${(ANKLE_BOUNDS[unit] || ANKLE_BOUNDS.kg).label}`} title="Ankle" aria-label="Ankle"
                                 value={ankle}
                                 onValueChange={(v) => { setAnkle(v); edited() }}
                                 placeholder={unit === 'kg' ? '22' : '8.7'}
@@ -572,8 +577,8 @@ export default function Account() {
                     <div>
                       <label className={labelCls}>Started training</label>
                       <div className="flex items-center gap-3">
-                        <NumberField
-                          decimal={false}
+                        <NumberWheel
+                          min={MIN_START_YEAR} max={NOW_YEAR} title="Started training" aria-label="Year you started training"
                           value={trainingStart}
                           onValueChange={(v) => { setTrainingStart(v); edited() }}
                           placeholder={String(NOW_YEAR - 3)}

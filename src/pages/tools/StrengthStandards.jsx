@@ -8,6 +8,7 @@ import SearchField from '../../components/SearchField'
 import { usePrefillEffect } from '../../lib/profilePrefill'
 import { convertMassText } from '../../lib/units'
 import { lifts, CATEGORY_ORDER, zoneColors5, zoneColors6, matchTier } from '../../lib/strengthStandards'
+import NumberWheel from '../../components/NumberWheel'
 
 const inputBounds = {
   bodyweight: { metric: { min: 20, max: 300 }, imperial: { min: 44, max: 660 } },
@@ -162,7 +163,7 @@ export default function StrengthStandards() {
               </div>
               <div>
                 <label className="text-[11px] text-text-muted uppercase tracking-wider block mb-2">Reps</label>
-                <input type="number" min={inputBounds.reps.min} max={inputBounds.reps.max} value={reps} onChange={e => setReps(e.target.value)} placeholder="5" className="w-full bg-cream border border-border px-4 py-3 text-text-primary text-[13px] outline-none focus:border-text-primary transition-colors" />
+                <NumberWheel min={inputBounds.reps.min} max={inputBounds.reps.max} title="Reps" aria-label="Reps" value={reps} onValueChange={setReps} placeholder="5" className="w-full bg-cream border border-border px-4 py-3 text-text-primary text-[13px] outline-none focus:border-text-primary transition-colors" />
               </div>
             </div>
             <p className="text-[12px] text-text-light -mt-4">We estimate your 1-rep max from this set (Brzycki formula) before comparing it to the standards — see the <Link to="/tools/one-rep-max" className="text-text-primary no-underline hover:text-accent-hover">1RM calculator</Link> for why.</p>
