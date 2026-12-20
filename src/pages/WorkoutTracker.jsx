@@ -2,6 +2,7 @@ import { useState, useEffect, useRef, useMemo } from 'react'
 import { motion } from 'framer-motion'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { Plus, X, Check, Dumbbell, Activity, Trash2, ChevronRight, HelpCircle, LineChart, Calendar, CalendarDays, ArrowLeftRight, Link2, Pencil, Timer, StickyNote, Repeat, Bandage, History, Route, Play, TriangleAlert, Info } from 'lucide-react'
+import SeeAllLink from '../components/SeeAllLink'
 import {
   getDraft,
   saveDraft,
@@ -3877,9 +3878,7 @@ export default function WorkoutTracker() {
                     <CalendarDays className="w-4 h-4 text-text-primary" />
                     <h3 className="text-[12px] font-medium uppercase tracking-wider text-text-secondary">Calendar</h3>
                   </div>
-                  <Link to="/calendar" className="text-[12px] text-text-muted hover:text-text-primary no-underline transition-colors">
-                    Full calendar
-                  </Link>
+                  <SeeAllLink to="/calendar" />
                 </div>
                 <WorkoutCalendar
                   sessions={sortedHistory}

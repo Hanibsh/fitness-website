@@ -1,8 +1,9 @@
 import { useMemo } from 'react'
 import { Link } from 'react-router-dom'
-import { CalendarCheck, Gauge, Medal, Zap, Timer, HeartPulse, Bandage, Utensils, Clock, Hourglass, TrendingUp, ChevronRight } from 'lucide-react'
+import { CalendarCheck, Gauge, Medal, Zap, Timer, HeartPulse, Bandage, Utensils, Clock, Hourglass, TrendingUp } from 'lucide-react'
 import Card from './Card'
 import SectionHeading from './SectionHeading'
+import SeeAllLink from './SeeAllLink'
 import MiniStat from './MiniStat'
 import StatusChip from './StatusChip'
 import { planAdherence, liftProgress, strengthLevels, effortSummary, restSummary, cardioThisWeek, trainingTime } from '../lib/dashboardInsights'
@@ -233,11 +234,7 @@ export function CardioCard({ sessions, program, unit, weightKg, now }) {
     [program, weightKg]
   )
   const planned = plan && plan.sessions > 0 ? plan : null
-  const seeAll = (
-    <Link to="/cardio" className="inline-flex items-center gap-1 text-[13px] font-medium text-text-secondary hover:text-text-primary no-underline">
-      See all <ChevronRight className="w-4 h-4" />
-    </Link>
-  )
+  const seeAll = <SeeAllLink to="/cardio" />
   return (
     <Card>
       <SectionHeading icon={HeartPulse} right={seeAll}>Cardio this week</SectionHeading>
@@ -425,11 +422,7 @@ export function ProgressSummaryCard({ sessions, weekly = [], unit, now }) {
     }
   }, [sessions, weekly, unit, now])
   const signed = (n) => `${n > 0 ? '+' : ''}${n}`
-  const seeAll = (
-    <Link to="/progress" className="inline-flex items-center gap-1 text-[13px] font-medium text-text-secondary hover:text-text-primary no-underline">
-      See all <ChevronRight className="w-4 h-4" />
-    </Link>
-  )
+  const seeAll = <SeeAllLink to="/progress" />
   return (
     <Card>
       <SectionHeading icon={TrendingUp} right={seeAll}>Progress</SectionHeading>

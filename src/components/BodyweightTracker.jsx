@@ -1,4 +1,5 @@
 import { useState, useEffect, useMemo, useCallback } from 'react'
+import { Link } from 'react-router-dom'
 import { TrendingUp, TrendingDown, Minus, Plus, X, ChevronRight, Lock } from 'lucide-react'
 import {
   getBodyweightLog, makeBodyweightEntry, saveBodyweightEntry, deleteBodyweightEntry,
@@ -22,7 +23,7 @@ import { foodForm, parseIntake, previousWeek, intakeLine, underFloor } from '../
 // A square platform with a dial. The dial is deliberately large and its needle
 // diagonal: these render at 14-16px, where a smaller arc with an upright needle
 // turned to mush and read as an omega rather than a gauge.
-function ScaleIcon({ className = '' }) {
+export function ScaleIcon({ className = '' }) {
   return (
     <svg
       className={className}
@@ -55,7 +56,9 @@ function isSameDay(a, b) {
 }
 
 // Bodyweight tracking for the dashboard. Shows as a small tile (current weight
-// + trend); tap it to open the full panel — chart, ranges, and logging.
+// + trend). Given `to`, the tile opens that page (the dashboard's /weight,
+// a real page so swiping back returns here); without it, a pop-up panel
+// (the coach's read-only view). `page` renders just the panel, for /weight.
 // Local-first: guests store in localStorage; logged-in users sync to Supabase,
 // falling back to local if the table isn't there yet.
 //
@@ -66,7 +69,7 @@ function isSameDay(a, b) {
 //
 // Given `entries`, it's someone else's weigh-ins (the coach's view of a
 // client): read-only — nothing loaded, added or deleted.
-export default function BodyweightTracker({ user, unit = 'kg', entries: given = null, weekly = null, targets = null, sex = null }) {
+export default function BodyweightTracker({ user, unit = 'kg', entries: given = null, weekly = null, targets = null, sex = null, to = null, page = false }) {
   const readOnly = given != null
   // The dev client sample logs to this device, signed out.
   const dev = !user && devClientSample()
@@ -79,6 +82,7 @@ export default function BodyweightTracker({ user, unit = 'kg', entries: given = 
   const [saving, setSaving] = useState(false)
   const [expanded, setExpanded] = useState(false)
   const [authOpen, setAuthOpen] = useState(false)
+  const [shown, setShown] = useState(10) // weigh-ins listed on the page
   // Whether we can talk to the remote table. Starts true for logged-in users;
   // flips off (→ local) the first time a remote call fails.
   const [remoteOk, setRemoteOk] = useState(!!user)
@@ -151,7 +155,7 @@ export default function BodyweightTracker({ user, unit = 'kg', entries: given = 
   }
 
   const series = useMemo(() => bodyweightSeries(entries, rangeId, unit), [entries, rangeId, unit])
-  const recent = useMemo(() => [...entries].sort((a, b) => b.date - a.date).slice(0, 5), [entries])
+  const recent = useMemo(() => [...entries].sort((a, b) => b.date - a.date).slice(0, page ? shown : 5), [entries, page, shown])
 
   // Newest weigh-in overall (for the compact tile), normalised to display unit.
   const latest = useMemo(() => {
@@ -169,48 +173,195 @@ export default function BodyweightTracker({ user, unit = 'kg', entries: given = 
   const rangeLabel = (BODYWEIGHT_RANGES.find((r) => r.id === rangeId) || {}).label
   const thisWeekLine = weekly ? intakeLine(weekly.entryFor(weekStart())) : ''
 
-  return (
+  const panel = (
     <>
-      {/* Compact tile — tap to open the panel (or prompt login when locked). */}
-      <button
-        onClick={() => (locked ? setAuthOpen(true) : setExpanded(true))}
-        className="w-full text-left bg-white border border-border p-5 sm:p-6 hover:border-border-hover transition-colors cursor-pointer"
-      >
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-2">
-            <ScaleIcon className="w-4 h-4 text-text-primary" />
-            <h2 className="font-heading text-lg font-medium text-text-primary">{title}</h2>
+      {/* add today's weight */}
+      {!readOnly && (
+        <div className="flex gap-2 mb-5">
+          <div className="relative flex-1 max-w-[220px]">
+            <NumberField
+              value={input}
+              onValueChange={setInput}
+              onKeyDown={(e) => { if (e.key === 'Enter') addEntry() }}
+              placeholder={`Today's weight (${unit})`}
+              className="w-full bg-cream border border-border px-3 py-2 pr-10 text-[13px] text-text-primary outline-none focus:border-text-primary transition-colors"
+            />
+            <span className="absolute right-3 top-1/2 -translate-y-1/2 text-[12px] text-text-light pointer-events-none">{unit}</span>
           </div>
-          {locked ? <Lock className="w-3.5 h-3.5 text-text-light" /> : <ChevronRight className="w-4 h-4 text-text-light" />}
+          <button
+            onClick={addEntry}
+            disabled={!(Number(input) > 0) || saving}
+            className="inline-flex items-center gap-1.5 bg-text-primary text-cream text-[13px] font-medium px-4 py-2 border-none cursor-pointer hover:bg-accent-hover transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
+          >
+            <Plus className="w-3.5 h-3.5" /> Add
+          </button>
+        </div>
+      )}
+
+      {weekly && !readOnly && <FoodBlock weekly={weekly} targets={targets} sex={sex} />}
+
+      {series.length === 0 ? (
+        <div className="text-center py-10 border border-dashed border-border">
+          <p className="text-[13px] text-text-muted">No weigh-ins in this range yet.</p>
+          {!readOnly && <p className="text-[12px] text-text-light mt-1">Add today's weight above to start your chart.</p>}
+        </div>
+      ) : (
+        <>
+          {/* range toggle */}
+          <div className="flex flex-wrap gap-1.5 mb-4">
+            {BODYWEIGHT_RANGES.map((r) => (
+              <button
+                key={r.id}
+                onClick={() => { setRangeId(r.id); setHovered(null) }}
+                className={`px-2.5 py-1 text-[11px] font-medium border cursor-pointer transition-colors ${
+                  r.id === rangeId
+                    ? 'bg-cream-dark text-text-primary border-border-hover'
+                    : 'bg-white text-text-light border-border hover:border-border-hover'
+                }`}
+              >
+                {r.label}
+              </button>
+            ))}
+          </div>
+
+          {/* summary */}
+          <div className="grid grid-cols-3 gap-3 mb-4">
+            <div className="bg-cream border border-border px-3 py-2.5">
+              <p className="text-[10px] uppercase tracking-wider text-text-light mb-1">Latest</p>
+              <p className="text-[15px] font-medium text-text-primary">{fmt(series[series.length - 1].value, unit)}</p>
+            </div>
+            <div className="bg-cream border border-border px-3 py-2.5">
+              <p className="text-[10px] uppercase tracking-wider text-text-light mb-1">Start</p>
+              <p className="text-[15px] font-medium text-text-primary">{fmt(series[0].value, unit)}</p>
+            </div>
+            <div className="bg-cream border border-border px-3 py-2.5">
+              <p className="text-[10px] uppercase tracking-wider text-text-light mb-1">Change</p>
+              <p className={`text-[15px] font-medium flex items-center gap-1 ${trendColor}`}>
+                <Trend className="w-3.5 h-3.5" />
+                {change === null ? '—' : `${change > 0 ? '+' : ''}${Math.round(change * 10) / 10}`}
+              </p>
+            </div>
+          </div>
+
+          {/* hovered/latest caption */}
+          {active && (
+            <p className="text-[12px] text-text-muted mb-2">
+              <span className="text-text-primary font-medium">{fmt(active.value, unit)}</span>
+              {' · '}{fullDate(active.date)}
+            </p>
+          )}
+
+          <div className="text-text-primary">
+            <ProgressChart points={series} hoveredIndex={hovered} onHover={setHovered} />
+          </div>
+
+          {series.length === 1 && !readOnly && (
+            <p className="text-[12px] text-text-light mt-3">Log your weight on another day to see a trend line.</p>
+          )}
+
+          {/* recent entries */}
+          {recent.length > 0 && (
+            <div className="mt-5 pt-4 border-t border-border space-y-1.5">
+              {recent.map((e) => (
+                <div key={e.id} className="flex items-center justify-between text-[12px]">
+                  <span className="text-text-secondary">{fullDate(e.date)}</span>
+                  <div className="flex items-center gap-3">
+                    <span className="text-text-primary font-medium">{fmt(Number(e.weight), e.unit || unit)}</span>
+                    {!readOnly && (
+                      <button
+                        onClick={() => removeEntry(e.id)}
+                        aria-label="Delete weigh-in"
+                        className="text-text-light hover:text-red-600 bg-transparent border-none cursor-pointer p-0.5"
+                      >
+                        <X className="w-3.5 h-3.5" />
+                      </button>
+                    )}
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+          {page && entries.length > shown && (
+            <button
+              onClick={() => setShown((n) => n + 20)}
+              className="mt-3 text-[12px] font-medium text-text-secondary hover:text-text-primary bg-transparent border-none cursor-pointer p-0"
+            >
+              Show more
+            </button>
+          )}
+        </>
+      )}
+    </>
+  )
+
+  if (page) {
+    if (!locked) return panel
+    return (
+      <>
+        <p className="text-[13px] text-text-muted">
+          Track your weight over time and see your trend.{' '}
+          <button onClick={() => setAuthOpen(true)} className="text-text-primary font-medium bg-transparent border-none cursor-pointer p-0 underline">Log in to start</button>
+        </p>
+        {authOpen && <AuthModal onClose={() => setAuthOpen(false)} />}
+      </>
+    )
+  }
+
+  const tileCls = 'block w-full text-left bg-white border border-border p-5 sm:p-6 hover:border-border-hover transition-colors cursor-pointer no-underline'
+  const tileBody = (
+    <>
+      <div className="flex items-center justify-between">
+        <div className="flex items-center gap-2">
+          <ScaleIcon className="w-4 h-4 text-text-primary" />
+          <h2 className="font-heading text-lg font-medium text-text-primary">{title}</h2>
         </div>
         {locked ? (
-          <p className="text-[13px] text-text-muted mt-2">
-            Track your weight over time and see your trend. <span className="text-text-primary font-medium">Log in to start →</span>
-          </p>
-        ) : latest != null ? (
-          <div className="flex items-baseline gap-3 mt-3">
-            <span className="font-heading text-2xl font-medium text-text-primary leading-none">{fmt(latest, unit)}</span>
-            {change !== null && change !== 0 && (
-              <span className={`text-[13px] font-medium flex items-center gap-1 ${trendColor}`}>
-                <Trend className="w-3.5 h-3.5" />
-                {change > 0 ? '+' : ''}{Math.round(change * 10) / 10} {unit}
-                <span className="text-text-light font-normal">· {rangeLabel}</span>
-              </span>
-            )}
-          </div>
+          <Lock className="w-3.5 h-3.5 text-text-light" />
+        ) : to ? (
+          // The whole tile is the link, so this is its look, not a second link.
+          <span className="inline-flex items-center gap-1 text-[13px] font-medium text-text-secondary">See all <ChevronRight className="w-4 h-4" /></span>
         ) : (
-          <p className="text-[13px] text-text-muted mt-2">{readOnly ? 'No weigh-ins yet.' : 'Tap to log your weight and track your trend.'}</p>
+          <ChevronRight className="w-4 h-4 text-text-light" />
         )}
-        {weekly && !locked && (
-          <p className={`text-[12px] mt-2 ${thisWeekLine ? 'text-text-secondary' : 'text-text-muted'}`}>
-            {thisWeekLine ? `This week: ${thisWeekLine}` : 'Log this week’s food'}
-          </p>
-        )}
-      </button>
+      </div>
+      {locked ? (
+        <p className="text-[13px] text-text-muted mt-2">
+          Track your weight over time and see your trend. <span className="text-text-primary font-medium">Log in to start →</span>
+        </p>
+      ) : latest != null ? (
+        <div className="flex items-baseline gap-3 mt-3">
+          <span className="font-heading text-2xl font-medium text-text-primary leading-none">{fmt(latest, unit)}</span>
+          {change !== null && change !== 0 && (
+            <span className={`text-[13px] font-medium flex items-center gap-1 ${trendColor}`}>
+              <Trend className="w-3.5 h-3.5" />
+              {change > 0 ? '+' : ''}{Math.round(change * 10) / 10} {unit}
+              <span className="text-text-light font-normal">· {rangeLabel}</span>
+            </span>
+          )}
+        </div>
+      ) : (
+        <p className="text-[13px] text-text-muted mt-2">{readOnly ? 'No weigh-ins yet.' : 'Tap to log your weight and track your trend.'}</p>
+      )}
+      {weekly && !locked && (
+        <p className={`text-[12px] mt-2 ${thisWeekLine ? 'text-text-secondary' : 'text-text-muted'}`}>
+          {thisWeekLine ? `This week: ${thisWeekLine}` : 'Log this week’s food'}
+        </p>
+      )}
+    </>
+  )
+
+  return (
+    <>
+      {/* Compact tile — opens the page (or the panel), or prompts login when locked. */}
+      {to && !locked ? (
+        <Link to={to} className={tileCls}>{tileBody}</Link>
+      ) : (
+        <button onClick={() => (locked ? setAuthOpen(true) : setExpanded(true))} className={tileCls}>{tileBody}</button>
+      )}
 
       {authOpen && <AuthModal onClose={() => setAuthOpen(false)} />}
 
-      {/* Expanded panel — full chart, ranges, logging, and history. */}
+      {/* Pop-up panel — the coach's read-only view of a client. */}
       {expanded && !locked && (
         <Modal onClose={() => setExpanded(false)} maxWidth="max-w-lg">
           <div className="p-6 sm:p-7">
@@ -218,115 +369,7 @@ export default function BodyweightTracker({ user, unit = 'kg', entries: given = 
               <ScaleIcon className="w-4 h-4 text-text-primary" />
               <h2 className="font-heading text-xl font-medium text-text-primary">{title}</h2>
             </div>
-
-            {/* add today's weight */}
-            {!readOnly && (
-              <div className="flex gap-2 mb-5">
-                <div className="relative flex-1 max-w-[220px]">
-                  <NumberField
-                    value={input}
-                    onValueChange={setInput}
-                    onKeyDown={(e) => { if (e.key === 'Enter') addEntry() }}
-                    placeholder={`Today's weight (${unit})`}
-                    className="w-full bg-cream border border-border px-3 py-2 pr-10 text-[13px] text-text-primary outline-none focus:border-text-primary transition-colors"
-                  />
-                  <span className="absolute right-3 top-1/2 -translate-y-1/2 text-[12px] text-text-light pointer-events-none">{unit}</span>
-                </div>
-                <button
-                  onClick={addEntry}
-                  disabled={!(Number(input) > 0) || saving}
-                  className="inline-flex items-center gap-1.5 bg-text-primary text-cream text-[13px] font-medium px-4 py-2 border-none cursor-pointer hover:bg-accent-hover transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
-                >
-                  <Plus className="w-3.5 h-3.5" /> Add
-                </button>
-              </div>
-            )}
-
-            {weekly && !readOnly && <FoodBlock weekly={weekly} targets={targets} sex={sex} />}
-
-            {series.length === 0 ? (
-              <div className="text-center py-10 border border-dashed border-border">
-                <p className="text-[13px] text-text-muted">No weigh-ins in this range yet.</p>
-                {!readOnly && <p className="text-[12px] text-text-light mt-1">Add today's weight above to start your chart.</p>}
-              </div>
-            ) : (
-              <>
-                {/* range toggle */}
-                <div className="flex flex-wrap gap-1.5 mb-4">
-                  {BODYWEIGHT_RANGES.map((r) => (
-                    <button
-                      key={r.id}
-                      onClick={() => { setRangeId(r.id); setHovered(null) }}
-                      className={`px-2.5 py-1 text-[11px] font-medium border cursor-pointer transition-colors ${
-                        r.id === rangeId
-                          ? 'bg-cream-dark text-text-primary border-border-hover'
-                          : 'bg-white text-text-light border-border hover:border-border-hover'
-                      }`}
-                    >
-                      {r.label}
-                    </button>
-                  ))}
-                </div>
-
-                {/* summary */}
-                <div className="grid grid-cols-3 gap-3 mb-4">
-                  <div className="bg-cream border border-border px-3 py-2.5">
-                    <p className="text-[10px] uppercase tracking-wider text-text-light mb-1">Latest</p>
-                    <p className="text-[15px] font-medium text-text-primary">{fmt(series[series.length - 1].value, unit)}</p>
-                  </div>
-                  <div className="bg-cream border border-border px-3 py-2.5">
-                    <p className="text-[10px] uppercase tracking-wider text-text-light mb-1">Start</p>
-                    <p className="text-[15px] font-medium text-text-primary">{fmt(series[0].value, unit)}</p>
-                  </div>
-                  <div className="bg-cream border border-border px-3 py-2.5">
-                    <p className="text-[10px] uppercase tracking-wider text-text-light mb-1">Change</p>
-                    <p className={`text-[15px] font-medium flex items-center gap-1 ${trendColor}`}>
-                      <Trend className="w-3.5 h-3.5" />
-                      {change === null ? '—' : `${change > 0 ? '+' : ''}${Math.round(change * 10) / 10}`}
-                    </p>
-                  </div>
-                </div>
-
-                {/* hovered/latest caption */}
-                {active && (
-                  <p className="text-[12px] text-text-muted mb-2">
-                    <span className="text-text-primary font-medium">{fmt(active.value, unit)}</span>
-                    {' · '}{fullDate(active.date)}
-                  </p>
-                )}
-
-                <div className="text-text-primary">
-                  <ProgressChart points={series} hoveredIndex={hovered} onHover={setHovered} />
-                </div>
-
-                {series.length === 1 && !readOnly && (
-                  <p className="text-[12px] text-text-light mt-3">Log your weight on another day to see a trend line.</p>
-                )}
-
-                {/* recent entries */}
-                {recent.length > 0 && (
-                  <div className="mt-5 pt-4 border-t border-border space-y-1.5">
-                    {recent.map((e) => (
-                      <div key={e.id} className="flex items-center justify-between text-[12px]">
-                        <span className="text-text-secondary">{fullDate(e.date)}</span>
-                        <div className="flex items-center gap-3">
-                          <span className="text-text-primary font-medium">{fmt(Number(e.weight), e.unit || unit)}</span>
-                          {!readOnly && (
-                            <button
-                              onClick={() => removeEntry(e.id)}
-                              aria-label="Delete weigh-in"
-                              className="text-text-light hover:text-red-600 bg-transparent border-none cursor-pointer p-0.5"
-                            >
-                              <X className="w-3.5 h-3.5" />
-                            </button>
-                          )}
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                )}
-              </>
-            )}
+            {panel}
           </div>
         </Modal>
       )}

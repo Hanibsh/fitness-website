@@ -41,6 +41,7 @@ const ClientMessages = lazy(() => import('./pages/ClientMessages'))
 const Messages = lazy(() => import('./pages/Messages'))
 const Progress = lazy(() => import('./pages/Progress'))
 const Cardio = lazy(() => import('./pages/Cardio'))
+const Weight = lazy(() => import('./pages/Weight'))
 const Community = lazy(() => import('./pages/Community'))
 // A coach's invite: open it, sign in, accept.
 const Join = lazy(() => import('./pages/Join'))
@@ -134,6 +135,7 @@ function App() {
         <Route path="/messages" element={<Messages />} />
         <Route path="/progress" element={<Progress />} />
         <Route path="/cardio" element={<Cardio />} />
+        <Route path="/weight" element={<Weight />} />
         <Route path="/community" element={<Community />} />
         <Route path="/routine" element={<Navigate to="/programs" replace />} />
         <Route path="/routine/:id" element={<LegacyRoutineRedirect />} />

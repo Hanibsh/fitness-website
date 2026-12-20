@@ -64,6 +64,7 @@ import StatusChip from '../components/StatusChip'
 import ExerciseProgress from '../components/ExerciseProgress'
 import ExerciseSelect from '../components/ExerciseSelect'
 import BodyweightTracker from '../components/BodyweightTracker'
+import SeeAllLink from '../components/SeeAllLink'
 import GoalsModal from '../components/GoalsModal'
 import NicknameModal from '../components/NicknameModal'
 import ConfirmModal from '../components/ConfirmModal'
@@ -572,7 +573,7 @@ export default function Dashboard() {
     return saveCheckin(answers, food)
   }
   const weightAndFood = (
-    <BodyweightTracker user={user} unit={unit} weekly={weekly.enabled ? weekly : null} targets={foodTargets} sex={ownTargets.p.sex} />
+    <BodyweightTracker to="/weight" user={user} unit={unit} weekly={weekly.enabled ? weekly : null} targets={foodTargets} sex={ownTargets.p.sex} />
   )
   const now = new Date()
   // One shared verdict on the draft (draftState), so the logger and this page
@@ -657,15 +658,10 @@ export default function Dashboard() {
       <SectionHeading
         icon={CalendarDays}
         right={
-          <Link
-            to="/calendar"
-            className="inline-flex items-center gap-1 text-[12px] text-text-muted hover:text-text-primary no-underline transition-colors"
-          >
-            <CalendarDays className="w-3.5 h-3.5" /> Full calendar
-          </Link>
+          <SeeAllLink to="/calendar" />
         }
       >
-        Workout calendar
+        Calendar
       </SectionHeading>
       <WorkoutCalendar
         sessions={sessions}
