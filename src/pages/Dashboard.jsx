@@ -1059,7 +1059,14 @@ export default function Dashboard() {
           <p className="text-[13px] text-text-muted">No sets logged in this range.</p>
         ) : (
           <div className="space-y-2">
-            {[...volume].sort((a, b) => (volumeSort === 'most' ? b.sets - a.sets : a.sets - b.sets)).map((v) => {
+            {/* Sorted by the bar — sets against each muscle's own range — not raw
+                sets, since muscles need different amounts. Uncapped, so two
+                muscles over their range still rank by how far over. */}
+            {[...volume]
+              .map((v) => ({ v, fill: v.landmarks.high > 0 ? v.sets / v.landmarks.high : 0 }))
+              .sort((a, b) => (volumeSort === 'most' ? b.fill - a.fill : a.fill - b.fill))
+              .map(({ v }) => v)
+              .map((v) => {
               const barColor = TIER_BAR[v.status] || 'bg-amber-400'
               const pct = Math.min(100, Math.round((v.sets / v.landmarks.high) * 100))
               const expandable = v.atoms.length > 0
