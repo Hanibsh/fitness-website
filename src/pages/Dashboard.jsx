@@ -1,6 +1,6 @@
 import { Fragment, useState, useEffect, useMemo, useRef } from 'react'
 import { motion } from 'framer-motion'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link, useLocation, useNavigate } from 'react-router-dom'
 import {
   Flame, TrendingUp, Trophy, Target, Activity, History,
   ChevronRight, Award, CalendarDays, Plus, Pencil, MessageCircle, ArrowRight, Crosshair,
@@ -56,6 +56,8 @@ import { DEV_CLIENT_ID } from '../lib/messages'
 import CheckinModal from '../components/CheckinModal'
 import { openInjuries, injuryTitle, latestPain } from '../lib/injuries'
 import SessionSummary from '../components/SessionSummary'
+import SplitUpdatedNote from '../components/SplitUpdatedNote'
+import { markSplitEdited } from '../lib/rotationSync'
 import PreviousWorkouts from '../components/PreviousWorkouts'
 import SendToCoachButton from '../components/SendToCoachButton'
 import ShareToCommunityButton from '../components/ShareToCommunityButton'
@@ -437,6 +439,30 @@ export default function Dashboard() {
   })
   const [sessions, setSessions] = useState(() => snap?.sessions || [])
   const [program, setProgram] = useState(() => (snap ? snap.program || getProgram() : null))
+  // Just finished a workout that wrote back to the split: the logger hands its
+  // "updated — Undo" note over here, since finishing lands on the dashboard.
+  const location = useLocation()
+  const [splitSynced, setSplitSynced] = useState(() => location.state?.splitSynced || null)
+  // Taken out of history once read, so a reload or Back doesn't offer it again.
+  useEffect(() => {
+    if (location.state?.splitSynced) navigate(location.pathname, { replace: true, state: {} })
+  }, []) // eslint-disable-line react-hooks/exhaustive-deps
+  function undoSplitSynced() {
+    if (!splitSynced?.snapshot) return
+    const restored = markSplitEdited({ ...splitSynced.snapshot, updatedAt: Date.now() })
+    setProgram(restored)
+    saveProgram(restored)
+    if (user) pushRemoteProgram(user.id, restored).catch(() => {})
+    setSplitSynced(null)
+  }
+  const splitSyncedNote = splitSynced && (
+    <SplitUpdatedNote
+      dayName={splitSynced.dayName}
+      count={splitSynced.count}
+      onUndo={undoSplitSynced}
+      onDismiss={() => setSplitSynced(null)}
+    />
+  )
   const [blocks, setBlocks] = useState(() => (snap ? snap.blocks || getBlocks() : []))
   const [annotations, setAnnotations] = useState(() => snap?.annotations || [])
   const [loading, setLoading] = useState(() => !snap)
@@ -749,6 +775,7 @@ export default function Dashboard() {
     return (
       <div className="pt-24 pb-24 px-4 sm:px-6">
         <div className="max-w-2xl mx-auto space-y-6">
+          {splitSyncedNote}
           {coach ? (
             <FromCoachCard
               coachName={coach.coach_name}
@@ -1521,6 +1548,7 @@ export default function Dashboard() {
   return (
     <div className="pt-24 pb-24 px-4 sm:px-6" style={{ paddingBottom: 'max(6rem, env(safe-area-inset-bottom))' }}>
       <div className="max-w-5xl mx-auto space-y-6">
+        {splitSyncedNote}
         {/* SECTION 0 — COACHING BANNER (coaching-first: the point of the brand).
             Someone already coached gets their coach's card instead. */}
         {coach ? (

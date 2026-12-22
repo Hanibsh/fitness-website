@@ -93,6 +93,7 @@ import WheelField, { range } from '../components/WheelPicker'
 import NumberWheel from '../components/NumberWheel'
 import BodyweightWheel from '../components/BodyweightWheel'
 import SessionSummary from '../components/SessionSummary'
+import SplitUpdatedNote from '../components/SplitUpdatedNote'
 import PreviousWorkouts from '../components/PreviousWorkouts'
 import SendToCoachButton from '../components/SendToCoachButton'
 import ShareToCommunityButton from '../components/ShareToCommunityButton'
@@ -2375,17 +2376,21 @@ export default function WorkoutTracker() {
       for (const ex of session.exercises) {
         if (ex.kind !== 'cardio' && ex.repRange) saveExerciseTarget(ex.name, ex.repRange)
       }
-      setSplitSyncDone(banner)
       if (restsToMove) moveRestsForward(restsToMove)
       // Restore any stashed in-progress draft (set aside when a planned session
       // was started over it), else start fresh. Harmless for plain saves.
       const stash = getStashedDraft()
       clearStashedDraft()
       clearDraft()
+      // Written here, not left to the auto-save effect: the page unmounts on
+      // the navigate below before that effect would run.
+      if (stash) saveDraft(stash)
       setDraft(stash || emptyDraft())
       setEditingDate(false)
       clearRestAnchor()
-      scrollToTopAfterSave()
+      // Done logging means done: go home rather than sit on an empty log that
+      // reads as "log another". The split note (and its Undo) travels along.
+      navigate(user ? '/' : '/dashboard', { replace: true, state: banner ? { splitSynced: banner } : undefined })
     } catch {
       // Allow retrying this same draft after a failed save.
       rollback()
@@ -3657,28 +3662,13 @@ export default function WorkoutTracker() {
                 a feature. Sits in the same slot as the drift prompt below —
                 the draft is empty by now, so they can never both show. */}
             {splitSyncDone && (
-              <div className="w-full flex items-center gap-2 bg-cream border border-border py-2 px-3 mb-6">
-                <Check className="w-3.5 h-3.5 text-text-light shrink-0" />
-                <span className="text-[12px] text-text-secondary min-w-0">
-                  <span className="text-text-primary">{splitSyncDone.dayName}</span> updated —{' '}
-                  {splitSyncDone.count} {splitSyncDone.count === 1 ? 'change' : 'changes'}
-                </span>
-                <button
-                  type="button"
-                  onClick={undoSplitSync}
-                  className="ml-auto h-11 -my-2.5 px-2 text-[11px] font-medium uppercase tracking-wider text-text-primary bg-transparent border-none cursor-pointer shrink-0"
-                >
-                  Undo
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setSplitSyncDone(null)}
-                  aria-label="Dismiss"
-                  className="w-11 h-11 -my-2.5 -mr-3 inline-flex items-center justify-center text-text-light hover:text-text-primary bg-transparent border-none cursor-pointer p-0 shrink-0"
-                >
-                  <X className="w-3.5 h-3.5" />
-                </button>
-              </div>
+              <SplitUpdatedNote
+                dayName={splitSyncDone.dayName}
+                count={splitSyncDone.count}
+                onUndo={undoSplitSync}
+                onDismiss={() => setSplitSyncDone(null)}
+                className="mb-6"
+              />
             )}
 
             {/* The split day's own note ("Go heavy today") — on a split your
