@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef, useMemo } from 'react'
+import { useState, useEffect, useLayoutEffect, useRef, useMemo } from 'react'
 import Toggle from '../components/Toggle'
 import GlideSwitch from '../components/GlideSwitch'
 import { motion } from 'framer-motion'
@@ -76,7 +76,8 @@ import SessionNamePicker from '../components/SessionNamePicker'
 import SetMenu from '../components/SetMenu'
 import UndoBar from '../components/UndoBar'
 import { lateralityFor, usesBodyweight } from '../lib/movements'
-import LimbIcon, { isLowerBody, limbWords } from '../components/LimbIcon'
+import LimbIcon, { LimbSwitchIcon, isLowerBody, limbWords } from '../components/LimbIcon'
+import { captureSets, popTick } from '../lib/setMotion'
 import { getExercise, exerciseIdForName } from '../lib/exerciseLibrary'
 import { useInjuries, useInjuryRisk } from '../lib/useInjuries'
 import { openInjuries, injuryTitle } from '../lib/injuries'
@@ -1326,9 +1327,22 @@ export default function WorkoutTracker() {
     setSubstituteFor(null)
   }
 
+  // Call right before changing a card's sets: once the change is drawn, its rows
+  // slide from where they were (lib/setMotion.js).
+  const setsMotion = useRef(null)
+  function slideSets(exId) {
+    setsMotion.current = captureSets(document.querySelector(`[data-card="${CSS.escape(exId)}"]`))
+  }
+  useLayoutEffect(() => {
+    const motion = setsMotion.current
+    setsMotion.current = null
+    motion?.play()
+  }, [draft])
+
   // Flip an exercise between bilateral and per-limb (left/right) logging,
   // converting its existing sets so nothing typed is lost.
   function toggleUnilateral(exId) {
+    slideSets(exId)
     setDraft((d) => ({
       ...d,
       exercises: d.exercises.map((e) => {
@@ -1350,6 +1364,7 @@ export default function WorkoutTracker() {
   // offered on "both" exercises; fixed-laterality exercises keep every set
   // the same shape by construction, so toggling one would leave it stranded.
   function toggleSetUnilateral(exId, setId) {
+    slideSets(exId)
     setDraft((d) => ({
       ...d,
       exercises: d.exercises.map((e) => {
@@ -1604,6 +1619,7 @@ export default function WorkoutTracker() {
   }
 
   function addSet(exId) {
+    slideSets(exId)
     const now = Date.now()
     setDraft((d) => ({
       ...d,
@@ -2642,7 +2658,7 @@ export default function WorkoutTracker() {
       return (
         <button
           type="button"
-          onClick={() => toggleSetDone(ex.id, set.id)}
+          onClick={(e) => { if (!done) popTick(e.currentTarget.firstElementChild); toggleSetDone(ex.id, set.id) }}
           disabled={!done && !canMark}
           aria-pressed={done}
           aria-label={done ? `Set ${i + 1} done — tap to untick` : `Mark set ${i + 1} done`}
@@ -2706,6 +2722,7 @@ export default function WorkoutTracker() {
         initial={{ opacity: 0, y: 8 }}
         animate={{ opacity: 1, y: 0 }}
         exit={{ opacity: 0, height: 0 }}
+        data-card={ex.id}
         className={`border border-border bg-cream ${inSuperset ? 'border-l-2 border-l-text-primary' : ''}`}
       >
         {/* Wraps: when the labelled action buttons can't sit beside a
@@ -2959,7 +2976,7 @@ export default function WorkoutTracker() {
                 <span />
               </div>
               {ex.sets.map((set, i) => (
-                <div key={set.id} className="mb-3">
+                <div key={set.id} data-set-row={set.id} className="mb-3">
                 <div className={`${CARDIO_SET_GRID} mb-1.5`}>
                   <SetMenu
                     label={i + 1}
@@ -3010,7 +3027,7 @@ export default function WorkoutTracker() {
                 </div>
                 </div>
               ))}
-              <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 mt-1">
+              <div data-sets-end className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 mt-1">
                 <button
                   onClick={() => addSet(ex.id)}
                   className="inline-flex items-center gap-1.5 min-h-[44px] text-[12px] text-text-muted hover:text-text-primary bg-transparent border-none cursor-pointer transition-colors"
@@ -3037,7 +3054,7 @@ export default function WorkoutTracker() {
                       ex.unilateral ? 'bg-text-primary text-cream border-text-primary' : 'bg-white text-text-muted border-border hover:border-border-hover'
                     }`}
                   >
-                    <LimbIcon lower={lower} unilateral={!!ex.unilateral} /> {limbWords(lower, !!ex.unilateral)}
+                    <LimbSwitchIcon lower={lower} unilateral={!!ex.unilateral} /> {limbWords(lower, !!ex.unilateral)}
                   </button>
                 ) : ex.laterality === 'unilateral' ? (
                   <span
@@ -3140,7 +3157,7 @@ export default function WorkoutTracker() {
                     <span />
                   </div>
                   {ex.sets.map((set, i) => (
-                    <div key={set.id} className={`${SET_GRID} mb-2`}>
+                    <div key={set.id} data-set-row={set.id} className={`${SET_GRID} mb-2`}>
                       <SetMenu
                         label={setLabels[i]}
                         ariaLabel={`Set ${i + 1} options`}
@@ -3181,7 +3198,7 @@ export default function WorkoutTracker() {
                       {doneTick(set, i)}
                     </div>
                   ))}
-                  <p className="text-[11px] text-text-light mt-1 mb-2">Load = bodyweight + added (use a negative number for assisted reps). Warm-up sets skip RIR.</p>
+                  <p data-sets-end className="text-[11px] text-text-light mt-1 mb-2">Load = bodyweight + added (use a negative number for assisted reps). Warm-up sets skip RIR.</p>
                   <button
                     onClick={() => addSet(ex.id)}
                     className="inline-flex items-center gap-1.5 min-h-[44px] text-[12px] text-text-muted hover:text-text-primary bg-transparent border-none cursor-pointer transition-colors"
@@ -3206,7 +3223,7 @@ export default function WorkoutTracker() {
                   {ex.sets.map((set, i) =>
                     set.left ? (
                       <div key={set.id} className="mb-2.5 pb-2.5 border-b border-border-soft last:border-0 last:pb-0 last:mb-1">
-                        <div className="flex items-center justify-between mb-1">
+                        <div data-set-row={`${set.id}:head`} className="flex items-center justify-between mb-1">
                           <SetMenu
                             label={set.type === 'warmup' ? 'Warm-up' : set.type === 'backoff' ? 'Back-off' : `Set ${setLabels[i]}`}
                             ariaLabel={`Set ${i + 1} options`}
@@ -3219,7 +3236,7 @@ export default function WorkoutTracker() {
                           {doneTick(set, i, 'w-11')}
                         </div>
                         {['left', 'right'].map((side) => (
-                          <div key={side} className="grid grid-cols-[20px_1fr_1fr_48px] gap-2 items-center mb-1.5 last:mb-0">
+                          <div key={side} data-set-row={`${set.id}:${side}`} className="grid grid-cols-[20px_1fr_1fr_48px] gap-2 items-center mb-1.5 last:mb-0">
                             <span className="text-[11px] font-medium uppercase text-text-light">{side === 'left' ? 'L' : 'R'}</span>
                             <NumberField
                               value={set[side]?.weight ?? ''}
@@ -3251,7 +3268,7 @@ export default function WorkoutTracker() {
                         ))}
                       </div>
                     ) : (
-                      <div key={set.id} className={`${SET_GRID} mb-2`}>
+                      <div key={set.id} data-set-row={set.id} className={`${SET_GRID} mb-2`}>
                         <SetMenu
                           label={setLabels[i]}
                           ariaLabel={`Set ${i + 1} options`}
@@ -3290,6 +3307,7 @@ export default function WorkoutTracker() {
                     )
                   )}
                   <button
+                    data-sets-end
                     onClick={() => addSet(ex.id)}
                     className="inline-flex items-center gap-1.5 min-h-[44px] text-[12px] text-text-muted hover:text-text-primary bg-transparent border-none cursor-pointer transition-colors"
                   >
@@ -3322,7 +3340,7 @@ export default function WorkoutTracker() {
 
   return (
     <div className="pt-28 pb-24 px-4 sm:px-6">
-      <div className="max-w-2xl mx-auto">
+      <div data-log-page className="max-w-2xl mx-auto">
         <LogTabs active="/log" />
 
         <motion.div initial={{ opacity: 0, y: 15 }} animate={{ opacity: 1, y: 0 }}>

@@ -41,6 +41,27 @@ export default function LimbIcon({ lower, unilateral, className = 'w-4 h-4' }) {
   )
 }
 
+// The same picture for a button you flip: both limbs stay drawn, and going to one
+// side slides them together until one is left.
+const FLIP = 'transition-[transform,opacity] duration-300 ease-out motion-reduce:transition-none'
+export function LimbSwitchIcon({ lower, unilateral }) {
+  const show = (on, moved) => ({ opacity: on ? 1 : 0, transform: on ? 'none' : moved })
+  if (lower) {
+    return (
+      <span className="relative inline-flex w-4 h-4" aria-hidden="true">
+        <span className={`absolute inset-0 ${FLIP}`} style={show(!unilateral, 'scale(0.6)')}><Footprints className="w-4 h-4" /></span>
+        <span className={`absolute inset-0 ${FLIP}`} style={show(unilateral, 'scale(0.6)')}><OneFoot className="w-4 h-4" /></span>
+      </span>
+    )
+  }
+  return (
+    <span className="inline-flex items-center" aria-hidden="true">
+      <span className={`inline-flex ${FLIP}`} style={show(!unilateral, 'translateX(7px) scale(0.7)')}><HandFist className="w-4 h-4 -scale-x-100" /></span>
+      <span className={`inline-flex -ml-0.5 ${FLIP}`} style={{ transform: unilateral ? 'translateX(-7px)' : 'none' }}><HandFist className="w-4 h-4" /></span>
+    </span>
+  )
+}
+
 // The icon already says arm or leg, so the words name the type of set.
 // `lower` is kept so callers stay the same if that ever changes.
 export function limbWords(lower, unilateral) {
