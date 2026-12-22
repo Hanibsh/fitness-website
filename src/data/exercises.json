@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "generatedAt": "2026-12-16",
+  "generatedAt": "2026-12-22",
   "count": 293,
   "exercises": [
     {
@@ -10515,8 +10515,8 @@
       "implement": "machine"
     },
     {
-      "id": "calf-raise-machine",
-      "name": "Calf Raise Machine",
+      "id": "standing-calf-raise-machine",
+      "name": "Standing Calf Raise - Machine",
       "category": "Legs",
       "subCategory": "Calves",
       "type": "isolation",

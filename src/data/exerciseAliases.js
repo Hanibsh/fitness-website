@@ -78,6 +78,8 @@ export const EXERCISE_ID_ALIASES = {
   'standing-calf-raise-weighted': 'standing-calf-raise-dumbbell',
   'standing-calf-raise': 'standing-calf-raise-dumbbell',
   'seated-calf-raise': 'seated-calf-raise-dumbbell',
+  // 2026-12-22: the standing machine got the family name.
+  'calf-raise-machine': 'standing-calf-raise-machine',
   'copenhagen-adduction-weighted': 'copenhagen-adduction',
   'romanian-deadlift': 'romanian-deadlift-rdl',
   'stiff-leg-deadlift': 'stiff-leg-deadliftsldl',

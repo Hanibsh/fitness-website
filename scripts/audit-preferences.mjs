@@ -54,7 +54,7 @@ const CHAINS = [
     source: 'Pouriq Zarrin — Lower 1/2, "stiff leg calf raises"',
     pattern: 'calf-straight-leg',
     muscle: 'Calves',
-    order: ['leg-press-calf-raise', 'calf-raise-machine', 'smith-machine-standing-calf-raise'],
+    order: ['leg-press-calf-raise', 'standing-calf-raise-machine', 'smith-machine-standing-calf-raise'],
   },
 ]
 

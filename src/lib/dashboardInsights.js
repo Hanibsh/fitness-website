@@ -205,7 +205,7 @@ const STANDARD_FOR_EXERCISE = {
   'dumbbell-bulgarian-split-squat': 'bulgarianSplitSquat',
   'sumo-deadlift': 'sumoDeadlift',
   'barbell-hip-thrusts': 'hipThrust',
-  'calf-raise-machine': 'calfRaise',
+  'standing-calf-raise-machine': 'calfRaise',
   'smith-machine-standing-calf-raise': 'calfRaise',
   'barbell-curl': 'barbellCurl',
   'ez-bar-preacher-curl': 'preacherCurl',
