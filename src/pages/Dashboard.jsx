@@ -1238,10 +1238,10 @@ export default function Dashboard() {
       <Card>
         <SectionHeading icon={Lightbulb}>Advisor</SectionHeading>
         <p className="text-[12px] text-text-muted mb-4 -mt-2">
-          What the engine would change this week — targeted set-trimming only, never a deload.
+          Sets to trim this week.
         </p>
         {advice.length === 0 ? (
-          <p className="text-[13px] text-text-muted">Keep logging — advice appears once there's enough history.</p>
+          <p className="text-[13px] text-text-muted">Not enough logged yet.</p>
         ) : (
           <div className="space-y-4">
             {advice.map((a) => (
