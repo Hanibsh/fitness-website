@@ -16,15 +16,15 @@ import VersionBadge from './VersionBadge'
 
 // `match` is every path a link stands for, so it stays lit across its whole
 // section: Programs over your splits, their days and Import — not only on its
-// own address. The calendar lives on the dashboard and the log in Tools
-// (2026-10-06), so those light Home and Tools. The profile leads the row: the
+// own address. The calendar lives on the dashboard and the log and Progress
+// in Tools, so those light Home and Tools. The profile leads the row: the
 // page works signed out too (its logging settings), so it's always there.
 const navLinks = [
   { to: '/account', label: 'Profile', match: ['/account', '/profile'], profile: true },
   { to: '/', label: 'Home', match: ['/', '/dashboard', '/calendar'], exact: true },
   { to: '/programs', label: 'Programs', match: ['/programs', '/split', '/import'] },
   { to: '/exercises', label: 'Exercises', match: ['/exercises'] },
-  { to: '/tools', label: 'Tools', match: ['/tools', '/log', '/injuries'] },
+  { to: '/tools', label: 'Tools', match: ['/tools', '/log', '/injuries', '/progress'] },
   { to: '/contact', label: 'Contact', match: ['/contact'] },
 ]
 

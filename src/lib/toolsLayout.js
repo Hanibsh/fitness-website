@@ -7,7 +7,7 @@
 //
 // Stored on the device always, and on the account (profiles.tools_layout) when
 // signed in, so it follows you between devices.
-import { Flame, Target, Beef, Pill, Trophy, TrendingDown, Ruler, Dna, ClipboardList, CalendarRange, Footprints, Calculator } from 'lucide-react'
+import { Flame, Target, Beef, Pill, Trophy, TrendingDown, Ruler, Dna, ClipboardList, CalendarRange, Footprints, Calculator, TrendingUp } from 'lucide-react'
 import { openCalculator } from './calculator'
 
 // `onClick` tools aren't pages: the calculator opens the pop-up (App's
@@ -15,6 +15,7 @@ import { openCalculator } from './calculator'
 export const TOOLS = [
   { id: 'log', to: '/log', icon: ClipboardList, title: 'Workout log', desc: 'Track every session set by set — reps, weight, and your training history.' },
   { id: 'split', to: '/programs', icon: CalendarRange, title: 'Training split', desc: 'Plan the split your log follows — days, exercises and rep targets, fixed week or rotating.' },
+  { id: 'progress', to: '/progress', icon: TrendingUp, title: 'Progress', desc: 'Your lifts, bodyweight and food over time, on one graph.' },
   { id: 'calculator', onClick: openCalculator, icon: Calculator, title: 'Calculator', desc: 'Quick maths and unit conversions.' },
   { id: 'tdee', to: '/tools/tdee', icon: Flame, title: 'TDEE calculator', desc: 'Find your Total Daily Energy Expenditure — how many calories you burn per day — plus a protein, fat and carb split for your goal.' },
   { id: 'cardio', to: '/tools/cardio', icon: Footprints, title: 'Cardio calculator', desc: 'How long a walk, run, ride or swim takes to burn the calories you want — at your weight, speed and incline.' },

@@ -3,7 +3,7 @@
 // Most back links in the app follow the site's shape — a calculator goes back
 // to Tools, a split's day to the split — because that's the only way in. A few
 // places are a tap away from EVERY page (the top bar's Clients and your name,
-// and Import, linked from more than one place), and a fixed back link there
+// and Import and Progress, linked from more than one place), and a fixed back link there
 // sends you somewhere you never were. Those remember the page you were on when
 // you went in, and go back to that.
 //
@@ -26,6 +26,7 @@ export const AREAS = {
   coach: ['/coach'],
   account: ['/account', '/profile'],
   import: ['/import'],
+  progress: ['/progress'],
 }
 
 const inArea = (path, prefixes) => prefixes.some((p) => path === p || path.startsWith(`${p}/`))
