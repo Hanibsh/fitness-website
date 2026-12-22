@@ -16,6 +16,8 @@ import { devClientSample } from '../lib/coach'
 import { weekStart } from '../lib/checkins'
 import { foodForm, parseIntake, previousWeek, intakeLine, underFloor } from '../lib/weeklyLog'
 
+const RANGE_OPTIONS = BODYWEIGHT_RANGES.map((r) => ({ value: r.id, label: r.label }))
+
 // A bathroom scale — the kind you step on. Hand-rolled because lucide has no
 // such icon: its `Scale` is a justice/balance scale and `Weight` is a kettlebell,
 // neither of which is what a weigh-in means. Drawn on lucide's own 24x24,
@@ -244,30 +246,25 @@ export default function BodyweightTracker({ user, unit = 'kg', entries: given = 
 
       {weekly && !readOnly && <FoodBlock weekly={weekly} targets={targets} sex={sex} />}
 
+      {/* Stays put when the picked range is empty, so there's a way back. */}
+      {entries.length > 0 && (
+        <GlideSwitch
+          options={RANGE_OPTIONS}
+          value={rangeId}
+          onChange={(id) => { setRangeId(id); setHovered(null) }}
+          label="Range"
+          itemClass="flex-1 min-w-0 py-1.5 text-[11px] sm:text-[12px]"
+          className="mb-4"
+        />
+      )}
+
       {series.length === 0 ? (
         <div className="text-center py-10 border border-dashed border-border">
           <p className="text-[13px] text-text-muted">No weigh-ins in this range yet.</p>
-          {!readOnly && <p className="text-[12px] text-text-light mt-1">Add today's weight above to start your chart.</p>}
+          {!readOnly && !entries.length && <p className="text-[12px] text-text-light mt-1">Add today's weight above to start your chart.</p>}
         </div>
       ) : (
         <>
-          {/* range toggle */}
-          <div className="flex flex-wrap gap-1.5 mb-4">
-            {BODYWEIGHT_RANGES.map((r) => (
-              <button
-                key={r.id}
-                onClick={() => { setRangeId(r.id); setHovered(null) }}
-                className={`px-2.5 py-1 text-[11px] font-medium border cursor-pointer transition-colors ${
-                  r.id === rangeId
-                    ? 'bg-cream-dark text-text-primary border-border-hover'
-                    : 'bg-white text-text-light border-border hover:border-border-hover'
-                }`}
-              >
-                {r.label}
-              </button>
-            ))}
-          </div>
-
           {/* summary */}
           {wk && (
             <div className="bg-cream border border-border px-3 py-2.5 mb-3">
