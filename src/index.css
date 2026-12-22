@@ -499,6 +499,35 @@ body {
   }
 }
 
+/* A picked theme spreading like ink (lib/inkTheme.js). The browser's own
+   cross-fade is off: the new page sits on top, hidden until the script opens
+   the ink shape over it. Taps go through to the page, so a second pick lands
+   while the first is still spreading. */
+::view-transition {
+  pointer-events: none;
+}
+::view-transition-group(root),
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+::view-transition-new(root) {
+  clip-path: circle(0);
+}
+/* Browsers without view transitions: a blot in the new page colour. */
+.ink-blot {
+  position: fixed;
+  z-index: 200;
+  pointer-events: none;
+  will-change: transform, opacity;
+}
+.theme-flip *,
+.theme-flip *::before,
+.theme-flip *::after {
+  transition: none !important;
+}
+
 /* Finish session, when tapped: one soft ring that grows and fades.
    Transform + opacity only, so it stays on the compositor — the site
    animations were reverted for not being smooth on a phone. Fades with the

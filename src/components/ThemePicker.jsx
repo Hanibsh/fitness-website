@@ -1,18 +1,25 @@
 import { Check } from 'lucide-react'
 import { useAuth } from '../lib/auth'
 import { saveProfile } from '../lib/profile'
-import { THEMES, setTheme, useTheme } from '../lib/theme'
+import { inkTheme } from '../lib/inkTheme'
+import { THEMES, useTheme } from '../lib/theme'
 
 // The profile page's Appearance section: one card per theme, drawn in that
 // theme's own colours (page, card, ink) whatever the current theme is, so you
-// can see what you're picking. Applies on tap; saved on this device, and on
+// can see what you're picking. Spreads from the tap like ink; saved on this device, and on
 // the account when signed in so your other devices follow.
 export default function ThemePicker() {
   const current = useTheme()
   const { user, mergeProfile } = useAuth()
 
-  function pick(id) {
-    setTheme(id)
+  function pick(id, e) {
+    // A keyboard pick has no tap point, so it spreads from the card's middle.
+    const card = e.currentTarget.getBoundingClientRect()
+    const tapped = e.detail > 0
+    inkTheme(id, {
+      x: tapped ? e.clientX : card.left + card.width / 2,
+      y: tapped ? e.clientY : card.top + card.height / 2,
+    })
     if (user) {
       mergeProfile({ theme: id })
       saveProfile(user.id, { theme: id }).catch(() => {})
@@ -28,7 +35,7 @@ export default function ThemePicker() {
           <button
             key={t.id}
             type="button"
-            onClick={() => pick(t.id)}
+            onClick={(e) => pick(t.id, e)}
             aria-pressed={on}
             className={`text-left p-0 cursor-pointer bg-white border transition-colors ${
               on ? 'border-text-primary' : 'border-border hover:border-border-hover'
