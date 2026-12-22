@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { ArrowLeft, ChevronLeft, ChevronRight, HeartPulse, BarChart3, Activity, List } from 'lucide-react'
+import { ArrowLeft, ChevronLeft, ChevronRight, ChevronDown, HeartPulse, BarChart3, Activity, List } from 'lucide-react'
 import Card from '../components/Card'
 import SectionHeading from '../components/SectionHeading'
 import MiniStat from '../components/MiniStat'
@@ -11,14 +11,15 @@ import { fetchRemoteHistory, fetchRemoteProgram } from '../lib/workoutRemote'
 import { readSnapshot } from '../lib/snapshot'
 import { usePlanPerson } from '../lib/profilePrefill'
 import { weekStart } from '../lib/dashboardInsights'
-import { cardioWeek, cardioWeeks, cardioEntries, cardioByActivity, shiftWeek } from '../lib/cardioStats'
+import { cardioWeek, cardioWeeks, cardioEntries, cardioDays, cardioByActivity, shiftWeek } from '../lib/cardioStats'
+import { W, niceScale, useChartAxis, labelWidth } from '../lib/chartAxis'
 import { weeklyCardio } from '../lib/cardioPlan'
 import { scheduleMode } from '../lib/program'
 import { formatDuration } from '../lib/cardio'
 
 // Your cardio in full — /cardio, opened from the dashboard's Cardio card:
 // any week's totals, the last 12 weeks as bars, each activity's share, and
-// every entry (tap one for its session).
+// every day's cardio (tap a day for its entries, an entry for its session).
 
 const WEEKS = 12
 const PAGE = 10
@@ -73,9 +74,11 @@ export default function Cardio() {
   const [week, setWeek] = useState(thisWeek)
   const [metric, setMetric] = useState('minutes')
   const [shown, setShown] = useState(PAGE)
+  const [openDay, setOpenDay] = useState(null)
   const [openSession, setOpenSession] = useState(null)
 
   const entries = useMemo(() => (sessions ? cardioEntries(sessions, unit) : []), [sessions, unit])
+  const days = useMemo(() => cardioDays(entries), [entries])
   const weeks = useMemo(() => (sessions ? cardioWeeks(sessions, unit, now, WEEKS) : []), [sessions, unit, now])
   const totals = useMemo(() => (sessions ? cardioWeek(sessions, unit, week) : null), [sessions, unit, week])
   const activities = useMemo(() => cardioByActivity(entries, weeks[0]?.start ?? -Infinity), [entries, weeks])
@@ -188,35 +191,64 @@ export default function Cardio() {
           )}
         </Card>
 
-        {/* ---- Every entry --------------------------------------------------- */}
+        {/* ---- Every day ----------------------------------------------------- */}
         <Card>
           <SectionHeading icon={List}>Recent</SectionHeading>
           <ul className="m-0 p-0 list-none divide-y divide-border">
-            {entries.slice(0, shown).map((e) => (
-              <li key={e.key}>
-                <button
-                  type="button"
-                  onClick={() => setOpenSession(sessions.find((s) => s.id === e.sessionId) || null)}
-                  className="w-full flex items-start justify-between gap-3 py-3 bg-transparent border-none cursor-pointer text-left group"
-                >
-                  <span className="min-w-0">
-                    <span className="block text-[13px] font-medium text-text-primary break-words group-hover:underline">{e.name}</span>
-                    <span className="block text-[12px] text-text-muted mt-0.5">
-                      {[
-                        `${e.minutes} min`,
-                        e.distance ? `${e.distance} ${e.distanceUnit}` : null,
-                        e.kcal ? `${fmt(e.kcal)} cal` : null,
-                        e.intervals > 1 ? `${e.intervals} intervals` : null,
-                      ].filter(Boolean).join(' · ')}
+            {days.slice(0, shown).map((d) => {
+              const open = openDay === d.key
+              return (
+                <li key={d.key}>
+                  <button
+                    type="button"
+                    onClick={() => setOpenDay(open ? null : d.key)}
+                    aria-expanded={open}
+                    className="w-full flex items-start justify-between gap-3 py-3 bg-transparent border-none cursor-pointer text-left group"
+                  >
+                    <span className="min-w-0">
+                      <span className="block text-[13px] font-medium text-text-primary break-words group-hover:underline">{d.names.join(' · ')}</span>
+                      <span className="block text-[12px] text-text-muted mt-0.5">
+                        {[
+                          formatDuration(d.minutes),
+                          d.distance ? `${d.distance} ${d.distanceUnit}` : null,
+                          d.kcal ? `${fmt(d.kcal)} cal` : null,
+                        ].filter(Boolean).join(' · ')}
+                      </span>
                     </span>
-                    {e.settings && <span className="block text-[12px] text-text-light mt-0.5 break-words">{e.settings}</span>}
-                  </span>
-                  <span className="text-[12px] text-text-muted shrink-0 pt-px">{weekday(e.date)}</span>
-                </button>
-              </li>
-            ))}
+                    <span className="shrink-0 pt-px inline-flex items-center gap-1 text-[12px] text-text-muted">
+                      {weekday(d.date)}
+                      <ChevronDown className={`w-3.5 h-3.5 ${open ? 'rotate-180' : ''}`} aria-hidden="true" />
+                    </span>
+                  </button>
+                  {open && (
+                    <ul className="m-0 mb-3 p-0 list-none border-l-2 border-border">
+                      {d.entries.map((e) => (
+                        <li key={e.key}>
+                          <button
+                            type="button"
+                            onClick={() => setOpenSession(sessions.find((s) => s.id === e.sessionId) || null)}
+                            className="w-full min-h-[44px] pl-3 py-2 bg-transparent border-none cursor-pointer text-left group"
+                          >
+                            <span className="block text-[13px] text-text-primary break-words group-hover:underline">{e.name}</span>
+                            <span className="block text-[12px] text-text-muted mt-0.5">
+                              {[
+                                `${e.minutes} min`,
+                                e.distance ? `${e.distance} ${e.distanceUnit}` : null,
+                                e.kcal ? `${fmt(e.kcal)} cal` : null,
+                                e.intervals > 1 ? `${e.intervals} intervals` : null,
+                              ].filter(Boolean).join(' · ')}
+                            </span>
+                            {e.settings && <span className="block text-[12px] text-text-light mt-0.5 break-words">{e.settings}</span>}
+                          </button>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </li>
+              )
+            })}
           </ul>
-          {shown < entries.length && (
+          {shown < days.length && (
             <button
               type="button"
               onClick={() => setShown((n) => n + PAGE)}
@@ -247,51 +279,119 @@ function Shell({ children }) {
   )
 }
 
-// Bars for each week, the plan as a dashed line where the metric has one (a
-// fixed-week split's minutes or calories). Tapping a bar opens that week above.
+// Bars for each week on a round-number grid, the plan as a dashed line where
+// the metric has one (a fixed-week split's minutes or calories). Hovering a bar
+// reads it out; tapping opens that week above. Axis labels stay 11px at any
+// width (lib/chartAxis.js), the same as the progress charts.
+const CHART_PX = 176
+const BAR_GAP_PX = 2
+const BAR_RADIUS_PX = 4
+
+// A rect with only its top corners rounded, anchored to the baseline.
+function barPath(x, y, w, h, r) {
+  const rr = Math.min(r, w / 2, h)
+  return `M ${x} ${y + h} V ${y + rr} Q ${x} ${y} ${x + rr} ${y} H ${x + w - rr} Q ${x + w} ${y} ${x + w} ${y + rr} V ${y + h} Z`
+}
+
 function WeekBars({ weeks, metric, plan, selected, onSelect, unit }) {
+  const [hover, setHover] = useState(null)
   const value = (w) => w[metric] || 0
   const planValue = metric === 'minutes' ? plan?.minutes : metric === 'kcal' ? plan?.kcal : null
-  const max = Math.max(1, planValue || 0, ...weeks.map(value))
+  const top = Math.max(planValue || 0, ...weeks.map(value))
+  const scale = niceScale(0, top > 0 ? top : 1, 4)
+  const axis = useChartAxis(scale.labels, { heightPx: CHART_PX })
+  const { ref, k, h, fontSize, pad, plotW, plotH, yLabelX, yLabelDy, dateY } = axis
+  const yFor = (v) => pad.t + plotH * (1 - (v - scale.min) / (scale.max - scale.min))
+  const band = plotW / weeks.length
+  const gap = Math.min(BAR_GAP_PX * k, band / 3)
+  const barW = band - gap
+  // Week labels from the newest back, as many as fit without touching.
+  const labelW = labelWidth('30 Sep', fontSize) + 14 * k
+  const every = Math.max(1, Math.ceil(labelW / band))
   const suffix = metric === 'minutes' ? ' min' : metric === 'kcal' ? ' cal' : ` ${unit}`
-  const sel = weeks.find((w) => w.start === selected)
+  const shownWeek = weeks.find((w) => w.start === (hover ?? selected))
   return (
     <div>
-      <p className="text-[12px] text-text-muted mb-2">
-        {sel ? `Week of ${day(sel.start)}: ${fmt(value(sel))}${suffix}` : 'Tap a week to see it above.'}
+      <p className="text-[12px] text-text-muted mb-2 min-h-[18px]">
+        {shownWeek ? `Week of ${day(shownWeek.start)}: ${fmt(value(shownWeek))}${suffix}` : 'Tap a week to see it above.'}
         {planValue ? ` · plan ${fmt(planValue)}${suffix}` : ''}
       </p>
-      <div className="relative h-32">
-        {planValue > 0 && (
-          <div
-            className="absolute left-0 right-0 border-t border-dashed border-text-muted pointer-events-none"
-            style={{ bottom: `${(100 * planValue) / max}%` }}
-            aria-hidden="true"
-          />
-        )}
-        <div className="flex items-end gap-1 sm:gap-1.5 h-full">
-          {weeks.map((w) => {
-            const v = value(w)
-            const on = w.start === selected
-            return (
-              <button
-                key={w.start}
-                type="button"
-                onClick={() => onSelect(w.start)}
+      <svg ref={ref} viewBox={`0 0 ${W} ${h}`} className="w-full h-auto select-none" onMouseLeave={() => setHover(null)}>
+        {scale.values.map((v, i) => (
+          <g key={v}>
+            <line x1={pad.l} y1={yFor(v)} x2={W - pad.r} y2={yFor(v)} stroke="currentColor" className="text-border" strokeWidth={k} />
+            <text x={yLabelX} y={yFor(v) + yLabelDy} textAnchor="end" fontSize={fontSize} fill="currentColor" className="text-text-light">
+              {scale.labels[i]}
+            </text>
+          </g>
+        ))}
+        {weeks.map((w, i) => {
+          const v = value(w)
+          const x = pad.l + i * band + gap / 2
+          const y = yFor(v)
+          const bh = pad.t + plotH - y
+          const on = w.start === selected
+          const lit = on || w.start === hover
+          const labelled = (weeks.length - 1 - i) % every === 0
+          return (
+            <g key={w.start}>
+              {v > 0 && (
+                <path
+                  d={barPath(x, y, barW, Math.max(bh, k), BAR_RADIUS_PX * k)}
+                  fill="currentColor"
+                  className={lit ? 'text-text-primary' : 'text-text-light'}
+                />
+              )}
+              {labelled && (() => {
+                // Centred under its bar, unless that would run off the chart's edge.
+                const half = labelWidth(day(w.start), fontSize) / 2
+                const mid = x + barW / 2
+                const [tx, anchor] = mid + half > W ? [x + barW, 'end'] : mid - half < 0 ? [x, 'start'] : [mid, 'middle']
+                return (
+                  <text x={tx} y={dateY} textAnchor={anchor} fontSize={fontSize} fill="currentColor" className={on ? 'text-text-primary' : 'text-text-light'}>
+                    {day(w.start)}
+                  </text>
+                )
+              })()}
+              {/* The whole column is the target, not just the bar. */}
+              <rect
+                x={pad.l + i * band}
+                y={pad.t}
+                width={band}
+                height={plotH}
+                fill="transparent"
+                role="button"
+                tabIndex={0}
                 aria-label={`Week of ${day(w.start)}: ${fmt(v)}${suffix}`}
                 aria-pressed={on}
-                className="flex-1 h-full flex flex-col justify-end bg-transparent border-none p-0 cursor-pointer"
-              >
-                <span className={`block w-full ${on ? 'bg-text-primary' : 'bg-text-light'}`} style={{ height: `${(100 * v) / max}%`, minHeight: v > 0 ? 2 : 0 }} />
-              </button>
-            )
-          })}
-        </div>
-      </div>
-      <div className="flex justify-between text-[10px] text-text-light mt-1.5">
-        <span>{day(weeks[0].start)}</span>
-        <span>This week</span>
-      </div>
+                style={{ cursor: 'pointer', outline: 'none' }}
+                onMouseEnter={() => setHover(w.start)}
+                onFocus={() => setHover(w.start)}
+                onBlur={() => setHover(null)}
+                onClick={() => onSelect(w.start)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault()
+                    onSelect(w.start)
+                  }
+                }}
+              />
+            </g>
+          )
+        })}
+        {planValue > 0 && (
+          <line
+            x1={pad.l}
+            y1={yFor(planValue)}
+            x2={W - pad.r}
+            y2={yFor(planValue)}
+            stroke="currentColor"
+            className="text-text-muted pointer-events-none"
+            strokeWidth={1.25 * k}
+            strokeDasharray={`${5 * k} ${4 * k}`}
+          />
+        )}
+      </svg>
     </div>
   )
 }

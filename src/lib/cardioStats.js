@@ -77,6 +77,36 @@ export function cardioEntries(sessions, unit = 'kg') {
   return out.sort((a, b) => b.date - a.date)
 }
 
+// Entries (newest first, from cardioEntries) folded into one row per calendar
+// day: the day's activities in the order done, its totals, and the entries
+// themselves for the expanded view. Newest day first.
+export function cardioDays(entries) {
+  const days = []
+  const byDay = new Map()
+  for (const e of entries) {
+    const d = new Date(e.date)
+    d.setHours(0, 0, 0, 0)
+    const key = d.getTime()
+    let day = byDay.get(key)
+    if (!day) {
+      day = { key, date: key, entries: [], minutes: 0, distance: 0, kcal: 0, distanceUnit: e.distanceUnit }
+      byDay.set(key, day)
+      days.push(day)
+    }
+    day.entries.push(e)
+    day.minutes += e.minutes
+    day.distance += e.distance
+    day.kcal += e.kcal
+  }
+  for (const day of days) {
+    // Oldest session first, entries in their logged order (the sort is stable).
+    day.entries.sort((a, b) => a.date - b.date)
+    day.distance = Math.round(day.distance * 10) / 10
+    day.names = [...new Set(day.entries.map((e) => e.name))]
+  }
+  return days
+}
+
 // Entries since `from`, grouped by movement name, most minutes first:
 //   { name, count, minutes, share (0-100), distance, kcal, longest }
 // `longest` is the group's longest entry — its settings say how it was done.
