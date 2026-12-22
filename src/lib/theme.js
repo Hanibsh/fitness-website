@@ -50,6 +50,15 @@ export function effectiveTheme() {
   return storedTheme() || (systemPrefersDark() ? 'dark' : 'light')
 }
 
+// Colours the browser's own chrome: see applyTheme for why it's replaced.
+export function setBarColor(color) {
+  document.querySelectorAll('meta[name="theme-color"]').forEach((m) => m.remove())
+  const next = document.createElement('meta')
+  next.setAttribute('name', 'theme-color')
+  next.setAttribute('content', color)
+  document.head.appendChild(next)
+}
+
 export function applyTheme(theme) {
   if (typeof document === 'undefined') return
   const t = themeById(theme) || THEMES[0]
@@ -63,11 +72,7 @@ export function applyTheme(theme) {
   //   2. The tag is replaced rather than edited in place, because older iOS
   //      Safari reads theme-color on insert and won't repaint for a mutated
   //      `content` attribute.
-  document.querySelectorAll('meta[name="theme-color"]').forEach((m) => m.remove())
-  const next = document.createElement('meta')
-  next.setAttribute('name', 'theme-color')
-  next.setAttribute('content', t.bar)
-  document.head.appendChild(next)
+  setBarColor(t.bar)
 }
 
 export function setTheme(theme) {

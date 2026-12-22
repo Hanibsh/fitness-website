@@ -1,6 +1,7 @@
 import { flushSync } from 'react-dom'
 import { reducedMotion } from './glide'
-import { effectiveTheme, setTheme, themeById } from './theme'
+import { effectiveTheme, setBarColor, setTheme, themeById } from './theme'
+import { barFollowsInk, holdTopBar, soakTopBar } from './topBar'
 
 // Picking a theme: the new one spreads from the tap across the screen like ink
 // on paper. Only the picker uses this; anything that sets a theme without a tap
@@ -10,7 +11,8 @@ import { effectiveTheme, setTheme, themeById } from './theme'
 // Two versions:
 //   View transitions (Chrome, Safari 18+): the browser holds a picture of the
 //     old page and the new page is uncovered inside a growing ink shape, so both
-//     themes are on screen at once.
+//     themes are on screen at once. On iPhone the navbar sits this out and
+//     fades along with the clock area once the page is filled (topBar.js).
 //   Everything older (the iPhone 6s Plus stops at iOS 15): a blot in the new
 //     page colour spreads over the page, the theme flips under it, and the blot
 //     fades. Transform + opacity only, so it stays on the GPU.
@@ -64,10 +66,20 @@ function inkShape({ x, y, radius, ragged, edge, t }) {
 
 // How far the ink has to reach to clear the farthest corner, with room for the
 // strip behind a phone browser's own bars.
+const BROWSER_BARS = 80
 function reachFrom({ x, y }) {
   const w = window.innerWidth
   const h = window.innerHeight
-  return Math.hypot(Math.max(x, w - x), Math.max(y, h - y)) + 80
+  return Math.hypot(Math.max(x, w - x), Math.max(y, h - y)) + BROWSER_BARS
+}
+
+// When the home-screen app's whole screen is under ink, 0 to 1. It has no
+// browser bars, so the rest of the spread is out of sight and only makes the
+// navbar wait.
+function filledAt(origin) {
+  if (!window.navigator.standalone) return 1
+  const reach = reachFrom(origin)
+  return 1 - (1 - (reach - BROWSER_BARS) / reach) ** (1 / SLOWING)
 }
 
 // Every colour at once, in one go. Buttons and cards normally fade between
@@ -86,12 +98,19 @@ function flip(id) {
 function spreadPage(id, origin) {
   let stopped = false
   let ink = null
+  let filled = 0
+  const bar = barFollowsInk()
+  const oldBar = themeById(effectiveTheme()).bar
+  if (bar) holdTopBar()
   const transition = document.startViewTransition(() => {
     // A newer pick took over before the browser got to this one.
-    if (!stopped) flip(id)
+    if (stopped) return
+    flip(id)
+    if (bar) setBarColor(oldBar)
   })
   const stop = () => {
     stopped = true
+    clearTimeout(filled)
     transition.skipTransition()
   }
   stopCurrent = stop
@@ -118,6 +137,8 @@ function spreadPage(id, origin) {
         { clipPath },
         { duration: SPREAD_MS, fill: 'both', pseudoElement: '::view-transition-new(root)' },
       )
+      // A couple of frames late rather than early: early would snap the edge.
+      if (bar && !stopped) filled = setTimeout(() => transition.skipTransition(), SPREAD_MS * filledAt(origin) + 40)
     })
     // Skipped (a newer pick, or the page is hidden): the theme still flips.
     .catch(() => {})
@@ -127,7 +148,10 @@ function spreadPage(id, origin) {
     .then(() => {
       // It holds its last frame, which the next spread would start from.
       ink?.cancel()
-      if (stopCurrent === stop) stopCurrent = null
+      clearTimeout(filled)
+      if (stopCurrent !== stop) return
+      stopCurrent = null
+      if (bar) soakTopBar(id)
     })
 }
 

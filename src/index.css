@@ -521,6 +521,7 @@ body {
   pointer-events: none;
   will-change: transform, opacity;
 }
+.theme-flip,
 .theme-flip *,
 .theme-flip *::before,
 .theme-flip *::after {

@@ -85,7 +85,7 @@ export default function Navbar() {
   // One solid colour, no backdrop-blur or see-through: iOS 26 matches the clock
   // area to it, and lays its own blur over the bar when it can't.
   return (
-    <nav className="fixed top-0 left-0 right-0 z-50 bg-surface-nav border-b border-border">
+    <nav data-top-bar className="fixed top-0 left-0 right-0 z-50 bg-surface-nav border-b border-border">
       <div className="status-strip" aria-hidden="true" />
       <div className="max-w-5xl mx-auto px-6 h-14 flex items-center justify-between">
         <div className="flex items-center gap-2">
