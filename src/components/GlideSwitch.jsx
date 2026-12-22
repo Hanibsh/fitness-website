@@ -4,7 +4,7 @@ import { GLIDE_EASE, GLIDE_MS, reducedMotion } from '../lib/glide'
 // A joined switch (Week | Month | 3 Months) whose dark block glides to the
 // option you tap. For picking ONE of a few in a single row.
 //
-//   options    [{ value, label }]
+//   options    [{ value, label, words }]; `words` is read out for a short label
 //   itemClass  each button's padding and text size
 //   className  the box: width, margins
 //   tabs       a tablist rather than a group of pressed buttons
@@ -68,6 +68,7 @@ export default function GlideSwitch({ options, value, onChange, itemClass = '', 
             role={tabs ? 'tab' : undefined}
             aria-selected={tabs ? on : undefined}
             aria-pressed={tabs ? undefined : on}
+            aria-label={o.words}
             onClick={() => pick(o.value)}
             className={`relative font-medium bg-transparent border-none cursor-pointer transition-colors ${itemClass} ${
               on ? 'text-cream' : 'text-text-muted hover:text-text-primary'

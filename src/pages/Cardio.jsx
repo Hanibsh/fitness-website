@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { ArrowLeft, ChevronLeft, ChevronRight, ChevronDown, HeartPulse, BarChart3, Activity, List } from 'lucide-react'
 import Card from '../components/Card'
+import GlideSwitch from '../components/GlideSwitch'
 import SectionHeading from '../components/SectionHeading'
 import MiniStat from '../components/MiniStat'
 import SessionSummary from '../components/SessionSummary'
@@ -32,10 +33,9 @@ const METRICS = [
   { id: 'distance', label: 'Distance' },
 ]
 
-const toggleCls = (on) =>
-  `px-2.5 py-1 text-[11px] font-medium border cursor-pointer transition-colors ${
-    on ? 'bg-cream-dark text-text-primary border-border-hover' : 'bg-white text-text-light border-border hover:border-border-hover'
-  }`
+const RANGE_OPTIONS = CARDIO_RANGES.map((r) => ({ value: r.id, label: r.label, words: r.words }))
+const METRIC_OPTIONS = METRICS.map((m) => ({ value: m.id, label: m.label }))
+const SWITCH_ITEM = 'flex-1 py-1.5 text-[12px]'
 const arrowCls =
   'w-8 h-8 inline-flex items-center justify-center bg-white border border-border hover:border-border-hover cursor-pointer transition-colors disabled:opacity-40 disabled:cursor-default disabled:hover:border-border'
 
@@ -147,20 +147,8 @@ export default function Cardio() {
         {/* ---- Over time ----------------------------------------------------- */}
         <Card>
           <SectionHeading icon={BarChart3}>Over time</SectionHeading>
-          <div className="flex flex-wrap gap-1.5 mb-2" role="group" aria-label="Range">
-            {CARDIO_RANGES.map((r) => (
-              <button key={r.id} type="button" onClick={() => setRangeId(r.id)} aria-pressed={r.id === rangeId} aria-label={r.words} className={toggleCls(r.id === rangeId)}>
-                {r.label}
-              </button>
-            ))}
-          </div>
-          <div className="flex flex-wrap gap-1.5 mb-5" role="group" aria-label="Measure">
-            {METRICS.map((m) => (
-              <button key={m.id} type="button" onClick={() => setMetric(m.id)} aria-pressed={m.id === metric} className={toggleCls(m.id === metric)}>
-                {m.label}
-              </button>
-            ))}
-          </div>
+          <GlideSwitch options={RANGE_OPTIONS} value={rangeId} onChange={setRangeId} label="Range" itemClass={SWITCH_ITEM} className="mb-2" />
+          <GlideSwitch options={METRIC_OPTIONS} value={metric} onChange={setMetric} label="Measure" itemClass={SWITCH_ITEM} className="mb-5" />
           <RangeBars key={rangeId} range={range} metric={metric} plan={plan} selected={week} onSelect={setWeek} />
         </Card>
 
