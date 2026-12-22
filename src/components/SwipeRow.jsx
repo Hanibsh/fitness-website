@@ -1,4 +1,5 @@
-import { useEffect, useLayoutEffect, useRef } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import HoldBubble from './HoldBubble'
 import { GLIDE_EASE, GLIDE_MS, reducedMotion } from '../lib/glide'
 
 // A row you slide left to reach its buttons. Sliding is touch only, so either
@@ -7,8 +8,9 @@ import { GLIDE_EASE, GLIDE_MS, reducedMotion } from '../lib/glide'
 //   actions   [{ label, icon, onSelect, destructive, leaves }], left to right.
 //             `leaves`: the row goes away with it, so it slides off first.
 //             None: nothing slides.
-//   hold      what the row is called. Holding it, or a right-click, opens the
-//             buttons too, and the keyboard gets an "Options for …" button
+//   hold      what the row is called. Holding it, or a right-click, pops up a
+//             bubble with the same options (HoldBubble), and the keyboard gets
+//             an "Options for …" button
 //   full      a slide past half the row runs the last action straight away
 //   bodyClass what moves: the row's own padding belongs here
 //
@@ -33,10 +35,11 @@ export default function SwipeRow({ actions = [], full = false, hold = '', classN
   const at = useRef(0) // where it rests or is heading: 0 or less
   const touch = useRef(null) // { id, x, y, from, sliding, last, held }
   const slidAt = useRef(0) // when a slide or hold ended: its click isn't a tap
-  const wasHeld = useRef(false) // it was a hold
   const timer = useRef(null)
   const holding = useRef(null)
   const listening = useRef(null)
+  const optionsButton = useRef(null)
+  const [bubble, setBubble] = useState(null) // where it points: { x, y, focus }
   const width = actions.length * BUTTON
 
   // --- Moving it ---
@@ -136,17 +139,30 @@ export default function SwipeRow({ actions = [], full = false, hold = '', classN
     if (e.target.closest('[aria-roledescription="sortable"], input[type="range"], textarea')) return
     if (!mouse && (e.clientX < EDGE || e.clientX > window.innerWidth - EDGE)) return
     touch.current = { id: e.pointerId, mouse, x: e.clientX, y: e.clientY, sliding: false, last: { x: e.clientX, t: e.timeStamp, v: 0 } }
-    if (hold && !listening.current) holding.current = setTimeout(held, HOLD)
+    const { clientX: x, clientY: y } = e
+    if (hold && !listening.current) holding.current = setTimeout(() => pop({ x, y }), HOLD)
   }
 
-  // Held long enough: open, and whatever the finger does next isn't a tap.
-  function held() {
+  // Held long enough: whatever the finger does next isn't a tap, or a scroll.
+  function pop(where) {
     clearTimeout(holding.current)
     if (touch.current) touch.current.held = true
-    if (listening.current) return
     openRow?.current.close()
-    open()
+    setBubble((b) => b ?? where)
   }
+
+  function unpop() {
+    if (bubble?.focus) optionsButton.current?.focus({ preventScroll: true })
+    setBubble(null)
+  }
+
+  useEffect(() => {
+    if (!hold) return
+    const el = outer.current
+    const still = (e) => { if (touch.current?.held && e.cancelable) e.preventDefault() }
+    el.addEventListener('touchmove', still, { passive: false })
+    return () => el.removeEventListener('touchmove', still)
+  }, [hold])
 
   function letGo() {
     clearTimeout(holding.current)
@@ -190,7 +206,6 @@ export default function SwipeRow({ actions = [], full = false, hold = '', classN
     letGo()
     if (!t.sliding && !t.held) return
     slidAt.current = Date.now()
-    wasHeld.current = !!t.held
     if (t.held) return
     const cancelled = e.type === 'pointercancel'
     if (t.past && !cancelled) return run(actions[actions.length - 1])
@@ -204,7 +219,7 @@ export default function SwipeRow({ actions = [], full = false, hold = '', classN
   function click(e) {
     if (!outer.current.contains(e.target)) return // a pop-up opened from the row
     const slid = Date.now() - slidAt.current < 350
-    if (panel.current.contains(e.target) && !(slid && wasHeld.current)) return
+    if (panel.current.contains(e.target)) return
     if (!slid && !listening.current) return
     e.preventDefault()
     e.stopPropagation()
@@ -214,13 +229,13 @@ export default function SwipeRow({ actions = [], full = false, hold = '', classN
   function rightClick(e) {
     if (!hold || !width || !body.current.contains(e.target)) return
     e.preventDefault() // also Android's own menu for a long press
-    held()
+    pop({ x: e.clientX, y: e.clientY })
   }
 
-  function openByKey(e) {
+  function popByKey(e) {
     e.stopPropagation() // the row itself is a link
-    held()
-    panel.current.querySelector('button').focus({ preventScroll: true })
+    const r = outer.current.getBoundingClientRect()
+    pop({ x: r.left + r.width / 2, y: r.top + r.height / 2, focus: true })
   }
 
   const last = actions[actions.length - 1]
@@ -228,8 +243,6 @@ export default function SwipeRow({ actions = [], full = false, hold = '', classN
     <div
       ref={outer}
       className={`relative ${className}`}
-      // On the whole row, not what moves: after a hold the buttons have slid in
-      // under the pointer by the time it lets go.
       onPointerDown={down}
       onPointerMove={move}
       onPointerUp={up}
@@ -237,7 +250,6 @@ export default function SwipeRow({ actions = [], full = false, hold = '', classN
       onPointerLeave={(e) => { if (e.pointerType !== 'touch') letGo() }}
       onContextMenu={rightClick}
       onClickCapture={click}
-      onKeyDown={hold ? (e) => { if (e.key === 'Escape' && listening.current) close() } : undefined}
     >
       <div
         ref={body}
@@ -248,8 +260,10 @@ export default function SwipeRow({ actions = [], full = false, hold = '', classN
       </div>
       {hold && width > 0 && (
         <button
+          ref={optionsButton}
           type="button"
-          onClick={openByKey}
+          aria-haspopup="menu"
+          onClick={popByKey}
           className="sr-only focus-visible:not-sr-only focus-visible:absolute focus-visible:right-1 focus-visible:top-1 bg-text-primary text-cream text-[11px] font-medium border-none px-2 py-1"
         >
           Options for {hold}
@@ -273,6 +287,7 @@ export default function SwipeRow({ actions = [], full = false, hold = '', classN
           </button>
         ))}
       </div>
+      {bubble && width > 0 && <HoldBubble at={bubble} label={`Options for ${hold}`} actions={actions} onClose={unpop} />}
     </div>
   )
 }
