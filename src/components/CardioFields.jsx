@@ -1,3 +1,4 @@
+import GlideSwitch from './GlideSwitch'
 import NumberField from './NumberField'
 import NumberWheel from './NumberWheel'
 import {
@@ -24,7 +25,14 @@ const inputCls = 'bg-cream border border-border px-1 py-1.5 text-center text-tex
 const tagCls = 'text-[10px] uppercase tracking-wider text-text-light'
 const round1 = (n) => Math.round(n * 10) / 10
 
-function Chip({ active, onClick, children, sub }) {
+const SWITCH_ITEM = 'px-2 py-1 text-[11px] leading-tight'
+const EFFORT_ITEM = 'flex-auto min-w-0 px-1 sm:px-2 py-1 text-[11px] leading-tight'
+const BY_OPTIONS = [{ value: 'minutes', label: 'Minutes' }, { value: 'kcal', label: 'Calories' }]
+const PLACE_OPTIONS = [{ value: false, label: 'Treadmill' }, { value: true, label: 'Outdoors' }]
+const levelOptions = ({ levels }) => levels.map((l, i) => ({ value: i, label: l.label, sub: l.sub }))
+
+// For choices that wrap onto more rows; a single row is a GlideSwitch.
+function Chip({ active, onClick, children }) {
   return (
     <button
       type="button"
@@ -35,7 +43,6 @@ function Chip({ active, onClick, children, sub }) {
       }`}
     >
       {children}
-      {sub && <span className={`block text-[9px] font-normal ${active ? 'text-cream-70' : 'text-text-light'}`}>{sub}</span>}
     </button>
   )
 }
@@ -109,10 +116,7 @@ export default function CardioFields({ value, onChange, unit = 'kg', weightKg = 
           />
         </div>
         {value.activity === 'run' && (
-          <div className="flex gap-1">
-            <Chip active={!p.outdoors} onClick={() => setParams({ outdoors: false })}>Treadmill</Chip>
-            <Chip active={!!p.outdoors} onClick={() => setParams({ outdoors: true })}>Outdoors</Chip>
-          </div>
+          <GlideSwitch options={PLACE_OPTIONS} value={!!p.outdoors} onChange={(outdoors) => setParams({ outdoors })} label={`${label} place`} itemClass={SWITCH_ITEM} />
         )}
       </>
     )
@@ -154,21 +158,13 @@ export default function CardioFields({ value, onChange, unit = 'kg', weightKg = 
           ))}
         </div>
         {stroke.levels.length > 1 && (
-          <div className="flex flex-wrap gap-1">
-            {stroke.levels.map((l, i) => (
-              <Chip key={l.label} active={(p.level ?? 0) === i} onClick={() => setParams({ level: i })} sub={l.sub}>{l.label}</Chip>
-            ))}
-          </div>
+          <GlideSwitch options={levelOptions(stroke)} value={p.level ?? 0} onChange={(level) => setParams({ level })} label={`${label} effort`} itemClass={EFFORT_ITEM} className="w-max max-w-full" />
         )}
       </div>
     )
   } else if (a?.kind === 'level' && a.levels.length > 1) {
     settings = (
-      <div className="flex flex-wrap gap-1">
-        {a.levels.map((l, i) => (
-          <Chip key={l.label} active={(p.level ?? 0) === i} onClick={() => setParams({ level: i })} sub={l.sub}>{l.label}</Chip>
-        ))}
-      </div>
+      <GlideSwitch options={levelOptions(a)} value={p.level ?? 0} onChange={(level) => setParams({ level })} label={`${label} effort`} itemClass={EFFORT_ITEM} className="max-w-full" />
     )
   }
 
@@ -184,10 +180,7 @@ export default function CardioFields({ value, onChange, unit = 'kg', weightKg = 
         </div>
       )}
       <div className="flex flex-wrap items-center gap-x-2 gap-y-2">
-        <div className="inline-flex">
-          <Chip active={t.by !== 'kcal'} onClick={() => pickBy('minutes')}>Minutes</Chip>
-          <Chip active={t.by === 'kcal'} onClick={() => pickBy('kcal')}>Calories</Chip>
-        </div>
+        <GlideSwitch options={BY_OPTIONS} value={t.by === 'kcal' ? 'kcal' : 'minutes'} onChange={pickBy} label={`${label} amount in`} itemClass={SWITCH_ITEM} />
         {t.by === 'kcal' ? (
           <IntField
             value={t.value}

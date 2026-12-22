@@ -10,6 +10,9 @@ import ExportModal from './ExportModal'
 import SlotSwapPanel from './SlotSwapPanel'
 import DayEditor from './DayEditor'
 import CardioFields from './CardioFields'
+import GlideSwitch from './GlideSwitch'
+import Toggle from './Toggle'
+import ToolSwitch from './ToolSwitch'
 import { SortableList, SortableItem, DragHandle } from './Sortable'
 import { generateProgram, swapProposedRow, summarizeProposal } from '../lib/generator'
 import { useInjuries } from '../lib/useInjuries'
@@ -59,6 +62,21 @@ const LOAD_DOT = { fresh: 'bg-green-500', moderate: 'bg-amber-400', high: 'bg-re
 // A client with no profile yet still plans with THEIR (unknown) weight, never yours.
 const NO_PROFILE = {}
 
+
+const DAY_OPTIONS = DAYS_PER_WEEK_OPTIONS.map((n) => ({ value: n, label: n, sub: 'days' }))
+const SCHEDULE_OPTIONS = [
+  { value: 'weekly', label: 'Fixed week', sub: 'Same weekdays, always' },
+  { value: 'rotation', label: 'Rotation', sub: 'Days wait if you miss one' },
+]
+const VERSION_OPTIONS = [
+  { value: null, label: 'Pick for me', sub: 'From the muscles' },
+  { value: 2, label: '2', sub: 'A and B' },
+  { value: 3, label: '3', sub: '1, 2 and 3' },
+]
+const SLOT_OPTIONS = [
+  { value: false, label: 'Pick for me', sub: 'A movement in every slot' },
+  { value: true, label: 'Leave open', sub: 'Choose in the gym' },
+]
 
 //
 // It also writes programs for the coach's clients (`client` + `onCreate`, from
@@ -504,9 +522,7 @@ function Wizard({ client = null, onCreate = null, onStartOver }) {
           <section className={cardCls}>
             <h2 className={headCls}>How often do you train?</h2>
             <p className="text-[12px] text-text-light mb-5">Days a week you can reliably get to a session.</p>
-            <div className="grid grid-cols-5 gap-2 mb-6">
-              {DAYS_PER_WEEK_OPTIONS.map((n) => choice(daysPerWeek === n, () => chooseDays(n), `${n}`, 'days'))}
-            </div>
+            <ToolSwitch options={DAY_OPTIONS} value={daysPerWeek} onChange={chooseDays} label="Days a week" itemClass="py-2.5" className="mb-6" />
 
             <label className={labelCls}>Shape</label>
             <div className="grid grid-cols-2 gap-2 mb-2">
@@ -522,10 +538,7 @@ function Wizard({ client = null, onCreate = null, onStartOver }) {
             </p>
 
             <label className={labelCls}>Schedule</label>
-            <div className="grid grid-cols-2 gap-2 mb-5">
-              {choice(schedule === 'weekly', () => chooseSchedule('weekly'), 'Fixed week', 'Same weekdays, always')}
-              {choice(schedule === 'rotation', () => chooseSchedule('rotation'), 'Rotation', 'Days wait if you miss one')}
-            </div>
+            <ToolSwitch options={SCHEDULE_OPTIONS} value={schedule} onChange={chooseSchedule} label="Schedule" itemClass="py-2.5" className="mb-5" />
 
             {schedule === 'weekly' ? (
               <>
@@ -547,11 +560,7 @@ function Wizard({ client = null, onCreate = null, onStartOver }) {
                 {versionsApply && (
                   <>
                     <label className={`${labelCls} mt-5`}>Versions</label>
-                    <div className="grid grid-cols-3 gap-2 mb-2">
-                      {choice(versions === null, () => chooseVersions(null), 'Pick for me', 'From the muscles')}
-                      {choice(versions === 2, () => chooseVersions(2), '2', 'A and B')}
-                      {choice(versions === 3, () => chooseVersions(3), '3', '1, 2 and 3')}
-                    </div>
+                    <ToolSwitch options={VERSION_OPTIONS} value={versions} onChange={chooseVersions} label="Versions" itemClass="py-2.5" className="mb-2" />
                     <p className="text-[12px] text-text-light leading-relaxed">
                       2 on, 1 off, 2 on, 2 off.{' '}
                       {versions === null
@@ -588,41 +597,26 @@ function Wizard({ client = null, onCreate = null, onStartOver }) {
             </p>
 
             <label className={labelCls}>Training age</label>
-            <div className="grid grid-cols-3 gap-2 mb-6">
-              {EXPERIENCE_LEVELS.map((e) =>
-                choice(
-                  (experience || DEFAULT_EXPERIENCE) === e.value,
-                  () => chooseExperience(e.value),
-                  e.label,
-                  e.sub
-                )
-              )}
-            </div>
+            <ToolSwitch snug options={EXPERIENCE_LEVELS} value={experience || DEFAULT_EXPERIENCE} onChange={chooseExperience} label="Training age" itemClass="py-2.5" className="mb-6" />
 
             {/* Separate from training age on purpose: fewer, harder sets is a
                 valid way to train at any experience level, so it's a choice
                 rather than something experience decides for you. */}
             <label className={labelCls}>Volume</label>
-            <div className="grid grid-cols-3 gap-2 mb-2">
-              {VOLUME_PREFERENCES.map((p) => choice(volume === p.value, () => chooseVolume(p.value), p.label, p.sub))}
-            </div>
+            <ToolSwitch snug options={VOLUME_PREFERENCES} value={volume} onChange={chooseVolume} label="Volume" itemClass="py-2.5" className="mb-2" />
             <p className="text-[12px] text-text-light mb-6 leading-relaxed">{volumePreference(volume).note}</p>
 
             {/* Ab work sits outside the volume setting (CORE_CATEGORY): it
                 costs next to nothing in fatigue, so it's a question of where it
                 goes, not of how much room it takes. */}
             <label className={labelCls}>Abs</label>
-            <div className="grid grid-cols-2 gap-2 mb-2">
-              {CORE_PLACEMENTS.map((p) => choice(core === p.value, () => chooseCore(p.value), p.label, p.sub))}
-            </div>
+            <ToolSwitch options={CORE_PLACEMENTS} value={core} onChange={chooseCore} label="Abs" itemClass="py-2.5" className="mb-2" />
             <p className="text-[12px] text-text-light mb-6 leading-relaxed">
               Ab sets don&apos;t count toward the day&apos;s sets.
             </p>
 
             <label className={labelCls}>Equipment</label>
-            <div className="grid grid-cols-2 gap-2 mb-3">
-              {EQUIPMENT_PRESETS.map((eq) => choice((equipment || 'gym') === eq.value, () => chooseEquipment(eq.value), eq.label))}
-            </div>
+            <ToolSwitch options={EQUIPMENT_PRESETS} value={equipment || 'gym'} onChange={chooseEquipment} label="Equipment" itemClass="py-2.5" className="mb-3" />
             <p className="text-[12px] text-text-light leading-relaxed">
               {(equipment || 'gym') === 'gym'
                 ? 'Machines, cables and free weights — movements you can keep adding weight to.'
@@ -633,10 +627,7 @@ function Wizard({ client = null, onCreate = null, onStartOver }) {
                 every row keeps its movement path and can be reopened later —
                 this only decides what the split says on the day it's created. */}
             <label className={labelCls}>Movements</label>
-            <div className="grid grid-cols-2 gap-2 mb-3">
-              {choice(!openSlots, () => chooseOpenSlots(false), 'Pick for me', 'A movement in every slot')}
-              {choice(openSlots, () => chooseOpenSlots(true), 'Leave open', 'Choose in the gym')}
-            </div>
+            <ToolSwitch options={SLOT_OPTIONS} value={openSlots} onChange={chooseOpenSlots} label="Movements" itemClass="py-2.5" className="mb-3" />
             <p className="text-[12px] text-text-light leading-relaxed">
               {openSlots
                 ? 'Each row names the job — “any vertical pull, 3 × 6–10” — and you pick the machine at the gym.'
@@ -732,10 +723,6 @@ function CardioSection({ plan, onChange, program, person, client, signedIn }) {
   const twinned = program.days.some((d) => d.twin)
   const week = weeklyCardio(program, person.weightKg)
   const weekly = scheduleMode(program) === 'weekly'
-  const pill = (active) =>
-    `min-w-9 px-2.5 py-1.5 text-[12px] font-medium border cursor-pointer transition-colors ${
-      active ? 'bg-text-primary text-cream border-text-primary' : 'bg-white text-text-muted border-border hover:border-border-hover'
-    }`
   const amount = (w) =>
     [
       w.minutes ? `${Math.round(w.minutes).toLocaleString('en-US')} min` : null,
@@ -757,10 +744,7 @@ function CardioSection({ plan, onChange, program, person, client, signedIn }) {
               <div className="flex items-center justify-between gap-3">
                 <p className="text-[13px] font-medium text-text-primary">{title}</p>
                 {available[kind] > 0 && (
-                  <div className="flex gap-1.5">
-                    <button type="button" aria-pressed={!half.on} onClick={() => onChange(kind, { on: false })} className={pill(!half.on)}>Off</button>
-                    <button type="button" aria-pressed={half.on} onClick={() => onChange(kind, { on: true })} className={pill(half.on)}>On</button>
-                  </div>
+                  <label className="flex p-3 -m-3 cursor-pointer"><Toggle checked={half.on} onChange={(e) => onChange(kind, { on: e.target.checked })} aria-label={`Cardio ${title.toLowerCase()}`} /></label>
                 )}
               </div>
               {available[kind] === 0 ? (
@@ -780,19 +764,14 @@ function CardioSection({ plan, onChange, program, person, client, signedIn }) {
                       <p className="text-[10px] uppercase tracking-wider text-text-light mb-1.5">
                         {kind === 'rest' ? 'Rest days' : twinned ? 'Lifting workouts' : 'Lifting days'} {weekly ? 'a week' : twinned && kind !== 'rest' ? '' : 'per rotation'}
                       </p>
-                      <div className="flex flex-wrap gap-1.5">
-                        {Array.from({ length: available[kind] }, (_, i) => i + 1).map((n) => (
-                          <button
-                            key={n}
-                            type="button"
-                            aria-pressed={days === n}
-                            onClick={() => onChange(kind, { days: n === available[kind] ? null : n })}
-                            className={pill(days === n)}
-                          >
-                            {n}
-                          </button>
-                        ))}
-                      </div>
+                      <GlideSwitch
+                        options={Array.from({ length: available[kind] }, (_, i) => ({ value: i + 1, label: i + 1 }))}
+                        value={days}
+                        onChange={(n) => onChange(kind, { days: n === available[kind] ? null : n })}
+                        label={`Days, ${title.toLowerCase()}`}
+                        itemClass="w-10 min-w-0 px-0 py-1.5 text-[12px]"
+                        className="w-max max-w-full"
+                      />
                     </div>
                     <p className="text-[12px] text-text-light leading-relaxed">{hint(days < available[kind])}</p>
                   </div>

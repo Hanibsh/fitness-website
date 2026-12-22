@@ -20,6 +20,7 @@ import ToolsSettings from '../components/ToolsSettings'
 import ThemePicker from '../components/ThemePicker'
 import ProfileSection from '../components/ProfileSection'
 import UnitHelp from '../components/UnitHelp'
+import ToolSwitch, { SexSwitch } from '../components/ToolSwitch'
 import { getRestTimer, saveRestTimer } from '../lib/workoutStore'
 import { logBodyFatThisWeek } from '../lib/useWeeklyLog'
 import NumberWheel from '../components/NumberWheel'
@@ -41,6 +42,8 @@ const MIN_START_YEAR = NOW_YEAR - MAX_TRAINING_YEARS
 // Whether an optional field's typed value is unusable: blank is fine, anything
 // else has to be a number within the bounds.
 const outOfBounds = (v, b) => v !== '' && !(Number.isFinite(Number(v)) && Number(v) >= b.min && Number(v) <= b.max)
+
+const UNIT_OPTIONS = [{ value: 'kg', label: 'Metric (kg/cm)' }, { value: 'lbs', label: 'Imperial (lbs/in)' }]
 
 export default function Account() {
   const { user, signOut, deleteAccount, setNickname: setAuthNickname, refreshProfile } = useAuth()
@@ -273,8 +276,9 @@ export default function Account() {
     }
   }
 
-  // Segmented option button. `sub` is an optional second line.
-  const choice = (active, onClick, label, sub) => (
+  // One of the goals: two rows on a phone, so separate buttons rather than a
+  // gliding switch.
+  const choice = (active, onClick, label) => (
     <button
       key={label}
       type="button"
@@ -284,7 +288,6 @@ export default function Account() {
       }`}
     >
       {label}
-      {sub && <span className={`block text-[10px] font-normal mt-0.5 ${active ? 'text-cream-60' : 'text-text-light'}`}>{sub}</span>}
     </button>
   )
 
@@ -417,10 +420,7 @@ export default function Account() {
 
                       <div>
                         <label className={labelCls}>Sex</label>
-                        <div className="grid grid-cols-2 gap-3">
-                          {choice(sex === 'male', () => setSex(sex === 'male' ? '' : 'male'), 'Male')}
-                          {choice(sex === 'female', () => setSex(sex === 'female' ? '' : 'female'), 'Female')}
-                        </div>
+                        <SexSwitch clearable value={sex} onChange={(v) => { setSex(v); edited() }} />
                       </div>
 
                       <div>
@@ -436,10 +436,7 @@ export default function Account() {
 
                       <div>
                         <label className="text-[11px] text-text-muted uppercase tracking-wider mb-2 flex items-center gap-1.5">Preferred unit <UnitHelp /></label>
-                        <div className="grid grid-cols-2 gap-3">
-                          {choice(unit === 'kg', () => switchUnit('kg'), 'Metric (kg/cm)')}
-                          {choice(unit === 'lbs', () => switchUnit('lbs'), 'Imperial (lbs/in)')}
-                        </div>
+                        <ToolSwitch options={UNIT_OPTIONS} value={unit} onChange={(v) => { switchUnit(v); edited() }} label="Preferred unit" />
                       </div>
                     </div>
 
@@ -545,9 +542,7 @@ export default function Account() {
 
                         <div>
                           <label className={labelCls}>Diet</label>
-                          <div className="grid grid-cols-2 gap-3">
-                            {DIETS.map((d) => choice(diet === d.value, () => setDiet(diet === d.value ? '' : d.value), d.label))}
-                          </div>
+                          <ToolSwitch clearable options={DIETS} value={diet} onChange={(v) => { setDiet(v); edited() }} label="Diet" />
                         </div>
                       </div>
                     </div>
@@ -566,9 +561,7 @@ export default function Account() {
 
                     <div>
                       <label className={labelCls}>Training age</label>
-                      <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
-                        {EXPERIENCE_LEVELS.map((e) => choice(experience === e.value, () => setExperience(experience === e.value ? '' : e.value), e.label, e.sub))}
-                      </div>
+                      <ToolSwitch snug clearable options={EXPERIENCE_LEVELS} value={experience} onChange={(v) => { setExperience(v); edited() }} label="Training age" />
                     </div>
 
                     <div>
@@ -590,10 +583,7 @@ export default function Account() {
 
                     <div>
                       <label className={labelCls}>Equipment</label>
-                      {/* two presets, so a 4-col grid would leave them stranded at half width */}
-                      <div className="grid grid-cols-2 gap-2">
-                        {EQUIPMENT_PRESETS.map((eq) => choice(equipment === eq.value, () => setEquipment(equipment === eq.value ? '' : eq.value), eq.label))}
-                      </div>
+                      <ToolSwitch clearable options={EQUIPMENT_PRESETS} value={equipment} onChange={(v) => { setEquipment(v); edited() }} label="Equipment" />
                     </div>
 
                     <div>

@@ -11,6 +11,7 @@ import { GLIDE_EASE, GLIDE_MS, SQUASH_MS, reducedMotion, squashFrames } from '..
 //   tabs       a tablist rather than a group of pressed buttons
 //   instant    `onChange` may not change the value (it asks first), so the
 //              block waits for the value instead of leaving on the tap
+//   clearable  tapping the picked option again unpicks it: onChange('')
 //   look       'joined' (square, fills its box) or 'pill': the body map's
 //              round gold one, which squashes on the way like a Toggle
 //
@@ -24,7 +25,7 @@ const LOOKS = {
   pill: { box: 'inline-flex rounded-full border border-[#33353f] p-0.5', button: 'rounded-full', on: 'text-[#101116] font-medium', off: 'text-[#c7c6c0]', block: 'rounded-full bg-[#efc65b]' },
 }
 
-export default function GlideSwitch({ options, value, onChange, itemClass = '', className = '', label, tabs = false, instant = false, look = 'joined' }) {
+export default function GlideSwitch({ options, value, onChange, itemClass = '', className = '', label, tabs = false, instant = false, clearable = false, look = 'joined' }) {
   const cls = LOOKS[look]
   const [picked, setPicked] = useState(value)
   const [pending, startTransition] = useTransition()
@@ -36,7 +37,10 @@ export default function GlideSwitch({ options, value, onChange, itemClass = '', 
   const leftFrom = useRef(null) // where a tap caught it, maybe mid-glide
 
   function pick(v) {
-    if (v === shown) return
+    if (v === shown) {
+      if (!clearable) return
+      v = ''
+    }
     if (instant) {
       onChange(v)
       return
@@ -85,7 +89,7 @@ export default function GlideSwitch({ options, value, onChange, itemClass = '', 
             {/* Behind every label in the row, not just its own. */}
             {on && <span ref={block} aria-hidden="true" className={`absolute inset-0 -z-10 ${cls.block}`} />}
             {o.label}
-            {o.sub && <span className={`block font-normal text-[11px] leading-snug ${on ? 'text-cream-70' : 'text-text-light'}`}>{o.sub}</span>}
+            {o.sub && <span className={`block font-normal text-[10px] min-[375px]:text-[11px] leading-snug ${on ? 'text-cream-70' : 'text-text-light'}`}>{o.sub}</span>}
           </button>
         )
       })}
