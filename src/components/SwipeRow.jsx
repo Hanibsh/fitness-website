@@ -1,12 +1,14 @@
 import { useEffect, useLayoutEffect, useRef } from 'react'
 import { GLIDE_EASE, GLIDE_MS, reducedMotion } from '../lib/glide'
 
-// A row you slide left to reach its buttons. Touch only: a computer has the
-// buttons the row already shows, and those stay for the keyboard too.
+// A row you slide left to reach its buttons. Sliding is touch only, so either
+// the row shows the same buttons itself, or it takes `hold`.
 //
 //   actions   [{ label, icon, onSelect, destructive, leaves }], left to right.
 //             `leaves`: the row goes away with it, so it slides off first.
 //             None: nothing slides.
+//   hold      what the row is called. Holding it, or a right-click, opens the
+//             buttons too, and the keyboard gets an "Options for …" button
 //   full      a slide past half the row runs the last action straight away
 //   bodyClass what moves: the row's own padding belongs here
 //
@@ -17,19 +19,23 @@ const BUTTON = 72 // px each
 const LOCK = 10 // px before a touch counts as a slide
 const EDGE = 16 // px at the sides that belong to the browser's own back swipe
 const FLICK = 0.4 // px/ms
+const HOLD = 450 // ms
+const NO_SELECT = { WebkitUserSelect: 'none', userSelect: 'none', WebkitTouchCallout: 'none' }
 // `white` turns dark in the dark themes; on red it has to stay white.
 const TONE = { plain: 'bg-text-primary text-cream', destructive: 'bg-red-700 text-[#fff]' }
 
 let openRow = null // the one row that's open: its `stay`
 
-export default function SwipeRow({ actions = [], full = false, className = '', bodyClass = '', children }) {
+export default function SwipeRow({ actions = [], full = false, hold = '', className = '', bodyClass = '', children }) {
   const outer = useRef(null)
   const body = useRef(null)
   const panel = useRef(null)
   const at = useRef(0) // where it rests or is heading: 0 or less
-  const touch = useRef(null) // { id, x, y, from, sliding, last }
-  const slidAt = useRef(0) // when a slide ended: its click isn't a tap
+  const touch = useRef(null) // { id, x, y, from, sliding, last, held }
+  const slidAt = useRef(0) // when a slide or hold ended: its click isn't a tap
+  const wasHeld = useRef(false) // it was a hold
   const timer = useRef(null)
+  const holding = useRef(null)
   const listening = useRef(null)
   const width = actions.length * BUTTON
 
@@ -115,29 +121,48 @@ export default function SwipeRow({ actions = [], full = false, className = '', b
 
   useEffect(() => () => {
     clearTimeout(timer.current)
+    clearTimeout(holding.current)
     listening.current?.()
   }, [])
 
   // --- The finger ---
   function down(e) {
-    if (e.pointerType !== 'touch' || !e.isPrimary || !width || touch.current) return
+    const mouse = e.pointerType !== 'touch'
+    if (mouse && (!hold || e.button !== 0)) return
+    if (!e.isPrimary || !width || touch.current) return
     // A pop-up opened from the row reaches here through React, and the set
     // menu sits in the row itself.
     if (!body.current.contains(e.target) || body.current.querySelector('[role="menu"]')) return
     if (e.target.closest('[aria-roledescription="sortable"], input[type="range"], textarea')) return
-    if (e.clientX < EDGE || e.clientX > window.innerWidth - EDGE) return
-    touch.current = { id: e.pointerId, x: e.clientX, y: e.clientY, sliding: false, last: { x: e.clientX, t: e.timeStamp, v: 0 } }
+    if (!mouse && (e.clientX < EDGE || e.clientX > window.innerWidth - EDGE)) return
+    touch.current = { id: e.pointerId, mouse, x: e.clientX, y: e.clientY, sliding: false, last: { x: e.clientX, t: e.timeStamp, v: 0 } }
+    if (hold && !listening.current) holding.current = setTimeout(held, HOLD)
+  }
+
+  // Held long enough: open, and whatever the finger does next isn't a tap.
+  function held() {
+    clearTimeout(holding.current)
+    if (touch.current) touch.current.held = true
+    if (listening.current) return
+    openRow?.current.close()
+    open()
+  }
+
+  function letGo() {
+    clearTimeout(holding.current)
+    touch.current = null
   }
 
   function move(e) {
     const t = touch.current
-    if (!t || e.pointerId !== t.id) return
+    if (!t || t.held || e.pointerId !== t.id) return
     if (!t.sliding) {
       const dx = e.clientX - t.x
       const dy = e.clientY - t.y
       if (Math.max(Math.abs(dx), Math.abs(dy)) < LOCK) return
-      if (Math.abs(dx) < Math.abs(dy) * 1.5 || (dx > 0 && at.current === 0)) {
-        touch.current = null
+      clearTimeout(holding.current)
+      if (t.mouse || Math.abs(dx) < Math.abs(dy) * 1.5 || (dx > 0 && at.current === 0)) {
+        letGo()
         return
       }
       t.sliding = true
@@ -162,9 +187,11 @@ export default function SwipeRow({ actions = [], full = false, className = '', b
   function up(e) {
     const t = touch.current
     if (!t || e.pointerId !== t.id) return
-    touch.current = null
-    if (!t.sliding) return
+    letGo()
+    if (!t.sliding && !t.held) return
     slidAt.current = Date.now()
+    wasHeld.current = !!t.held
+    if (t.held) return
     const cancelled = e.type === 'pointercancel'
     if (t.past && !cancelled) return run(actions[actions.length - 1])
     const v = e.timeStamp - t.last.t < 80 ? t.last.v : 0
@@ -175,29 +202,59 @@ export default function SwipeRow({ actions = [], full = false, className = '', b
 
   // The tap that ends a slide isn't a tap, and one on an open row puts it back.
   function click(e) {
-    if (!body.current.contains(e.target)) return
+    if (!outer.current.contains(e.target)) return // a pop-up opened from the row
     const slid = Date.now() - slidAt.current < 350
+    if (panel.current.contains(e.target) && !(slid && wasHeld.current)) return
     if (!slid && !listening.current) return
     e.preventDefault()
     e.stopPropagation()
     if (!slid) close()
   }
 
+  function rightClick(e) {
+    if (!hold || !width || !body.current.contains(e.target)) return
+    e.preventDefault() // also Android's own menu for a long press
+    held()
+  }
+
+  function openByKey(e) {
+    e.stopPropagation() // the row itself is a link
+    held()
+    panel.current.querySelector('button').focus({ preventScroll: true })
+  }
+
   const last = actions[actions.length - 1]
   return (
-    <div ref={outer} className={`relative ${className}`}>
+    <div
+      ref={outer}
+      className={`relative ${className}`}
+      // On the whole row, not what moves: after a hold the buttons have slid in
+      // under the pointer by the time it lets go.
+      onPointerDown={down}
+      onPointerMove={move}
+      onPointerUp={up}
+      onPointerCancel={up}
+      onPointerLeave={(e) => { if (e.pointerType !== 'touch') letGo() }}
+      onContextMenu={rightClick}
+      onClickCapture={click}
+      onKeyDown={hold ? (e) => { if (e.key === 'Escape' && listening.current) close() } : undefined}
+    >
       <div
         ref={body}
         className={bodyClass}
-        style={width ? { touchAction: 'pan-y' } : undefined}
-        onPointerDown={down}
-        onPointerMove={move}
-        onPointerUp={up}
-        onPointerCancel={up}
-        onClickCapture={click}
+        style={width ? { touchAction: 'pan-y', ...(hold && NO_SELECT) } : undefined}
       >
         {children}
       </div>
+      {hold && width > 0 && (
+        <button
+          type="button"
+          onClick={openByKey}
+          className="sr-only focus-visible:not-sr-only focus-visible:absolute focus-visible:right-1 focus-visible:top-1 bg-text-primary text-cream text-[11px] font-medium border-none px-2 py-1"
+        >
+          Options for {hold}
+        </button>
+      )}
       <div
         ref={panel}
         className={`absolute inset-y-0 left-full w-full ${last ? TONE[last.destructive ? 'destructive' : 'plain'] : ''}`}

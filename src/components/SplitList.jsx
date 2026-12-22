@@ -71,7 +71,9 @@ export default function SplitList({ programs }) {
     return scheduleMode(p) === 'weekly' ? `Fixed week · ${days}` : `${p.days.length}-day rotation · ${days}`
   }
 
-  // What sliding a split left shows — the same rules as its buttons.
+  // What sliding a split left, or holding it, shows. Your coach's split can't
+  // be deleted, it comes back on the next load: it goes when they stop sending
+  // it or you unlink.
   const slideActions = (p) => [
     ...(p.archived
       ? [{ label: 'Restore', icon: ArchiveRestore, leaves: true, onSelect: () => setArchived(p.id, false) }]
@@ -90,6 +92,7 @@ export default function SplitList({ programs }) {
         <p className="text-[11px] uppercase tracking-wider text-text-light mb-1">Your splits</p>
         <p className="text-[12px] text-text-muted mb-4 leading-relaxed">
           The active one is what your log follows — it surfaces today’s session and pre-fills what you planned.
+          Slide a split left, or hold it, to archive or delete.
         </p>
         <SortableList ids={shown.map((p) => p.id)} onMove={moveShown}>
         <div className="space-y-2">
@@ -103,7 +106,7 @@ export default function SplitList({ programs }) {
                 className="bg-white border border-border hover:border-border-hover cursor-pointer transition-colors"
                 onClick={() => navigate(`/split/${p.id}`)}
               >
-                <SwipeRow actions={slideActions(p)} bodyClass={ROW}>
+                <SwipeRow hold={p.name} actions={slideActions(p)} bodyClass={ROW}>
                 <div className="min-w-[6rem] flex-1">
                   <div className="flex items-center gap-2">
                     <span className="text-[13px] font-medium text-text-primary break-words">{p.name}</span>
@@ -136,28 +139,6 @@ export default function SplitList({ programs }) {
                   >
                     <Copy className="w-3.5 h-3.5" />
                   </button>
-                  {!isActive && (
-                    <button
-                      onClick={(e) => { e.stopPropagation(); setArchived(p.id, true) }}
-                      aria-label={`Archive ${p.name}`}
-                      title="Archive"
-                      className="text-text-light hover:text-text-primary bg-transparent border-none cursor-pointer p-1"
-                    >
-                      <Archive className="w-3.5 h-3.5" />
-                    </button>
-                  )}
-                  {/* Your coach's split comes back on the next load if deleted —
-                      it goes when they stop sending it or you unlink. */}
-                  {!isLockedProgram(p) && (
-                    <button
-                      onClick={(e) => { e.stopPropagation(); setConfirmDelete({ id: p.id, name: p.name }) }}
-                      aria-label={`Delete ${p.name}`}
-                      title="Delete"
-                      className="text-text-light hover:text-red-600 bg-transparent border-none cursor-pointer p-1"
-                    >
-                      <Trash2 className="w-3.5 h-3.5" />
-                    </button>
-                  )}
                 </div>
                 </SwipeRow>
               </SortableItem>
@@ -184,29 +165,11 @@ export default function SplitList({ programs }) {
                     onClick={() => navigate(`/split/${p.id}`)}
                     className="bg-white border border-border hover:border-border-hover cursor-pointer transition-colors"
                   >
-                    <SwipeRow actions={slideActions(p)} bodyClass={ROW}>
+                    <SwipeRow hold={p.name} actions={slideActions(p)} bodyClass={ROW}>
                     <div className="min-w-[6rem] flex-1">
                       <span className="text-[13px] font-medium text-text-muted break-words">{p.name}</span>
                       <p className="text-[11px] text-text-light mt-0.5 truncate">{shapeLabel(p)}</p>
                       {summary(p) && <p className="text-[11px] text-text-muted mt-0.5 break-words">{summary(p)}</p>}
-                    </div>
-                    <div className="flex items-center gap-1 shrink-0 ml-auto">
-                      <button
-                        onClick={(e) => { e.stopPropagation(); setArchived(p.id, false) }}
-                        className="inline-flex items-center gap-1 text-[11px] font-medium text-text-muted hover:text-text-primary bg-white border border-border hover:border-border-hover px-2 py-1 cursor-pointer transition-colors"
-                      >
-                        <ArchiveRestore className="w-3.5 h-3.5" /> Restore
-                      </button>
-                      {!isLockedProgram(p) && (
-                        <button
-                          onClick={(e) => { e.stopPropagation(); setConfirmDelete({ id: p.id, name: p.name }) }}
-                          aria-label={`Delete ${p.name}`}
-                          title="Delete"
-                          className="text-text-light hover:text-red-600 bg-transparent border-none cursor-pointer p-1"
-                        >
-                          <Trash2 className="w-3.5 h-3.5" />
-                        </button>
-                      )}
                     </div>
                     </SwipeRow>
                   </div>
