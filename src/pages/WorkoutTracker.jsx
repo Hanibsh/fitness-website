@@ -259,6 +259,10 @@ function withAutoStamp(prev, next, kind) {
 // on the wheel makes it real. Warm-ups skip RIR.
 const DEFAULT_RIR = '3'
 const RIR_VALUES = range(0, 10)
+// Reps spin too, opening on the grey suggestion (Done takes it), else the
+// target's low end. 0 is there for a set that didn't go.
+const REPS_MAX = 50
+const DEFAULT_REPS = 8
 
 // Fill a blank RIR with its grey value on every side that holds work.
 function withDefaultRir(s, kind) {
@@ -3143,13 +3147,12 @@ export default function WorkoutTracker() {
                         aria-label={`Set ${i + 1} added weight in ${unit}`}
                         className={SET_INPUT}
                       />
-                      <NumberField
-                        decimal={false}
+                      <NumberWheel
+                        min={0} max={REPS_MAX} start={ex.repRange?.low || DEFAULT_REPS} placeholderClassName="text-text-hint"
                         value={set.reps}
                         onValueChange={(v) => updateSet(ex.id, set.id, 'reps', v)}
-                        {...hintKeyProps(ex.id, set.id)}
                         placeholder={hintFor(set, 'reps')}
-                        aria-label={`Set ${i + 1} reps`}
+                        title="Reps" aria-label={`Set ${i + 1} reps`}
                         className={SET_INPUT}
                       />
                       {set.type === 'warmup' ? (
@@ -3215,12 +3218,11 @@ export default function WorkoutTracker() {
                               placeholder={hintFor(set, 'weight', side)} aria-label={`Set ${i + 1} ${side} weight`}
                               className={SET_INPUT}
                             />
-                            <NumberField
-                              decimal={false}
+                            <NumberWheel
+                              min={0} max={REPS_MAX} start={ex.repRange?.low || DEFAULT_REPS} placeholderClassName="text-text-hint"
                               value={set[side]?.reps ?? ''}
                               onValueChange={(v) => updateLimbSet(ex.id, set.id, side, 'reps', v)}
-                              {...hintKeyProps(ex.id, set.id, side)}
-                              placeholder={hintFor(set, 'reps', side)} aria-label={`Set ${i + 1} ${side} reps`}
+                              placeholder={hintFor(set, 'reps', side)} title={`Reps · ${side}`} aria-label={`Set ${i + 1} ${side} reps`}
                               className={SET_INPUT}
                             />
                             {set.type === 'warmup' ? (
@@ -3254,12 +3256,11 @@ export default function WorkoutTracker() {
                           placeholder={hintFor(set, 'weight')} aria-label={`Set ${i + 1} weight in ${unit}`}
                           className={SET_INPUT}
                         />
-                        <NumberField
-                          decimal={false}
+                        <NumberWheel
+                          min={0} max={REPS_MAX} start={ex.repRange?.low || DEFAULT_REPS} placeholderClassName="text-text-hint"
                           value={set.reps}
                           onValueChange={(v) => updateSet(ex.id, set.id, 'reps', v)}
-                          {...hintKeyProps(ex.id, set.id)}
-                          placeholder={hintFor(set, 'reps')} aria-label={`Set ${i + 1} reps`}
+                          placeholder={hintFor(set, 'reps')} title="Reps" aria-label={`Set ${i + 1} reps`}
                           className={SET_INPUT}
                         />
                         {set.type === 'warmup' ? (
