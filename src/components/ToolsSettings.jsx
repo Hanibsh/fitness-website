@@ -1,4 +1,5 @@
 import { RotateCcw } from 'lucide-react'
+import Toggle from './Toggle'
 import { isDefaultToolsLayout, moveToolTo, toggleTool, toolById } from '../lib/toolsLayout'
 import { useToolsLayout } from '../lib/useToolsLayout'
 import { SortableList, SortableItem, DragHandle } from './Sortable'
@@ -20,12 +21,7 @@ export default function ToolsSettings() {
             return (
               <SortableItem key={id} id={id} as="li" className="flex items-center gap-3 py-2.5 bg-white">
                 <label className="flex items-center gap-3 flex-1 min-w-0 cursor-pointer">
-                  <input
-                    type="checkbox"
-                    checked={on}
-                    onChange={(e) => save(toggleTool(layout, id, e.target.checked))}
-                    className="w-4 h-4 shrink-0 accent-text-primary cursor-pointer"
-                  />
+                  <Toggle checked={on} onChange={(e) => save(toggleTool(layout, id, e.target.checked))} />
                   <tool.icon className={`w-4 h-4 shrink-0 ${on ? 'text-text-primary' : 'text-text-light'}`} aria-hidden="true" />
                   <span className={`min-w-0 text-[13px] font-medium break-words ${on ? 'text-text-primary' : 'text-text-light'}`}>
                     {tool.title}

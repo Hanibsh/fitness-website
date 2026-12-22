@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import Toggle from './Toggle'
 import { Send } from 'lucide-react'
 import Modal from './Modal'
 
@@ -49,12 +50,7 @@ export default function SendProgramModal({ program, clientName, isSent, onSend, 
             <h3 className="font-heading text-xl font-medium text-text-primary mb-2 pr-8 break-words">Send “{program.name}”?</h3>
             <p className="text-[13px] text-text-muted mb-5 leading-relaxed">It shows up in {name}’s splits. Only you can edit it.</p>
             <label className="flex items-start gap-3 cursor-pointer mb-6">
-              <input
-                type="checkbox"
-                checked={makeActive}
-                onChange={(e) => setMakeActive(e.target.checked)}
-                className="mt-0.5 w-4 h-4 shrink-0 accent-text-primary cursor-pointer"
-              />
+              <Toggle checked={makeActive} onChange={(e) => setMakeActive(e.target.checked)} />
               <span className="text-[13px] text-text-secondary">Make it their current split</span>
             </label>
             {error && <p className="text-[12px] text-red-600 mb-3">{error}</p>}

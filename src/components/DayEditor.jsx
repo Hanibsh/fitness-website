@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react'
+import Toggle from './Toggle'
 import { Link, useLocation } from 'react-router-dom'
 import { X, StickyNote, Repeat, Link2, BookOpen, Route, Pin, PinOff, Plus, Activity } from 'lucide-react'
 import ExercisePicker from './ExercisePicker'
@@ -291,12 +292,7 @@ export default function DayEditor({
                     or two a day — so it's opt-in per movement. */}
                 {ex.kind !== 'cardio' && (
                   <label className="flex items-center gap-1.5 text-[11px] text-text-muted cursor-pointer select-none">
-                    <input
-                      type="checkbox"
-                      checked={!!ex.rirTarget?.lastSetFailure}
-                      onChange={(e) => update((p) => setExerciseLastSetFailure(p, day.id, ex.id, e.target.checked))}
-                      className="w-4 h-4 shrink-0 accent-text-primary cursor-pointer"
-                    />
+                    <Toggle size="sm" checked={!!ex.rirTarget?.lastSetFailure} onChange={(e) => update((p) => setExerciseLastSetFailure(p, day.id, ex.id, e.target.checked))} />
                     Last set to failure
                   </label>
                 )}

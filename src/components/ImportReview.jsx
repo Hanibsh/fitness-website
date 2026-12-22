@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react'
+import Toggle from './Toggle'
 import { FileInput, Dumbbell, Moon, AlertTriangle } from 'lucide-react'
 import ExercisePicker from './ExercisePicker'
 import { parseExportText, resolveUnmatched, measuresInUnit } from '../lib/programImport'
@@ -112,7 +113,7 @@ export default function ImportReview({ currentProfile = null, canSaveProfile = t
   const labelCls = 'text-[11px] uppercase tracking-wider text-text-light block mb-2'
   const tick = (checked, onChange, label, sub) => (
     <label key={label} className="flex items-start gap-2.5 py-2 cursor-pointer select-none">
-      <input type="checkbox" checked={checked} onChange={onChange} className="w-4 h-4 mt-0.5 shrink-0 accent-text-primary cursor-pointer" />
+      <Toggle checked={checked} onChange={onChange} />
       <span className="min-w-0 text-[13px] text-text-secondary break-words">
         {label}
         {sub && <span className="block text-[11px] text-text-light break-words">{sub}</span>}

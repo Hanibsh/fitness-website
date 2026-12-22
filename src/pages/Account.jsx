@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef } from 'react'
+import Toggle from '../components/Toggle'
 import { motion } from 'framer-motion'
 import { Link, useLocation } from 'react-router-dom'
 import { ArrowLeft, LogOut, Check, Users, FileInput } from 'lucide-react'
@@ -329,12 +330,7 @@ export default function Account() {
         <div className="border-t border-border pt-8">
           <h3 className={`${subHeadCls} mb-4`}>Rest timer</h3>
           <label className="flex items-start gap-3 cursor-pointer">
-            <input
-              type="checkbox"
-              checked={restTimerOn}
-              onChange={(e) => toggleRestTimer(e.target.checked)}
-              className="mt-0.5 w-4 h-4 shrink-0 accent-text-primary cursor-pointer"
-            />
+            <Toggle checked={restTimerOn} onChange={(e) => toggleRestTimer(e.target.checked)} />
             <span className="text-[13px] text-text-secondary leading-relaxed">
               <span className="font-medium text-text-primary">Show the rest timer while I log.</span>{' '}
               Counts the time since your last set.
@@ -628,12 +624,7 @@ export default function Account() {
                       <li>Never sold, never used for ads, never shared with other apps.</li>
                     </ul>
                     <label className="flex items-start gap-3 cursor-pointer">
-                      <input
-                        type="checkbox"
-                        checked={shareData}
-                        onChange={(e) => { setShareData(e.target.checked); edited() }}
-                        className="mt-0.5 w-4 h-4 shrink-0 accent-text-primary cursor-pointer"
-                      />
+                      <Toggle checked={shareData} onChange={(e) => { setShareData(e.target.checked); edited() }} />
                       <span className="text-[13px] text-text-secondary leading-relaxed">
                         <span className="font-medium text-text-primary">Help improve the strength standards.</span>{' '}
                         Share my lifts, bodyweight and sex — <span className="font-medium text-text-primary">anonymously</span>, no name or email.

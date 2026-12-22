@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import Toggle from './Toggle'
 import { Trash2 } from 'lucide-react'
 import Modal from './Modal'
 // Focus muscles must be ENGINE_MUSCLES, not dashboard.js's coarser keyword-based
@@ -95,7 +96,7 @@ export default function BlockModal({ block, onSave, onDelete, onClose }) {
           <div>
             <label className="text-[11px] text-text-muted uppercase tracking-wider block mb-2">End</label>
             <label className="flex items-center gap-2 text-[13px] text-text-secondary cursor-pointer mb-2">
-              <input type="checkbox" checked={ongoing} onChange={(e) => setOngoing(e.target.checked)} className="w-4 h-4 accent-text-primary cursor-pointer" />
+              <Toggle checked={ongoing} onChange={(e) => setOngoing(e.target.checked)} />
               Ongoing
             </label>
             {!ongoing && (

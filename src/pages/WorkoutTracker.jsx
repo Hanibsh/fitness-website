@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef, useMemo } from 'react'
+import Toggle from '../components/Toggle'
 import GlideSwitch from '../components/GlideSwitch'
 import { motion } from 'framer-motion'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
@@ -4031,12 +4032,7 @@ export default function WorkoutTracker() {
           {!user && turnstileConfigured() && (
             <div className="mt-10 bg-white border border-border p-6">
               <label className="flex items-start gap-3 cursor-pointer">
-                <input
-                  type="checkbox"
-                  checked={guestShare.share}
-                  onChange={(e) => updateGuestShare({ share: e.target.checked })}
-                  className="mt-0.5 w-4 h-4 shrink-0 accent-text-primary cursor-pointer"
-                />
+                <Toggle checked={guestShare.share} onChange={(e) => updateGuestShare({ share: e.target.checked })} />
                 <span className="text-[13px] text-text-secondary leading-relaxed">
                   <span className="font-medium text-text-primary">Help improve the strength standards.</span>{' '}
                   Share your lifts anonymously as you log them — no account, no name, nothing that identifies you.
@@ -4044,7 +4040,7 @@ export default function WorkoutTracker() {
               </label>
 
               {guestShare.share && (
-                <div className="mt-5 pl-7 space-y-4">
+                <div className="mt-5 sm:pl-12 space-y-4">
                   <div>
                     <label className="text-[11px] text-text-muted uppercase tracking-wider block mb-2">Sex</label>
                     <div className="flex gap-3 max-w-xs">

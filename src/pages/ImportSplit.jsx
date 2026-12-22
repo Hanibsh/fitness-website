@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import Toggle from '../components/Toggle'
 import { motion } from 'framer-motion'
 import { Link, useNavigate } from 'react-router-dom'
 import { ArrowLeft } from 'lucide-react'
@@ -61,12 +62,7 @@ export default function ImportSplit() {
             ) : (
               <>
                 <label className="flex items-center gap-2.5 mb-5 cursor-pointer select-none text-[13px] text-text-secondary">
-                  <input
-                    type="checkbox"
-                    checked={makeActive}
-                    onChange={(e) => setMakeActive(e.target.checked)}
-                    className="w-4 h-4 shrink-0 accent-text-primary cursor-pointer"
-                  />
+                  <Toggle checked={makeActive} onChange={(e) => setMakeActive(e.target.checked)} />
                   Make it the split my log follows
                 </label>
                 <ImportReview currentProfile={profile} canSaveProfile={!!user} importLabel="Import" onImport={importIt} />

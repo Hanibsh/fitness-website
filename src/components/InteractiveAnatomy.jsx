@@ -11,6 +11,10 @@ import {
   zonesFor,
   rectAttrs,
 } from '../data/anatomyRegions'
+import GlideSwitch from './GlideSwitch'
+
+const VIEW_OPTIONS = [{ value: 'front', label: 'Front' }, { value: 'back', label: 'Back' }]
+const SEX_OPTIONS = SEXES.map((s) => ({ value: s.id, label: s.label }))
 
 const DEBUG = import.meta.env.DEV &&
   typeof window !== 'undefined' &&
@@ -270,38 +274,10 @@ export default function InteractiveAnatomy({
             )}
             <div className="flex items-center gap-2 ml-auto">
             {viewToggle && (
-              <div className="inline-flex rounded-full border border-[#33353f] p-0.5 shrink-0">
-                {[['front', 'Front'], ['back', 'Back']].map(([id, label]) => (
-                  <button
-                    key={id}
-                    type="button"
-                    onClick={() => setOneView(id)}
-                    aria-pressed={oneView === id}
-                    className={`text-[11px] px-3 py-1 rounded-full cursor-pointer border-none transition-colors ${
-                      oneView === id ? 'bg-[#efc65b] text-[#101116] font-medium' : 'bg-transparent text-[#c7c6c0]'
-                    }`}
-                  >
-                    {label}
-                  </button>
-                ))}
-              </div>
+              <GlideSwitch look="pill" options={VIEW_OPTIONS} value={oneView} onChange={setOneView} label="View" itemClass="text-[11px] px-2 min-[360px]:px-3 py-1" className="shrink-0" />
             )}
             {showSexToggle && (
-              <div className="inline-flex rounded-full border border-[#33353f] p-0.5 shrink-0">
-                {SEXES.map((s) => (
-                  <button
-                    key={s.id}
-                    type="button"
-                    onClick={() => chooseSex(s.id)}
-                    aria-pressed={sex === s.id}
-                    className={`text-[11px] px-3 py-1 rounded-full cursor-pointer border-none transition-colors ${
-                      sex === s.id ? 'bg-[#efc65b] text-[#101116] font-medium' : 'bg-transparent text-[#c7c6c0]'
-                    }`}
-                  >
-                    {s.label}
-                  </button>
-                ))}
-              </div>
+              <GlideSwitch look="pill" options={SEX_OPTIONS} value={sex} onChange={chooseSex} label="Figure" itemClass="text-[11px] px-2 min-[360px]:px-3 py-1" className="shrink-0" />
             )}
             </div>
           </div>

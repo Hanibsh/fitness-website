@@ -1,5 +1,5 @@
 import { useLayoutEffect, useRef, useState, useTransition } from 'react'
-import { GLIDE_EASE, GLIDE_MS, reducedMotion } from '../lib/glide'
+import { GLIDE_EASE, GLIDE_MS, SQUASH_MS, reducedMotion, squashFrames } from '../lib/glide'
 
 // A joined switch (Week | Month | 3 Months) whose dark block glides to the
 // option you tap. For picking ONE of a few in a single row.
@@ -10,12 +10,21 @@ import { GLIDE_EASE, GLIDE_MS, reducedMotion } from '../lib/glide'
 //   tabs       a tablist rather than a group of pressed buttons
 //   instant    `onChange` may not change the value (it asks first), so the
 //              block waits for the value instead of leaving on the tap
+//   look       'joined' (square, fills its box) or 'pill': the body map's
+//              round gold one, which squashes on the way like a Toggle
 //
 // What the pick redraws (a chart, a whole page) can be slow, so it's done as a
 // transition: the block leaves first, then the rest catches up. The block is
 // drawn in its new button and animated in from the old one's place, by
 // transform alone, so it runs off the main thread and always lands exactly.
-export default function GlideSwitch({ options, value, onChange, itemClass = '', className = '', label, tabs = false, instant = false }) {
+const LOOKS = {
+  joined: { box: 'flex border border-border bg-white', button: 'font-medium', on: 'text-cream', off: 'text-text-muted hover:text-text-primary', block: 'bg-text-primary' },
+  // The body map is dark in every theme, so these stay fixed too.
+  pill: { box: 'inline-flex rounded-full border border-[#33353f] p-0.5', button: 'rounded-full', on: 'text-[#101116] font-medium', off: 'text-[#c7c6c0]', block: 'rounded-full bg-[#efc65b]' },
+}
+
+export default function GlideSwitch({ options, value, onChange, itemClass = '', className = '', label, tabs = false, instant = false, look = 'joined' }) {
+  const cls = LOOKS[look]
   const [picked, setPicked] = useState(value)
   const [pending, startTransition] = useTransition()
   const shown = pending ? picked : value
@@ -46,10 +55,10 @@ export default function GlideSwitch({ options, value, onChange, itemClass = '', 
     const from = caught ?? box.current.children[old]?.getBoundingClientRect()
     const to = block.current.getBoundingClientRect()
     if (!from?.width || !to.width) return
-    block.current.animate(
-      [{ transform: `translateX(${from.left - to.left}px) scaleX(${from.width / to.width})` }, { transform: 'none' }],
-      { duration: GLIDE_MS, easing: GLIDE_EASE },
-    )
+    const x = from.left + from.width / 2 - (to.left + to.width / 2)
+    const sx = from.width / to.width
+    if (look === 'pill') block.current.animate(squashFrames({ from: { x, sx }, x: 0, stretch: 1.15, push: 1 }), { duration: SQUASH_MS })
+    else block.current.animate([{ transform: `translateX(${x}px) scaleX(${sx})` }, { transform: 'none' }], { duration: GLIDE_MS, easing: GLIDE_EASE })
   }, [shown]) // eslint-disable-line react-hooks/exhaustive-deps
 
   return (
@@ -57,7 +66,7 @@ export default function GlideSwitch({ options, value, onChange, itemClass = '', 
       ref={box}
       role={tabs ? 'tablist' : 'group'}
       aria-label={label}
-      className={`isolate flex border border-border bg-white ${className}`}
+      className={`isolate ${cls.box} ${className}`}
     >
       {options.map((o) => {
         const on = o.value === shown
@@ -70,12 +79,10 @@ export default function GlideSwitch({ options, value, onChange, itemClass = '', 
             aria-pressed={tabs ? undefined : on}
             aria-label={o.words}
             onClick={() => pick(o.value)}
-            className={`relative font-medium bg-transparent border-none cursor-pointer transition-colors ${itemClass} ${
-              on ? 'text-cream' : 'text-text-muted hover:text-text-primary'
-            }`}
+            className={`relative bg-transparent border-none cursor-pointer transition-colors ${cls.button} ${itemClass} ${on ? cls.on : cls.off}`}
           >
             {/* Behind every label in the row, not just its own. */}
-            {on && <span ref={block} aria-hidden="true" className="absolute inset-0 -z-10 bg-text-primary origin-left" />}
+            {on && <span ref={block} aria-hidden="true" className={`absolute inset-0 -z-10 ${cls.block}`} />}
             {o.label}
           </button>
         )
