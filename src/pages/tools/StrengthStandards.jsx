@@ -9,6 +9,7 @@ import { usePrefillEffect } from '../../lib/profilePrefill'
 import { convertMassText } from '../../lib/units'
 import { lifts, CATEGORY_ORDER, zoneColors5, zoneColors6, matchTier } from '../../lib/strengthStandards'
 import NumberWheel from '../../components/NumberWheel'
+import BodyweightWheel from '../../components/BodyweightWheel'
 
 const inputBounds = {
   bodyweight: { metric: { min: 20, max: 300 }, imperial: { min: 44, max: 660 } },
@@ -155,7 +156,7 @@ export default function StrengthStandards() {
             <div className="grid grid-cols-3 gap-4 items-end">
               <div>
                 <label className="text-[11px] text-text-muted uppercase tracking-wider block mb-2">Bodyweight ({unit === 'metric' ? 'kg' : 'lbs'})</label>
-                <input type="number" min={inputBounds.bodyweight[unit].min} max={inputBounds.bodyweight[unit].max} value={bodyweight} onChange={e => setBodyweight(e.target.value)} placeholder={unit === 'metric' ? '80' : '176'} className="w-full bg-cream border border-border px-4 py-3 text-text-primary text-[13px] outline-none focus:border-text-primary transition-colors" />
+                <BodyweightWheel imperial={unit === 'imperial'} value={bodyweight} onValueChange={setBodyweight} placeholder={unit === 'metric' ? '80' : '176'} className="w-full bg-cream border border-border px-4 py-3 text-text-primary text-[13px] outline-none focus:border-text-primary transition-colors" />
               </div>
               <div>
                 <label className="text-[11px] text-text-muted uppercase tracking-wider block mb-2">Weight lifted ({unit === 'metric' ? 'kg' : 'lbs'})</label>

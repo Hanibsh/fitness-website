@@ -10,6 +10,7 @@ import { convertMassText } from '../../lib/units'
 import { asset } from '../../lib/assets'
 import { proteinRange } from '../../lib/macros'
 import NumberWheel from '../../components/NumberWheel'
+import BodyweightWheel from '../../components/BodyweightWheel'
 
 const inputBounds = {
   age: { min: 10, max: 100 },
@@ -189,7 +190,7 @@ export default function ProteinCalculator() {
               </div>
               <div>
                 <label className="text-[11px] text-text-muted uppercase tracking-wider block mb-2">Weight ({unit === 'metric' ? 'kg' : 'lbs'})</label>
-                <input type="number" min={inputBounds.weight[unit].min} max={inputBounds.weight[unit].max} value={weight} onChange={e => setWeight(e.target.value)} placeholder={unit === 'metric' ? '80' : '176'} className="w-full bg-cream border border-border px-4 py-3 text-text-primary text-[13px] outline-none focus:border-text-primary transition-colors" />
+                <BodyweightWheel imperial={unit === 'imperial'} value={weight} onValueChange={setWeight} placeholder={unit === 'metric' ? '80' : '176'} className="w-full bg-cream border border-border px-4 py-3 text-text-primary text-[13px] outline-none focus:border-text-primary transition-colors" />
               </div>
             </div>
 

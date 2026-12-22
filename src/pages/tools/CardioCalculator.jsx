@@ -5,6 +5,7 @@ import { Link } from 'react-router-dom'
 import UnitHelp from '../../components/UnitHelp'
 import PrefillNote from '../../components/PrefillNote'
 import NumberWheel from '../../components/NumberWheel'
+import BodyweightWheel from '../../components/BodyweightWheel'
 import WheelField, { range } from '../../components/WheelPicker'
 import { usePrefillEffect } from '../../lib/profilePrefill'
 import { convertMassText } from '../../lib/units'
@@ -284,7 +285,7 @@ export default function CardioCalculator() {
 
             <div>
               <label className={fieldLabel}>Weight ({weightUnitLabel})</label>
-              <input type="number" min={weightRange.min} max={weightRange.max} value={weight} onChange={e => setWeight(e.target.value)} placeholder={unit === 'metric' ? '80' : '176'} className={fieldInput} />
+              <BodyweightWheel imperial={unit === 'imperial'} value={weight} onValueChange={setWeight} placeholder={unit === 'metric' ? '80' : '176'} className={fieldInput} />
             </div>
 
             <div className="space-y-4">

@@ -91,6 +91,7 @@ import NumberField from '../components/NumberField'
 import CardioEntrySettings from '../components/CardioEntrySettings'
 import WheelField, { range } from '../components/WheelPicker'
 import NumberWheel from '../components/NumberWheel'
+import BodyweightWheel from '../components/BodyweightWheel'
 import SessionSummary from '../components/SessionSummary'
 import PreviousWorkouts from '../components/PreviousWorkouts'
 import SendToCoachButton from '../components/SendToCoachButton'
@@ -3111,7 +3112,9 @@ export default function WorkoutTracker() {
                 <>
                   <div className="flex items-center gap-1.5 mb-3">
                     <span className="text-[11px] uppercase tracking-wider text-text-light">Bodyweight</span>
-                    <NumberField
+                    <BodyweightWheel
+                      imperial={unit === 'lbs'}
+                      start={Number(prefillBodyweight()) || undefined}
                       value={draft.bodyweight ?? ''}
                       onValueChange={setSessionBodyweight}
                       placeholder="—"
@@ -4075,10 +4078,12 @@ export default function WorkoutTracker() {
                   </div>
                   <div>
                     <label className="text-[11px] text-text-muted uppercase tracking-wider block mb-2">Bodyweight ({unit})</label>
-                    <NumberField
+                    <BodyweightWheel
+                      imperial={unit === 'lbs'}
                       value={guestShare.bodyweight}
                       onValueChange={(v) => updateGuestShare({ bodyweight: v })}
                       placeholder={unit === 'kg' ? '80' : '176'}
+                      aria-label={`Bodyweight in ${unit}`}
                       className="w-full max-w-xs bg-cream border border-border px-4 py-2.5 text-text-primary text-[13px] outline-none focus:border-text-primary transition-colors"
                     />
                   </div>

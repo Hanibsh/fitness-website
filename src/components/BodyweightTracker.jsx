@@ -9,7 +9,7 @@ import { BODYWEIGHT_RANGES, bodyweightSeries, convertWeight } from '../lib/worko
 import ProgressChart from './ProgressChart'
 import Modal from './Modal'
 import AuthModal from './AuthModal'
-import NumberField from './NumberField'
+import BodyweightWheel from './BodyweightWheel'
 import FoodFields from './FoodFields'
 import { devClientSample } from '../lib/coach'
 import { weekStart } from '../lib/checkins'
@@ -48,6 +48,35 @@ function fmt(value, unit) {
 
 function fullDate(ts) {
   return new Date(ts).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' })
+}
+
+// Weekly averages, Monday to Sunday like the food log: a day's weigh-in jumps
+// with water and food, a week's average doesn't. `current` is the newest week
+// with weigh-ins (usually this one), `prev` the one before it that has any.
+// Null without a weigh-in.
+function weekTrend(entries, unit) {
+  const weeks = new Map()
+  for (const e of entries) {
+    const w = Number(e.weight)
+    if (!(w > 0)) continue
+    const key = weekStart(e.date)
+    const list = weeks.get(key) || []
+    list.push(convertWeight(w, e.unit || 'kg', unit))
+    weeks.set(key, list)
+  }
+  if (!weeks.size) return null
+  const keys = [...weeks.keys()].sort().reverse()
+  const avg = (k) => weeks.get(k).reduce((a, b) => a + b, 0) / weeks.get(k).length
+  const current = { key: keys[0], avg: avg(keys[0]), thisWeek: keys[0] === weekStart() }
+  if (keys.length < 2) return { current, prev: null, change: null }
+  const prev = { key: keys[1], avg: avg(keys[1]), lastWeek: keys[1] === previousWeek(keys[0]) }
+  return { current, prev, change: Math.round((current.avg - prev.avg) * 10) / 10 }
+}
+
+// "Dec 14" for a week key.
+function weekLabel(key) {
+  const [y, m, d] = key.split('-').map(Number)
+  return new Date(y, m - 1, d).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })
 }
 
 function isSameDay(a, b) {
@@ -170,8 +199,20 @@ export default function BodyweightTracker({ user, unit = 'kg', entries: given = 
   // inverse of the lift charts.
   const Trend = change === null || change === 0 ? Minus : change < 0 ? TrendingDown : TrendingUp
   const trendColor = change === null || change === 0 ? 'text-text-muted' : change < 0 ? 'text-green-600' : 'text-red-600'
-  const rangeLabel = (BODYWEIGHT_RANGES.find((r) => r.id === rangeId) || {}).label
   const thisWeekLine = weekly ? intakeLine(weekly.entryFor(weekStart())) : ''
+  const wk = useMemo(() => weekTrend(entries, unit), [entries, unit])
+  const wkChange = wk?.change ?? null
+  // Same colours as the range change: down green, up red.
+  const WkTrend = !wkChange ? Minus : wkChange < 0 ? TrendingDown : TrendingUp
+  const wkColor = !wkChange ? 'text-text-muted' : wkChange < 0 ? 'text-green-600' : 'text-red-600'
+  const wkName = wk ? (wk.current.thisWeek ? 'This week' : `Week of ${weekLabel(wk.current.key)}`) : ''
+  const wkVs = wk?.prev ? (wk.prev.lastWeek ? 'vs last week' : `vs week of ${weekLabel(wk.prev.key)}`) : ''
+  const wkDelta = wkChange === null ? null : (
+    <span className={`inline-flex items-center gap-0.5 font-medium ${wkColor}`}>
+      <WkTrend className="w-3.5 h-3.5" />
+      {wkChange > 0 ? '+' : ''}{wkChange} {unit}
+    </span>
+  )
 
   const panel = (
     <>
@@ -179,11 +220,13 @@ export default function BodyweightTracker({ user, unit = 'kg', entries: given = 
       {!readOnly && (
         <div className="flex gap-2 mb-5">
           <div className="relative flex-1 max-w-[220px]">
-            <NumberField
+            <BodyweightWheel
+              imperial={unit === 'lbs'}
+              start={latest ?? undefined}
               value={input}
               onValueChange={setInput}
-              onKeyDown={(e) => { if (e.key === 'Enter') addEntry() }}
               placeholder={`Today's weight (${unit})`}
+              title="Today's weight" aria-label={`Today's weight in ${unit}`}
               className="w-full bg-cream border border-border px-3 py-2 pr-10 text-[13px] text-text-primary outline-none focus:border-text-primary transition-colors"
             />
             <span className="absolute right-3 top-1/2 -translate-y-1/2 text-[12px] text-text-light pointer-events-none">{unit}</span>
@@ -225,6 +268,15 @@ export default function BodyweightTracker({ user, unit = 'kg', entries: given = 
           </div>
 
           {/* summary */}
+          {wk && (
+            <div className="bg-cream border border-border px-3 py-2.5 mb-3">
+              <p className="text-[10px] uppercase tracking-wider text-text-light mb-1">{wkName} · avg</p>
+              <p className="text-[15px] font-medium text-text-primary flex flex-wrap items-baseline gap-x-2">
+                {fmt(wk.current.avg, unit)}
+                {wkDelta && <span className="text-[12px] font-normal text-text-light inline-flex items-center gap-1">{wkDelta} {wkVs}</span>}
+              </p>
+            </div>
+          )}
           <div className="grid grid-cols-3 gap-3 mb-4">
             <div className="bg-cream border border-border px-3 py-2.5">
               <p className="text-[10px] uppercase tracking-wider text-text-light mb-1">Latest</p>
@@ -329,16 +381,15 @@ export default function BodyweightTracker({ user, unit = 'kg', entries: given = 
           Track your weight over time and see your trend. <span className="text-text-primary font-medium">Log in to start →</span>
         </p>
       ) : latest != null ? (
-        <div className="flex items-baseline gap-3 mt-3">
-          <span className="font-heading text-2xl font-medium text-text-primary leading-none">{fmt(latest, unit)}</span>
-          {change !== null && change !== 0 && (
-            <span className={`text-[13px] font-medium flex items-center gap-1 ${trendColor}`}>
-              <Trend className="w-3.5 h-3.5" />
-              {change > 0 ? '+' : ''}{Math.round(change * 10) / 10} {unit}
-              <span className="text-text-light font-normal">· {rangeLabel}</span>
-            </span>
+        <>
+          <p className="font-heading text-2xl font-medium text-text-primary leading-none mt-3">{fmt(latest, unit)}</p>
+          {wk && (
+            <p className="text-[12px] text-text-secondary mt-2 flex flex-wrap items-center gap-x-1.5">
+              <span>{wkName} avg {fmt(wk.current.avg, unit)}</span>
+              {wkDelta && <span className="inline-flex items-center gap-1">· {wkDelta} <span className="text-text-light">{wkVs}</span></span>}
+            </p>
           )}
-        </div>
+        </>
       ) : (
         <p className="text-[13px] text-text-muted mt-2">{readOnly ? 'No weigh-ins yet.' : 'Tap to log your weight and track your trend.'}</p>
       )}

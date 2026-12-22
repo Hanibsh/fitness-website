@@ -16,6 +16,7 @@ import { loseSpeeds, gainOptions, recompOptions, GOAL_DEFAULT_TARGET, DEFAULT_TA
 import HeightField from '../../components/HeightField'
 import StepsField from '../../components/StepsField'
 import NumberWheel from '../../components/NumberWheel'
+import BodyweightWheel from '../../components/BodyweightWheel'
 
 const macroMeta = {
   protein: { label: 'Protein', color: 'bg-series-1', kcalPerG: 4 },
@@ -318,6 +319,8 @@ export default function TDEECalculator() {
                   <label className="text-[11px] text-text-muted uppercase tracking-wider block mb-2">{label}{label !== 'Age' ? ` (${label === 'Weight' ? (unit === 'metric' ? 'kg' : 'lbs') : (unit === 'metric' ? 'cm' : 'ft / in')})` : ''}</label>
                   {label === 'Height' ? (
                     <HeightField imperial={unit === 'imperial'} value={val} onValueChange={set} className="w-full bg-cream border border-border px-4 py-3 text-text-primary text-[13px] outline-none focus:border-text-primary transition-colors" />
+                  ) : label === 'Weight' ? (
+                    <BodyweightWheel imperial={unit === 'imperial'} value={val} onValueChange={set} placeholder={ph} className="w-full bg-cream border border-border px-4 py-3 text-text-primary text-[13px] outline-none focus:border-text-primary transition-colors" />
                   ) : label === 'Age' ? (
                     <NumberWheel min={min} max={max} value={val} onValueChange={set} placeholder={ph} title="Age" aria-label="Age" className="w-full bg-cream border border-border px-4 py-3 text-text-primary text-[13px] outline-none focus:border-text-primary transition-colors" />
                   ) : (

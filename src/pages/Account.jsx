@@ -21,8 +21,8 @@ import ProfileSection from '../components/ProfileSection'
 import UnitHelp from '../components/UnitHelp'
 import { getRestTimer, saveRestTimer } from '../lib/workoutStore'
 import { logBodyFatThisWeek } from '../lib/useWeeklyLog'
-import NumberField from '../components/NumberField'
 import NumberWheel from '../components/NumberWheel'
+import BodyweightWheel from '../components/BodyweightWheel'
 import StepsField from '../components/StepsField'
 import HeightField from '../components/HeightField'
 import { useCoachAccess } from '../lib/useClientsState'
@@ -456,7 +456,8 @@ export default function Account() {
                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                           <div>
                             <label className={labelCls}>Bodyweight ({unit})</label>
-                            <NumberField
+                            <BodyweightWheel
+                              imperial={unit === 'lbs'}
                               value={bodyweight}
                               onValueChange={(v) => { setBodyweight(v); edited() }}
                               placeholder={unit === 'kg' ? '80' : '176'}

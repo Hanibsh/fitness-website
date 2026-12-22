@@ -2,8 +2,8 @@ import { useState, useEffect, useMemo } from 'react'
 import { motion } from 'framer-motion'
 import { Link, useNavigate, useOutletContext, useParams } from 'react-router-dom'
 import { ArrowLeft, Plus, Sparkles, FileOutput, Trash2, X, FileInput, Send } from 'lucide-react'
-import NumberField from '../components/NumberField'
 import NumberWheel from '../components/NumberWheel'
+import BodyweightWheel from '../components/BodyweightWheel'
 import HeightField from '../components/HeightField'
 import StepsField from '../components/StepsField'
 import FocusPicker from '../components/FocusPicker'
@@ -153,8 +153,7 @@ export default function ClientDetail() {
       })}
     </div>
   )
-  // A wheel where the number has a clear range, the same boxes as the
-  // profile page; bodyweight stays typed.
+  // Every number here spins on a wheel, the same boxes as the profile page.
   const wheel = (key, label, Field, props) => (
     <div>
       <label className={labelCls} htmlFor={`client-${key}`}>{label}</label>
@@ -165,20 +164,6 @@ export default function ClientDetail() {
         onValueChange={(v) => setField(key, v)}
         disabled={locked(key)}
         className={`${inputCls} disabled:opacity-60`}
-      />
-    </div>
-  )
-  const number = (key, label, opts = {}) => (
-    <div>
-      <label className={labelCls} htmlFor={`client-${key}`}>{label}</label>
-      <NumberField
-        id={`client-${key}`}
-        decimal={opts.decimal !== false}
-        value={p[key] ?? ''}
-        onValueChange={(v) => setField(key, v)}
-        placeholder={opts.placeholder}
-        disabled={locked(key)}
-        className={`${inputCls} disabled:opacity-60 disabled:cursor-not-allowed`}
       />
     </div>
   )
@@ -331,7 +316,7 @@ export default function ClientDetail() {
               {wheel('birth_year', 'Birth year', NumberWheel, { min: NOW_YEAR - AGE_BOUNDS.max, max: NOW_YEAR - AGE_BOUNDS.min, placeholder: '1998', title: 'Birth year' })}
               {wheel('training_start_year', 'Training since', NumberWheel, { min: NOW_YEAR - MAX_TRAINING_YEARS, max: NOW_YEAR, placeholder: String(NOW_YEAR - 3), title: 'Training since' })}
               {wheel('height', `Height (${lengthUnit})`, HeightField, { imperial: unit === 'lbs' })}
-              {number('bodyweight', `Bodyweight (${unit})`)}
+              {wheel('bodyweight', `Bodyweight (${unit})`, BodyweightWheel, { imperial: unit === 'lbs' })}
               {wheel('body_fat', 'Body fat (%)', NumberWheel, { min: BODY_FAT_BOUNDS.min, max: BODY_FAT_BOUNDS.max, suffix: '%', title: 'Body fat', start: 20 })}
               {wheel('daily_steps', 'Steps a day', StepsField, { title: 'Steps a day' })}
               {wheel('wrist', `Wrist (${WRIST_BOUNDS[unit].label})`, NumberWheel, { min: WRIST_BOUNDS[unit].min, max: WRIST_BOUNDS[unit].max, step: 0.1, suffix: ` ${WRIST_BOUNDS[unit].label}`, title: 'Wrist', start: unit === 'lbs' ? 6.7 : 17 })}
