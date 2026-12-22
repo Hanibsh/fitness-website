@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import { motion, AnimatePresence } from 'framer-motion'
-import { Menu, X, LogOut, Users, MessagesSquare, UsersRound, ArrowLeftRight, Calculator } from 'lucide-react'
+import { Menu, X, LogOut, Users, MessagesSquare, UsersRound, ArrowLeftRight, Calculator, RefreshCw } from 'lucide-react'
 import { toggleCalculator } from '../lib/calculator'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../lib/auth'
@@ -112,6 +112,17 @@ export default function Navbar() {
             </Link>
           )}
 
+          {/* Refresh, for a mouse or trackpad only: a phone pulls the page down
+              instead (PullToRefresh), and its bar has no room to spare. */}
+          <button
+            onClick={() => window.location.reload()}
+            aria-label="Refresh"
+            title="Refresh"
+            className="hidden pointer-fine:inline-flex mr-4 lg:mr-6 items-center text-text-muted hover:text-text-primary bg-transparent border-none cursor-pointer p-0 transition-colors"
+          >
+            <RefreshCw className="w-[18px] h-[18px]" />
+          </button>
+
           {/* The calculator, from every page (on the log it's also the corner
               bubble). Opens the same pop-up either way. */}
           <button
@@ -133,7 +144,7 @@ export default function Navbar() {
               title={link.profile ? user?.email : undefined}
               aria-current={isCurrent(link, location.pathname) ? 'page' : undefined}
               className={`text-[13px] tracking-wide no-underline transition-colors ${
-                link.profile ? 'max-w-[150px] truncate' : ''
+                link.profile ? 'max-w-[110px] truncate' : ''
               } ${
                 isCurrent(link, location.pathname)
                   ? 'text-text-primary font-medium'
