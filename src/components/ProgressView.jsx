@@ -9,7 +9,8 @@ import { compareStoreKey, mainLift } from '../lib/progress'
 import { liftE1rmSeries, lateralityHistory, LATERALITY_LABELS } from '../lib/workoutStats'
 import { recentPRs } from '../lib/dashboard'
 import { weightTrend } from '../lib/coachStats'
-import { useProgressLines } from '../lib/useProgressLines'
+import { useStoredState } from '../lib/useStoredState'
+import { useProgressLines, PROGRESS_RANGE_IDS } from '../lib/useProgressLines'
 import { intakeAverages, bodyFatTrend } from '../lib/weeklyLog'
 
 const round1 = (v) => Math.round(v * 10) / 10
@@ -72,8 +73,8 @@ function Chart({ title, points, unit, empty, target = null, sub = null }) {
 // `compareKey`: where Compare remembers its picks (lib/progress.js
 // compareStoreKey) — one per client on the coach's side.
 export default function ProgressView({ sessions = [], bodyweight = [], weekly = [], targets = null, unit = 'kg', compareKey }) {
-  const [rangeId, setRangeId] = useState('3m')
-  const { range, now, cutoff, lifts, weightPoints, food, liftSeries, metrics: compareMetrics } = useProgressLines({ sessions, bodyweight, weekly, unit, rangeId })
+  const [rangeId, setRangeId] = useStoredState(compareKey ? 'leon_range_client_progress' : 'leon_range_progress', '3m', PROGRESS_RANGE_IDS)
+  const { range, now, cutoff, lifts, idle, weightPoints, food, liftSeries, metrics: compareMetrics } = useProgressLines({ sessions, bodyweight, weekly, unit, rangeId })
   // The lift picked here before, else the main one. Remembered next to
   // Compare's picks, so also one per client.
   const liftKey = `${compareKey || compareStoreKey()}:lift`
@@ -155,12 +156,12 @@ export default function ProgressView({ sessions = [], bodyweight = [], weekly = 
       <div className="space-y-7">
         {/* Only a client's view passes a compareKey, so it doubles as "say they". */}
         {lifts.length + compareMetrics.filter((m) => m.ever).length > 0 && (
-          <CompareChart metrics={compareMetrics} lifts={lifts} liftSeries={liftSeries} unit={unit} storeKey={compareKey} forClient={!!compareKey} />
+          <CompareChart metrics={compareMetrics} lifts={lifts} idle={idle} liftSeries={liftSeries} unit={unit} storeKey={compareKey} forClient={!!compareKey} />
         )}
         <div>
           <h3 className="inline-flex items-center gap-1.5 text-[15px] font-medium text-text-primary mb-2"><TrendingUp className="w-4 h-4" /> Strength</h3>
           {lifts.length > 0 && (
-            <ExerciseSelect value={lift} options={lifts} onChange={pickLift} ariaLabel="Lift to chart" className="w-full mb-3" />
+            <ExerciseSelect value={lift} options={lifts} idle={idle} onChange={pickLift} ariaLabel="Lift to chart" className="w-full mb-3" />
           )}
           <Chart
             title="Est. 1RM"

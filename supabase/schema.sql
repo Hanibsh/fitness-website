@@ -93,6 +93,8 @@ alter table public.profiles add column if not exists diet text;
 alter table public.profiles add column if not exists training_start_year int;
 alter table public.profiles add column if not exists dashboard_layout jsonb;
 alter table public.profiles add column if not exists tools_layout jsonb;
+-- Starred exercises, by id (added 2026-12-22).
+alter table public.profiles add column if not exists favorite_exercises text[];
 alter table public.profiles add column if not exists theme text;
 alter table public.profiles add column if not exists is_coach boolean not null default false;
 

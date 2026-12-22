@@ -4,9 +4,11 @@ import { ArrowLeft, Plus } from 'lucide-react'
 import { getFullExercise, titleCase, fmtRecovery, fmtRest, tierLabel } from '../lib/exerciseBank'
 import MuscleMap from '../components/MuscleMap'
 import ExercisePerformance from '../components/ExercisePerformance'
+import FavouriteButton from '../components/FavouriteButton'
 import InjuryBadge from '../components/InjuryBadge'
 import SendToCoachButton from '../components/SendToCoachButton'
 import { useInjuryRisk } from '../lib/useInjuries'
+import { useFavourites } from '../lib/useFavourites'
 import { useMyCoach } from '../lib/useMyCoach'
 import { exerciseCard } from '../lib/chatCards'
 
@@ -23,6 +25,7 @@ export default function ExerciseDetail() {
   const injuryRisk = useInjuryRisk()
   const injuryHit = ex ? injuryRisk.get(ex.id) : null
   const { coach } = useMyCoach()
+  const { favourites, toggle } = useFavourites()
 
   // Callers that sent you here from somewhere other than the bank (a split's day
   // page, say) pass where to go back to, so "back" returns to what you were
@@ -97,6 +100,7 @@ export default function ExerciseDetail() {
             >
               <Plus className="w-4 h-4" /> Log this exercise
             </button>
+            <FavouriteButton words on={favourites.has(ex.id)} onToggle={() => toggle(ex.id)} name={ex.name} />
             <SendToCoachButton
               variant="button"
               card={exerciseCard({ id: ex.id, name: ex.name, category: ex.category })}

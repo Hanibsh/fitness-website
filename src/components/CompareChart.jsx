@@ -100,9 +100,9 @@ function Swatch({ slot }) {
 
 // `metrics`: the body and food lines, [{ id, label, unit, points, ever }] for
 // the chosen range — `ever`: logged at all, in or out of it. `lifts`: logged
-// lift names, most-trained first. `liftSeries(name)`: that lift's est. 1RM
+// lift names, the picker's order; `idle`: those with nothing in this range. `liftSeries(name)`: that lift's est. 1RM
 // points. `forClient`: a coach looking at a client (the hints say "they").
-export default function CompareChart({ metrics, lifts, liftSeries, unit, storeKey = compareStoreKey(), forClient = false }) {
+export default function CompareChart({ metrics, lifts, idle = [], liftSeries, unit, storeKey = compareStoreKey(), forClient = false }) {
   const [stored, setStored] = useState(() => readPicks(storeKey))
   // Another client's page reuses this chart: their own picks, not the last one's.
   const [storedFor, setStoredFor] = useState(storeKey)
@@ -269,6 +269,7 @@ export default function CompareChart({ metrics, lifts, liftSeries, unit, storeKe
         <ExerciseSelect
           value=""
           options={unpickedLifts}
+          idle={idle}
           onChange={(name) => {
             toggle(liftId(name))
             setAddingLift(false)

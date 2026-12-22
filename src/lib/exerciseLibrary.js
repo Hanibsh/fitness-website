@@ -279,7 +279,7 @@ const CATEGORY_WORDS = {
 // NAME beat matches that only came from its muscles/synonyms, so the exercise
 // someone actually typed surfaces first (e.g. "shoulder press" leads with the
 // shoulder presses, not a bench press that happens to hit front delts).
-function relevance(item, q, qCompact, tokens, isRecent) {
+function relevance(item, q, qCompact, tokens, isRecent, isFavourite = false) {
   const name = item.name.toLowerCase()
   const nameCompact = name.replace(/[^a-z0-9]/g, '')
   let s = 0
@@ -292,6 +292,7 @@ function relevance(item, q, qCompact, tokens, isRecent) {
   s += inName * 40
   if (inName === tokens.length) s += 120 // every query word is in the name itself
   if (isRecent) s += 250 // the user's own logged exercises come first
+  if (isFavourite) s += 280 // and a favourite, before those
   if (PRIORITY.has(item.id)) s += 200 // canonical staples lead generic searches
   if (CATEGORY_WORDS[q] === item.category) s += 700 // body-part browse leads with that group
   if (item.id) s += 6 // prefer real DB entries over name-only supplements
@@ -303,9 +304,11 @@ function relevance(item, q, qCompact, tokens, isRecent) {
 // Token search over the pool: every query word must appear in the movement's
 // searchable text (name/category/primary muscles/equipment/synonyms). Empty
 // query returns the whole pool (recents first). Non-empty queries are ranked by
-// relevance so the best (name) match leads.
-export function searchExercises(query, recentNames = []) {
-  const pool = exercisePool(recentNames)
+// relevance so the best (name) match leads. `favourites`: a Set of ids that go
+// ahead of the recents.
+export function searchExercises(query, recentNames = [], favourites = null) {
+  const starred = favourites ? [...favourites].map((id) => BY_ID.get(id)?.name).filter(Boolean) : []
+  const pool = exercisePool([...starred, ...recentNames])
   const q = (query || '').trim().toLowerCase()
   if (!q) return pool
   const recentSet = new Set(recentNames.map((n) => n.trim().toLowerCase()))
@@ -313,7 +316,7 @@ export function searchExercises(query, recentNames = []) {
   const tokens = tokenize(q)
   return pool
     .filter((m) => matchesAll(m._hay, tokens))
-    .map((m) => ({ m, score: relevance(m, q, qCompact, tokens, recentSet.has(m.name.toLowerCase())) }))
+    .map((m) => ({ m, score: relevance(m, q, qCompact, tokens, recentSet.has(m.name.toLowerCase()), !!favourites?.has(m.id)) }))
     .sort((a, b) => b.score - a.score)
     .map((x) => x.m)
 }

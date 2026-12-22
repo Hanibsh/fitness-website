@@ -3,7 +3,7 @@
 // Compare chart on the coach's client page read the same ones.
 import { useCallback, useMemo } from 'react'
 import { bodyweightSeries, liftE1rmSeries } from './workoutStats'
-import { liftsByUse } from './progress'
+import { liftsByUse, liftsSince } from './progress'
 import { weeklySeries, leanMassSeries } from './weeklyLog'
 
 const DAY = 86400000
@@ -17,8 +17,10 @@ export const PROGRESS_RANGES = [
   { id: '1y', label: '1Y', days: 365 },
   { id: 'all', label: 'All', days: Infinity },
 ]
+export const PROGRESS_RANGE_IDS = PROGRESS_RANGES.map((r) => r.id)
 
-// `lifts`: logged lift names, most-trained first; `liftSeries(name)`: that
+// `lifts`: logged lift names, the ones done in this range first, most-trained
+// first in each half; `idle`: the ones that weren't; `liftSeries(name)`: that
 // lift's est. 1RM points. `metrics`: what Compare can draw besides lifts —
 // every body and food line, [{ id, label, unit, points, ever }]; `ever`: this
 // person has logged it at all, in or out of this range.
@@ -27,7 +29,13 @@ export function useProgressLines({ sessions = [], bodyweight = [], weekly = [], 
   const now = useMemo(() => Date.now(), [])
   const cutoff = range.days === Infinity ? 0 : now - range.days * DAY
 
-  const lifts = useMemo(() => liftsByUse(sessions), [sessions])
+  const { lifts, idle } = useMemo(() => {
+    const all = liftsByUse(sessions)
+    const since = liftsSince(sessions, cutoff)
+    const active = (name) => since.has(name.toLowerCase())
+    const rest = all.filter((name) => !active(name))
+    return { lifts: [...all.filter(active), ...rest], idle: rest }
+  }, [sessions, cutoff])
   const weightPoints = useMemo(() => bodyweightSeries(bodyweight, range.id, unit), [bodyweight, range.id, unit])
   const food = useMemo(
     () => ({
@@ -56,5 +64,5 @@ export function useProgressLines({ sessions = [], bodyweight = [], weekly = [], 
     [weightPoints, food, weekly, bodyweight, unit]
   )
 
-  return { range, now, cutoff, lifts, weightPoints, food, liftSeries, metrics }
+  return { range, now, cutoff, lifts, idle, weightPoints, food, liftSeries, metrics }
 }

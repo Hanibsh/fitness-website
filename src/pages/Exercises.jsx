@@ -1,7 +1,6 @@
-import { useState, useMemo } from 'react'
+import { useMemo } from 'react'
 import { motion } from 'framer-motion'
-import { Link } from 'react-router-dom'
-import { Home, Dumbbell } from 'lucide-react'
+import { Link, useSearchParams } from 'react-router-dom'
 import { searchExercises } from '../lib/exerciseLibrary'
 import { useSearchQuery } from '../lib/useSearchQuery'
 import {
@@ -12,30 +11,22 @@ import {
   titleCase,
   EXERCISE_COUNT,
 } from '../lib/exerciseBank'
-import { AT_HOME_EQUIPMENT, GYM_EQUIPMENT, ALL_EQUIPMENT } from '../data/equipmentGroups'
-import ExerciseCard from '../components/ExerciseCard'
+import { loggedNames } from '../lib/loggedExercises'
+import { AT_HOME_EQUIPMENT, GYM_EQUIPMENT } from '../data/equipmentGroups'
+import ExerciseGrid, { useMyExercises } from '../components/ExerciseGrid'
+import GlideSwitch from '../components/GlideSwitch'
 import InteractiveAnatomy from '../components/InteractiveAnatomy'
 import SearchField from '../components/SearchField'
 
-// "At home" and "Full gym" are macros over the same equipment Set the gear chips
-// write to, so one predicate still filters everything. Full gym selects all five
-// values rather than clearing the Set: an empty Set means "no filter", which
-// renders the anatomy hero instead of a result list.
-
-function Chip({ active, onClick, children }) {
-  return (
-    <button
-      onClick={onClick}
-      className={`text-[12px] px-3 py-1.5 rounded-full border cursor-pointer transition-colors ${
-        active
-          ? 'bg-text-primary text-cream border-text-primary'
-          : 'bg-white text-text-muted border-border hover:border-border-hover'
-      }`}
-    >
-      {children}
-    </button>
-  )
-}
+// One pick from each row, none to start with; a second tap on gear or type
+// clears it. "At home" stands for two of the DB's equipment values
+// (data/equipmentGroups.js).
+const SHOW = [{ value: 'all', label: 'All' }, { value: 'favourites', label: 'Favourites' }, { value: 'logged', label: 'Logged' }]
+const GEAR = [{ value: 'home', label: 'At home' }, ...GYM_EQUIPMENT.map((eq) => ({ value: eq, label: titleCase(eq) }))]
+const KINDS = TYPES.map((t) => ({ value: t, label: titleCase(t) }))
+const pickFrom = (options, value) => (options.some((o) => o.value === value) ? value : '')
+const PILL_ITEM = 'text-[11px] min-[375px]:text-[12px] px-2.5 min-[375px]:px-3 py-1.5 whitespace-nowrap'
+const EMPTY = { favourites: 'No favourites yet. Tap a star.', logged: 'Nothing logged yet.' }
 
 // Compact category link — the keyboard/screen-reader path and quick nav that
 // sits under the interactive anatomy hero.
@@ -54,61 +45,40 @@ function CategoryPill({ cat }) {
 }
 
 export default function Exercises() {
-  // In the URL, so back from an exercise lands on the same results — and so a
-  // muscle hub's "search the whole bank" link can hand its query over.
+  // All in the URL, so back from an exercise lands on the same results — and
+  // so a muscle hub's "search the whole bank" link can hand its query over.
   const [query, setQuery] = useSearchQuery()
-  const [equip, setEquip] = useState(() => new Set())
-  const [types, setTypes] = useState(() => new Set())
+  const [showParam, setShow] = useSearchQuery('show')
+  const [gearParam, setGear] = useSearchQuery('gear')
+  const [typeParam, setType] = useSearchQuery('type')
+  const [, setParams] = useSearchParams()
+  const show = pickFrom(SHOW, showParam) || 'all'
+  const gear = pickFrom(GEAR, gearParam)
+  const type = pickFrom(KINDS, typeParam)
 
   const q = query.trim()
-  const hasQuery = q.length > 0
-  const hasFilters = equip.size > 0 || types.size > 0
+  const mine = useMyExercises(`${show}|${gear}|${type}|${q}`)
+  const { starred, logged, order } = mine
+  const picked = !!(q || gear || type || show !== 'all')
 
-  const toggle = (setter) => (val) =>
-    setter((prev) => {
-      const next = new Set(prev)
-      next.has(val) ? next.delete(val) : next.add(val)
-      return next
-    })
-  const toggleEquip = toggle(setEquip)
-  const toggleType = toggle(setTypes)
+  // A search, or a pick from the first row, is one flat list. Gear and type on
+  // their own keep the muscle-group sections. Nothing picked: the body map.
+  const { list, sections } = useMemo(() => {
+    if (!picked) return {}
+    const matches = (e) =>
+      (!gear || (gear === 'home' ? AT_HOME_EQUIPMENT.includes(e.equipment) : e.equipment === gear)) &&
+      (!type || e.type === type) &&
+      (show !== 'favourites' || starred.has(e.id)) &&
+      (show !== 'logged' || logged.has(e.id))
+    if (q) return { list: searchExercises(q, loggedNames(logged), starred).map((m) => getFullExercise(m.id)).filter((e) => e && matches(e)) }
+    const groups = allByCategory()
+    if (show !== 'all') return { list: order(groups.flatMap(([, rows]) => rows).filter(matches)) }
+    return { sections: groups.map(([cat, rows]) => [cat, order(rows.filter(matches))]).filter(([, rows]) => rows.length) }
+  }, [picked, q, show, gear, type, starred, logged, order])
 
-  const isExactly = (list) => equip.size === list.length && list.every((x) => equip.has(x))
-  const atHomeOn = isExactly(AT_HOME_EQUIPMENT)
-  const fullGymOn = isExactly(ALL_EQUIPMENT)
-  const setAtHome = () => setEquip(atHomeOn ? new Set() : new Set(AT_HOME_EQUIPMENT))
-  const setFullGym = () => setEquip(fullGymOn ? new Set() : new Set(ALL_EQUIPMENT))
-
-  const matches = (e) =>
-    (equip.size === 0 || equip.has(e.equipment)) && (types.size === 0 || types.has(e.type))
-
-  // Query → flat ranked results (DB rows only). Filters narrow further.
-  const results = useMemo(() => {
-    if (!hasQuery) return null
-    return searchExercises(q)
-      .map((m) => (m.id ? getFullExercise(m.id) : null))
-      .filter((e) => e && matches(e))
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [q, hasQuery, equip, types])
-
-  // Filters only (no query) → category sections, rows filtered; empty dropped.
-  const sections = useMemo(() => {
-    if (hasQuery || !hasFilters) return null
-    return allByCategory()
-      .map(([cat, rows]) => [cat, rows.filter(matches)])
-      .filter(([, rows]) => rows.length)
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [hasQuery, hasFilters, equip, types])
-
-  // Pristine view (no query, no filters) → home-category tiles.
-  const showTiles = !hasQuery && !hasFilters
-  const categories = useMemo(() => (showTiles ? bankCategories() : null), [showTiles])
-
-  const clearAll = () => {
-    setQuery('')
-    setEquip(new Set())
-    setTypes(new Set())
-  }
+  const categories = useMemo(() => (picked ? null : bankCategories()), [picked])
+  // Nothing in it at all, or just nothing that fits the other picks?
+  const bare = show === 'favourites' ? !starred.size : show === 'logged' && !logged.size
 
   return (
     <div className="pt-24 pb-16 px-6">
@@ -134,33 +104,16 @@ export default function Exercises() {
         />
 
         {/* Filters */}
-        <div className="flex flex-wrap items-center justify-center gap-2 mb-2">
-          <Chip active={atHomeOn} onClick={setAtHome}>
-            <span className="inline-flex items-center gap-1">
-              <Home className="w-3 h-3" /> At home
-            </span>
-          </Chip>
-          <Chip active={fullGymOn} onClick={setFullGym}>
-            <span className="inline-flex items-center gap-1">
-              <Dumbbell className="w-3 h-3" /> Full gym
-            </span>
-          </Chip>
-          {GYM_EQUIPMENT.map((eq) => (
-            <Chip key={eq} active={equip.has(eq)} onClick={() => toggleEquip(eq)}>
-              {titleCase(eq)}
-            </Chip>
-          ))}
-        </div>
-        <div className="flex flex-wrap items-center justify-center gap-2 mb-8">
-          {TYPES.map((t) => (
-            <Chip key={t} active={types.has(t)} onClick={() => toggleType(t)}>
-              {titleCase(t)}
-            </Chip>
-          ))}
-          {(hasQuery || hasFilters) && (
+        <div className="flex flex-col items-center gap-2 mb-8">
+          <GlideSwitch look="soft" options={SHOW} value={show} onChange={(v) => setShow(v === 'all' ? '' : v)} label="Show" itemClass={PILL_ITEM} />
+          <div className="flex flex-wrap items-center justify-center gap-2">
+            <GlideSwitch look="soft" clearable options={GEAR} value={gear} onChange={setGear} label="Equipment" itemClass={PILL_ITEM} />
+            <GlideSwitch look="soft" clearable options={KINDS} value={type} onChange={setType} label="Type" itemClass={PILL_ITEM} />
+          </div>
+          {picked && (
             <button
-              onClick={clearAll}
-              className="text-[12px] px-3 py-1.5 text-text-muted hover:text-text-primary bg-transparent border-none cursor-pointer underline underline-offset-2"
+              onClick={() => setParams({}, { replace: true })}
+              className="text-[12px] px-3 py-1 text-text-muted hover:text-text-primary bg-transparent border-none cursor-pointer underline underline-offset-2"
             >
               Clear
             </button>
@@ -179,25 +132,25 @@ export default function Exercises() {
           </div>
         )}
 
-        {/* Search results */}
-        {results && (
+        {/* One flat list */}
+        {list && (
           <div>
-            <p className="text-text-light text-[12px] mb-4">
-              {results.length} {results.length === 1 ? 'result' : 'results'}
-            </p>
-            {results.length ? (
-              <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-3">
-                {results.map((e) => (
-                  <ExerciseCard key={e.id} e={e} />
-                ))}
-              </div>
+            {list.length ? (
+              <>
+                <p className="text-text-light text-[12px] mb-4">
+                  {list.length} {list.length === 1 ? 'exercise' : 'exercises'}
+                </p>
+                <ExerciseGrid rows={list} mine={mine} backLabel="Exercise bank" />
+              </>
             ) : (
-              <p className="text-text-muted text-[14px] text-center py-10">No exercises match.</p>
+              <p className="text-text-muted text-[14px] text-center py-10">
+                {show === 'logged' && !mine.ready ? 'Loading…' : bare ? EMPTY[show] : 'No exercises match.'}
+              </p>
             )}
           </div>
         )}
 
-        {/* Filtered category sections (filters only, no query) */}
+        {/* Filtered category sections (gear or type only) */}
         {sections &&
           (sections.length ? (
             sections.map(([category, rows]) => (
@@ -205,15 +158,11 @@ export default function Exercises() {
                 <h2 className="font-heading text-lg font-medium text-text-primary mb-4">
                   {category} <span className="text-text-light text-sm font-normal">· {rows.length}</span>
                 </h2>
-                <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-3">
-                  {rows.map((e) => (
-                    <ExerciseCard key={e.id} e={e} />
-                  ))}
-                </div>
+                <ExerciseGrid rows={rows} mine={mine} backLabel="Exercise bank" />
               </section>
             ))
           ) : (
-            <p className="text-text-muted text-[14px] text-center py-10">No exercises match these filters.</p>
+            <p className="text-text-muted text-[14px] text-center py-10">No exercises match.</p>
           ))}
       </div>
     </div>

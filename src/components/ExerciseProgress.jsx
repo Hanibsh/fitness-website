@@ -1,6 +1,7 @@
 import { useState, useMemo, useEffect } from 'react'
 import { TrendingUp, TrendingDown, Minus } from 'lucide-react'
 import { buildSeries, metricById, lateralityHistory, LATERALITY_LABELS, METRICS, CARDIO_METRICS, RANGES, distanceUnit } from '../lib/workoutStats'
+import { useStoredState } from '../lib/useStoredState'
 import GlideSwitch from './GlideSwitch'
 import ProgressChart from './ProgressChart'
 
@@ -8,6 +9,7 @@ const toOption = (o) => ({ value: o.id, label: o.label })
 const METRIC_OPTIONS = METRICS.map(toOption)
 const CARDIO_METRIC_OPTIONS = CARDIO_METRICS.map(toOption)
 const RANGE_OPTIONS = RANGES.map(toOption)
+const RANGE_IDS = RANGES.map((r) => r.id)
 const SWITCH_ITEM = 'flex-1 py-1.5 text-[11px] sm:text-[12px] whitespace-nowrap'
 
 function fmt(value, unit) {
@@ -33,7 +35,7 @@ export default function ExerciseProgress({
 }) {
   const isCardio = kind === 'cardio'
   const [metricId, setMetricId] = useState(isCardio ? 'duration' : 'e1rm')
-  const [rangeId, setRangeId] = useState('all')
+  const [rangeId, setRangeId] = useStoredState('leon_range_exercise', 'all', RANGE_IDS)
   const [hovered, setHovered] = useState(null)
 
   const metric = metricById(metricId, isCardio)

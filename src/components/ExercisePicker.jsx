@@ -1,20 +1,27 @@
-import { useState, useRef, useEffect } from 'react'
+import { useState, useRef, useEffect, useMemo } from 'react'
 import { Link } from 'react-router-dom'
-import { SearchX } from 'lucide-react'
+import { SearchX, Star } from 'lucide-react'
 import { searchExercises } from '../lib/exerciseLibrary'
+import { exerciseKey, loggedNames } from '../lib/loggedExercises'
+import { useFavourites } from '../lib/useFavourites'
+import { useLoggedExercises } from '../lib/useLoggedExercises'
 import { useInjuryRisk } from '../lib/useInjuries'
 import InjuryBadge from './InjuryBadge'
 import SearchField from './SearchField'
 
-// Searchable exercise picker: filters the exercise library (plus the user's
-// own previously-logged exercises, surfaced first) as you type. Picking is
+// Searchable exercise picker: filters the exercise library as you type, your
+// favourites first, then what you've logged (most-done first, or in the order
+// `recentNames` gives), then the rest. Picking is
 // restricted to the library — no free-text custom exercises — so every logged
 // exercise has real muscle data behind it and counts toward effective volume.
-export default function ExercisePicker({ onSelect, recentNames = [], onlyCategory, excludeCategory, placeholder = 'Search for an exercise…', autoFocus = false }) {
+export default function ExercisePicker({ onSelect, recentNames = null, onlyCategory, excludeCategory, placeholder = 'Search for an exercise…', autoFocus = false }) {
   const [query, setQuery] = useState('')
   const [open, setOpen] = useState(false)
   const boxRef = useRef(null)
   const injuryRisk = useInjuryRisk()
+  const { favourites } = useFavourites()
+  const { logged } = useLoggedExercises(open)
+  const mine = useMemo(() => recentNames || loggedNames(logged), [recentNames, logged])
 
   useEffect(() => {
     const onDoc = (e) => {
@@ -26,10 +33,10 @@ export default function ExercisePicker({ onSelect, recentNames = [], onlyCategor
 
   // Scope the library to this section: a resistance picker hides cardio moves,
   // a cardio picker shows only cardio.
-  let results = searchExercises(query, recentNames)
+  let results = open ? searchExercises(query, mine, favourites) : []
   if (onlyCategory) results = results.filter((m) => m.category === onlyCategory)
   if (excludeCategory) results = results.filter((m) => m.category !== excludeCategory)
-  const matches = results.slice(0, 8)
+  const matches = results.slice(0, query.trim() ? 8 : 30)
 
   function pick(m) {
     onSelect(m.name, m.category, m.id)
@@ -63,13 +70,16 @@ export default function ExercisePicker({ onSelect, recentNames = [], onlyCategor
               onClick={() => pick(m)}
               className="w-full flex items-center justify-between gap-3 px-4 py-2.5 text-left bg-transparent border-none border-b border-border cursor-pointer hover:bg-cream transition-colors"
             >
-              <span className="text-[13px] text-text-primary">{m.name}</span>
+              <span className="min-w-0 text-[13px] text-text-primary">
+                {m.name}
+                {favourites.has(m.id) && <Star role="img" aria-label="Favourite" className="inline w-3 h-3 ml-1.5 -mt-0.5 fill-current" />}
+              </span>
               {/* Warn at the point of choosing, not after it's in the session.
                   Not a link here — the row is already a button, and nesting one
                   inside it would swallow the pick. */}
               {injuryRisk.get(m.id)
                 ? <InjuryBadge hit={injuryRisk.get(m.id)} compact asLink={false} />
-                : <span className="text-[10px] uppercase tracking-wider text-text-light shrink-0">{m.category}</span>}
+                : <span className="text-[10px] uppercase tracking-wider text-text-light shrink-0">{logged.has(exerciseKey(m)) ? `Logged · ${m.category}` : m.category}</span>}
             </button>
           ))}
 

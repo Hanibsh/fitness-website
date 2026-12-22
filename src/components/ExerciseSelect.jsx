@@ -1,4 +1,4 @@
-import { useState, useRef, useEffect, useId } from 'react'
+import { Fragment, useState, useRef, useEffect, useId } from 'react'
 import { ChevronDown, Check } from 'lucide-react'
 import { searchNames } from '../lib/exerciseLibrary'
 import SearchField from './SearchField'
@@ -11,8 +11,12 @@ import SearchField from './SearchField'
 // Keyboard: ↑/↓ move, Enter picks, Esc clears the text first and closes on the
 // second press — and that Esc never reaches a modal underneath, so closing the
 // list doesn't also throw away the goals you were editing.
+//
+// `idle`: options with nothing in the range on show. They stay pickable, last,
+// under a line that says so.
+//
 // `tone` is the trigger's fill: cream on a white card, white on a cream one.
-export default function ExerciseSelect({ value, options, onChange, ariaLabel = 'Select exercise', tone = 'cream', className = '', placeholder = 'Pick an exercise' }) {
+export default function ExerciseSelect({ value, options, onChange, ariaLabel = 'Select exercise', tone = 'cream', idle = [], className = '', placeholder = 'Pick an exercise' }) {
   const [open, setOpen] = useState(false)
   const [query, setQuery] = useState('')
   const [active, setActive] = useState(0)
@@ -21,7 +25,10 @@ export default function ExerciseSelect({ value, options, onChange, ariaLabel = '
   const listRef = useRef(null)
   const listId = useId()
 
-  const matches = searchNames(options, query)
+  const found = searchNames(options, query)
+  const isIdle = (name) => idle.includes(name)
+  const live = found.filter((name) => !isIdle(name))
+  const matches = [...live, ...found.filter(isIdle)]
 
   useEffect(() => {
     if (!open) return
@@ -41,7 +48,7 @@ export default function ExerciseSelect({ value, options, onChange, ariaLabel = '
   function openList() {
     setQuery('')
     // Start on the current pick, so Enter straight away is a no-op, not a change.
-    setActive(Math.max(0, options.indexOf(value)))
+    setActive(Math.max(0, [...options.filter((name) => !isIdle(name)), ...options.filter(isIdle)].indexOf(value)))
     setOpen(true)
   }
 
@@ -105,8 +112,11 @@ export default function ExerciseSelect({ value, options, onChange, ariaLabel = '
           </div>
           <ul ref={listRef} id={listId} role="listbox" aria-label={ariaLabel} className="list-none m-0 p-0 max-h-64 overflow-y-auto">
             {matches.map((name, i) => (
+              <Fragment key={name}>
+              {i === live.length && (
+                <li role="presentation" className="px-3 pt-3 pb-1.5 text-[11px] text-text-light border-b border-border">Nothing to chart in this range</li>
+              )}
               <li
-                key={name}
                 id={`${listId}-${i}`}
                 data-index={i}
                 role="option"
@@ -114,13 +124,14 @@ export default function ExerciseSelect({ value, options, onChange, ariaLabel = '
                 onMouseDown={(e) => e.preventDefault()}
                 onClick={() => pick(name)}
                 onMouseEnter={() => setActive(i)}
-                className={`flex items-center justify-between gap-2 px-3 py-2.5 text-[13px] text-text-primary cursor-pointer border-b border-border last:border-b-0 ${
+                className={`flex items-center justify-between gap-2 px-3 py-2.5 text-[13px] ${isIdle(name) ? 'text-text-muted' : 'text-text-primary'} cursor-pointer border-b border-border last:border-b-0 ${
                   i === active ? 'bg-cream' : ''
                 }`}
               >
                 <span className="min-w-0 break-words">{name}</span>
                 {name === value && <Check className="w-3.5 h-3.5 text-text-light shrink-0" />}
               </li>
+              </Fragment>
             ))}
             {!matches.length && (
               <li className="px-3 py-3 text-[12px] text-text-light">

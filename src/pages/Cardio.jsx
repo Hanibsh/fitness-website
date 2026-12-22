@@ -10,6 +10,7 @@ import { useAuth } from '../lib/auth'
 import { getHistory, getProgram, getUnit } from '../lib/workoutStore'
 import { fetchRemoteHistory, fetchRemoteProgram } from '../lib/workoutRemote'
 import { readSnapshot } from '../lib/snapshot'
+import { useStoredState } from '../lib/useStoredState'
 import { usePlanPerson } from '../lib/profilePrefill'
 import { weekStart } from '../lib/dashboardInsights'
 import { cardioWeek, cardioRange, CARDIO_RANGES, cardioEntries, cardioDays, cardioByActivity, shiftWeek } from '../lib/cardioStats'
@@ -35,6 +36,8 @@ const METRICS = [
 
 const RANGE_OPTIONS = CARDIO_RANGES.map((r) => ({ value: r.id, label: r.label, words: r.words }))
 const METRIC_OPTIONS = METRICS.map((m) => ({ value: m.id, label: m.label }))
+const RANGE_IDS = CARDIO_RANGES.map((r) => r.id)
+const METRIC_IDS = METRICS.map((m) => m.id)
 const SWITCH_ITEM = 'flex-1 py-1.5 text-[12px]'
 const arrowCls =
   'w-8 h-8 inline-flex items-center justify-center bg-white border border-border hover:border-border-hover cursor-pointer transition-colors disabled:opacity-40 disabled:cursor-default disabled:hover:border-border'
@@ -71,8 +74,8 @@ export default function Cardio() {
   const program = data?.program
 
   const [week, setWeek] = useState(thisWeek)
-  const [metric, setMetric] = useState('minutes')
-  const [rangeId, setRangeId] = useState('3m')
+  const [metric, setMetric] = useStoredState('leon_cardio_metric', 'minutes', METRIC_IDS)
+  const [rangeId, setRangeId] = useStoredState('leon_range_cardio', '3m', RANGE_IDS)
   const [shown, setShown] = useState(PAGE)
   const [openDay, setOpenDay] = useState(null)
   const [openSession, setOpenSession] = useState(null)

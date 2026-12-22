@@ -6,6 +6,7 @@
 
 import { EXERCISE_ID_ALIASES } from '../data/exerciseAliases'
 import { exerciseIdForName } from './exerciseLibrary'
+import { filledIn } from './loggedExercises'
 import { loggedSettingsText } from './cardio'
 
 const LB_PER_KG = 2.2046226218
@@ -765,16 +766,20 @@ export function lastLoggedExercise(sessions, { exerciseId, name, slotIds = null 
   return (slotIds?.size ? find(true) : null) || find(false)
 }
 
-// Every unique exercise name ever logged, most-recent first.
+// Every unique exercise name ever logged, most-recent first — the ones with a
+// set filled in ahead of those only ever added and left empty.
 export function loggedExerciseNames(sessions) {
   const seen = new Map()
+  const done = new Set()
   for (const session of sessions) {
     for (const ex of session.exercises) {
       const key = ex.name.trim().toLowerCase()
       if (!seen.has(key)) seen.set(key, ex.name.trim())
+      if ((ex.sets || []).some(filledIn)) done.add(key)
     }
   }
-  return [...seen.values()]
+  const keys = [...seen.keys()]
+  return [...keys.filter((k) => done.has(k)), ...keys.filter((k) => !done.has(k))].map((k) => seen.get(k))
 }
 
 // How far through today's workout you are: sets with something typed in, over

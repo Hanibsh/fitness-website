@@ -1,14 +1,15 @@
-import { useMemo, useState } from 'react'
+import { useMemo } from 'react'
 import { Link } from 'react-router-dom'
 import { ChevronRight, TrendingUp, TrendingDown, Minus } from 'lucide-react'
 import MiniStat from './MiniStat'
 import StatusChip from './StatusChip'
+import { useStoredState } from '../lib/useStoredState'
 import CompareChart from './CompareChart'
 import RangeTabs from './RangeTabs'
 import { planAdherence } from '../lib/dashboardInsights'
 import { lastWorkoutLabel, noTrainingFlag, weightTrend } from '../lib/coachStats'
 import { compareStoreKey } from '../lib/progress'
-import { useProgressLines } from '../lib/useProgressLines'
+import { useProgressLines, PROGRESS_RANGE_IDS } from '../lib/useProgressLines'
 
 const TREND_ICON = { up: TrendingUp, down: TrendingDown, flat: Minus }
 const NONE = []
@@ -86,14 +87,14 @@ export default function ClientTrainingSummary({ clientId, data, loading, hideOpe
 // Two to four of their lines on one chart — a lift's strength, bodyweight,
 // body fat, calories — over a range you pick. Each client keeps their own picks.
 function Compare({ clientId, data, unit }) {
-  const [rangeId, setRangeId] = useState('3m')
-  const { lifts, liftSeries, metrics } = useProgressLines({ sessions: data.sessions, bodyweight: data.bodyweight, weekly: data.weekly || NONE, unit, rangeId })
+  const [rangeId, setRangeId] = useStoredState('leon_range_client_compare', '3m', PROGRESS_RANGE_IDS)
+  const { lifts, idle, liftSeries, metrics } = useProgressLines({ sessions: data.sessions, bodyweight: data.bodyweight, weekly: data.weekly || NONE, unit, rangeId })
   return (
     <div className="border-t border-border mt-6 pt-6">
       {lifts.length + metrics.filter((m) => m.ever).length > 0 ? (
         <>
           <RangeTabs value={rangeId} onChange={setRangeId} className="mb-5" />
-          <CompareChart metrics={metrics} lifts={lifts} liftSeries={liftSeries} unit={unit} storeKey={compareStoreKey(clientId)} forClient />
+          <CompareChart metrics={metrics} lifts={lifts} idle={idle} liftSeries={liftSeries} unit={unit} storeKey={compareStoreKey(clientId)} forClient />
         </>
       ) : (
         <p className="text-[13px] text-text-muted">The chart shows once they log lifts, weigh-ins or food.</p>

@@ -2,10 +2,11 @@ import { motion } from 'framer-motion'
 import { Link, useParams } from 'react-router-dom'
 import { ArrowLeft } from 'lucide-react'
 import { categoryExercises, subcategoryExercises, subcategoryTiles, EXERCISE_COUNT } from '../lib/exerciseBank'
-import { filterExercises } from '../lib/exerciseLibrary'
+import { searchExercises } from '../lib/exerciseLibrary'
+import { loggedNames } from '../lib/loggedExercises'
 import { useSearchQuery } from '../lib/useSearchQuery'
 import { categoryBySlug, SUBCATEGORIES, MUSCLE_INFO } from '../data/muscleInfo'
-import ExerciseCard from '../components/ExerciseCard'
+import ExerciseGrid, { useMyExercises } from '../components/ExerciseGrid'
 import MuscleGuide from '../components/MuscleGuide'
 import SearchField from '../components/SearchField'
 
@@ -36,17 +37,12 @@ function SubTile({ parentSlug, sub }) {
   )
 }
 
-function ExerciseGrid({ rows }) {
+// The hub's exercises, yours first.
+function Exercises({ rows, mine, backLabel }) {
   if (!rows.length) {
     return <p className="text-text-muted text-[14px] py-10 text-center">No exercises here yet.</p>
   }
-  return (
-    <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-3">
-      {rows.map((e) => (
-        <ExerciseCard key={e.id} e={e} />
-      ))}
-    </div>
-  )
+  return <ExerciseGrid rows={mine.order(rows)} mine={mine} backLabel={backLabel} />
 }
 
 // Search box for a hub's exercises. It sits under the title rather than over
@@ -70,16 +66,17 @@ function HubSearch({ name, query, setQuery }) {
 // muscle tiles step aside), best match first. Nothing here? Hand the query to
 // the whole bank rather than leaving a dead end — the movement may simply live
 // under another group.
-function SearchResults({ name, rows, query }) {
+function SearchResults({ name, rows, query, mine }) {
   const q = query.trim()
-  const hits = filterExercises(rows, q)
+  const byId = new Map(rows.map((e) => [e.id, e]))
+  const hits = searchExercises(q, loggedNames(mine.logged), mine.starred).map((m) => byId.get(m.id)).filter(Boolean)
   return (
     <div className="mt-8">
       <p className="text-text-light text-[12px] mb-4">
         {hits.length} of {rows.length} {rows.length === 1 ? 'exercise' : 'exercises'}
       </p>
       {hits.length ? (
-        <ExerciseGrid rows={hits} />
+        <ExerciseGrid rows={hits} mine={mine} backLabel={name} />
       ) : (
         <div className="text-center py-10">
           <p className="text-text-muted text-[14px] mb-2">
@@ -101,6 +98,7 @@ export default function ExerciseCategory() {
   const { cat, sub } = useParams()
   const [query, setQuery] = useSearchQuery()
   const searching = query.trim().length > 0
+  const mine = useMyExercises(`${cat}/${sub || ''}`)
   const category = categoryBySlug(cat)
   if (!category) return <NotFound />
 
@@ -125,14 +123,14 @@ export default function ExerciseCategory() {
             </h1>
             <HubSearch name={subDef.name} query={query} setQuery={setQuery} />
             {searching ? (
-              <SearchResults name={subDef.name} rows={rows} query={query} />
+              <SearchResults name={subDef.name} rows={rows} query={query} mine={mine} />
             ) : (
               <>
                 <MuscleGuide info={MUSCLE_INFO[sub]} />
                 <p className="text-text-light text-[12px] mb-4">
                   {rows.length} {rows.length === 1 ? 'exercise' : 'exercises'}
                 </p>
-                <ExerciseGrid rows={rows} />
+                <Exercises rows={rows} mine={mine} backLabel={subDef.name} />
               </>
             )}
           </motion.div>
@@ -160,7 +158,7 @@ export default function ExerciseCategory() {
           </h1>
           <HubSearch name={category.name} query={query} setQuery={setQuery} />
           {searching ? (
-            <SearchResults name={category.name} rows={rows} query={query} />
+            <SearchResults name={category.name} rows={rows} query={query} mine={mine} />
           ) : (
             <>
               <MuscleGuide info={MUSCLE_INFO[cat]} />
@@ -178,7 +176,7 @@ export default function ExerciseCategory() {
               <p className="text-text-light text-[12px] mb-4">
                 {tiles ? `All ${rows.length} exercises` : `${rows.length} ${rows.length === 1 ? 'exercise' : 'exercises'}`}
               </p>
-              <ExerciseGrid rows={rows} />
+              <Exercises rows={rows} mine={mine} backLabel={category.name} />
             </>
           )}
         </motion.div>

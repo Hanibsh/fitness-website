@@ -6,6 +6,7 @@ import {
   getBodyweightLog, makeBodyweightEntry, saveBodyweightEntry, deleteBodyweightEntry,
 } from '../lib/workoutStore'
 import { fetchRemoteBodyweight, upsertRemoteBodyweight, deleteRemoteBodyweight } from '../lib/workoutRemote'
+import { useStoredState } from '../lib/useStoredState'
 import { BODYWEIGHT_RANGES, bodyweightSeries, convertWeight } from '../lib/workoutStats'
 import SlideClosed from './SlideClosed'
 import ProgressChart from './ProgressChart'
@@ -109,7 +110,7 @@ export default function BodyweightTracker({ user, unit = 'kg', entries: given = 
   const title = weekly ? 'Weight & food' : 'Bodyweight'
   const [ownEntries, setEntries] = useState([])
   const entries = readOnly ? given : ownEntries
-  const [rangeId, setRangeId] = useState('3m')
+  const [rangeId, setRangeId] = useStoredState(readOnly ? 'leon_range_client_weight' : 'leon_range_weight', '3m', BODYWEIGHT_RANGES.map((r) => r.id))
   const [hovered, setHovered] = useState(null)
   const [input, setInput] = useState('')
   const [saving, setSaving] = useState(false)

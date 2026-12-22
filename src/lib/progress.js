@@ -27,6 +27,21 @@ export function liftsByUse(sessions = []) {
   return [...seen.values()].sort((a, b) => b.count - a.count || b.last - a.last).map((l) => l.name)
 }
 
+// The lifts with something to draw since `cutoff` — a set with both a weight and
+// reps, warm-ups aside. Lower-case names.
+export function liftsSince(sessions = [], cutoff = 0) {
+  const loaded = (s) => Number(s?.weight) > 0 && Number(s?.reps) > 0
+  const out = new Set()
+  for (const s of sessions) {
+    if (s.date < cutoff) continue
+    for (const ex of s.exercises || []) {
+      if (ex.kind === 'cardio') continue
+      if ((ex.sets || []).some((x) => x.type !== 'warmup' && (loaded(x) || loaded(x.left) || loaded(x.right)))) out.add((ex.name || '').trim().toLowerCase())
+    }
+  }
+  return out
+}
+
 // The lift to show before anyone picks one: the most-trained compound. Counting
 // sessions alone crowns whatever small movement gets tacked onto every day
 // (forearm curls). `lifts`: names, most-trained first (liftsByUse).
