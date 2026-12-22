@@ -48,7 +48,8 @@ export default function CheckinModal({ coachName = 'Leon', initial = null, food 
                       type="button"
                       role="radio"
                       aria-checked={on}
-                      onClick={() => setAnswers((a) => ({ ...a, [q.key]: n }))}
+                      // A second tap clears it, so a mis-tap isn't sent.
+                      onClick={() => setAnswers((a) => ({ ...a, [q.key]: a[q.key] === n ? undefined : n }))}
                       className={`py-2.5 text-[14px] font-medium border cursor-pointer transition-colors ${
                         on ? 'bg-text-primary text-cream border-text-primary' : 'bg-white text-text-muted border-border hover:border-border-hover'
                       }`}
