@@ -13,20 +13,23 @@ export function exerciseKey({ id, name }) {
 const done = (s) => Number(s?.reps) > 0 || Number(s?.duration) > 0
 export const filledIn = (s) => done(s) || done(s.left) || done(s.right)
 
-// Map of exerciseKey → { count, last, name }: the sessions it was really done
-// in (a set filled in, not just added), the newest one's date, and the name it
-// goes by now.
+// Map of exerciseKey → { count, sets, last, name }: the sessions it was really
+// done in (a set filled in, not just added), its working sets across them all
+// (no warm-ups; left and right of one set are one), the newest session's date,
+// and the name it goes by now.
 export function loggedExercises(sessions = []) {
   const map = new Map()
   for (const s of sessions) {
     const inSession = new Set()
     for (const ex of s.exercises || []) {
-      if (!(ex.sets || []).some(filledIn)) continue
+      const filled = (ex.sets || []).filter(filledIn)
+      if (!filled.length) continue
       const key = exerciseKey({ id: ex.exerciseId, name: ex.name })
-      if (key === 'name:' || inSession.has(key)) continue
+      if (key === 'name:') continue
+      const cur = map.get(key) || { count: 0, sets: 0, last: 0, name: getExercise(key)?.name || ex.name.trim() }
+      cur.sets += filled.filter((x) => x.type !== 'warmup').length
+      if (!inSession.has(key)) cur.count++
       inSession.add(key)
-      const cur = map.get(key) || { count: 0, last: 0, name: getExercise(key)?.name || ex.name.trim() }
-      cur.count++
       cur.last = Math.max(cur.last, s.date)
       map.set(key, cur)
     }

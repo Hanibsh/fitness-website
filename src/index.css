@@ -58,6 +58,8 @@
   /* Reserved cap for "off the scale" — never a series colour, and theme-invariant
      like the rest of the status scale. */
   --color-tier-over: #d03b3b;
+  /* The logged-sets ribbon on exercise cards; its text is always near-black. */
+  --color-ribbon: #EFC65B;
   --color-border: #E8E6E1;
   --color-border-hover: #D5D2CC;
   --color-text-primary: #1a1a1a;
@@ -209,6 +211,7 @@
   --color-tier-3: #656f37;
   --color-tier-4: #49521f;
   --color-tier-5: #333a0e;
+  --color-ribbon: #D8B65E;
   --color-border: #D8CEB6;
   --color-border-hover: #C6BA9E;
   --color-text-primary: #3A4628;
@@ -261,6 +264,7 @@
   --color-tier-3: #c37b83;
   --color-tier-4: #da9fa5;
   --color-tier-5: #edc6c9;
+  --color-ribbon: #DDB56A;
   --color-border: #3E1E24;
   --color-border-hover: #57303A;
   --color-text-primary: #EFE4D4;
@@ -313,6 +317,7 @@
   --color-tier-3: #b49355;
   --color-tier-4: #d3b378;
   --color-tier-5: #ecd4ab;
+  --color-ribbon: #C8AB6E;
   --color-border: #353027;
   --color-border-hover: #4A4337;
   --color-text-primary: #C8AB6E;
