@@ -3,6 +3,7 @@ import { motion } from 'framer-motion'
 import { ArrowLeft } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import UnitHelp from '../../components/UnitHelp'
+import { SexSwitch, UnitSwitch } from '../../components/ToolSwitch'
 import PrefillNote from '../../components/PrefillNote'
 import { bodyFatBounds } from '../../lib/bodyFat'
 import BodyFatSlider from '../../components/BodyFatSlider'
@@ -65,10 +66,6 @@ export default function CreatineCalculator() {
     setResult({ lbm: Math.round(lbm), dose })
   }
 
-  const toggle = (active, onClick, label) => (
-    <button onClick={onClick} className={`flex-1 py-3 text-[13px] font-medium border cursor-pointer transition-colors ${active ? 'bg-text-primary text-cream border-text-primary' : 'bg-white text-text-muted border-border hover:border-border-hover'}`}>{label}</button>
-  )
-
   return (
     <div className="pt-28 pb-24 px-6">
       <div className="max-w-2xl mx-auto">
@@ -82,14 +79,10 @@ export default function CreatineCalculator() {
 
           <div className="bg-white border border-border p-9 space-y-7">
             <div className="flex gap-3 items-center">
-              {toggle(unit === 'metric', () => switchUnit('metric'), 'Metric (kg)')}
-              {toggle(unit === 'imperial', () => switchUnit('imperial'), 'Imperial (lbs)')}
+              <UnitSwitch value={unit} onChange={switchUnit} metric="Metric (kg)" imperial="Imperial (lbs)" />
               <UnitHelp />
             </div>
-            <div className="flex gap-3">
-              {toggle(sex === 'male', () => { prefill.touch(); setSex('male'); setBodyFat(bodyFatBounds.male.default) }, 'Male')}
-              {toggle(sex === 'female', () => { prefill.touch(); setSex('female'); setBodyFat(bodyFatBounds.female.default) }, 'Female')}
-            </div>
+            <SexSwitch value={sex} onChange={(next) => { prefill.touch(); setSex(next); setBodyFat(bodyFatBounds[next].default) }} />
             <PrefillNote from={prefill.from} />
 
             <div>

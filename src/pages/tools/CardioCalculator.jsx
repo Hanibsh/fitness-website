@@ -3,6 +3,7 @@ import { motion } from 'framer-motion'
 import { ArrowLeft } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import UnitHelp from '../../components/UnitHelp'
+import ToolSwitch, { SexSwitch, UnitSwitch } from '../../components/ToolSwitch'
 import PrefillNote from '../../components/PrefillNote'
 import NumberWheel from '../../components/NumberWheel'
 import BodyweightWheel from '../../components/BodyweightWheel'
@@ -249,15 +250,6 @@ export default function CardioCalculator() {
   })
   const maxOther = Math.max(...others.map(o => o.value), 1)
 
-  const toggle = (active, onClick, label) => (
-    <button type="button" aria-pressed={active} onClick={onClick} className={`flex-1 py-3 text-[13px] font-medium border cursor-pointer transition-colors ${active ? 'bg-text-primary text-cream border-text-primary' : 'bg-white text-text-muted border-border hover:border-border-hover'}`}>{label}</button>
-  )
-  const chip = (active, onClick, label, sub) => (
-    <button key={label} type="button" aria-pressed={active} onClick={onClick} className={`flex-1 px-1.5 py-2.5 border cursor-pointer transition-colors ${active ? 'bg-text-primary border-text-primary' : 'bg-white border-border hover:border-border-hover'}`}>
-      <span className={`block text-[13px] font-medium ${active ? 'text-cream' : 'text-text-muted'}`}>{label}</span>
-      {sub && <span className={`block text-[10px] ${active ? 'text-cream-70' : 'text-text-light'}`}>{sub}</span>}
-    </button>
-  )
   const fieldLabel = 'text-[11px] text-text-muted uppercase tracking-wider block mb-2'
   const fieldInput = 'w-full bg-cream border border-border px-4 py-3 text-text-primary text-[13px] outline-none focus:border-text-primary transition-colors'
   const hint = 'text-[11px] text-text-light mt-2 leading-relaxed'
@@ -277,8 +269,7 @@ export default function CardioCalculator() {
 
           <div className="bg-white border border-border p-5 sm:p-9 space-y-7">
             <div className="flex gap-3 items-center">
-              {toggle(unit === 'metric', () => pickUnit('metric'), 'Metric (kg, km/h)')}
-              {toggle(unit === 'imperial', () => pickUnit('imperial'), 'Imperial (lbs, mph)')}
+              <UnitSwitch value={unit} onChange={pickUnit} metric="Metric (kg, km/h)" imperial="Imperial (lbs, mph)" />
               <UnitHelp />
             </div>
             <PrefillNote from={prefill.from} />
@@ -290,10 +281,7 @@ export default function CardioCalculator() {
 
             <div className="space-y-4">
               <p className={fieldLabel}>What do you want to know?</p>
-              <div className="flex gap-3 -mt-2">
-                {toggle(mode === 'burn', () => setMode('burn'), 'Calories → time')}
-                {toggle(mode === 'time', () => setMode('time'), 'Time → calories')}
-              </div>
+              <ToolSwitch options={[{ value: 'burn', label: 'Calories → time' }, { value: 'time', label: 'Time → calories' }]} value={mode} onChange={setMode} label="Work out" />
               {mode === 'burn' ? (
                 <div>
                   <label className={fieldLabel}>Calories to burn</label>
@@ -319,17 +307,11 @@ export default function CardioCalculator() {
 
             <div className="space-y-4">
               <p className={fieldLabel}>Estimate from</p>
-              <div className="flex gap-3 -mt-2">
-                {toggle(!useHR, () => setUseHR(false), 'Settings')}
-                {toggle(useHR, () => setUseHR(true), 'Heart rate')}
-              </div>
+              <ToolSwitch options={[{ value: false, label: 'Settings' }, { value: true, label: 'Heart rate' }]} value={useHR} onChange={setUseHR} label="Estimate from" />
 
               {useHR ? (
                 <div className="space-y-4">
-                  <div className="flex gap-3">
-                    {toggle(sex === 'male', () => { prefill.touch(); setSex('male') }, 'Male')}
-                    {toggle(sex === 'female', () => { prefill.touch(); setSex('female') }, 'Female')}
-                  </div>
+                  <SexSwitch value={sex} onChange={(next) => { prefill.touch(); setSex(next) }} />
                   <div className="grid grid-cols-2 gap-4 items-end">
                     <div>
                       <label className={fieldLabel}>Age</label>
@@ -347,10 +329,7 @@ export default function CardioCalculator() {
                   {activity.kind === 'speed' && (
                     <div className="space-y-4">
                       {activity.id === 'run' && (
-                        <div className="flex gap-3">
-                          {toggle(!outdoors, () => setOutdoors(false), 'Treadmill')}
-                          {toggle(outdoors, () => setOutdoors(true), 'Outdoors')}
-                        </div>
+                        <ToolSwitch options={[{ value: false, label: 'Treadmill' }, { value: true, label: 'Outdoors' }]} value={outdoors} onChange={setOutdoors} label="Where" />
                       )}
                       <div className="grid grid-cols-2 gap-4 items-end">
                         <div>
@@ -386,10 +365,7 @@ export default function CardioCalculator() {
 
                   {activity.kind === 'row' && (
                     <div className="space-y-4">
-                      <div className="flex gap-3">
-                        {toggle(rowBy === 'watts', () => pickRowBy('watts'), 'Watts')}
-                        {toggle(rowBy === 'split', () => pickRowBy('split'), 'Split /500 m')}
-                      </div>
+                      <ToolSwitch options={[{ value: 'watts', label: 'Watts' }, { value: 'split', label: 'Split /500 m' }]} value={rowBy} onChange={pickRowBy} label="Rowing pace in" />
                       {rowBy === 'watts' ? (
                         <div>
                           <label className={fieldLabel}>Average watts</label>
@@ -410,10 +386,7 @@ export default function CardioCalculator() {
 
                   {activity.kind === 'steps' && (
                     <div className="space-y-4">
-                      <div className="flex gap-3">
-                        {toggle(stairBy === 'level', () => pickStairBy('level'), 'Level')}
-                        {toggle(stairBy === 'spm', () => pickStairBy('spm'), 'Steps/min')}
-                      </div>
+                      <ToolSwitch options={[{ value: 'level', label: 'Level' }, { value: 'spm', label: 'Steps/min' }]} value={stairBy} onChange={pickStairBy} label="Stair speed in" />
                       {stairBy === 'level' ? (
                         <div>
                           <label className={fieldLabel}>Level ({activity.level.min}–{activity.level.max})</label>
@@ -447,9 +420,7 @@ export default function CardioCalculator() {
                   {(activity.kind === 'level' || activity.kind === 'stroke') && effortLevels.length > 1 && (
                     <div>
                       <p className={fieldLabel}>Effort</p>
-                      <div className="flex gap-2">
-                        {effortLevels.map((l, i) => chip(level === i, () => setLevel(i), l.label, l.sub))}
-                      </div>
+                      <ToolSwitch key={activityId} options={effortLevels.map((l, i) => ({ value: i, label: l.label, sub: l.sub }))} value={level} onChange={setLevel} label="Effort" itemClass="py-2.5" />
                       {activity.id === 'elliptical' && (
                         <p className={hint}>Resistance levels and console watts aren't the same from one brand to the next, so this goes by effort. Heart rate is more exact if you have it.</p>
                       )}

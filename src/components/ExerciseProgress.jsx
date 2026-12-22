@@ -1,7 +1,14 @@
 import { useState, useMemo, useEffect } from 'react'
 import { TrendingUp, TrendingDown, Minus } from 'lucide-react'
 import { buildSeries, metricById, lateralityHistory, LATERALITY_LABELS, METRICS, CARDIO_METRICS, RANGES, distanceUnit } from '../lib/workoutStats'
+import GlideSwitch from './GlideSwitch'
 import ProgressChart from './ProgressChart'
+
+const toOption = (o) => ({ value: o.id, label: o.label })
+const METRIC_OPTIONS = METRICS.map(toOption)
+const CARDIO_METRIC_OPTIONS = CARDIO_METRICS.map(toOption)
+const RANGE_OPTIONS = RANGES.map(toOption)
+const SWITCH_ITEM = 'flex-1 py-1.5 text-[11px] sm:text-[12px] whitespace-nowrap'
 
 function fmt(value, unit) {
   return `${Math.round(value).toLocaleString()} ${unit}`
@@ -25,7 +32,6 @@ export default function ExerciseProgress({
   eyebrow = 'Progress',
 }) {
   const isCardio = kind === 'cardio'
-  const metrics = isCardio ? CARDIO_METRICS : METRICS
   const [metricId, setMetricId] = useState(isCardio ? 'duration' : 'e1rm')
   const [rangeId, setRangeId] = useState('all')
   const [hovered, setHovered] = useState(null)
@@ -67,59 +73,20 @@ export default function ExerciseProgress({
         </>
       )}
 
-      {/* metric toggle */}
-      <div className="flex flex-wrap gap-2 mb-3">
-        {metrics.map((m) => (
-          <button
-            key={m.id}
-            onClick={() => setMetricId(m.id)}
-            className={`px-3 py-1.5 text-[12px] font-medium border cursor-pointer transition-colors ${
-              m.id === metricId
-                ? 'bg-text-primary text-cream border-text-primary'
-                : 'bg-white text-text-muted border-border hover:border-border-hover'
-            }`}
-          >
-            {m.label}
-          </button>
-        ))}
-      </div>
+      <GlideSwitch options={isCardio ? CARDIO_METRIC_OPTIONS : METRIC_OPTIONS} value={metricId} onChange={setMetricId} label="Measure" itemClass={SWITCH_ITEM} className="mb-2" />
 
-      {/* bilateral | unilateral */}
       {showSideSwitch && (
-        <div className="flex flex-wrap gap-2 mb-3">
-          {sides.logged.map((l) => (
-            <button
-              key={l}
-              onClick={() => { setPickedSide(l); setHovered(null) }}
-              aria-pressed={l === side}
-              className={`px-3 py-1.5 text-[12px] font-medium border cursor-pointer transition-colors ${
-                l === side
-                  ? 'bg-text-primary text-cream border-text-primary'
-                  : 'bg-white text-text-muted border-border hover:border-border-hover'
-              }`}
-            >
-              {LATERALITY_LABELS[l]}
-            </button>
-          ))}
-        </div>
+        <GlideSwitch
+          options={sides.logged.map((l) => ({ value: l, label: LATERALITY_LABELS[l] }))}
+          value={side}
+          onChange={(l) => { setPickedSide(l); setHovered(null) }}
+          label="Bilateral or unilateral"
+          itemClass={SWITCH_ITEM}
+          className="mb-2"
+        />
       )}
 
-      {/* range toggle */}
-      <div className="flex flex-wrap gap-1.5 mb-7">
-        {RANGES.map((r) => (
-          <button
-            key={r.id}
-            onClick={() => { setRangeId(r.id); setHovered(null) }}
-            className={`px-2.5 py-1 text-[11px] font-medium border cursor-pointer transition-colors ${
-              r.id === rangeId
-                ? 'bg-cream-dark text-text-primary border-border-hover'
-                : 'bg-white text-text-light border-border hover:border-border-hover'
-            }`}
-          >
-            {r.label}
-          </button>
-        ))}
-      </div>
+      <GlideSwitch options={RANGE_OPTIONS} value={rangeId} onChange={(id) => { setRangeId(id); setHovered(null) }} label="Range" itemClass={SWITCH_ITEM} className="mb-7" />
 
       {series.length === 0 ? (
         <div className="text-center py-12 border border-dashed border-border">

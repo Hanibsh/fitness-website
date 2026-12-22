@@ -3,6 +3,7 @@ import { motion } from 'framer-motion'
 import { ArrowLeft, Minus, Plus, Lock, LockOpen } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import UnitHelp from '../../components/UnitHelp'
+import ToolSwitch, { SexSwitch, UnitSwitch } from '../../components/ToolSwitch'
 import PrefillNote from '../../components/PrefillNote'
 import { bodyFatBounds } from '../../lib/bodyFat'
 import BodyFatSlider from '../../components/BodyFatSlider'
@@ -153,9 +154,6 @@ export default function TDEECalculator() {
     })
   }
 
-  const toggle = (active, onClick, label) => (
-    <button onClick={onClick} className={`flex-1 py-3 text-[13px] font-medium border cursor-pointer transition-colors ${active ? 'bg-text-primary text-cream border-text-primary' : 'bg-white text-text-muted border-border hover:border-border-hover'}`}>{label}</button>
-  )
 
   // Series slots in order — the four components are different things, not
   // degrees of one thing, so each gets its own hue rather than a step of a grey
@@ -210,7 +208,7 @@ export default function TDEECalculator() {
   if (selected?.floored) burnOptions.push({ value: 'gap', label: `Gap ${selected.moveKcal}` })
   const burn = burnOptions.some(o => o.value === burnChoice) ? burnChoice : 250
   const burnKcal = burn === 'gap' ? selected.moveKcal : burn
-  const minuteOptions = [20, 30, 45, 60]
+  const minuteOptions = [20, 30, 45, 60].map((m) => ({ value: m, label: `${m} min` }))
   const speedLabel = (kmh) => unit === 'imperial' ? `${(Math.round(kmhToMph(kmh) * 10) / 10)} mph` : `${kmh} km/h`
   const cardioRows = result ? CARDIO_PRESETS.map(p => {
     const perMin = netKcalPerMin(p.activity, p.params, result.weightKg)
@@ -280,14 +278,10 @@ export default function TDEECalculator() {
 
           <div className="bg-white border border-border p-5 sm:p-9 space-y-7">
             <div className="flex gap-3 items-center">
-              {toggle(unit === 'metric', () => switchUnit('metric'), 'Metric (kg/cm)')}
-              {toggle(unit === 'imperial', () => switchUnit('imperial'), 'Imperial (lbs/in)')}
+              <UnitSwitch value={unit} onChange={switchUnit} metric="Metric (kg/cm)" imperial="Imperial (lbs/in)" />
               <UnitHelp />
             </div>
-            <div className="flex gap-3">
-              {toggle(sex === 'male', () => { prefill.touch(); setSex('male'); setBodyFat(bodyFatBounds.male.default) }, 'Male')}
-              {toggle(sex === 'female', () => { prefill.touch(); setSex('female'); setBodyFat(bodyFatBounds.female.default) }, 'Female')}
-            </div>
+            <SexSwitch value={sex} onChange={(next) => { prefill.touch(); setSex(next); setBodyFat(bodyFatBounds[next].default) }} />
             <PrefillNote from={prefill.from} log={prefill.fromLog} />
 
             <div>
@@ -362,17 +356,10 @@ export default function TDEECalculator() {
               <motion.div initial={{ opacity: 0, y: 15 }} animate={{ opacity: 1, y: 0 }} className="mt-10 bg-white border border-border p-5 sm:p-9">
                 <h2 className="font-heading text-xl font-medium text-text-primary mb-2">Burn more instead of eating less</h2>
                 <p className="text-text-muted text-[13px] mb-6 leading-relaxed">{burnBy === 'kcal' ? 'How long it takes you, at your weight, to burn a little extra.' : 'What a session burns at your weight.'} These are extra calories on top of your normal day, so they add straight to your deficit.</p>
-                <div className="flex gap-3 mb-3">
-                  {toggle(burnBy === 'kcal', () => setBurnBy('kcal'), 'Calories → time')}
-                  {toggle(burnBy === 'time', () => setBurnBy('time'), 'Time → calories')}
-                </div>
-                <div className="flex gap-2 mb-6">
-                  {burnBy === 'kcal' ? burnOptions.map(o => (
-                    <button key={o.value} type="button" aria-pressed={burn === o.value} onClick={() => setBurnChoice(o.value)} className={`flex-1 py-2.5 text-[13px] font-medium border cursor-pointer transition-colors ${burn === o.value ? 'bg-text-primary text-cream border-text-primary' : 'bg-white text-text-muted border-border hover:border-border-hover'}`}>{o.label}</button>
-                  )) : minuteOptions.map(m => (
-                    <button key={m} type="button" aria-pressed={burnMinutes === m} onClick={() => setBurnMinutes(m)} className={`flex-1 py-2.5 text-[13px] font-medium border cursor-pointer transition-colors ${burnMinutes === m ? 'bg-text-primary text-cream border-text-primary' : 'bg-white text-text-muted border-border hover:border-border-hover'}`}>{m} min</button>
-                  ))}
-                </div>
+                <ToolSwitch options={[{ value: 'kcal', label: 'Calories → time' }, { value: 'time', label: 'Time → calories' }]} value={burnBy} onChange={setBurnBy} label="Work out" className="mb-3" />
+                {burnBy === 'kcal'
+                  ? <ToolSwitch key="kcal" options={burnOptions} value={burn} onChange={setBurnChoice} label="Calories to burn" itemClass="py-2.5" className="mb-6" />
+                  : <ToolSwitch key="time" options={minuteOptions} value={burnMinutes} onChange={setBurnMinutes} label="Minutes" itemClass="py-2.5" className="mb-6" />}
                 <div className="space-y-3">
                   {cardioRows.map(r => (
                     <div key={r.id} className="flex items-center gap-3">

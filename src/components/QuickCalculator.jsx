@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom'
 import { motion, AnimatePresence } from 'framer-motion'
 import { Calculator, X, Delete, ChevronDown } from 'lucide-react'
 import { OPEN_EVENT, TOGGLE_EVENT } from '../lib/calculator'
+import GlideSwitch from './GlideSwitch'
 
 // A four-function calculator with a unit converter (a pair picker + toggle). Mounted once for
 // the whole app (App.jsx): on the log it sits as a bubble in the corner, for
@@ -281,27 +282,19 @@ export default function QuickCalculator({ bubble = false }) {
                   </select>
                 </div>
               </div>
-              {[pair].map(({ id, units }) => (
-                <div key={id} role="group" aria-label={`${units[0]} or ${units[1]}`} className="col-span-2 grid grid-cols-2 gap-1 bg-white p-1.5">
-                  {units.map((u) => {
-                    const lit = calc.lit === u
-                    return (
-                      <button
-                        key={u}
-                        onClick={() => setUnit(u)}
-                        aria-pressed={lit}
-                        className={`py-1.5 px-0.5 text-[13px] font-medium border cursor-pointer whitespace-nowrap transition-colors ${
-                          lit
-                            ? 'bg-text-primary text-cream border-text-primary'
-                            : 'bg-white text-text-muted border-border hover:text-text-primary hover:border-border-hover'
-                        }`}
-                      >
-                        {u}
-                      </button>
-                    )
-                  })}
-                </div>
-              ))}
+              {/* Keyed by the pair: a new one starts unlit. `instant`: an error on screen
+                  ignores the tap. */}
+              <div className="col-span-2 bg-white p-1.5">
+                <GlideSwitch
+                  key={pair.id}
+                  instant
+                  options={pair.units.map((u) => ({ value: u, label: u }))}
+                  value={calc.lit}
+                  onChange={setUnit}
+                  label={`${pair.units[0]} or ${pair.units[1]}`}
+                  itemClass="flex-1 py-1.5 px-0.5 text-[13px] whitespace-nowrap"
+                />
+              </div>
 
               <button onClick={clear} className={`${opKey} col-span-2`}>C</button>
               <button onClick={back} aria-label="Delete last digit" className={`${opKey} inline-flex items-center justify-center`}>

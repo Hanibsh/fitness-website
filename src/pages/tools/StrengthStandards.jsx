@@ -3,6 +3,7 @@ import { motion } from 'framer-motion'
 import { ArrowLeft } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import UnitHelp from '../../components/UnitHelp'
+import { SexSwitch, UnitSwitch } from '../../components/ToolSwitch'
 import PrefillNote from '../../components/PrefillNote'
 import SearchField from '../../components/SearchField'
 import { usePrefillEffect } from '../../lib/profilePrefill'
@@ -82,9 +83,6 @@ export default function StrengthStandards() {
     setResult({ e1RM: Math.round(e1RM * 10) / 10, ratio: Math.round(ratio * 100) / 100, tier })
   }
 
-  const toggle = (active, onClick, label) => (
-    <button onClick={onClick} className={`flex-1 py-3 text-[13px] font-medium border cursor-pointer transition-colors ${active ? 'bg-text-primary text-cream border-text-primary' : 'bg-white text-text-muted border-border hover:border-border-hover'}`}>{label}</button>
-  )
 
   const tierList = lifts[lift][sex]
   const domainMax = tierList[tierList.length - 1].floor * 1.3
@@ -115,14 +113,10 @@ export default function StrengthStandards() {
 
           <div className="bg-white border border-border p-9 space-y-7">
             <div className="flex gap-3 items-center">
-              {toggle(unit === 'metric', () => switchUnit('metric'), 'Metric (kg)')}
-              {toggle(unit === 'imperial', () => switchUnit('imperial'), 'Imperial (lbs)')}
+              <UnitSwitch value={unit} onChange={switchUnit} metric="Metric (kg)" imperial="Imperial (lbs)" />
               <UnitHelp />
             </div>
-            <div className="flex gap-3">
-              {toggle(sex === 'male', () => { prefill.touch(); setSex('male') }, 'Male')}
-              {toggle(sex === 'female', () => { prefill.touch(); setSex('female') }, 'Female')}
-            </div>
+            <SexSwitch value={sex} onChange={(next) => { prefill.touch(); setSex(next) }} />
             <PrefillNote from={prefill.from} />
 
             <div>

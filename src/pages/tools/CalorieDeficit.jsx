@@ -3,6 +3,7 @@ import { motion } from 'framer-motion'
 import { ArrowLeft } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import UnitHelp from '../../components/UnitHelp'
+import ToolSwitch, { SexSwitch, UnitSwitch } from '../../components/ToolSwitch'
 import PrefillNote from '../../components/PrefillNote'
 import { bodyFatBounds } from '../../lib/bodyFat'
 import BodyFatSlider from '../../components/BodyFatSlider'
@@ -23,6 +24,7 @@ const speeds = [
   { label: 'Moderate', percent: 0.5, desc: '0.5% BW/week' },
   { label: 'Fast', percent: 1, desc: '1% BW/week' },
 ]
+const SPEED_OPTIONS = speeds.map((s, i) => ({ value: i, label: s.label, sub: s.desc }))
 
 export default function CalorieDeficit() {
   const [unit, setUnit] = useState('metric')
@@ -115,10 +117,6 @@ export default function CalorieDeficit() {
     })
   }
 
-  const toggle = (active, onClick, label) => (
-    <button onClick={onClick} className={`flex-1 py-3 text-[13px] font-medium border cursor-pointer transition-colors ${active ? 'bg-text-primary text-cream border-text-primary' : 'bg-white text-text-muted border-border hover:border-border-hover'}`}>{label}</button>
-  )
-
   return (
     <div className="pt-28 pb-24 px-6">
       <div className="max-w-2xl mx-auto">
@@ -132,14 +130,10 @@ export default function CalorieDeficit() {
 
           <div className="bg-white border border-border p-9 space-y-7">
             <div className="flex gap-3 items-center">
-              {toggle(unit === 'metric', () => switchUnit('metric'), 'Metric (kg)')}
-              {toggle(unit === 'imperial', () => switchUnit('imperial'), 'Imperial (lbs)')}
+              <UnitSwitch value={unit} onChange={switchUnit} metric="Metric (kg)" imperial="Imperial (lbs)" />
               <UnitHelp />
             </div>
-            <div className="flex gap-3">
-              {toggle(sex === 'male', () => { prefill.touch(); setSex('male'); setBodyFat(bodyFatBounds.male.default); setTargetBodyFat(bodyFatBounds.male.default - 5) }, 'Male')}
-              {toggle(sex === 'female', () => { prefill.touch(); setSex('female'); setBodyFat(bodyFatBounds.female.default); setTargetBodyFat(bodyFatBounds.female.default - 5) }, 'Female')}
-            </div>
+            <SexSwitch value={sex} onChange={(next) => { prefill.touch(); setSex(next); setBodyFat(bodyFatBounds[next].default); setTargetBodyFat(bodyFatBounds[next].default - 5) }} />
             <PrefillNote from={prefill.from} log={prefill.logTdee != null} />
 
             <div>
@@ -171,13 +165,7 @@ export default function CalorieDeficit() {
 
             <div>
               <label className="text-[11px] text-text-muted uppercase tracking-wider block mb-2">How fast do you want to do this?</label>
-              <div className="flex gap-3">
-                {speeds.map((s, i) => (
-                  <button key={s.label} onClick={() => setSpeed(i)} className={`flex-1 py-3 text-[13px] font-medium border cursor-pointer transition-colors ${speed === i ? 'bg-text-primary text-cream border-text-primary' : 'bg-white text-text-muted border-border hover:border-border-hover'}`}>
-                    {s.label}<br /><span className={`text-[11px] ${speed === i ? 'text-cream-60' : 'text-text-light'}`}>{s.desc}</span>
-                  </button>
-                ))}
-              </div>
+              <ToolSwitch options={SPEED_OPTIONS} value={speed} onChange={setSpeed} label="Pace" />
             </div>
 
             {error && <p className="text-[13px] text-red-600">{error}</p>}

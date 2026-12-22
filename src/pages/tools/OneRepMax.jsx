@@ -3,6 +3,7 @@ import { motion } from 'framer-motion'
 import { ArrowLeft } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import UnitHelp from '../../components/UnitHelp'
+import { UnitSwitch } from '../../components/ToolSwitch'
 import { usePrefillEffect } from '../../lib/profilePrefill'
 import { convertMassText } from '../../lib/units'
 import NumberWheel from '../../components/NumberWheel'
@@ -78,10 +79,6 @@ export default function OneRepMax() {
     setResult({ oneRM: Math.round(oneRM), table, testedReps: r })
   }
 
-  const toggle = (active, onClick, label) => (
-    <button onClick={onClick} className={`flex-1 py-3 text-[13px] font-medium border cursor-pointer transition-colors ${active ? 'bg-text-primary text-cream border-text-primary' : 'bg-white text-text-muted border-border hover:border-border-hover'}`}>{label}</button>
-  )
-
   return (
     <div className="pt-28 pb-24 px-6">
       <div className="max-w-2xl mx-auto">
@@ -95,8 +92,7 @@ export default function OneRepMax() {
 
           <div className="bg-white border border-border p-9 space-y-7">
             <div className="flex gap-3 items-center">
-              {toggle(unit === 'metric', () => switchUnit('metric'), 'Metric (kg)')}
-              {toggle(unit === 'imperial', () => switchUnit('imperial'), 'Imperial (lbs)')}
+              <UnitSwitch value={unit} onChange={switchUnit} metric="Metric (kg)" imperial="Imperial (lbs)" />
               <UnitHelp />
             </div>
             <div className="grid grid-cols-2 gap-4 items-end">

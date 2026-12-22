@@ -4,7 +4,8 @@ import { GLIDE_EASE, GLIDE_MS, SQUASH_MS, reducedMotion, squashFrames } from '..
 // A joined switch (Week | Month | 3 Months) whose dark block glides to the
 // option you tap. For picking ONE of a few in a single row.
 //
-//   options    [{ value, label, words }]; `words` is read out for a short label
+//   options    [{ value, label, sub, words }]; `sub` is a small second line,
+//              `words` is read out for a short label
 //   itemClass  each button's padding and text size
 //   className  the box: width, margins
 //   tabs       a tablist rather than a group of pressed buttons
@@ -84,6 +85,7 @@ export default function GlideSwitch({ options, value, onChange, itemClass = '', 
             {/* Behind every label in the row, not just its own. */}
             {on && <span ref={block} aria-hidden="true" className={`absolute inset-0 -z-10 ${cls.block}`} />}
             {o.label}
+            {o.sub && <span className={`block font-normal text-[11px] leading-snug ${on ? 'text-cream-70' : 'text-text-light'}`}>{o.sub}</span>}
           </button>
         )
       })}
