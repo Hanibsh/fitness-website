@@ -40,7 +40,12 @@ export function weekLabel(weekStartIso) {
   return `Week of ${new Date(y, m - 1, d).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}`
 }
 
-// Every question answered (the note is optional).
-export function checkinComplete(answers) {
-  return CHECKIN_QUESTIONS.every((q) => answers?.[q.key] >= 1 && answers?.[q.key] <= 5)
+// Something to send: any one question, the note or a food field. Nothing is
+// required; a skipped question shows as a dash.
+export function checkinHasContent(answers, foodText = {}) {
+  return (
+    CHECKIN_QUESTIONS.some((q) => answers?.[q.key] >= 1 && answers?.[q.key] <= 5) ||
+    !!(answers?.note || '').trim() ||
+    Object.values(foodText || {}).some((v) => String(v ?? '').trim() !== '')
+  )
 }

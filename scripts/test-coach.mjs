@@ -144,7 +144,7 @@ check('tiny change reads flat', stats.weightTrend([weigh(10, 80), weigh(1, 80.2)
 // ---- check-ins ------------------------------------------------------------------------
 
 {
-  const { weekStart, checkinDue, checkinComplete } = checkins
+  const { weekStart, checkinDue, checkinHasContent } = checkins
   const sun = new Date(2026, 9, 4, 20, 0).getTime() // a Sunday
   const mon = new Date(2026, 9, 5, 8, 0).getTime()
   check('week starts Monday', weekStart(sun) === '2026-09-28', weekStart(sun))
@@ -152,9 +152,11 @@ check('tiny change reads flat', stats.weightTrend([weigh(10, 80), weigh(1, 80.2)
   check('due with none', checkinDue([], sun) === true)
   check('not due once done this week', checkinDue([{ week_start: '2026-09-28' }], sun) === false)
   check('due again next week', checkinDue([{ week_start: '2026-09-28' }], mon) === true)
-  check('complete needs all six', !checkinComplete({ sleep: 3, energy: 3, stress: 3, training: 3, hunger: 3 }))
-  check('complete with all six', checkinComplete({ sleep: 3, energy: 3, stress: 3, training: 3, hunger: 3, diet: 1, note: '' }))
-  check('out-of-range answer rejected', !checkinComplete({ sleep: 6, energy: 3, stress: 3, training: 3, hunger: 3, diet: 3 }))
+  check('one answer is enough to send', checkinHasContent({ sleep: 3 }))
+  check('a note alone is enough', checkinHasContent({ note: 'Tired' }))
+  check('food alone is enough', checkinHasContent({}, { calories: '2200', protein: '', bodyFat: '' }))
+  check('an empty check-in can’t be sent', !checkinHasContent({ note: '  ' }, { calories: '', protein: '', bodyFat: '' }))
+  check('out-of-range answer doesn’t count', !checkinHasContent({ sleep: 6 }))
 }
 
 // ---- Join link: who gets a new card ----

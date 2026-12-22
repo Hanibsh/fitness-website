@@ -1,11 +1,11 @@
 import { useState } from 'react'
 import Modal from './Modal'
 import FoodFields from './FoodFields'
-import { CHECKIN_QUESTIONS, CHECKIN_NOTE_MAX, checkinComplete } from '../lib/checkins'
+import { CHECKIN_QUESTIONS, CHECKIN_NOTE_MAX, checkinHasContent } from '../lib/checkins'
 import { foodForm, parseIntake } from '../lib/weeklyLog'
 
-// The weekly check-in: one 1–5 row per question, the week's food (optional),
-// and an optional note. Opens on this week's answers and food when there are
+// The weekly check-in: one 1–5 row per question, the week's food and a note.
+// Any part can be left out; it sends once something is filled in. Opens on this week's answers and food when there are
 // some, so it doubles as the edit. `food`: this week's weekly-log entry.
 // `onSave(answers, food)` — food as lib/weeklyLog.js parseIntake gives it.
 export default function CheckinModal({ coachName = 'Leon', initial = null, food = null, onSave, onClose }) {
@@ -83,7 +83,7 @@ export default function CheckinModal({ coachName = 'Leon', initial = null, food 
         {error && <p className="text-[12px] text-red-600 mt-4">{error}</p>}
         <button
           onClick={save}
-          disabled={busy || !checkinComplete(answers)}
+          disabled={busy || !checkinHasContent(answers, foodText)}
           className="w-full mt-6 bg-text-primary text-cream font-medium py-3 border-none cursor-pointer text-[14px] hover:bg-accent-hover transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
         >
           {busy ? 'Sending…' : `Send to ${coachName}`}
