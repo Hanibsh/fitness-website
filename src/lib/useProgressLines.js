@@ -19,11 +19,30 @@ export const PROGRESS_RANGES = [
 ]
 export const PROGRESS_RANGE_IDS = PROGRESS_RANGES.map((r) => r.id)
 
+const until = (points, to) => (to === Infinity ? points : points.filter((p) => p.date <= to))
+
+// Every body and food line for Compare: [{ id, label, unit, points, ever }];
+// `ever`: this person has logged it at all, in or out of the dates. Drawn from
+// `from` to `to` (a week's numbers sit on its Monday, so the first can come a
+// few days before `from`).
+export function bodyMetrics({ bodyweight = [], weekly = [], unit = 'kg', from = 0, to = Infinity }) {
+  const food = (id, label, u, key) => ({ id, label, unit: u, points: until(weeklySeries(weekly, key, from), to), ever: weeklySeries(weekly, key).length > 0 })
+  return [
+    { id: 'bw', label: 'Bodyweight', unit, points: until(bodyweightSeries(bodyweight, 'all', unit), to).filter((p) => p.date >= from), ever: bodyweight.length > 0 },
+    food('fat', 'Body fat', '%', 'bodyFat'),
+    { id: 'lean', label: 'Lean mass', unit, points: until(leanMassSeries(weekly, bodyweight, unit, from), to), ever: leanMassSeries(weekly, bodyweight, unit).length > 0 },
+    food('cal', 'Calories', 'cal', 'calories'),
+    food('protein', 'Protein', 'g', 'protein'),
+    food('carbs', 'Carbs', 'g', 'carbs'),
+    // 'fat' is body fat in the picks people have saved.
+    food('fatIntake', 'Fat intake', 'g', 'fat'),
+  ]
+}
+
 // `lifts`: logged lift names, the ones done in this range first, most-trained
 // first in each half; `idle`: the ones that weren't; `liftSeries(name)`: that
-// lift's est. 1RM points. `metrics`: what Compare can draw besides lifts —
-// every body and food line, [{ id, label, unit, points, ever }]; `ever`: this
-// person has logged it at all, in or out of this range.
+// lift's est. 1RM points. `metrics`: what Compare can draw besides lifts
+// (bodyMetrics).
 export function useProgressLines({ sessions = [], bodyweight = [], weekly = [], unit = 'kg', rangeId = '3m' }) {
   const range = PROGRESS_RANGES.find((r) => r.id === rangeId) || PROGRESS_RANGES[1]
   const now = useMemo(() => Date.now(), [])
@@ -49,20 +68,7 @@ export function useProgressLines({ sessions = [], bodyweight = [], weekly = [], 
     [weekly, bodyweight, unit, cutoff]
   )
   const liftSeries = useCallback((name) => liftE1rmSeries(sessions, name, range.id, unit), [sessions, range.id, unit])
-  const metrics = useMemo(
-    () =>
-      [
-        { id: 'bw', label: 'Bodyweight', unit, points: weightPoints, ever: bodyweight.length > 0 },
-        { id: 'fat', label: 'Body fat', unit: '%', points: food.fat, ever: weeklySeries(weekly, 'bodyFat').length > 0 },
-        { id: 'lean', label: 'Lean mass', unit, points: food.lean, ever: leanMassSeries(weekly, bodyweight, unit).length > 0 },
-        { id: 'cal', label: 'Calories', unit: 'cal', points: food.calories, ever: weeklySeries(weekly, 'calories').length > 0 },
-        { id: 'protein', label: 'Protein', unit: 'g', points: food.protein, ever: weeklySeries(weekly, 'protein').length > 0 },
-        { id: 'carbs', label: 'Carbs', unit: 'g', points: food.carbs, ever: weeklySeries(weekly, 'carbs').length > 0 },
-        // 'fat' is body fat in the picks people have saved.
-        { id: 'fatIntake', label: 'Fat intake', unit: 'g', points: food.fatIntake, ever: weeklySeries(weekly, 'fat').length > 0 },
-      ],
-    [weightPoints, food, weekly, bodyweight, unit]
-  )
+  const metrics = useMemo(() => bodyMetrics({ bodyweight, weekly, unit, from: cutoff }), [bodyweight, weekly, unit, cutoff])
 
   return { range, now, cutoff, lifts, idle, weightPoints, food, liftSeries, metrics }
 }

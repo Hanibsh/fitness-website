@@ -94,7 +94,7 @@ function Compare({ clientId, data, unit }) {
       {lifts.length + metrics.filter((m) => m.ever).length > 0 ? (
         <>
           <RangeTabs value={rangeId} onChange={setRangeId} className="mb-5" />
-          <CompareChart metrics={metrics} lifts={lifts} idle={idle} liftSeries={liftSeries} unit={unit} storeKey={compareStoreKey(clientId)} forClient />
+          <CompareChart metrics={metrics} lifts={lifts} idle={idle} liftSeries={liftSeries} unit={unit} storeKey={compareStoreKey(clientId)} forClient log={data} />
         </>
       ) : (
         <p className="text-[13px] text-text-muted">The chart shows once they log lifts, weigh-ins or food.</p>

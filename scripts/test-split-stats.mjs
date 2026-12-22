@@ -118,5 +118,31 @@ const rated = S.setSplitReview(A, { rating: 9, note: 'x'.repeat(400) })
 check('rating clamps to 5 and note to 300', rated.review.rating === 5 && rated.review.note.length === 300)
 check('asks for a review after 3+ sessions, unrated', S.shouldAskReview(A, by) && !S.shouldAskReview(rated, by) && !S.shouldAskReview(B, by))
 
+// ---- Its lifts, for Compare ---------------------------------------------------
+// D: bench and a swapped-in curl on Upper, squat on Lower, bench again on Lower.
+const D = makeProgram('D', T0 - DAY)
+const row = (planned, name, sets, extra = {}) => ({ id: `x${++n}`, name, kind: 'strength', plannedExerciseId: planned, sets, ...extra })
+const oneSide = (weight, reps) => ({ ...set('', ''), left: { weight, reps }, right: { weight, reps } })
+const dSessions = [
+  { id: 'd1', date: T0, unit: 'kg', exercises: [row('D-r1', 'Flat Bench Press', [set(80, 5)]), row('D-r1', 'My Own Curl', [set(20, 10)])] },
+  { id: 'd2', date: T0 + 3 * DAY, unit: 'kg', exercises: [row('D-r2', 'Back Squat', [set(120, 5)]), row('D-r2', 'Leg Extension', [oneSide(30, 10)]), row(null, 'Flat Bench Press', [set(60, 8)])] },
+  { id: 'd3', date: T0 + 7 * DAY, unit: 'kg', exercises: [row('D-r1', 'Flat Bench Press', [set(82, 5)]), row(null, 'Pull-Up', [set('', 10)]), row(null, 'Incline Walk', [{ duration: 20 }], { kind: 'cardio' })] },
+]
+const names = (f) => f.lifts.map((l) => l.name).join()
+const whole = S.splitLifts(D, dSessions)
+check('every loaded lift, most-trained first; cardio and unloaded sets out', whole.lifts[0].name === 'Flat Bench Press' && whole.lifts[0].count === 3 && whole.lifts.length === 4, names(whole))
+check('days with lifts, in split order', whole.days.map((d) => d.name).join() === 'Upper,Lower')
+check('muscles with lifts, a lift under its main one only', whole.muscles.join() === 'Chest,Arms,Legs', whole.muscles.join())
+const upper = S.splitLifts(D, dSessions, { dayId: 'D-d1' })
+check('a day: its own sessions only, swapped-in lifts too', names(upper) === 'Flat Bench Press,My Own Curl' && upper.sessions.length === 2 && upper.lifts[0].count === 2, names(upper))
+check('a day offers its own muscles', upper.muscles.join() === 'Chest,Arms')
+check('a muscle across the whole split', names(S.splitLifts(D, dSessions, { muscle: 'Legs' })).split(',').sort().join() === 'Back Squat,Leg Extension')
+check('day and muscle together', names(S.splitLifts(D, dSessions, { dayId: 'D-d3-none', muscle: 'Chest' })) === 'Flat Bench Press' && names(S.splitLifts(D, dSessions, { dayId: 'D-d4', muscle: 'Chest' })) === 'Flat Bench Press')
+check('a muscle that day never trained reads as all', S.splitLifts(D, dSessions, { dayId: 'D-d1', muscle: 'Legs' }).muscle === null)
+
+const open = S.comparableSplits([...all, ...dSessions], [A, B, C, D, makeProgram('E', T0)], 'A')
+check('Compare offers trained splits, the active one first, then the latest', open.map((o) => o.program.id).join() === 'A,C,B,D', open.map((o) => o.program.id).join())
+check('nothing logged from any split: none offered', S.comparableSplits([loose], programs, 'A').length === 0)
+
 console.log(`split stats: ${passed} passed`)
 server.close()

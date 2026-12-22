@@ -80,6 +80,8 @@ export default function ClientTraining() {
             sessions={data.sessions}
             bodyweight={data.bodyweight}
             weekly={data.weekly || []}
+            programs={data.programs}
+            activeId={data.activeId}
             targets={pickTargets(targets, null)}
             unit={data.profile?.unit === 'lbs' ? 'lbs' : 'kg'}
             compareKey={compareStoreKey(client.id)}

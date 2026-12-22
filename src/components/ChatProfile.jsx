@@ -148,7 +148,7 @@ function MediaTab({ media, onOpen }) {
 // their progress, split, check-ins, and what's been shared in the chat.
 //
 //   about: { since, sinceLabel, sessions, bodyweight, weekly, targets, unit,
-//            loading, program, annotations, splitPath, checkins, checkinsPath }
+//            loading, program, programs, annotations, splitPath, checkins, checkinsPath }
 //   media: [{ id, type, url, date }], newest first (from the chat)
 export default function ChatProfile({ name, about, media, onClose }) {
   const [tab, setTab] = useState('progress')
@@ -194,7 +194,7 @@ export default function ChatProfile({ name, about, media, onClose }) {
               (about.loading ? (
                 <p className="text-[13px] text-text-muted">Loading…</p>
               ) : (
-                <ProgressView sessions={sessions} bodyweight={bodyweight} weekly={weekly} targets={about.targets || null} unit={about.unit} compareKey={about.compareKey} />
+                <ProgressView sessions={sessions} bodyweight={bodyweight} weekly={weekly} programs={about.programs} activeId={about.program?.id} targets={about.targets || null} unit={about.unit} compareKey={about.compareKey} />
               ))}
             {tab === 'split' &&
               (about.loading ? (

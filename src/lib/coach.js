@@ -179,6 +179,8 @@ export async function fetchClientData(clientUserId) {
       injuries: getInjuries(),
       annotations: getDayAnnotations(),
       program: state.programs.find((p) => p.id === state.activeId) || null,
+      programs: state.programs,
+      activeId: state.activeId,
       profile: { sex: 'male', unit: 'kg', bodyweight: 82, height: 180, birth_year: 1996, goal: 'gain_muscle', experience_level: 'intermediate' },
       weekly: getWeeklyLog(),
     }
@@ -194,7 +196,7 @@ export async function fetchClientData(clientUserId) {
     safe(fetchRemoteWeeklyLog(clientUserId), []),
   ])
   const program = programsState.programs.find((p) => p.id === programsState.activeId) || null
-  return { sessions, bodyweight, injuries, annotations, program, profile, weekly }
+  return { sessions, bodyweight, injuries, annotations, program, programs: programsState.programs, activeId: programsState.activeId, profile, weekly }
 }
 
 // ---- Sent programs (coach side) ------------------------------------------------

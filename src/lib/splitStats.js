@@ -13,11 +13,12 @@
 // for no split.
 
 import { dayForPlannedExercise, scheduleMode } from './program'
-import { sessionStats } from './planStats'
+import { sessionStats, mainMuscleGroup } from './planStats'
 import {
   buildSeries, metricById, sessionPRs, sessionAvgRest, convertWeight,
   canonicalExerciseId, LATERALITIES,
 } from './workoutStats'
+import { exerciseIdForName } from './exerciseLibrary'
 
 const DAY = 864e5
 
@@ -78,7 +79,7 @@ export function sessionsBySplit(sessions = [], programs = []) {
 }
 
 // The split day a session was started from: the day most of its rows point at.
-function sessionDayId(program, session) {
+export function sessionDayId(program, session) {
   const votes = new Map()
   for (const ex of session.exercises || []) {
     const day = dayForPlannedExercise(program, ex.plannedExerciseId)
@@ -87,6 +88,71 @@ function sessionDayId(program, session) {
   let best = null
   for (const [id, n] of votes) if (!best || n > best[1]) best = [id, n]
   return best?.[0] || null
+}
+
+// ---- Its lifts, for Compare ---------------------------------------------------
+
+// The order the muscle choices come in (planStats mainMuscleGroup's values).
+const MUSCLE_ORDER = ['Chest', 'Back', 'Shoulders', 'Arms', 'Legs', 'Core', 'Neck and Traps']
+
+const loaded = (s) => Number(s?.weight) > 0 && Number(s?.reps) > 0
+const hasLoadedSet = (ex) =>
+  ex.kind !== 'cardio' && !!ex.name?.trim() &&
+  (ex.sets || []).some((s) => s.type !== 'warmup' && (loaded(s) || loaded(s.left) || loaded(s.right)))
+
+// The lifts done on a split, most-trained first, narrowed to one of its days
+// and/or one muscle group: `lifts` [{ key, id, name, muscle, count, last }],
+// from the `sessions` that count (a day's lifts come from that day's sessions
+// only). Bodyweight-only sets have no load to draw, so they don't count.
+// `days` and `muscles` are the choices with something behind them; the muscles
+// are the picked day's. A day or muscle that isn't one of them reads as all.
+export function splitLifts(program, sessions = [], { dayId = null, muscle = null } = {}) {
+  const dayOf = new Map()
+  const lifting = sessions.filter((s) => (s.exercises || []).some(hasLoadedSet))
+  for (const s of lifting) dayOf.set(s, sessionDayId(program, s))
+  const trained = new Set(dayOf.values())
+  const days = (program?.days || []).filter((d) => trained.has(d.id)).map((d) => ({ id: d.id, name: d.name || 'Day' }))
+  const day = days.some((d) => d.id === dayId) ? dayId : null
+  const used = day ? lifting.filter((s) => dayOf.get(s) === day) : lifting
+
+  const byKey = new Map()
+  for (const s of used) {
+    const inSession = new Set()
+    for (const ex of s.exercises) {
+      if (!hasLoadedSet(ex)) continue
+      const id = canonicalExerciseId(ex.exerciseId || exerciseIdForName(ex.name))
+      const key = id || ex.name.trim().toLowerCase()
+      if (inSession.has(key)) continue
+      inSession.add(key)
+      const lift = byKey.get(key) || { key, id, name: ex.name.trim(), muscle: mainMuscleGroup(ex), count: 0, last: 0 }
+      lift.count++
+      if (s.date >= lift.last) {
+        lift.last = s.date
+        lift.name = ex.name.trim()
+      }
+      byKey.set(key, lift)
+    }
+  }
+  const all = [...byKey.values()].sort((a, b) => b.count - a.count || b.last - a.last)
+  const found = new Set(all.map((l) => l.muscle))
+  const muscles = MUSCLE_ORDER.filter((m) => found.has(m))
+  const group = muscles.includes(muscle) ? muscle : null
+  return { days, muscles, dayId: day, muscle: group, lifts: group ? all.filter((l) => l.muscle === group) : all, sessions: used }
+}
+
+// The splits Compare can open — the ones with a lift logged on them — the
+// active one first, then the last trained: [{ program, sessions, ongoing,
+// first, last }]. `first`/`last` are the first and last session.
+export function comparableSplits(sessions = [], programs = [], activeId = null) {
+  if (!programs.length) return []
+  const bySplit = sessionsBySplit(sessions, programs)
+  return programs
+    .filter((p) => bySplit.get(p.id)?.some((s) => (s.exercises || []).some(hasLoadedSet)))
+    .map((program) => {
+      const list = bySplit.get(program.id)
+      return { program, sessions: list, ongoing: program.id === activeId, first: list[0].date, last: list[list.length - 1].date }
+    })
+    .sort((a, b) => b.ongoing - a.ongoing || b.last - a.last)
 }
 
 // ---- The numbers ------------------------------------------------------------

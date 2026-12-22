@@ -52,6 +52,7 @@ export default function Messages() {
     annotations: mineData.annotations,
     unit: mineData.unit,
     program: active,
+    programs: programsState.programs,
     splitPath: active ? `/split/${active.id}` : null,
     checkins,
   }

@@ -45,6 +45,7 @@ export default function ClientMessages() {
     // Compare keeps this client's own lines, same as on their page.
     compareKey: client ? compareStoreKey(client.id) : undefined,
     program,
+    programs: data?.programs,
     splitPath: yours ? `/coach/${client.id}/split/${program.id}` : null,
     checkins,
     checkinsPath: client ? `/coach/${client.id}` : null,

@@ -247,6 +247,22 @@ function isWorkingSet(set, cardio) {
   return Number(set.reps) > 0
 }
 
+// The one region a movement is for (Chest, Back, Legs…): the one it trains
+// hardest, and on a tie the one the bank files it under. So a bench press is
+// Chest, not also Arms. Null when nothing says.
+export function mainMuscleGroup(ex) {
+  const db = getFullExercise(bankIdFor(ex))
+  const best = {}
+  for (const [atom, w] of Object.entries(db?.muscles || {})) {
+    const c = ENGINE_MUSCLE_TO_COARSE[ATOM_TO_GROUP[atom]]
+    if (c) best[c] = Math.max(best[c] || 0, w)
+  }
+  const max = Math.max(0, ...Object.values(best))
+  if (!max) return ENGINE_MUSCLE_TO_COARSE[fallbackMuscle(ex?.name)] || null
+  const tied = Object.keys(best).filter((c) => best[c] === max)
+  return tied.includes(db.category) ? db.category : tied[0]
+}
+
 // The same summary for a day you actually TRAINED, built from the session rather
 // than the plan — real movements, real working sets. Identical shape to
 // dayStats, so a card can render either without knowing which it got.

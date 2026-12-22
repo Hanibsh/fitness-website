@@ -71,8 +71,9 @@ function Chart({ title, points, unit, empty, target = null, sub = null }) {
 // `weekly`: their weekly food log (lib/weeklyLog.js); `targets`: the food
 // a day to aim for (lib/useDailyTargets.js pickTargets), or null.
 // `compareKey`: where Compare remembers its picks (lib/progress.js
-// compareStoreKey) — one per client on the coach's side.
-export default function ProgressView({ sessions = [], bodyweight = [], weekly = [], targets = null, unit = 'kg', compareKey }) {
+// compareStoreKey) — one per client on the coach's side. `programs`,
+// `activeId`: their splits, for Compare's "+ Split".
+export default function ProgressView({ sessions = [], bodyweight = [], weekly = [], programs = [], activeId = null, targets = null, unit = 'kg', compareKey }) {
   const [rangeId, setRangeId] = useStoredState(compareKey ? 'leon_range_client_progress' : 'leon_range_progress', '3m', PROGRESS_RANGE_IDS)
   const { range, now, cutoff, lifts, idle, weightPoints, food, liftSeries, metrics: compareMetrics } = useProgressLines({ sessions, bodyweight, weekly, unit, rangeId })
   // The lift picked here before, else the main one. Remembered next to
@@ -156,7 +157,7 @@ export default function ProgressView({ sessions = [], bodyweight = [], weekly = 
       <div className="space-y-7">
         {/* Only a client's view passes a compareKey, so it doubles as "say they". */}
         {lifts.length + compareMetrics.filter((m) => m.ever).length > 0 && (
-          <CompareChart metrics={compareMetrics} lifts={lifts} idle={idle} liftSeries={liftSeries} unit={unit} storeKey={compareKey} forClient={!!compareKey} />
+          <CompareChart metrics={compareMetrics} lifts={lifts} idle={idle} liftSeries={liftSeries} unit={unit} storeKey={compareKey} forClient={!!compareKey} log={{ sessions, bodyweight, weekly, programs, activeId }} />
         )}
         <div>
           <h3 className="inline-flex items-center gap-1.5 text-[15px] font-medium text-text-primary mb-2"><TrendingUp className="w-4 h-4" /> Strength</h3>

@@ -74,11 +74,15 @@ export const compareStoreKey = (cardId) => (cardId ? `leon_progress_compare:${ca
 //            and where two cross, is an accident of the scales. So the chart
 //            shows no axis numbers until one line is selected.
 //
+// `perLine: true`: every line gets its own scale (or its own strip), even when
+// they share a unit — a split's lifts, where a lateral raise would be a flat
+// line under a squat.
+//
 // Returns { mode: 'value' | 'strips' | 'overlay', unit, strips: [{ unit, lines }],
-// lines }: one strip per unit, in the order the lines came in; `unit` only when
+// lines }: one strip per unit (or line), in the order the lines came in; `unit` only when
 // there's one. Each line gains `plot` ([{ date, value }]) and `change` (the last
 // point against the first, in its unit).
-export function compareLines(lines = [], { overlay = false } = {}) {
+export function compareLines(lines = [], { overlay = false, perLine = false } = {}) {
   const round1 = (v) => Math.round(v * 10) / 10
   const out = lines
     .filter((l) => l.points?.length)
@@ -88,7 +92,7 @@ export function compareLines(lines = [], { overlay = false } = {}) {
     })
   const strips = []
   for (const line of out) {
-    const strip = strips.find((s) => s.unit === line.unit)
+    const strip = !perLine && strips.find((s) => s.unit === line.unit)
     if (strip) strip.lines.push(line)
     else strips.push({ unit: line.unit, lines: [line] })
   }

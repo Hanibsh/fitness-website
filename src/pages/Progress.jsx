@@ -4,6 +4,7 @@ import ProgressView from '../components/ProgressView'
 import { useReturnLink } from '../lib/returnPath'
 import { useMyCoach } from '../lib/useMyCoach'
 import { useMyProgressData } from '../lib/useMyProgressData'
+import { useProgramsState } from '../lib/useProgramsState'
 
 // Your progress over time — /progress, opened from the dashboard's Progress
 // card or from Tools: strength, bodyweight, body fat, lean mass, calories and protein on one
@@ -12,6 +13,7 @@ export default function Progress() {
   const { coach } = useMyCoach()
   const back = useReturnLink('progress', { to: '/', label: 'Back to dashboard' })
   const data = useMyProgressData(coach)
+  const { programsState } = useProgramsState()
 
   return (
     <div className="pt-24 pb-24 px-6">
@@ -24,7 +26,7 @@ export default function Progress() {
           {data.loading ? (
             <p className="text-[13px] text-text-muted">Loading…</p>
           ) : (
-            <ProgressView sessions={data.sessions} bodyweight={data.bodyweight} weekly={data.weekly} targets={data.targets} unit={data.unit} />
+            <ProgressView sessions={data.sessions} bodyweight={data.bodyweight} weekly={data.weekly} programs={programsState.programs} activeId={programsState.activeId} targets={data.targets} unit={data.unit} />
           )}
         </section>
       </div>

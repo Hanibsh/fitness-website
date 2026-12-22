@@ -138,6 +138,13 @@ check('overlay: a wobble stays small', Math.abs(over.lines[1].hi - over.lines[1]
 check('overlay: one point still has a range', over.lines[2].hi > 18 && over.lines[2].lo < 18)
 check('overlay: one unit keeps one shared scale', progress.compareLines([{ id: 'a', unit: 'kg', points: pts(1, 2) }, { id: 'b', unit: 'kg', points: pts(3) }], { overlay: true }).mode === 'value')
 
+// A split's lifts: same unit, but each on its own scale or strip.
+const lifts8 = [{ id: 'squat', unit: 'kg', points: pts(150, 160) }, { id: 'raise', unit: 'kg', points: pts(10, 12) }]
+const ownGraph = progress.compareLines(lifts8, { overlay: true, perLine: true })
+check('per line, one graph: each lift on its own scale', ownGraph.mode === 'overlay' && ownGraph.lines[1].lo === 10 && ownGraph.lines[1].hi === 12)
+check('per line, stacked: a strip each', progress.compareLines(lifts8, { perLine: true }).strips.map((s) => s.lines.length).join() === '1,1')
+check('per line, one lift: a normal axis', progress.compareLines(lifts8.slice(0, 1), { overlay: true, perLine: true }).mode === 'value')
+
 const drawn = [
   { id: 'flat', coords: [{ x: 0, y: 10 }, { x: 100, y: 10 }] },
   { id: 'steep', coords: [{ x: 0, y: 100 }, { x: 100, y: 0 }] },
