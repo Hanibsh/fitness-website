@@ -50,8 +50,6 @@ export function splitLabel(name, { short = false } = {}) {
   return first.length > max ? `${first.slice(0, max - 1)}…` : first
 }
 
-export const CARDIO_STYLE = SPLIT_COLOR.find(s => s.match === 'cardio')
-
 // A session that IS cardio: named so, or holding nothing but cardio entries.
 export function isCardioSession(s) {
   const ex = s?.exercises || []

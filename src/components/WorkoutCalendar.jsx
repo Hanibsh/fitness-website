@@ -5,7 +5,7 @@ import { reasonLabel } from '../lib/dayLog'
 import {
   REASON_COLOR, STATUS_MARKER, splitColor, splitBorderColor,
   INJURY_BAND, INJURY_BAND_MAX, INJURY_BAND_MANAGING,
-  SPLIT_COLOR, SPLIT_FALLBACK, CARDIO_STYLE, splitLabel,
+  SPLIT_COLOR, SPLIT_FALLBACK, splitLabel,
   isCardioSession, sessionHasCardio, planHasCardio,
 } from '../lib/calendarMarkers'
 import { injuriesOnDay, injuryTitle, injurySpansDay } from '../lib/injuries'
@@ -37,18 +37,39 @@ const WEEKDAYS = ['S', 'M', 'T', 'W', 'T', 'F', 'S']
 //   rest/off — nothing
 // Split colours are only ever the underline, never the text: several of them
 // (the yellow especially) are far too light to read as text on cream.
-// A heart marks cardio, done inside a session or planned on the day.
+// Cardio you did is the big heart behind the day (CardioHeart, both sizes);
+// cardio still planned is only a small grey outline next to the word.
 function splitStyleOf(name) {
   const n = (name || '').toLowerCase()
   return SPLIT_COLOR.find((s) => n.includes(s.match)) || SPLIT_FALLBACK
 }
 
-function CardioMark({ planned = false }) {
+function PlannedCardioMark() {
+  return <Heart aria-hidden="true" className="w-2.5 h-2.5 shrink-0 text-text-light" />
+}
+
+// The heart behind a day you did cardio on: about 65% of the box, with the
+// number in its wide half and the split's dot under it. The viewBox is cropped
+// to lucide's heart so the width here is the heart's real width.
+// On the full calendar it hangs from a fixed top, level with the number, and
+// the split's word sits just below the point: words don't fit inside it.
+// The tint is SVG fill-opacity, not a /opacity class (iOS 15.8 floor).
+function CardioHeart({ lg }) {
   return (
-    <Heart
+    <svg
       aria-hidden="true"
-      className={`w-2.5 h-2.5 shrink-0 ${planned ? 'text-text-light' : 'text-series-6 fill-current'}`}
-    />
+      viewBox="1.4 3.4 21.2 18.2"
+      className={`absolute left-1/2 -translate-x-1/2 pointer-events-none text-series-6 ${lg ? 'top-2.5 md:top-2 w-[92%] max-w-[58px]' : 'top-1/2 -translate-y-1/2 w-[90%]'}`}
+    >
+      <path
+        d="M2 9.5a5.5 5.5 0 0 1 9.591-3.676.56.56 0 0 0 .818 0A5.49 5.49 0 0 1 22 9.5c0 2.29-1.5 4-3 5.5l-5.492 5.313a2 2 0 0 1-3 .019L5 15c-1.5-1.5-3-3.2-3-5.5"
+        fill="currentColor"
+        fillOpacity="0.2"
+        stroke="currentColor"
+        strokeWidth="1.6"
+        vectorEffect="non-scaling-stroke"
+      />
+    </svg>
   )
 }
 
@@ -63,36 +84,26 @@ function Label({ name }) {
   )
 }
 
-function DayWords({ sessions, plannedTrain, skippedDay, annotation }) {
+function DayWords({ sessions, plannedTrain, skippedDay, annotation, underHeart = false }) {
   let word = null
   if (sessions.length) {
-    // Lifting sessions name the day; cardio rides along as the heart. A day of
-    // nothing but cardio is simply "Cardio".
+    // Lifting sessions name the day. Cardio is the heart behind it, so a day of
+    // nothing but cardio needs no word.
     const lifts = sessions.filter((s) => !isCardioSession(s))
-    const cardio = sessions.some(sessionHasCardio)
     const lead = lifts[0]
     word = lead ? (
-      <>
-        <span className={`truncate max-w-full border-b-2 leading-tight text-text-primary font-medium ${splitStyleOf(lead.name).border}`}>
-          <Label name={lead.name} />
-          {lifts.length > 1 && <span className="text-text-light font-normal"> +{lifts.length - 1}</span>}
-        </span>
-        {cardio && <CardioMark />}
-      </>
-    ) : (
-      // Cardio only: the heart says it on a phone, where "Cardio" won't fit.
-      <>
-        <span className="md:hidden"><CardioMark /></span>
-        <span className={`hidden md:inline border-b-2 leading-tight text-text-primary font-medium ${CARDIO_STYLE.border}`}>Cardio</span>
-      </>
-    )
+      <span className={`truncate max-w-full border-b-2 leading-tight text-text-primary font-medium ${splitStyleOf(lead.name).border}`}>
+        <Label name={lead.name} />
+        {lifts.length > 1 && <span className="text-text-light font-normal"> +{lifts.length - 1}</span>}
+      </span>
+    ) : null
   } else if (plannedTrain) {
     word = (
       <>
         <span className={`truncate max-w-full border-b-2 border-dotted leading-tight text-text-light ${splitStyleOf(plannedTrain.name).border}`}>
           <Label name={plannedTrain.name} />
         </span>
-        {planHasCardio(plannedTrain) && <CardioMark planned />}
+        {planHasCardio(plannedTrain) && <PlannedCardioMark />}
       </>
     )
   } else if (skippedDay) {
@@ -100,7 +111,7 @@ function DayWords({ sessions, plannedTrain, skippedDay, annotation }) {
   }
 
   return (
-    <span className="flex flex-col items-center gap-0.5 w-full min-h-[14px] text-[10px] sm:text-[11px] font-normal">
+    <span className={`relative flex flex-col items-center gap-0.5 w-full min-h-[14px] text-[10px] sm:text-[11px] font-normal ${underHeart ? 'mt-2 md:mt-3.5' : ''}`}>
       {word && <span className="flex flex-wrap items-center justify-center gap-0.5 max-w-full">{word}</span>}
       {annotation && (
         <span className="truncate max-w-full leading-tight text-text-muted">
@@ -227,6 +238,8 @@ export default function WorkoutCalendar({ sessions, onSelectDay, selectedDate, p
           const isToday = sameDay(date, today)
           const isSelected = selectedDate && sameDay(date, selectedDate)
           const hasWorkout = daySessions.length > 0
+          const lifts = daySessions.filter((s) => !isCardioSession(s))
+          const didCardio = daySessions.some(sessionHasCardio)
           const state = statusByDay?.get(date.getTime()) || null
           const annotation = state?.annotation || null
           // One marker per schedule state, and only when the day isn't already
@@ -240,8 +253,8 @@ export default function WorkoutCalendar({ sessions, onSelectDay, selectedDate, p
             <button
               key={day}
               onClick={() => onSelectDay(date, daySessions)}
-              aria-label={`${date.toLocaleDateString()}${hasWorkout ? `, ${daySessions.length} workout${daySessions.length > 1 ? 's' : ''}` : ''}${hasWorkout && !daySessions.every(isCardioSession) && daySessions.some(sessionHasCardio) ? ', with cardio' : ''}${annotation ? `, ${annotation.reason}` : ''}${plannedTrain ? `, planned: ${plannedTrain.name}` : ''}${quiet === 'rest' ? ', rest day' : quiet === 'skipped' ? ', skipped' : quiet === 'unlogged' ? ', no workout' : ''}${dayInjuries.length ? `, injury: ${dayInjuries.map(injuryTitle).join(', ')}` : ''}`}
-              className={`relative flex flex-col items-center justify-center gap-0.5 cursor-pointer border transition-colors ${lg ? 'min-h-16 text-[13px]' : 'aspect-square text-[12px]'} ${
+              aria-label={`${date.toLocaleDateString()}${hasWorkout ? `, ${daySessions.length} workout${daySessions.length > 1 ? 's' : ''}` : ''}${didCardio ? (lifts.length ? ', with cardio' : ', cardio') : ''}${annotation ? `, ${annotation.reason}` : ''}${plannedTrain ? `, planned: ${plannedTrain.name}` : ''}${quiet === 'rest' ? ', rest day' : quiet === 'skipped' ? ', skipped' : quiet === 'unlogged' ? ', no workout' : ''}${dayInjuries.length ? `, injury: ${dayInjuries.map(injuryTitle).join(', ')}` : ''}`}
+              className={`relative flex flex-col items-center gap-0.5 cursor-pointer border transition-colors ${lg ? 'justify-start min-h-16 md:min-h-[78px] pt-[11px] md:pt-[15px] pb-1 text-[13px]' : 'justify-center aspect-square text-[12px]'} ${
                 isSelected
                   ? 'border-text-primary bg-cream-dark'
                   : isToday
@@ -249,24 +262,22 @@ export default function WorkoutCalendar({ sessions, onSelectDay, selectedDate, p
                     : 'border-transparent hover:border-border'
               } ${hasWorkout ? 'text-text-primary font-medium' : 'text-text-muted'}`}
             >
-              <span>{day}</span>
+              {didCardio && <CardioHeart lg={lg} />}
+              <span className="relative">{day}</span>
               {lg ? (
                 <DayWords
                   sessions={daySessions}
                   plannedTrain={annotation ? null : plannedTrain}
                   skippedDay={quiet === 'skipped' ? state?.day : null}
                   annotation={annotation}
+                  underHeart={didCardio}
                 />
               ) : (
-                <span className="flex items-center gap-0.5 h-1.5">
-                  {hasWorkout &&
-                    daySessions.slice(0, 3).map((s, j) => (
-                      <span key={j} className={`rounded-full w-1.5 h-1.5 ${splitColor(s.name)}`} />
-                    ))}
-                  {/* Cardio done inside a lifting session gets its own dot. */}
-                  {hasWorkout && !daySessions.some(isCardioSession) && daySessions.some(sessionHasCardio) && (
-                    <span className={`rounded-full w-1.5 h-1.5 ${CARDIO_STYLE.fill}`} />
-                  )}
+                <span className={`relative flex items-center gap-0.5 h-1.5 ${didCardio ? '-top-0.5' : ''}`}>
+                  {/* Lifting only: cardio is the heart, never a dot. */}
+                  {lifts.slice(0, 3).map((s, j) => (
+                    <span key={j} className={`rounded-full w-1.5 h-1.5 ${splitColor(s.name)}`} />
+                  ))}
                   {!annotation && plannedTrain && (
                     <span className={`rounded-full border w-1.5 h-1.5 ${splitBorderColor(plannedTrain.name)}`} />
                   )}
