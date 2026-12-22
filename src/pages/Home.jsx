@@ -59,15 +59,7 @@ export default function Home() {
             </motion.div>
           </div>
 
-          <motion.p
-            initial={{ opacity: 0, y: 15 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.6, delay: 0.3 }}
-            className="text-[11px] uppercase tracking-[3px] text-text-light mt-16 mb-4 text-center"
-          >
-            Also free, no sign-up
-          </motion.p>
-          <div className="grid sm:grid-cols-3 gap-3">
+          <div className="grid sm:grid-cols-3 gap-3 mt-16">
             {freeTools.map((tool, i) => (
               <motion.div
                 key={tool.title}

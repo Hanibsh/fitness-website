@@ -29,6 +29,7 @@ import StepsField from '../components/StepsField'
 import HeightField from '../components/HeightField'
 import { useCoachAccess } from '../lib/useClientsState'
 import { useMyCoach } from '../lib/useMyCoach'
+import AuthModal from '../components/AuthModal'
 import CoachSection from '../components/CoachSection'
 import SaveButton from '../components/SaveButton'
 import HoldToDelete from '../components/HoldToDelete'
@@ -62,6 +63,7 @@ export default function Account() {
   const { coach, stopCoaching } = useMyCoach()
   const back = useReturnLink('account', { to: '/log', label: 'Back to workout log' })
   const [loading, setLoading] = useState(true)
+  const [authOpen, setAuthOpen] = useState(false)
   const [saving, setSaving] = useState(false)
   const [saved, setSaved] = useState(false)
   const [error, setError] = useState('')
@@ -362,9 +364,16 @@ export default function Account() {
 
           {!user ? (
             <>
-              <p className="text-text-muted text-[15px] mt-6 mb-10">
-                <span className="text-text-primary font-medium">Log in</span> to see your profile.
-              </p>
+              <div className="flex items-center gap-3 mt-6 mb-10">
+                <button
+                  type="button"
+                  onClick={() => setAuthOpen(true)}
+                  className="shrink-0 bg-text-primary text-cream font-medium px-6 py-3 border-none cursor-pointer text-[14px] hover:bg-accent-hover transition-colors"
+                >
+                  Log in
+                </button>
+                <span className="text-text-muted text-[15px]">to see your profile.</span>
+              </div>
               <div className="space-y-3">
                 {coachSection}
                 {customizeSection}
@@ -670,6 +679,7 @@ export default function Account() {
           )}
         </motion.div>
       </div>
+      {authOpen && <AuthModal onClose={() => setAuthOpen(false)} />}
     </div>
   )
 }
