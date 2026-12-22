@@ -50,7 +50,7 @@ const TIER_BAR = {
   under: 'bg-amber-400',
   prime: 'bg-green-500',
   solid: 'bg-green-500',
-  taxing: 'bg-amber-400',
+  taxing: 'bg-red-300',
   excess: 'bg-red-500',
 }
 

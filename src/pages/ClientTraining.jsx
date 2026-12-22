@@ -170,7 +170,7 @@ function LiftProgress({ sessions, unit }) {
 }
 
 // Same tiers and colours as the dashboard's Muscle volume card, last 7 days only.
-const TIER_BAR = { under: 'bg-amber-400', prime: 'bg-green-500', solid: 'bg-green-500', taxing: 'bg-amber-400', excess: 'bg-red-500' }
+const TIER_BAR = { under: 'bg-amber-400', prime: 'bg-green-500', solid: 'bg-green-500', taxing: 'bg-red-300', excess: 'bg-red-500' }
 
 function MuscleVolume({ sessions, now }) {
   const volume = useMemo(() => effectiveWeeklyVolume(sessions, { days: 7, now }), [sessions, now])

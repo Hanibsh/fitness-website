@@ -86,13 +86,13 @@ function displayMuscle(m) {
 }
 
 // Volume tier → bar colour. Tiers describe a position on the diminishing-returns
-// curve, not pass/fail: only genuinely under-dosed ('under') and heavily
-// diminished ('excess') are worth a warning colour. 'prime' is the ideal.
+// curve, not pass/fail: under-dosed ('under') is amber, past the range is
+// light red ('taxing') then full red ('excess'). 'prime' is the ideal.
 const TIER_BAR = {
   under: 'bg-amber-400',
   prime: 'bg-green-500',
   solid: 'bg-green-500',
-  taxing: 'bg-amber-400',
+  taxing: 'bg-red-300',
   excess: 'bg-red-500',
 }
 
@@ -1129,9 +1129,16 @@ export default function Dashboard() {
               )
             })}
             <p className="text-[11px] text-text-light pt-2">
-              <span className="inline-block w-2 h-2 bg-amber-400 align-middle mr-1" /> below range ·
-              <span className="inline-block w-2 h-2 bg-green-500 align-middle mx-1" /> productive ·
-              <span className="inline-block w-2 h-2 bg-red-500 align-middle mx-1" /> over
+              {/* Each swatch stays on the same line as its word. */}
+              {[['bg-amber-400', 'below range'], ['bg-green-500', 'productive'], ['bg-red-300', 'over'], ['bg-red-500', 'far over']].map(([c, label], i) => (
+                <Fragment key={label}>
+                  {i > 0 && ' · '}
+                  <span className="whitespace-nowrap">
+                    <span className={`inline-block w-2 h-2 ${c} align-middle mr-1`} />
+                    {label}
+                  </span>
+                </Fragment>
+              ))}
             </p>
           </div>
         )}
