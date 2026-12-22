@@ -4,6 +4,7 @@ import { sessionStats } from '../lib/workoutStore'
 import { sessionAvgRest, formatRest } from '../lib/workoutStats'
 import { formatDuration, prDays, sessionHadPR, daysAgoLabel } from '../lib/dashboard'
 import HistoryPager from './HistoryPager'
+import SlideClosed from './SlideClosed'
 
 const PER_PAGE = 5
 
@@ -45,13 +46,14 @@ export default function PreviousWorkouts({ sessions, onOpen, inCard = false }) {
 
   return (
     <>
+      <SlideClosed ids={sorted.map((s) => s.id)} />
       <div ref={listRef} className="space-y-3" style={{ scrollMarginTop }}>
         {shown.map((session) => {
           const stats = sessionStats(session)
           const avgRest = formatRest(sessionAvgRest(session))
           const duration = formatDuration(session.durationMs)
           return (
-            <div key={session.id} id={`session-${session.id}`} className={`${inCard ? 'bg-cream' : 'bg-white'} border border-border`}>
+            <div key={session.id} data-slide-item={session.id} id={`session-${session.id}`} className={`${inCard ? 'bg-cream' : 'bg-white'} border border-border`}>
               <button
                 onClick={() => onOpen(session)}
                 className={`w-full flex items-center justify-between gap-3 ${inCard ? 'px-4' : 'px-6'} py-4 bg-transparent border-none cursor-pointer text-left`}
