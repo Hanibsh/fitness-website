@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { Plus } from 'lucide-react'
 import ExerciseSelect from './ExerciseSelect'
 import GlideSwitch from './GlideSwitch'
@@ -78,7 +78,8 @@ function readMode() {
 // points. `forClient`: a coach looking at a client (the hints say "they").
 //
 // `log`: { sessions, bodyweight, weekly, programs, activeId }, whose splits
-// "+ Split" offers. No splits with logged lifts, no chip.
+// "+ Split" offers. No splits with logged lifts, no chip. `openSplitId`: open
+// that split, all its lifts, and scroll to it, then call `onSplitOpened`.
 export default function CompareChart({ storeKey = compareStoreKey(), ...props }) {
   // Another client's page reuses this chart: their own picks, not the last one's.
   return <Compare key={storeKey} storeKey={storeKey} {...props} />
@@ -86,7 +87,7 @@ export default function CompareChart({ storeKey = compareStoreKey(), ...props })
 
 const NONE = []
 
-function Compare({ metrics, lifts, idle = [], liftSeries, unit, log = {}, storeKey, forClient = false }) {
+function Compare({ metrics, lifts, idle = [], liftSeries, unit, log = {}, storeKey, forClient = false, openSplitId = null, onSplitOpened }) {
   const [stored, setStored] = useState(() => readPicks(storeKey))
   const [adding, setAdding] = useState(null) // 'lift' | 'split': the open picker
   const [mode, setMode] = useState(readMode)
@@ -102,6 +103,16 @@ function Compare({ metrics, lifts, idle = [], liftSeries, unit, log = {}, storeK
     setAdding(null)
     setSplit({ day: null, muscle: null, ...(split?.id === id ? split : {}), measure: split?.measure || 'e1rm', id, open: true })
   }
+
+  // Asked for from outside. The splits can load after the page does.
+  const box = useRef(null)
+  const asked = !!openSplitId && splits.some((s) => s.program.id === openSplitId)
+  useEffect(() => {
+    if (!asked) return
+    setSplit({ day: null, muscle: null, measure: 'e1rm', id: openSplitId, open: true })
+    box.current?.scrollIntoView({ block: 'start' })
+    onSplitOpened?.()
+  }, [asked]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const known = useMemo(
     () => new Map([...metrics.map((m) => [m.id, m]), ...lifts.map((n) => [liftId(n), { id: liftId(n), label: n, unit, lift: n }])]),
@@ -186,7 +197,7 @@ function Compare({ metrics, lifts, idle = [], liftSeries, unit, log = {}, storeK
 
   if (run) {
     return (
-      <div>
+      <div ref={box} className="scroll-mt-20">
         {header}
         <CompareSplit
           key={run.program.id}
@@ -206,7 +217,7 @@ function Compare({ metrics, lifts, idle = [], liftSeries, unit, log = {}, storeK
   }
 
   return (
-    <div>
+    <div ref={box} className="scroll-mt-20">
       {header}
 
       <div className="flex flex-wrap gap-1.5 mb-3">

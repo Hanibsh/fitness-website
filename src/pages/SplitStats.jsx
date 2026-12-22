@@ -5,6 +5,7 @@ import Card from '../components/Card'
 import SectionHeading from '../components/SectionHeading'
 import MiniStat from '../components/MiniStat'
 import SplitRating from '../components/SplitRating'
+import SeeAllLink from '../components/SeeAllLink'
 import { splitStats, previousSplit, spanLabel, setSplitReview } from '../lib/splitStats'
 import { formatRest } from '../lib/workoutStats'
 import { getUnit } from '../lib/workoutStore'
@@ -56,6 +57,7 @@ export default function SplitStats() {
   }
 
   const lifts = allLifts ? stats.lifts : stats.lifts.slice(0, LIFTS_SHOWN)
+  const prs = `${stats.prs} PR${stats.prs === 1 ? '' : 's'}`
   const maxSets = Math.max(1, ...stats.muscles.map((m) => m.perWeek))
 
   return (
@@ -80,7 +82,11 @@ export default function SplitStats() {
 
         {/* ---- Strength ------------------------------------------------------ */}
         <Card>
-          <SectionHeading icon={TrendingUp} right={<span className="text-[13px] text-text-muted">{stats.prs} PR{stats.prs === 1 ? '' : 's'}</span>}>
+          {/* The chart is Compare on /progress, opened on this split. */}
+          <SectionHeading
+            icon={TrendingUp}
+            right={stats.lifts.length ? <SeeAllLink to={`/progress?split=${encodeURIComponent(program.id)}`} label="See chart" /> : <span className="text-[13px] text-text-muted">{prs}</span>}
+          >
             Strength
           </SectionHeading>
           {stats.lifts.length === 0 ? (
@@ -88,7 +94,7 @@ export default function SplitStats() {
           ) : (
             <>
               <p className="text-[12px] text-text-muted -mt-2 mb-3">
-                Est. 1RM, start → end{stats.strength != null ? ` · typical lift ${signed(stats.strength)}%` : ''}
+                Est. 1RM, start → end{stats.strength != null ? ` · typical lift ${signed(stats.strength)}%` : ''} · {prs}
               </p>
               <ul className="m-0 p-0 list-none divide-y divide-border">
                 {lifts.map((l) => (
