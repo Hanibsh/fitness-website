@@ -1,7 +1,7 @@
 {
   "version": 1,
   "generatedAt": "2026-12-22",
-  "count": 293,
+  "count": 292,
   "exercises": [
     {
       "id": "high-to-low-cable-fly",
@@ -10848,43 +10848,6 @@
       "implement": "machine"
     },
     {
-      "id": "standing-calf-raise-deficit",
-      "name": "Standing Calf Raise - Deficit",
-      "category": "Legs",
-      "subCategory": "Calves",
-      "type": "isolation",
-      "laterality": "both",
-      "muscles": {
-        "Gastrocnemius": 1,
-        "Soleus": 0.5
-      },
-      "fatigueScore": 1,
-      "recoveryWindowHours": [
-        24,
-        48
-      ],
-      "restSeconds": [
-        120,
-        120
-      ],
-      "progressiveOverload": "moderate",
-      "stability": "stable",
-      "hypertrophyPotential": "high",
-      "sfr": "good",
-      "stretchMediated": "yes",
-      "resistanceProfile": "shortened",
-      "equipment": "bodyweight",
-      "axialLoading": false,
-      "skill": "low",
-      "limiter": "load cap",
-      "programmable": true,
-      "notes": "Forefoot on a step; let the heel drop below the toes for the full stretch",
-      "video": null,
-      "thumbnail": null,
-      "pattern": "calf-straight-leg",
-      "implement": "bodyweight"
-    },
-    {
       "id": "seated-calf-raise-band",
       "name": "Seated Calf Raise - Band",
       "category": "Legs",
@@ -11026,7 +10989,7 @@
       "skill": "low",
       "limiter": "load cap",
       "programmable": true,
-      "notes": "Flat floor, no deficit — progress to the single-leg or deficit variant once bodyweight is easy",
+      "notes": "Flat floor; progress to the single-leg variant once bodyweight is easy",
       "video": null,
       "thumbnail": null,
       "pattern": "calf-straight-leg",
