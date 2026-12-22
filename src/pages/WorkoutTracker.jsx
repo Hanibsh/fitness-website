@@ -54,7 +54,7 @@ import { moveItem, todayPlan, advanceProgram, draftFromDay, scheduleMode, nextTr
 import { markSplitEdited } from '../lib/rotationSync'
 import { cardioOf, cardioLabel, cardioTargetText, loggedActivity, loggedSettingsFromPlan, lastLoggedSettings, loggedKcal, loggedSpeedKmh, finalizeLoggedEntry, LOGGED_SETTING_FIELDS, kmhToMph } from '../lib/cardio'
 import { ageFromBirthYear } from '../lib/profilePrefill'
-import { buildSharedLifts, distanceUnit, repRangeStatus, convertWeight, supersetLabels, setSummary, sideSetSummary, lastLoggedExercise, newSupersetId, pruneSupersets, regroupSupersets, exerciseBlocks, setHasWork, sideHasWork, isStampedSet, sessionProgress } from '../lib/workoutStats'
+import { buildSharedLifts, distanceUnit, repRangeStatus, convertWeight, supersetLabels, setSummary, sideSetSummary, lastLoggedExercise, newSupersetId, pruneSupersets, regroupSupersets, blockKeys, exerciseBlocks, setHasWork, sideHasWork, isStampedSet, sessionProgress } from '../lib/workoutStats'
 import { SortableList, SortableItem, DragHandle } from '../components/Sortable'
 import { diffSessionAgainstDay, applySplitChanges } from '../lib/splitSync'
 import { isLockedProgram } from '../lib/coachSync'
@@ -77,7 +77,7 @@ import SetMenu from '../components/SetMenu'
 import UndoBar from '../components/UndoBar'
 import { lateralityFor, usesBodyweight } from '../lib/movements'
 import LimbIcon, { LimbSwitchIcon, isLowerBody, limbWords } from '../components/LimbIcon'
-import { captureSets, popTick } from '../lib/setMotion'
+import { captureItems, captureSets, popTick, slideItem } from '../lib/setMotion'
 import { useSlide } from '../lib/useSlide'
 import { getExercise, exerciseIdForName } from '../lib/exerciseLibrary'
 import { useInjuries, useInjuryRisk } from '../lib/useInjuries'
@@ -1591,7 +1591,8 @@ export default function WorkoutTracker() {
     const removed = draft.exercises[at]
     if (removed) {
       const wasDropped = (draft.droppedPlannedIds || []).includes(removed.plannedExerciseId)
-      offerUndo(`${removed.name} removed`, () =>
+      offerUndo(`${removed.name} removed`, () => {
+        slide(captureItems(document.querySelector('[data-card]') || document.getElementById('log-cardio')))
         setDraft((d) => {
           if (d.exercises.some((e) => e.id === exId)) return d
           const droppedPlannedIds = removed.plannedExerciseId && !wasDropped
@@ -1599,7 +1600,8 @@ export default function WorkoutTracker() {
             : d.droppedPlannedIds
           return { ...d, exercises: insertAt(d.exercises, Math.min(at, d.exercises.length), removed), droppedPlannedIds }
         })
-      )
+      })
+      slide(captureItems(slideItem(exId)))
     }
     setDraft((d) => {
       const ex = d.exercises.find((e) => e.id === exId)
@@ -2626,10 +2628,11 @@ export default function WorkoutTracker() {
 
   const renderSection = (list) => {
     const blocks = exerciseBlocks(list)
+    const keys = blockKeys(blocks)
     return (
       <SortableList ids={blocks.map((b) => b[0].id)} onMove={(from, to) => moveExerciseBlockTo(from, to)}>
-        {blocks.map((block) => (
-          <SortableItem key={block[0].id} id={block[0].id} className="mb-4 space-y-4">
+        {blocks.map((block, i) => (
+          <SortableItem key={keys[i]} id={block[0].id} className="mb-4 space-y-4">
             {block.map((ex) => renderExercise(ex, liftIndex.get(ex.id) ?? -1))}
           </SortableItem>
         ))}
@@ -2721,6 +2724,7 @@ export default function WorkoutTracker() {
         animate={{ opacity: 1, y: 0 }}
         exit={{ opacity: 0, height: 0 }}
         data-card={ex.id}
+        data-slide-item={ex.id}
         className={`border border-border bg-cream ${inSuperset ? 'border-l-2 border-l-text-primary' : ''}`}
       >
         {/* Wraps: when the labelled action buttons can't sit beside a

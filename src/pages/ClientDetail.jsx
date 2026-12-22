@@ -7,6 +7,7 @@ import BodyweightWheel from '../components/BodyweightWheel'
 import HeightField from '../components/HeightField'
 import StepsField from '../components/StepsField'
 import FocusPicker from '../components/FocusPicker'
+import SlideClosed from '../components/SlideClosed'
 import ConfirmModal from '../components/ConfirmModal'
 import ExportModal from '../components/ExportModal'
 import Modal from '../components/Modal'
@@ -215,10 +216,11 @@ export default function ClientDetail() {
           <p className="text-[12px] text-text-light mb-4">
             Built from {client.name ? `${client.name}'s` : 'their'} profile, not yours.
           </p>
+          <SlideClosed ids={client.programs.map((p) => p.id)} scope={client.id} />
           {client.programs.length > 0 && (
             <div className="border border-border divide-y divide-border mb-4">
               {client.programs.map((prog) => (
-                <div key={prog.id} className="flex items-center gap-2 px-3 py-2.5">
+                <div key={prog.id} data-slide-item={prog.id} className="flex items-center gap-2 px-3 py-2.5">
                   <Link to={`/coach/${client.id}/split/${prog.id}`} className="flex-1 min-w-0 no-underline group">
                     <span className="block text-[13px] font-medium text-text-primary break-words group-hover:text-accent-hover transition-colors">{prog.name}</span>
                     <span className="block text-[11px] text-text-light mt-0.5 truncate">

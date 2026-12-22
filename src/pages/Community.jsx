@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { ArrowLeft, Plus, X, Loader2 } from 'lucide-react'
 import PostCard from '../components/PostCard'
+import SlideClosed from '../components/SlideClosed'
 import SharePickers, { ShareMenu, cardMenuItems } from '../components/SharePickers'
 import { useAuth } from '../lib/auth'
 import { useProgramsState } from '../lib/useProgramsState'
@@ -204,6 +205,7 @@ function Feed({ access, attach }) {
         initialCard={attach}
         nameGate={nameGate}
       />
+      <SlideClosed ids={feed.posts.map((p) => p.id)} />
       <div className="space-y-4 mt-6">
         {feed.loading && <p className="text-[13px] text-text-muted">Loading…</p>}
         {feed.error && <p className="text-[13px] text-red-600">{feed.error}</p>}
@@ -267,7 +269,7 @@ export default function Community() {
 
   return (
     <div className="pt-24 pb-20 px-6">
-      <div className="max-w-2xl mx-auto">
+      <div data-slide-page className="max-w-2xl mx-auto">
         {back && (
           <Link
             to={back.backTo}

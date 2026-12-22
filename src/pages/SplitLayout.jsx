@@ -116,7 +116,7 @@ export default function SplitLayout() {
 
   return (
     <div className="pt-28 pb-24 px-6">
-      <div className="max-w-2xl mx-auto">
+      <div data-slide-page className="max-w-2xl mx-auto">
         <Outlet
           context={{
             user,

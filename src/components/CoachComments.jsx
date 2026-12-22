@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { Send, X } from 'lucide-react'
+import SlideClosed from './SlideClosed'
 import { NOTE_MAX } from '../lib/coach'
 
 const fmt = (iso) => new Date(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })
@@ -27,12 +28,13 @@ export default function CoachComments({ notes, onAdd, onRemove, placeholder = 'A
 
   return (
     <div>
+      <SlideClosed ids={notes.map((n) => n.id)} />
       {notes.length > 0 && (
         <>
           <p className="text-[11px] font-medium uppercase tracking-wider text-text-light mb-2">{label}</p>
           <div className="space-y-2 mb-3">
             {[...notes].reverse().map((n) => (
-              <div key={n.id} className="flex items-start gap-2 bg-cream border border-border px-3 py-2">
+              <div key={n.id} data-slide-item={n.id} className="flex items-start gap-2 bg-cream border border-border px-3 py-2">
                 <p className="flex-1 min-w-0 text-[13px] text-text-secondary break-words whitespace-pre-line">{n.body}</p>
                 <span className="shrink-0 text-[11px] text-text-light mt-0.5">
                   {fmt(n.created_at)}

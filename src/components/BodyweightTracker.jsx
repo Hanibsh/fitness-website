@@ -7,6 +7,7 @@ import {
 } from '../lib/workoutStore'
 import { fetchRemoteBodyweight, upsertRemoteBodyweight, deleteRemoteBodyweight } from '../lib/workoutRemote'
 import { BODYWEIGHT_RANGES, bodyweightSeries, convertWeight } from '../lib/workoutStats'
+import SlideClosed from './SlideClosed'
 import ProgressChart from './ProgressChart'
 import Modal from './Modal'
 import AuthModal from './AuthModal'
@@ -310,10 +311,11 @@ export default function BodyweightTracker({ user, unit = 'kg', entries: given = 
           )}
 
           {/* recent entries */}
+          <SlideClosed ids={entries.map((e) => e.id)} />
           {recent.length > 0 && (
             <div className="mt-5 pt-4 border-t border-border space-y-1.5">
               {recent.map((e) => (
-                <div key={e.id} className="flex items-center justify-between text-[12px]">
+                <div key={e.id} data-slide-item={e.id} className="flex items-center justify-between text-[12px]">
                   <span className="text-text-secondary">{fullDate(e.date)}</span>
                   <div className="flex items-center gap-3">
                     <span className="text-text-primary font-medium">{fmt(Number(e.weight), e.unit || unit)}</span>

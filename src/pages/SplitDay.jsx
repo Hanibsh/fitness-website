@@ -150,7 +150,7 @@ export default function SplitDay() {
                       .filter((m) => m.pct >= 1)
                       .map((m) => ({ label: m.muscle, sets: m.sets, pct: m.pct, href: muscleHref(m.muscle) }))}
                   />
-                  <p className="text-[11px] text-text-light mt-2.5">Share of this day’s planned sets, weighted by how much each movement loads the muscle.</p>
+                  <p data-slide-item="day-share" className="text-[11px] text-text-light mt-2.5">Share of this day’s planned sets, weighted by how much each movement loads the muscle.</p>
                 </div>
               )}
             </>
@@ -161,6 +161,7 @@ export default function SplitDay() {
             day.note && <p className="text-[13px] text-text-secondary bg-cream border border-border px-3 py-2.5 mt-4 break-words whitespace-pre-line">{day.note}</p>
           ) : (
             <textarea
+              data-slide-item="day-note"
               value={day.note || ''}
               onChange={(e) => update((p) => setDayNote(p, day.id, e.target.value))}
               maxLength={DAY_NOTE_MAX}
@@ -176,6 +177,7 @@ export default function SplitDay() {
               to act on that was to leave and find the Start button elsewhere. */}
           {canStart && (
             <Link
+              data-slide-item="day-start"
               to="/log"
               state={{ startPlannedDay: day.id }}
               className="inline-flex items-center gap-1.5 bg-text-primary text-cream font-medium px-4 py-2.5 mt-4 text-[13px] no-underline hover:bg-accent-hover transition-colors"

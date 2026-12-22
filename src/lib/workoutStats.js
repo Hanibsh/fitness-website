@@ -123,6 +123,17 @@ export function exerciseBlocks(exercises) {
   return blocks
 }
 
+// A React key per block that survives losing any one member, so what's left of a
+// superset isn't drawn from scratch.
+export function blockKeys(blocks) {
+  const used = new Set()
+  return blocks.map((b) => {
+    const key = b[0].supersetId && !used.has(b[0].supersetId) ? b[0].supersetId : b[0].id
+    used.add(key)
+    return key
+  })
+}
+
 // ---- Rest tracking ---------------------------------------------------------
 // Sets are timestamped (`completedAt`) as they're logged; rest between two sets
 // is the gap between stamps. Only plausible gaps count — logging everything at

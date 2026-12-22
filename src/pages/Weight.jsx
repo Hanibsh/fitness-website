@@ -35,7 +35,7 @@ export default function Weight() {
 
   return (
     <div className="pt-24 pb-24 px-6">
-      <div className="max-w-2xl mx-auto">
+      <div data-slide-page className="max-w-2xl mx-auto">
         <Link to="/" className="inline-flex items-center gap-1.5 text-text-muted hover:text-text-primary no-underline text-[13px] mb-6 transition-colors">
           <ArrowLeft className="w-3.5 h-3.5" /> Dashboard
         </Link>

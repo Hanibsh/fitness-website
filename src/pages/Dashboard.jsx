@@ -1543,7 +1543,7 @@ export default function Dashboard() {
 
   return (
     <div className="pt-24 pb-24 px-4 sm:px-6" style={{ paddingBottom: 'max(6rem, env(safe-area-inset-bottom))' }}>
-      <div className="max-w-5xl mx-auto space-y-6">
+      <div data-slide-page className="max-w-5xl mx-auto space-y-6">
         {splitSyncedNote}
         {/* SECTION 0 — COACHING BANNER (coaching-first: the point of the brand).
             Someone already coached gets their coach's card instead. */}

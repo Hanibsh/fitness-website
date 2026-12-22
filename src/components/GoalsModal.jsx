@@ -3,6 +3,7 @@ import { Plus, X } from 'lucide-react'
 import Modal from './Modal'
 import { newGoalId } from '../lib/workoutStore'
 import NumberField from './NumberField'
+import SlideClosed from './SlideClosed'
 import NumberWheel from './NumberWheel'
 import ExerciseSelect from './ExerciseSelect'
 
@@ -74,6 +75,7 @@ export default function GoalsModal({ goals, exerciseNames, unit, onSave, onClose
           </button>
         </div>
 
+        <SlideClosed ids={lifts.map((l) => l.id)} />
         {lifts.length === 0 ? (
           <p className="text-[12px] text-text-light mb-6">
             {exerciseNames.length ? 'No lift goals yet — add one to track it here.' : 'Log some workouts first to set lift goals.'}
@@ -83,7 +85,7 @@ export default function GoalsModal({ goals, exerciseNames, unit, onSave, onClose
             {lifts.map((l) => {
               const metric = METRICS.find((m) => m.id === l.metric) || METRICS[0]
               return (
-                <div key={l.id} className="bg-cream border border-border p-2.5 space-y-2">
+                <div key={l.id} data-slide-item={l.id} className="bg-cream border border-border p-2.5 space-y-2">
                   <div className="flex items-center gap-2">
                     <ExerciseSelect
                       value={l.exercise}

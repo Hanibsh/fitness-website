@@ -3,6 +3,7 @@ import GlideSwitch from '../components/GlideSwitch'
 import { motion } from 'framer-motion'
 import { Link, useNavigate, useOutletContext } from 'react-router-dom'
 import { ArrowLeft, Plus, X, Dumbbell, Moon, Trash2, Locate, FileOutput, Copy, TrendingUp } from 'lucide-react'
+import SlideClosed from '../components/SlideClosed'
 import ConfirmModal from '../components/ConfirmModal'
 import ExportModal from '../components/ExportModal'
 import DayCard from '../components/DayCard'
@@ -198,13 +199,14 @@ export default function SplitOverview() {
         {own && splitHistory && <HowItWentCard program={program} isActive={isActive} splitHistory={splitHistory} to={`${basePath}/stats`} />}
 
         {/* Day cards — drag the ⋮⋮ grip to reorder (components/Sortable.jsx). */}
+        <SlideClosed ids={program.days.map((d) => d.id)} scope={program.id} />
         <SortableList ids={program.days.map((d) => d.id)} onMove={(from, to) => update((p) => moveDayTo(p, from, to))}>
           {program.days.map((day, dayIndex) => {
             const rest = day.kind === 'rest'
             const stats = hasPlannedWork(day) ? dayStats(day) : null
             const dayHref = `${basePath}/day/${day.id}`
             return (
-              <SortableItem key={day.id} id={day.id} className="mb-3">
+              <SortableItem key={day.id} id={day.id} data-slide-item={day.id} className="mb-3">
               <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }}>
                 <DayCard
                   highlight={dayIndex === highlightIndex}

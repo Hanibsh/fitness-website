@@ -5,8 +5,9 @@ import { X, StickyNote, Repeat, Link2, BookOpen, Route, Pin, PinOff, Plus, Activ
 import ExercisePicker from './ExercisePicker'
 import SlotSwapPanel from './SlotSwapPanel'
 import NumberWheel from './NumberWheel'
+import SlideClosed from './SlideClosed'
 import CardioFields from './CardioFields'
-import { supersetLabels, exerciseBlocks } from '../lib/workoutStats'
+import { supersetLabels, exerciseBlocks, blockKeys } from '../lib/workoutStats'
 import { SortableList, SortableItem, DragHandle } from './Sortable'
 import { getExerciseNote, getExerciseNotesMap, getHistory } from '../lib/workoutStore'
 import { upsertRemoteExerciseNotes, fetchRemoteHistory } from '../lib/workoutRemote'
@@ -128,6 +129,7 @@ export default function DayEditor({
   // every member's grip drags the group.
   const groups = supersetLabels(day.exercises)
   const blocks = exerciseBlocks(day.exercises)
+  const keys = blockKeys(blocks)
   const strengthCount = day.exercises.filter((e) => e.kind !== 'cardio').length
 
   // A superset goes back and forth between its movements, so they want the same
@@ -144,10 +146,11 @@ export default function DayEditor({
 
   return (
     <>
+      <SlideClosed ids={day.exercises.map((e) => e.id)} scope={day.id} />
       <SortableList ids={blocks.map((b) => b[0].id)} onMove={(from, to) => update((p) => moveExerciseBlockTo(p, day.id, from, to))}>
       <div className="space-y-2 mb-3">
-        {blocks.map((block) => (
-        <SortableItem key={block[0].id} id={block[0].id} className="space-y-2">
+        {blocks.map((block, i) => (
+        <SortableItem key={keys[i]} id={block[0].id} className="space-y-2">
         {block.map((ex) => {
           // The shared store wins over this row's copy, so a note written
           // against this movement in another split (or in the logger) shows up
@@ -158,7 +161,7 @@ export default function DayEditor({
           const openSlot = isOpenSlot(ex)
           const mismatch = setsMismatch(ex)
           return (
-            <div key={ex.id} className="bg-white border border-border px-3 py-3">
+            <div key={ex.id} data-slide-item={ex.id} className="bg-white border border-border px-3 py-3">
               {/* The name gets the whole width — nothing else shares its line
                   but the remove button. */}
               <div className="flex items-start justify-between gap-2">

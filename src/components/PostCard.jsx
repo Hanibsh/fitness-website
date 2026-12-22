@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Trash2, SmilePlus, MessageCircle, SendHorizontal, Loader2 } from 'lucide-react'
 import ChatCard from './ChatCard'
 import ConfirmModal from './ConfirmModal'
+import SlideClosed from './SlideClosed'
 import { REACTIONS, reactionChips } from '../lib/messages'
 import { memberName, postTime, COMMENT_MAX } from '../lib/community'
 
@@ -73,7 +74,7 @@ export default function PostCard({ post, names, meId, canModerate, comments, onR
   }
 
   return (
-    <article className="bg-white border border-border">
+    <article data-slide-item={post.id} className="bg-white border border-border">
       <header className="flex items-start justify-between gap-3 px-4 pt-3.5">
         <div className="min-w-0">
           <Name names={names} id={post.author_id} />
@@ -157,11 +158,12 @@ export default function PostCard({ post, names, meId, canModerate, comments, onR
 
       {error && <p className="px-4 pb-3 text-[12px] text-red-600">{error}</p>}
 
+      <SlideClosed ids={(comments || []).map((c) => c.id)} />
       {open && (
         <div className="border-t border-border px-4 py-3 space-y-3 bg-cream">
           {loadingComments && !comments && <p className="text-[13px] text-text-muted">Loading…</p>}
           {(comments || []).map((c) => (
-            <div key={c.id} className="flex items-start gap-2">
+            <div key={c.id} data-slide-item={c.id} className="flex items-start gap-2">
               <div className="flex-1 min-w-0">
                 <p className="flex items-center gap-2 min-w-0">
                   <Name names={names} id={c.author_id} />

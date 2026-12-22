@@ -21,6 +21,7 @@ import Sparkline from '../components/Sparkline'
 import StatusChip from '../components/StatusChip'
 import ProgressChart from '../components/ProgressChart'
 import InjuryForm from '../components/InjuryForm'
+import SlideClosed from '../components/SlideClosed'
 import ConfirmModal from '../components/ConfirmModal'
 import SearchField from '../components/SearchField'
 
@@ -303,10 +304,11 @@ function RehabCard({ injury, onLog, onRemove }) {
         ))}
       </div>
 
+      <SlideClosed ids={entries.map((r) => r.id)} scope={injury.id} />
       {entries.length > 0 && (
         <div className="mt-4">
           {entries.map((r) => (
-            <div key={r.id} className="flex items-baseline gap-3 py-1.5 border-b border-border last:border-b-0">
+            <div key={r.id} data-slide-item={r.id} className="flex items-baseline gap-3 py-1.5 border-b border-border last:border-b-0">
               <span className="text-[11px] text-text-light tabular-nums shrink-0 w-14">{shortDate(r.date)}</span>
               <span className="text-[13px] text-text-primary shrink-0">{rehabLabel(r.kind)}</span>
               {r.note && <span className="text-[12px] text-text-muted break-words min-w-0">{r.note}</span>}
@@ -583,7 +585,7 @@ export default function Injuries() {
 
   return (
     <div className="pt-28 pb-24 px-4 sm:px-6">
-      <div className="max-w-3xl mx-auto">
+      <div data-slide-page className="max-w-3xl mx-auto">
         <LogTabs active="/injuries" />
 
         {id && (
