@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useRef } from 'react'
+import { GLIDE_EASE, GLIDE_MS, reducedMotion } from '../lib/glide'
 
 // The tint behind the navbar item you're on, gliding to the next one when you
 // tap it. Sits inside the bar and finds its item by `data-nav`; no such item
@@ -14,7 +15,7 @@ import { useEffect, useLayoutEffect, useRef } from 'react'
 const HEIGHT = 32
 const SIDE = 12 // room either side of a word; half the row's gap
 const BASE = 100 // the middle bar's unscaled width
-const GLIDE = 'transform 260ms cubic-bezier(0.3, 0.7, 0.2, 1)'
+const GLIDE = `transform ${GLIDE_MS}ms ${GLIDE_EASE}`
 
 export default function NavPill({ active }) {
   const pill = useRef(null)
@@ -40,9 +41,8 @@ export default function NavPill({ active }) {
     const moved = was && was.key !== key
     if (was && !moved && Math.abs(was.x - x) < 0.5 && Math.abs(was.w - w) < 0.5) return
     at.current = { key, x, w }
-    const calm = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
     const [left, middle, right] = el.children
-    for (const part of el.children) part.style.transition = moved && !calm ? GLIDE : 'none'
+    for (const part of el.children) part.style.transition = moved && !reducedMotion() ? GLIDE : 'none'
     left.style.transform = `translateX(${x}px)`
     middle.style.transform = `translateX(${x + HEIGHT / 2}px) scaleX(${(w - HEIGHT) / BASE})`
     right.style.transform = `translateX(${x + w - HEIGHT}px)`

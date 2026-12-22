@@ -1,4 +1,5 @@
 import { useState, useEffect, useMemo, useCallback } from 'react'
+import GlideSwitch from './GlideSwitch'
 import { Link } from 'react-router-dom'
 import { TrendingUp, TrendingDown, Minus, Plus, X, ChevronRight, Lock } from 'lucide-react'
 import {
@@ -473,27 +474,17 @@ function FoodBlock({ weekly, targets, sex }) {
     setTimeout(() => setState((st) => (st === 'saved' ? 'idle' : st)), 2000)
   }
 
-  const week = (k, label) => (
-    <button
-      type="button"
-      onClick={() => setKey(k)}
-      aria-pressed={key === k}
-      className={`px-2.5 py-1 text-[11px] font-medium border-none cursor-pointer transition-colors ${
-        key === k ? 'bg-text-primary text-cream' : 'bg-white text-text-muted hover:text-text-primary'
-      }`}
-    >
-      {label}
-    </button>
-  )
-
   return (
     <div className="mb-6 pb-5 border-b border-border">
       <div className="flex items-center justify-between gap-3 mb-3">
         <h3 className="text-[13px] font-medium text-text-primary">Food</h3>
-        <div className="flex border border-border">
-          {week(thisWeek, 'This week')}
-          {week(previousWeek(thisWeek), 'Last week')}
-        </div>
+        <GlideSwitch
+          options={[{ value: thisWeek, label: 'This week' }, { value: previousWeek(thisWeek), label: 'Last week' }]}
+          value={key}
+          onChange={setKey}
+          label="Week"
+          itemClass="px-2.5 py-1 text-[11px]"
+        />
       </div>
       <FoodFields value={text} onChange={(v) => { setText(v); setError(null) }} error={error} idPrefix="tile-food" />
       <div className="flex items-center gap-3 mt-3">

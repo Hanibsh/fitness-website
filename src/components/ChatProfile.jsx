@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react'
+import GlideSwitch from './GlideSwitch'
 import { Link } from 'react-router-dom'
 import { ArrowLeft, ChevronRight, Play } from 'lucide-react'
 import Modal from './Modal'
@@ -8,10 +9,10 @@ import { todayPlan } from '../lib/program'
 import { CHECKIN_QUESTIONS } from '../lib/checkins'
 
 const TABS = [
-  { id: 'progress', label: 'Progress' },
-  { id: 'split', label: 'Split' },
-  { id: 'checkins', label: 'Check-ins' },
-  { id: 'media', label: 'Media' },
+  { value: 'progress', label: 'Progress' },
+  { value: 'split', label: 'Split' },
+  { value: 'checkins', label: 'Check-ins' },
+  { value: 'media', label: 'Media' },
 ]
 const CHECKIN_WEEKS = 6
 
@@ -181,22 +182,14 @@ export default function ChatProfile({ name, about, media, onClose }) {
                 {about.sinceLabel} {longDate(about.since)}
               </p>
             )}
-            <div className="flex border border-border mt-5 mb-6" role="tablist">
-              {TABS.map((t) => (
-                <button
-                  key={t.id}
-                  type="button"
-                  role="tab"
-                  aria-selected={tab === t.id}
-                  onClick={() => setTab(t.id)}
-                  className={`flex-1 min-w-0 px-1 py-2 text-[12px] sm:text-[13px] font-medium border-none cursor-pointer transition-colors ${
-                    tab === t.id ? 'bg-text-primary text-cream' : 'bg-white text-text-muted hover:text-text-primary'
-                  }`}
-                >
-                  {t.label}
-                </button>
-              ))}
-            </div>
+            <GlideSwitch
+              tabs
+              options={TABS}
+              value={tab}
+              onChange={setTab}
+              itemClass="flex-1 min-w-0 px-1 py-2 text-[12px] sm:text-[13px]"
+              className="mt-5 mb-6"
+            />
             {tab === 'progress' &&
               (about.loading ? (
                 <p className="text-[13px] text-text-muted">Loading…</p>

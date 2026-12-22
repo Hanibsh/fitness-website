@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import GlideSwitch from './GlideSwitch'
 import Modal from './Modal'
 import { scheduleMode, brokenFixedWeek, toFixedWeek, toRotation } from '../lib/program'
 import { DEFAULT_WEEKDAYS } from '../lib/generatorConfig'
@@ -121,19 +122,6 @@ export default function ScheduleSwitch({ program, onSwitch, locked = false }) {
   const [dialog, setDialog] = useState(null) // 'weekly' | 'rotating'
   const broken = brokenFixedWeek(program)
 
-  const option = (id, label) => (
-    <button
-      type="button"
-      onClick={() => id !== mode && setDialog(id)}
-      aria-pressed={mode === id}
-      className={`flex-1 px-3 py-2 text-[13px] font-medium border-none cursor-pointer transition-colors ${
-        mode === id ? 'bg-text-primary text-cream' : 'bg-white text-text-muted hover:text-text-primary'
-      }`}
-    >
-      {label}
-    </button>
-  )
-
   return (
     <div className="mt-3">
       {locked ? (
@@ -142,10 +130,16 @@ export default function ScheduleSwitch({ program, onSwitch, locked = false }) {
         </p>
       ) : (
         <>
-          <div className="flex border border-border max-w-xs" role="group" aria-label="Schedule">
-            {option('weekly', 'Fixed week')}
-            {option('rotating', 'Rotation')}
-          </div>
+          {/* A tap opens a dialog first; the switch moves once it's done. */}
+          <GlideSwitch
+            instant
+            options={[{ value: 'weekly', label: 'Fixed week' }, { value: 'rotating', label: 'Rotation' }]}
+            value={mode}
+            onChange={setDialog}
+            label="Schedule"
+            itemClass="flex-1 px-3 py-2 text-[13px]"
+            className="max-w-xs"
+          />
           <p className="text-[12px] text-text-muted mt-2">
             {broken ? 'A fixed week needs 7 days — this runs as a rotation until it has 7.' : LINE[mode]}
           </p>

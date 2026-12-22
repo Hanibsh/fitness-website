@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
+import GlideSwitch from '../components/GlideSwitch'
 import { Link, useOutletContext, useParams, useSearchParams } from 'react-router-dom'
 import { ArrowLeft, BarChart3, BatteryCharging, TrendingUp, Bandage, ChevronRight, History, MessageCircle } from 'lucide-react'
 import Card from '../components/Card'
@@ -57,27 +58,18 @@ export default function ClientTraining() {
     )
   }
 
-  const tabBtn = (id, label) => (
-    <button
-      onClick={() => setParams(id === 'overview' ? {} : { tab: id }, { replace: true })}
-      aria-pressed={tab === id}
-      className={`flex-1 px-4 py-2 text-[13px] font-medium border-none cursor-pointer transition-colors ${
-        tab === id ? 'bg-text-primary text-cream' : 'bg-white text-text-muted hover:text-text-primary'
-      }`}
-    >
-      {label}
-    </button>
-  )
-
   return (
     <>
       {back}
       <h1 className="font-heading text-3xl sm:text-4xl font-medium text-text-primary mb-6 break-words">{name}’s training</h1>
-      <div className="flex border border-border mb-6 max-w-xs">
-        {tabBtn('overview', 'Overview')}
-        {tabBtn('progress', 'Progress')}
-        {tabBtn('log', 'Log')}
-      </div>
+      <GlideSwitch
+        options={[{ value: 'overview', label: 'Overview' }, { value: 'progress', label: 'Progress' }, { value: 'log', label: 'Log' }]}
+        value={tab}
+        onChange={(id) => setParams(id === 'overview' ? {} : { tab: id }, { replace: true })}
+        label="Section"
+        itemClass="flex-1 px-4 py-2 text-[13px]"
+        className="mb-6 max-w-xs"
+      />
       {loading || !data ? (
         <p className="text-[13px] text-text-muted">Loading…</p>
       ) : tab === 'log' ? (

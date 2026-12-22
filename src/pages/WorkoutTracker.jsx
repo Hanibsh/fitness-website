@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef, useMemo } from 'react'
+import GlideSwitch from '../components/GlideSwitch'
 import { motion } from 'framer-motion'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { Plus, X, Check, Dumbbell, Activity, Trash2, ChevronRight, HelpCircle, LineChart, Calendar, CalendarDays, ArrowLeftRight, Link2, Pencil, Timer, StickyNote, Repeat, Bandage, History, Route, Play, TriangleAlert, Info } from 'lucide-react'
@@ -3556,19 +3557,13 @@ export default function WorkoutTracker() {
               </div>
               <div className="flex items-center gap-4">
                 <div className="flex items-center gap-1.5">
-                  <div className="flex border border-border">
-                    {[['kg', 'Metric'], ['lbs', 'Imperial']].map(([u, label]) => (
-                      <button
-                        key={u}
-                        onClick={() => changeUnit(u)}
-                        className={`tap-44 px-3 py-1.5 text-[12px] font-medium cursor-pointer transition-colors ${
-                          unit === u ? 'bg-text-primary text-cream' : 'bg-white text-text-muted hover:text-text-primary'
-                        }`}
-                      >
-                        {label}
-                      </button>
-                    ))}
-                  </div>
+                  <GlideSwitch
+                    options={[{ value: 'kg', label: 'Metric' }, { value: 'lbs', label: 'Imperial' }]}
+                    value={unit}
+                    onChange={changeUnit}
+                    label="Units"
+                    itemClass="tap-44 px-3 py-1.5 text-[12px]"
+                  />
                   <UnitHelp align="right" />
                 </div>
               </div>

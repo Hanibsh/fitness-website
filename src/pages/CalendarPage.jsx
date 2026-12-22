@@ -1,4 +1,5 @@
 import { useState, useEffect, useMemo } from 'react'
+import GlideSwitch from '../components/GlideSwitch'
 import { motion } from 'framer-motion'
 import { Link, useNavigate } from 'react-router-dom'
 import { ArrowLeft, CalendarDays, X, BatteryCharging, Pencil, Trash2, Bandage } from 'lucide-react'
@@ -325,19 +326,14 @@ export default function CalendarPage() {
           {/* summary */}
           <Card className="h-max">
             <SectionHeading>Summary</SectionHeading>
-            <div className="flex border border-border w-max mb-4">
-              {SUMMARY_RANGES.map((r) => (
-                <button
-                  key={r.days}
-                  onClick={() => setRangeDays(r.days)}
-                  className={`px-2.5 py-1.5 text-[11px] font-medium cursor-pointer transition-colors ${
-                    rangeDays === r.days ? 'bg-text-primary text-cream' : 'bg-white text-text-muted hover:text-text-primary'
-                  }`}
-                >
-                  {r.label}
-                </button>
-              ))}
-            </div>
+            <GlideSwitch
+              options={SUMMARY_RANGES.map((r) => ({ value: r.days, label: r.label }))}
+              value={rangeDays}
+              onChange={setRangeDays}
+              label="Summary over"
+              itemClass="px-2.5 py-1.5 text-[11px]"
+              className="w-max mb-4"
+            />
             {/* Trained and Off are the two headline numbers; Rest and Skipped are
                 parts OF Off, not peers of Trained, so they sit nested beneath it.
                 col-start-2 does that without needing a spacer in the left cell. */}

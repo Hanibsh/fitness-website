@@ -1,4 +1,5 @@
 import { Fragment, useState, useEffect, useMemo, useRef } from 'react'
+import GlideSwitch from '../components/GlideSwitch'
 import { motion } from 'framer-motion'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import {
@@ -1070,19 +1071,14 @@ export default function Dashboard() {
         <SectionHeading
           icon={Activity}
           right={
-            <div className="flex border border-border shrink-0">
-              {VOLUME_RANGES.map((r) => (
-                <button
-                  key={r.days}
-                  onClick={() => setVolumeRangeDays(r.days)}
-                  className={`px-3 py-1.5 text-[12px] font-medium cursor-pointer transition-colors ${
-                    volumeRangeDays === r.days ? 'bg-text-primary text-cream' : 'bg-white text-text-muted hover:text-text-primary'
-                  }`}
-                >
-                  {r.label}
-                </button>
-              ))}
-            </div>
+            <GlideSwitch
+              options={VOLUME_RANGES.map((r) => ({ value: r.days, label: r.label }))}
+              value={volumeRangeDays}
+              onChange={setVolumeRangeDays}
+              label="Volume over"
+              itemClass="px-3 py-1.5 text-[12px]"
+              className="shrink-0"
+            />
           }
         >
           Muscle volume

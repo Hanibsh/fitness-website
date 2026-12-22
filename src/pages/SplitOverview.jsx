@@ -1,4 +1,5 @@
 import { useState, useMemo } from 'react'
+import GlideSwitch from '../components/GlideSwitch'
 import { motion } from 'framer-motion'
 import { Link, useNavigate, useOutletContext } from 'react-router-dom'
 import { ArrowLeft, Plus, X, Dumbbell, Moon, Trash2, Locate, FileOutput, Copy, TrendingUp } from 'lucide-react'
@@ -42,21 +43,14 @@ function SplitVolumeDonut({ program, isWeekly }) {
         <p className="text-[11px] uppercase tracking-wider text-text-light">
           {isWeekly ? `Every ${span}` : `Average ${span} · ${program.days.length}-day rotation`}
         </p>
-        <div className="flex shrink-0 border border-border" role="group" aria-label="Volume over">
-          {['week', 'month'].map((r) => (
-            <button
-              key={r}
-              type="button"
-              onClick={() => setRange(r)}
-              aria-pressed={r === range}
-              className={`px-3 py-1 text-[12px] font-medium border-none cursor-pointer transition-colors ${
-                r === range ? 'bg-text-primary text-cream' : 'bg-white text-text-muted hover:text-text-primary'
-              }`}
-            >
-              {r === 'week' ? 'Week' : 'Month'}
-            </button>
-          ))}
-        </div>
+        <GlideSwitch
+          options={[{ value: 'week', label: 'Week' }, { value: 'month', label: 'Month' }]}
+          value={range}
+          onChange={setRange}
+          label="Volume over"
+          itemClass="px-3 py-1 text-[12px]"
+          className="shrink-0"
+        />
       </div>
       <MuscleDonut items={items} unitLabel={`sets per ${span}`} />
     </div>
