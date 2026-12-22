@@ -2,8 +2,11 @@ import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Link2, Link2Off, Copy, Check, Share2, MessageCircle, Activity } from 'lucide-react'
 import ConfirmModal from './ConfirmModal'
+import GlideSwitch from './GlideSwitch'
 import { inviteUrl, linkForCard } from '../lib/coach'
 import { CLIENT_NAME_MAX, CLIENT_STATUSES, clientStatus } from '../lib/clients'
+
+const STATUS_OPTIONS = CLIENT_STATUSES.map((s) => ({ value: s.id, label: s.label }))
 
 const fmt = (iso) => new Date(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })
 
@@ -147,24 +150,13 @@ export default function ClientHeader({ client, edit, links, invite, unlink, unre
       <div className="border-t border-border mt-5 pt-5 grid grid-cols-1 min-[400px]:grid-cols-2 sm:grid-cols-[auto_1fr_1fr] gap-4">
         <div className="min-[400px]:col-span-2 sm:col-span-1">
           <span className={labelCls}>Status</span>
-          <div className="flex">
-            {CLIENT_STATUSES.map((st, i) => {
-              const on = clientStatus(client) === st.id
-              return (
-                <button
-                  key={st.id}
-                  type="button"
-                  onClick={() => edit((c) => ({ ...c, status: st.id }))}
-                  aria-pressed={on}
-                  className={`flex-1 sm:flex-none px-3 py-2.5 text-[13px] font-medium border cursor-pointer transition-colors ${i > 0 ? '-ml-px' : ''} ${
-                    on ? 'relative bg-text-primary text-cream border-text-primary' : 'bg-white text-text-muted border-border hover:text-text-primary'
-                  }`}
-                >
-                  {st.label}
-                </button>
-              )
-            })}
-          </div>
+          <GlideSwitch
+            options={STATUS_OPTIONS}
+            value={clientStatus(client)}
+            onChange={(status) => edit((c) => ({ ...c, status }))}
+            label="Status"
+            itemClass="flex-1 sm:flex-none px-3 py-2 text-[13px]"
+          />
         </div>
         <div>
           <label className={labelCls} htmlFor="client-start">Started</label>

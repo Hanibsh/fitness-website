@@ -274,10 +274,10 @@ export default function InteractiveAnatomy({
             )}
             <div className="flex items-center gap-2 ml-auto">
             {viewToggle && (
-              <GlideSwitch look="pill" options={VIEW_OPTIONS} value={oneView} onChange={setOneView} label="View" itemClass="text-[11px] px-2 min-[360px]:px-3 py-1" className="shrink-0" />
+              <GlideSwitch look="map" options={VIEW_OPTIONS} value={oneView} onChange={setOneView} label="View" itemClass="text-[11px] px-2 min-[360px]:px-3 py-1" className="shrink-0" />
             )}
             {showSexToggle && (
-              <GlideSwitch look="pill" options={SEX_OPTIONS} value={sex} onChange={chooseSex} label="Figure" itemClass="text-[11px] px-2 min-[360px]:px-3 py-1" className="shrink-0" />
+              <GlideSwitch look="map" options={SEX_OPTIONS} value={sex} onChange={chooseSex} label="Figure" itemClass="text-[11px] px-2 min-[360px]:px-3 py-1" className="shrink-0" />
             )}
             </div>
           </div>

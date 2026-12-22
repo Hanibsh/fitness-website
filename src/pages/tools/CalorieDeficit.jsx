@@ -165,7 +165,7 @@ export default function CalorieDeficit() {
 
             <div>
               <label className="text-[11px] text-text-muted uppercase tracking-wider block mb-2">How fast do you want to do this?</label>
-              <ToolSwitch options={SPEED_OPTIONS} value={speed} onChange={setSpeed} label="Pace" />
+              <ToolSwitch options={SPEED_OPTIONS} value={speed} onChange={setSpeed} label="Pace" itemClass="py-3 max-[374px]:px-0.5" />
             </div>
 
             {error && <p className="text-[13px] text-red-600">{error}</p>}

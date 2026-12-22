@@ -1,8 +1,8 @@
 import { useLayoutEffect, useRef, useState, useTransition } from 'react'
-import { GLIDE_EASE, GLIDE_MS, SQUASH_MS, reducedMotion, squashFrames } from '../lib/glide'
+import { SQUASH_MS, SWITCH_BOX, SWITCH_PILL, reducedMotion, squashFrames } from '../lib/glide'
 
-// A joined switch (Week | Month | 3 Months) whose dark block glides to the
-// option you tap. For picking ONE of a few in a single row.
+// A joined switch (Week | Month | 3 Months) whose dark pill glides to the
+// option you tap, squashing a little as it lands. For picking ONE of a few in a single row.
 //
 //   options    [{ value, label, sub, words }]; `sub` is a small second line,
 //              `words` is read out for a short label
@@ -12,22 +12,23 @@ import { GLIDE_EASE, GLIDE_MS, SQUASH_MS, reducedMotion, squashFrames } from '..
 //   instant    `onChange` may not change the value (it asks first), so the
 //              block waits for the value instead of leaving on the tap
 //   clearable  tapping the picked option again unpicks it: onChange('')
-//   look       'joined' (square, fills its box), or round ones that squash on
-//              the way like a Toggle: 'soft' in the theme's colours, 'pill'
-//              the body map's gold
+//   look       colours only, the shape is the same everywhere (lib/glide.js):
+//              'theme', or 'map' for the body map's gold
 //
 // What the pick redraws (a chart, a whole page) can be slow, so it's done as a
 // transition: the block leaves first, then the rest catches up. The block is
 // drawn in its new button and animated in from the old one's place, by
 // transform alone, so it runs off the main thread and always lands exactly.
+// Small pills squash fully; past this width (px) the squash eases off.
+const FULL_SQUASH = 70
+
 const LOOKS = {
-  joined: { box: 'flex border border-border bg-white', button: 'font-medium', on: 'text-cream', off: 'text-text-muted hover:text-text-primary', block: 'bg-text-primary' },
-  soft: { round: true, box: 'inline-flex rounded-full border border-border bg-white p-0.5', button: 'rounded-full font-medium', on: 'text-cream', off: 'text-text-muted hover:text-text-primary', block: 'rounded-full bg-text-primary' },
+  theme: { box: 'border-border bg-white', on: 'text-cream', off: 'text-text-muted hover:text-text-primary', block: 'bg-text-primary' },
   // The body map is dark in every theme, so these stay fixed too.
-  pill: { round: true, box: 'inline-flex rounded-full border border-[#33353f] p-0.5', button: 'rounded-full', on: 'text-[#101116] font-medium', off: 'text-[#c7c6c0]', block: 'rounded-full bg-[#efc65b]' },
+  map: { box: 'border-[#33353f]', on: 'text-[#101116]', off: 'text-[#c7c6c0]', block: 'bg-[#efc65b]' },
 }
 
-export default function GlideSwitch({ options, value, onChange, itemClass = '', className = '', label, tabs = false, instant = false, clearable = false, look = 'joined' }) {
+export default function GlideSwitch({ options, value, onChange, itemClass = '', className = '', label, tabs = false, instant = false, clearable = false, look = 'theme' }) {
   const cls = LOOKS[look]
   const [picked, setPicked] = useState(value)
   const [pending, startTransition] = useTransition()
@@ -64,8 +65,8 @@ export default function GlideSwitch({ options, value, onChange, itemClass = '', 
     if (!from?.width || !to.width) return
     const x = from.left + from.width / 2 - (to.left + to.width / 2)
     const sx = from.width / to.width
-    if (cls.round) block.current.animate(squashFrames({ from: { x, sx }, x: 0, stretch: 1.15, push: 1 }), { duration: SQUASH_MS })
-    else block.current.animate([{ transform: `translateX(${x}px) scaleX(${sx})` }, { transform: 'none' }], { duration: GLIDE_MS, easing: GLIDE_EASE })
+    const soft = Math.min(1, FULL_SQUASH / to.width)
+    block.current.animate(squashFrames({ from: { x, sx }, x: 0, stretch: 1.15, push: 1, soft }), { duration: SQUASH_MS })
   }, [shown]) // eslint-disable-line react-hooks/exhaustive-deps
 
   return (
@@ -73,7 +74,7 @@ export default function GlideSwitch({ options, value, onChange, itemClass = '', 
       ref={box}
       role={tabs ? 'tablist' : 'group'}
       aria-label={label}
-      className={`isolate ${cls.box} ${className}`}
+      className={`isolate flex ${SWITCH_BOX} ${cls.box} ${className}`}
     >
       {options.map((o) => {
         const on = o.value === shown
@@ -86,10 +87,10 @@ export default function GlideSwitch({ options, value, onChange, itemClass = '', 
             aria-pressed={tabs ? undefined : on}
             aria-label={o.words}
             onClick={() => pick(o.value)}
-            className={`relative bg-transparent border-none cursor-pointer transition-colors ${cls.button} ${itemClass} ${on ? cls.on : cls.off}`}
+            className={`relative bg-transparent border-none cursor-pointer font-medium transition-colors ${SWITCH_PILL} ${itemClass} ${on ? cls.on : cls.off}`}
           >
             {/* Behind every label in the row, not just its own. */}
-            {on && <span ref={block} aria-hidden="true" className={`absolute inset-0 -z-10 ${cls.block}`} />}
+            {on && <span ref={block} aria-hidden="true" className={`absolute inset-0 -z-10 ${SWITCH_PILL} ${cls.block}`} />}
             {o.label}
             {o.sub && <span className={`block font-normal text-[10px] min-[375px]:text-[11px] leading-snug ${on ? 'text-cream-70' : 'text-text-light'}`}>{o.sub}</span>}
           </button>

@@ -4,6 +4,12 @@ export const GLIDE_MS = 260
 export const GLIDE_EASE = 'cubic-bezier(0.3, 0.7, 0.2, 1)'
 export const SQUASH_MS = 300
 
+// The one shape every switch has: a box with nearly square corners, and a
+// rounder pill inside it. On a one-line switch the pill's ends are fully round;
+// on a taller one it stays a rounded tile.
+export const SWITCH_BOX = 'rounded-[3px] border p-0.5'
+export const SWITCH_PILL = 'rounded-[14px]'
+
 export const reducedMotion = () => !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
 
 // A round thing sliding from `from` to rest: it stretches as it travels,
@@ -15,13 +21,15 @@ export const reducedMotion = () => !!window.matchMedia?.('(prefers-reduced-motio
 //   x         where it rests, in px
 //   stretch   how much wider at full speed
 //   push      px it leans into the far side
-export function squashFrames({ from, x, stretch, push }) {
+//   soft      1 for something small, less for something wide, which would
+//             otherwise lurch by far more px
+export function squashFrames({ from, x, stretch, push, soft = 1 }) {
   const at = (tx, sx, sy) => `translateX(${tx}px) scale(${sx}, ${sy})`
   const dir = Math.sign(x - from.x)
   return [
     { transform: from.transform ?? at(from.x, from.sx ?? 1, 1), easing: 'cubic-bezier(0.4, 0.2, 0.7, 0.7)' },
-    { transform: at((from.x + x) / 2, (((from.sx ?? 1) + 1) / 2) * stretch, 0.8), offset: 0.42, easing: 'cubic-bezier(0.2, 0.5, 0.4, 1)' },
-    { transform: at(x + dir * push, 0.84, 1.1), offset: 0.74, easing: 'ease-out' },
+    { transform: at((from.x + x) / 2, (((from.sx ?? 1) + 1) / 2) * (1 + (stretch - 1) * soft), 1 - 0.2 * soft), offset: 0.42, easing: 'cubic-bezier(0.2, 0.5, 0.4, 1)' },
+    { transform: at(x + dir * push, 1 - 0.16 * soft, 1 + 0.1 * soft), offset: 0.74, easing: 'ease-out' },
     { transform: at(x, 1, 1) },
   ]
 }

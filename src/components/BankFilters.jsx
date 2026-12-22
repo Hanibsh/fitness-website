@@ -11,10 +11,10 @@ export default function BankFilters({ filters, rows = null, canClear, center = f
   const options = filterOptions(rows, filters)
   return (
     <div className={`flex flex-col gap-2 ${center ? 'items-center' : 'items-start'} ${className}`}>
-      <GlideSwitch look="soft" options={SHOW} value={show} onChange={(v) => setShow(v === 'all' ? '' : v)} label="Show" itemClass={ITEM} />
+      <GlideSwitch options={SHOW} value={show} onChange={(v) => setShow(v === 'all' ? '' : v)} label="Show" itemClass={ITEM} />
       <div className={`flex flex-wrap items-center gap-2 ${center ? 'justify-center' : ''}`}>
-        {options.gear.length > 0 && <GlideSwitch look="soft" clearable options={options.gear} value={gear} onChange={setGear} label="Equipment" itemClass={ITEM} />}
-        {options.type.length > 0 && <GlideSwitch look="soft" clearable options={options.type} value={type} onChange={setType} label="Type" itemClass={ITEM} />}
+        {options.gear.length > 0 && <GlideSwitch clearable options={options.gear} value={gear} onChange={setGear} label="Equipment" itemClass={ITEM} />}
+        {options.type.length > 0 && <GlideSwitch clearable options={options.type} value={type} onChange={setType} label="Type" itemClass={ITEM} />}
       </div>
       {canClear && (
         <button
