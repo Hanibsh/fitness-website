@@ -4,7 +4,8 @@ import { ArrowLeft } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import UnitHelp from '../../components/UnitHelp'
 import PrefillNote from '../../components/PrefillNote'
-import { bodyFatBounds, nearestBodyFatLabel } from '../../lib/bodyFat'
+import { bodyFatBounds } from '../../lib/bodyFat'
+import BodyFatSlider from '../../components/BodyFatSlider'
 import { usePrefillEffect } from '../../lib/profilePrefill'
 import { convertMassText } from '../../lib/units'
 import { asset } from '../../lib/assets'
@@ -118,20 +119,6 @@ export default function CalorieDeficit() {
     <button onClick={onClick} className={`flex-1 py-3 text-[13px] font-medium border cursor-pointer transition-colors ${active ? 'bg-text-primary text-cream border-text-primary' : 'bg-white text-text-muted border-border hover:border-border-hover'}`}>{label}</button>
   )
 
-  const bfSlider = (value, onChange, label) => (
-    <input
-      type="range"
-      aria-label={label}
-      min={bodyFatBounds[sex].min}
-      max={bodyFatBounds[sex].max}
-      step={1}
-      value={value}
-      onChange={onChange}
-      style={{ backgroundImage: `linear-gradient(to right, var(--color-text-primary) ${((value - bodyFatBounds[sex].min) / (bodyFatBounds[sex].max - bodyFatBounds[sex].min)) * 100}%, var(--color-cream) 0%)` }}
-      className="w-full h-2 border border-border appearance-none cursor-pointer [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:w-5 [&::-webkit-slider-thumb]:h-5 [&::-webkit-slider-thumb]:bg-text-primary [&::-webkit-slider-thumb]:border [&::-webkit-slider-thumb]:border-text-primary [&::-webkit-slider-thumb]:cursor-pointer [&::-moz-range-thumb]:w-5 [&::-moz-range-thumb]:h-5 [&::-moz-range-thumb]:bg-text-primary [&::-moz-range-thumb]:border-0 [&::-moz-range-thumb]:cursor-pointer"
-    />
-  )
-
   return (
     <div className="pt-28 pb-24 px-6">
       <div className="max-w-2xl mx-auto">
@@ -158,28 +145,12 @@ export default function CalorieDeficit() {
             <div>
               <label className="text-[11px] text-text-muted uppercase tracking-wider block mb-3">Your current body fat %</label>
               <img src={asset('images/bodyfat-chart.jpeg')} alt="Body fat percentage reference chart" className="w-full border border-border mb-5" />
-              <div className="flex items-baseline justify-between mb-3">
-                <span className="text-[13px] text-text-muted">≈ {nearestBodyFatLabel(sex, bodyFat)}</span>
-                <span className="text-2xl font-medium text-text-primary">{bodyFat}%</span>
-              </div>
-              {bfSlider(bodyFat, e => { prefill.touch(); setBodyFat(Number(e.target.value)) }, 'Current body fat percentage')}
-              <div className="flex justify-between text-[11px] text-text-light mt-2">
-                <span>{bodyFatBounds[sex].min}%</span>
-                <span>{bodyFatBounds[sex].max}%</span>
-              </div>
+              <BodyFatSlider sex={sex} value={bodyFat} onChange={(v) => { prefill.touch(); setBodyFat(v) }} label="Current body fat percentage" />
             </div>
 
             <div>
               <label className="text-[11px] text-text-muted uppercase tracking-wider block mb-3">Your target body fat %</label>
-              <div className="flex items-baseline justify-between mb-3">
-                <span className="text-[13px] text-text-muted">≈ {nearestBodyFatLabel(sex, targetBodyFat)}</span>
-                <span className="text-2xl font-medium text-text-primary">{targetBodyFat}%</span>
-              </div>
-              {bfSlider(targetBodyFat, e => { prefill.touch(); setTargetBodyFat(Number(e.target.value)) }, 'Target body fat percentage')}
-              <div className="flex justify-between text-[11px] text-text-light mt-2">
-                <span>{bodyFatBounds[sex].min}%</span>
-                <span>{bodyFatBounds[sex].max}%</span>
-              </div>
+              <BodyFatSlider sex={sex} value={targetBodyFat} onChange={(v) => { prefill.touch(); setTargetBodyFat(v) }} label="Target body fat percentage" />
             </div>
 
             <div className="grid grid-cols-2 gap-4 items-end">

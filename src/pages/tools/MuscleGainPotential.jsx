@@ -4,7 +4,7 @@ import { ArrowLeft } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import UnitHelp from '../../components/UnitHelp'
 import PrefillNote from '../../components/PrefillNote'
-import { bodyFatBounds, nearestBodyFatLabel } from '../../lib/bodyFat'
+import BodyFatSlider from '../../components/BodyFatSlider'
 import { usePrefillEffect } from '../../lib/profilePrefill'
 import { convertLengthText } from '../../lib/units'
 import { MAX_TRAINING_YEARS } from '../../lib/profileFields'
@@ -160,25 +160,7 @@ export default function MuscleGainPotential() {
             <div>
               <label className="text-[11px] text-text-muted uppercase tracking-wider block mb-3">Target body fat % for this estimate</label>
               <img src={asset('images/bodyfat-chart.jpeg')} alt="Body fat percentage reference chart" className="w-full border border-border mb-5" />
-              <div className="flex items-baseline justify-between mb-3">
-                <span className="text-[13px] text-text-muted">≈ {nearestBodyFatLabel(sex, targetBf)}</span>
-                <span className="text-2xl font-medium text-text-primary">{targetBf}%</span>
-              </div>
-              <input
-                type="range"
-                aria-label="Target body fat percentage"
-                min={bodyFatBounds[sex].min}
-                max={bodyFatBounds[sex].max}
-                step={1}
-                value={targetBf}
-                onChange={e => setTargetBf(Number(e.target.value))}
-                style={{ backgroundImage: `linear-gradient(to right, var(--color-text-primary) ${((targetBf - bodyFatBounds[sex].min) / (bodyFatBounds[sex].max - bodyFatBounds[sex].min)) * 100}%, var(--color-cream) 0%)` }}
-                className="w-full h-2 border border-border appearance-none cursor-pointer [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:w-5 [&::-webkit-slider-thumb]:h-5 [&::-webkit-slider-thumb]:bg-text-primary [&::-webkit-slider-thumb]:border [&::-webkit-slider-thumb]:border-text-primary [&::-webkit-slider-thumb]:cursor-pointer [&::-moz-range-thumb]:w-5 [&::-moz-range-thumb]:h-5 [&::-moz-range-thumb]:bg-text-primary [&::-moz-range-thumb]:border-0 [&::-moz-range-thumb]:cursor-pointer"
-              />
-              <div className="flex justify-between text-[11px] text-text-light mt-2">
-                <span>{bodyFatBounds[sex].min}%</span>
-                <span>{bodyFatBounds[sex].max}%</span>
-              </div>
+              <BodyFatSlider sex={sex} value={targetBf} onChange={setTargetBf} label="Target body fat percentage" />
             </div>
 
             <div>
