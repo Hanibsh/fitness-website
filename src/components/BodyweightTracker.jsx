@@ -220,13 +220,13 @@ export default function BodyweightTracker({ user, unit = 'kg', entries: given = 
       {/* add today's weight */}
       {!readOnly && (
         <div className="flex gap-2 mb-5">
-          <div className="relative flex-1 max-w-[220px]">
+          <div className="relative flex-1 min-w-0 max-w-[220px]">
             <BodyweightWheel
               imperial={unit === 'lbs'}
               start={latest ?? undefined}
               value={input}
               onValueChange={setInput}
-              placeholder={`Today's weight (${unit})`}
+              placeholder="Today"
               title="Today's weight" aria-label={`Today's weight in ${unit}`}
               className="w-full bg-cream border border-border px-3 py-2 pr-10 text-[13px] text-text-primary outline-none focus:border-text-primary transition-colors"
             />
