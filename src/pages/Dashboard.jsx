@@ -1151,7 +1151,6 @@ export default function Dashboard() {
           const trained = recovery.muscles
             .filter((m) => m.lastTrained)
             .sort((a, b) => (recoverySort === 'most' ? b.recoveryPct - a.recoveryPct : a.recoveryPct - b.recoveryPct))
-          const untouched = recovery.muscles.filter((m) => !m.lastTrained)
           if (!trained.length) return <p className="text-[13px] text-text-muted">Nothing logged in the last two weeks — everything's fully recovered.</p>
           const strainTone = recovery.systemic.level === 'high' ? 'red' : recovery.systemic.level === 'moderate' ? 'amber' : 'green'
           // The engine's level names the STRAIN; the chip reads as freshness, so the word flips with the number.
@@ -1229,19 +1228,6 @@ export default function Dashboard() {
                   </div>
                 )
               })}
-              {untouched.length > 0 && (
-                <p className="text-[11px] text-text-light pt-2">
-                  Fully recovered: {untouched.map((m) => displayMuscle(m.muscle)).join(' · ')}
-                </p>
-              )}
-              {recovery.personal.observations > 0 && (
-                <p className="text-[11px] text-text-light pt-2">
-                  Tuned to you from {recovery.personal.observations} observation{recovery.personal.observations !== 1 ? 's' : ''}
-                  {recovery.personal.notes.length > 0 && (
-                    <> · {recovery.personal.notes.map((n) => `${displayMuscle(n.muscle)} ${n.mult < 1 ? 'faster' : 'slower'}`).join(' · ')}</>
-                  )}
-                </p>
-              )}
             </div>
           )
         })()}
