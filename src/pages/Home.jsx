@@ -120,7 +120,7 @@ export default function Home() {
             to="/contact"
             className="inline-flex items-center gap-2 bg-text-primary text-cream font-medium px-7 py-2.5 rounded-lg no-underline hover:bg-accent-hover transition-colors text-[13px]"
           >
-            Book a free intro chat
+            Book an intro chat
             <ArrowRight className="w-3.5 h-3.5" />
           </Link>
         </motion.div>

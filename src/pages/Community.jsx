@@ -307,7 +307,7 @@ export default function Community() {
               to="/contact"
               className="inline-flex items-center bg-text-primary text-cream text-[14px] font-medium px-5 py-3 no-underline hover:bg-accent-hover transition-colors"
             >
-              Book a free intro chat
+              Book an intro chat
             </Link>
           </>
         )}

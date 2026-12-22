@@ -209,7 +209,7 @@ function CoachingBanner() {
           <p className="text-[14px] font-medium text-text-primary">Train with Leon — a plan built around your life.</p>
         </div>
         <span className="hidden sm:inline-flex items-center gap-1.5 bg-text-primary text-cream text-[13px] font-medium px-4 py-2 shrink-0 group-hover:bg-accent-hover transition-colors">
-          Book a free intro chat <ArrowRight className="w-3.5 h-3.5" />
+          Book an intro chat <ArrowRight className="w-3.5 h-3.5" />
         </span>
         <ArrowRight className="w-4 h-4 text-text-light shrink-0 sm:hidden group-hover:text-text-primary transition-colors" />
       </div>
@@ -759,7 +759,7 @@ export default function Dashboard() {
               checkin={{ done: !!thisWeek, open: () => setCheckinOpen(true) }}
               unreadMessages={unreadMessages}
             />
-          ) : null /* Get started's "Book a free intro chat" step says what the coaching banner would */}
+          ) : null /* Get started's "Book an intro chat" step says what the coaching banner would */}
           {live && <SessionActions live={live} plannedDay={null} firstTime onStartNew={() => setConfirmStartNew(true)} onNewWorkout={canChooseWorkout ? () => setNewWorkoutOpen(true) : null} />}
           <div>
             <p className="text-[13px] text-text-light uppercase tracking-wider mb-2">{greeting()}</p>

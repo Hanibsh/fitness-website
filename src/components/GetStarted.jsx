@@ -17,7 +17,7 @@ export default function GetStarted({ hasProgram, coachName = null, messaged = fa
     { title: 'Build your program', to: '/programs?start=build', done: hasProgram },
     coachName
       ? { title: `Message ${coachName}`, to: '/messages', done: messaged }
-      : { title: 'Book a free intro chat', to: '/contact', done: false, chat: true },
+      : { title: 'Book an intro chat', to: '/contact', done: false, chat: true },
   ]
   const steps = remainingOnly ? all.filter((s) => !s.done && !s.chat) : all
   if (!steps.length) return null
