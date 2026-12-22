@@ -542,9 +542,25 @@ export function thisDayInHistory(sessions, unit = 'kg') {
 }
 
 // ---- Hero summary ----------------------------------------------------------
+// Cardio in the hero counts as sessions (one per logged entry, however many
+// intervals it holds), never as sets — sets are lifting's word.
+function cardioSummary(session) {
+  let count = 0
+  let minutes = 0
+  for (const ex of session.exercises) {
+    if (!isCardio(ex)) continue
+    const timed = ex.sets.filter((s) => Number(s.duration) > 0)
+    if (!timed.length) continue
+    count += 1
+    for (const s of timed) minutes += Number(s.duration)
+  }
+  return { count, minutes: Math.round(minutes) }
+}
+
 export function heroSummary(sessions, unit = 'kg') {
   const sorted = [...sessions].sort((a, b) => b.date - a.date)
   const last = sorted[0] || null
+  const lastCardio = last ? cardioSummary(last) : null
   return {
     streak: weeklyStreak(sessions),
     last: last
@@ -552,7 +568,9 @@ export function heroSummary(sessions, unit = 'kg') {
           name: last.name || 'Workout',
           date: last.date,
           volume: sessionVolume(last, unit),
-          sets: sessionSetCount(last),
+          sets: last.exercises.reduce((n, ex) => n + (isCardio(ex) ? 0 : workingSets(ex).length), 0),
+          cardio: lastCardio.count,
+          cardioMinutes: lastCardio.minutes,
           durationMs: last.durationMs || null,
         }
       : null,

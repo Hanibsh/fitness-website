@@ -842,7 +842,7 @@ export default function Dashboard() {
           : plan.status === 'off'
           ? { label: 'Day off', sub: reasonLabel(plan.annotation.reason), off: true }
           : plan.status === 'rest'
-            ? { label: 'Rest day', sub: weeklyProgram ? 'Scheduled day off' : 'Recovery in your rotation', rest: true }
+            ? { label: 'Rest day', sub: null, rest: true }
             : { label: plan.day.name, sub: `${exerciseCount(plan.day)} planned` }
   // Missed a day? Point today at another day of the rotation from here — same
   // correction as the split page's Set as today. Hidden once today's logged
@@ -941,13 +941,26 @@ export default function Dashboard() {
                   <p className="font-heading text-[15px] font-medium break-words">{hero.last.name}</p>
                   {!doneToday && <p className="text-[11px] text-cream-50">{relativeDay(hero.last.date)}</p>}
                 </div>
-                <div>
-                  <p className="text-[10px] uppercase tracking-wider text-cream-50 mb-1">Volume</p>
-                  <p className="font-heading text-[15px] font-medium">{fmtNum(hero.last.volume)} {unit}</p>
-                  <p className="text-[11px] text-cream-50">
-                    {hero.last.sets} sets{hero.last.durationMs ? ` · ${formatDuration(hero.last.durationMs)}` : ''}
-                  </p>
-                </div>
+                {hero.last.sets === 0 && hero.last.cardio > 0 ? (
+                  // Cardio only: minutes and sessions, not 0 kg and "sets".
+                  <div>
+                    <p className="text-[10px] uppercase tracking-wider text-cream-50 mb-1">Cardio</p>
+                    <p className="font-heading text-[15px] font-medium">{hero.last.cardioMinutes} min</p>
+                    <p className="text-[11px] text-cream-50">
+                      {hero.last.cardio} {hero.last.cardio === 1 ? 'session' : 'sessions'}
+                    </p>
+                  </div>
+                ) : (
+                  <div>
+                    <p className="text-[10px] uppercase tracking-wider text-cream-50 mb-1">Volume</p>
+                    <p className="font-heading text-[15px] font-medium">{fmtNum(hero.last.volume)} {unit}</p>
+                    <p className="text-[11px] text-cream-50">
+                      {hero.last.sets} {hero.last.sets === 1 ? 'set' : 'sets'}
+                      {hero.last.cardio > 0 ? ` · ${hero.last.cardio} cardio` : ''}
+                      {hero.last.durationMs ? ` · ${formatDuration(hero.last.durationMs)}` : ''}
+                    </p>
+                  </div>
+                )}
               </>
             )}
             <div className={doneToday && !upTomorrow ? 'hidden' : ''}>
@@ -962,7 +975,6 @@ export default function Dashboard() {
                   >
                     <p className="font-heading text-[15px] font-medium break-words group-hover:underline">{upToday.label}</p>
                     {upToday.sub && <p className="text-[11px] text-cream-50">{upToday.sub}</p>}
-                    {upToday.rest && <p className="text-[11px] text-cream-70">Enjoy your day off — relax and recover.</p>}
                   </button>
                 </>
               )}
