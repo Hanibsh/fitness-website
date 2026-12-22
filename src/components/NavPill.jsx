@@ -32,8 +32,10 @@ export default function NavPill({ active }) {
       el.style.opacity = 0
       return
     }
-    // A word gets its side room; an icon gets a circle.
-    const w = Math.max(HEIGHT, r.width < HEIGHT ? HEIGHT : r.width + SIDE * 2)
+    // A word gets its side room; a lone icon gets a circle. Told apart by the
+    // icon, not by width alone: a short nickname is as narrow as one.
+    const icon = r.width < HEIGHT && item.querySelector('svg')
+    const w = icon ? HEIGHT : Math.max(HEIGHT, r.width + SIDE * 2)
     const x = r.left - bar.getBoundingClientRect().left + (r.width - w) / 2
     const was = at.current
     // Only another item is a move. The same one shifting (the font loading, a
