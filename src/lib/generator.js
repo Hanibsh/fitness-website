@@ -1917,8 +1917,11 @@ export function generateProgram({ answers = {}, profile = null, sessions = [], i
     ? focusPlan(
         weeklyTargets(inputs), inputs.focus, pickTemplate(inputs.daysPerWeek, [], inputs.shape, inputs.versions), templateDays,
         new Map(baseline.summary.volume.map((v) => [v.muscle, v.sets])),
-        // Sessions a week per template day: under one where versions take turns.
-        cycle.plan ? 7 / cycle.plan.length : 1,
+        // Sessions a week per template day: under one on any rotation longer
+        // than a week (a 4- or 5-day rotation runs on 8 days) and where
+        // versions take turns. Counting each day as a full weekly session set
+        // the focus session cap ~12% low on those rotations.
+        7 / planning.length,
       )
     : { targets: weeklyTargets(inputs), sessionCap: {}, extraSets: {} }
   // A focus muscle's share of any one day never exceeds sessionCap.

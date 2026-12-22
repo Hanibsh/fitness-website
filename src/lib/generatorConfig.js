@@ -867,6 +867,10 @@ export const DIRECT_WORK_TARGET_SLACK = 0.5
 export const LEAD_PATHS = {
   Lats: { paths: ['vertical-pull'], unlessShort: 'Upper Back' },
   'Upper Back': { paths: ['horizontal-pull'] },
+  // A glute slot opens on a hip thrust or kickback (Hani, 2026-12-22). V-Squat
+  // is a glute movement down the squat path; opening on it used up the day's
+  // one squat and left the quads a leg extension or sissy squat.
+  Glutes: { paths: ['hip-thrust', 'hip-extension-open'] },
 }
 
 // A suggested SWAP has to be a real stand-in, so it must land at least this
