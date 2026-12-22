@@ -6,6 +6,7 @@ import { supabase } from './supabase'
 import { mergeCoachPrograms, isLockedProgram } from './coachSync'
 import { guardWrite, reconcileRotations } from './rotationSync'
 import { getProgramsState } from './workoutStore'
+import { readUnsent, dropUnsent, withUnsent } from './unsentSplits'
 import { saveSnapshotPart, saveSnapshotParts, patchSnapshotPart, readSnapshot, currentAccountId, upsertById, updateById, removeById } from './snapshot'
 
 // DB row <-> app session shape (dates are ms in the app, timestamptz in the DB).
@@ -236,23 +237,33 @@ function migrateLegacyProgramShape(data) {
 // saved back when that changed something. `coach: false` reads the row as it
 // is — the coach reading a CLIENT's splits must never merge or write.
 export async function fetchRemoteProgramsState(userId, { coach = true } = {}) {
+  const { state, changed } = await loadProgramsState(userId, { coach })
+  if (changed) upsertRemoteProgramsState(userId, state).catch(() => {})
+  return state
+}
+
+async function loadProgramsState(userId, { coach = true } = {}) {
+  // Read before asking the server as well as after: a split whose save lands
+  // in between is off the waiting list but not in this answer.
+  const waiting = coach ? readUnsent(userId) : []
   const { data, error } = await supabase.from('programs').select('data').eq('user_id', userId).maybeSingle()
   if (error) {
-    if (error.code === 'PGRST116' || missingProgramsTable(error)) return { programs: [], activeId: null } // no row / no table yet
+    if (error.code === 'PGRST116' || missingProgramsTable(error)) return { state: { programs: [], activeId: null }, changed: false } // no row / no table yet
     throw error
   }
   const fetched = migrateLegacyProgramShape(data?.data)
-  if (!coach) return fetched
+  if (!coach) return { state: fetched, changed: false }
   // A rotation this device moved on but never got to the server (a finish on a
   // dropped signal) wins over the server's older one, and goes up now.
-  const state = reconcileRotations(fetched, getProgramsState())
+  const reconciled = reconcileRotations(fetched, getProgramsState())
   const rows = await fetchRemoteCoachPrograms(userId)
+  // Splits made here that the server doesn't have yet (lib/unsentSplits.js).
+  const state = withUnsent(reconciled, [...waiting, ...readUnsent(userId)], getProgramsState())
   // Couldn't ask (offline, or no coaching tables yet): leave everything as it
   // is — reading a failure as "no programs" would unlock every sent split.
   const merged = rows === null || (!rows.length && !state.programs.some(isLockedProgram)) ? state : mergeCoachPrograms(state, rows)
-  if (merged !== fetched) upsertRemoteProgramsState(userId, merged).catch(() => {})
   snapshotProgram(userId, merged)
-  return merged
+  return { state: merged, changed: merged !== fetched }
 }
 
 // The device's copy keeps the active split, as fetchRemoteProgram returns it.
@@ -274,8 +285,24 @@ export async function fetchRemoteCoachPrograms(userId) {
 export async function upsertRemoteProgramsState(userId, state) {
   const { error } = await supabase.from('programs').upsert({ user_id: userId, data: state, updated_at: new Date().toISOString() })
   if (error && !missingProgramsTable(error)) throw error
+  dropUnsent(userId, state.programs.map((p) => p.id))
   snapshotProgram(userId, state)
   return state
+}
+
+// Get the splits waiting in lib/unsentSplits.js to the server. Stops as soon
+// as none are left — sent by another page's read, or deleted meanwhile.
+export async function sendUnsentSplits(userId) {
+  for (let attempt = 0; readUnsent(userId).length; attempt++) {
+    try {
+      const { state } = await loadProgramsState(userId)
+      if (readUnsent(userId).length) await upsertRemoteProgramsState(userId, state)
+      return
+    } catch (e) {
+      if (attempt >= PUSH_RETRY_MS.length) throw e
+      await new Promise((r) => setTimeout(r, PUSH_RETRY_MS[attempt]))
+    }
+  }
 }
 
 // The active routine, or null if none exists yet (same shape callers expect
@@ -333,7 +360,9 @@ export async function remoteSessionExists(id) {
 // older than a rotation another page has moved on since (finish a session, then
 // come back to an editor still open). Guard each split the same way as a single
 // write: the days are the editor's, the newer rotation is kept.
-export async function saveRemoteProgramsState(userId, state) {
+export async function saveRemoteProgramsState(userId, listState) {
+  // A split made since this copy was loaded stays in the list.
+  const state = withUnsent(listState, readUnsent(userId), getProgramsState())
   const current = await fetchRemoteProgramsState(userId)
   const byId = new Map(current.programs.map((p) => [p.id, p]))
   const programs = state.programs.map((p) => guardWrite(p, byId.get(p.id)))

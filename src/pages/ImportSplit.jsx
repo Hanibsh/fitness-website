@@ -14,7 +14,7 @@ import { useReturnLink } from '../lib/returnPath'
 export default function ImportSplit() {
   const navigate = useNavigate()
   const { user, profile, refreshProfile } = useAuth()
-  const { addRoutine, setActiveRoutine, loading } = useProgramsState()
+  const { addRoutine, loading } = useProgramsState()
   const [makeActive, setMakeActive] = useState(true)
   const [error, setError] = useState('')
   // Linked from Programs and the profile — back goes to whichever.
@@ -31,8 +31,7 @@ export default function ImportSplit() {
       }
     }
     if (program) {
-      addRoutine(program)
-      if (makeActive) setActiveRoutine(program.id)
+      addRoutine(program, { makeActive })
       // Replace, not push: the phone's back button shouldn't land on a used
       // import form.
       navigate(`/split/${program.id}`, { replace: true })

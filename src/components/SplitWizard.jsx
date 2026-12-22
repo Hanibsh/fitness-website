@@ -438,7 +438,11 @@ function Wizard({ client = null, onCreate = null, onStartOver }) {
     if (user && (saved.length !== focus.length || saved.some((m, i) => m !== focus[i]))) {
       saveProfile(user.id, { focus_muscles: focus.length ? focus : null }).catch(() => {})
     }
-    navigate(`/split/${named.id}`)
+    // To "Your splits", where the new one is now in the list. Replace, not
+    // push: the generator is this same page, and Back shouldn't reopen it.
+    dirty.current = false
+    navigate('/programs', { replace: true })
+    window.scrollTo(0, 0)
   }
 
   // Notes typed in the preview stayed on their rows, so nothing was written

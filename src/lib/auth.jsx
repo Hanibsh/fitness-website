@@ -5,6 +5,7 @@ import { setTheme, storedTheme, themeById } from './theme'
 import { claimWorkoutSlots, getCachedNickname, getExerciseNotesMap, parkedAccountKey, parkedDataKey, parkedWorkoutKey, saveCachedNickname, saveExerciseNotesMap } from './workoutStore'
 import { fetchRemoteExerciseNotes, upsertRemoteExerciseNotes } from './workoutRemote'
 import { forgetAccount, listAccounts, rememberSession, setAccountName } from './accounts'
+import { unsentSplitsKey } from './unsentSplits'
 import { dropSnapshot, readSnapshot, saveSnapshotPart } from './snapshot'
 
 // Tracks the signed-in user across the app. If Supabase isn't configured
@@ -56,7 +57,8 @@ function clearDeviceData(userId) {
   const others = (k) =>
     (k.startsWith(parkedWorkoutKey('')) && k !== parkedWorkoutKey(userId)) ||
     (k.startsWith(parkedAccountKey('')) && k !== parkedAccountKey(userId)) ||
-    (k.startsWith(parkedDataKey('')) && k !== parkedDataKey(userId))
+    (k.startsWith(parkedDataKey('')) && k !== parkedDataKey(userId)) ||
+    (k.startsWith(unsentSplitsKey('')) && k !== unsentSplitsKey(userId))
   try {
     Object.keys(localStorage)
       .filter((k) => k.startsWith('leon_') && !KEEP_KEYS.has(k) && !others(k) && !k.startsWith('leon_dev_') && !k.startsWith('leon_debug_'))
