@@ -44,6 +44,8 @@
   --color-series-4: #eda100;
   --color-series-5: #e87ba4;
   --color-series-6: #008300;
+  --color-series-7: #4a3aa7;
+  --color-series-8: #e34948;
   /* Tier ramp — ordinal (position in an ordered scale, not identity). One hue
      with monotone lightness so the order is legible in the colour itself; the
      dark block flips the anchor so "further along" stays the brighter end.
@@ -123,6 +125,8 @@
   --color-series-3: #199e70;
   --color-series-4: #c98500;
   --color-series-5: #d55181;
+  --color-series-7: #9085e9;
+  --color-series-8: #e66767;
   --color-tier-1: #184f95;
   --color-tier-2: #256abf;
   --color-tier-3: #3987e5;
@@ -198,6 +202,8 @@
   --color-series-4: #a38634;
   --color-series-5: #883d54;
   --color-series-6: #788b3d;
+  --color-series-7: #7a66b8;
+  --color-series-8: #b8483c;
   --color-tier-1: #a0ab79;
   --color-tier-2: #828d54;
   --color-tier-3: #656f37;
@@ -248,6 +254,8 @@
   --color-series-4: #b08c3e;
   --color-series-5: #a15470;
   --color-series-6: #819243;
+  --color-series-7: #8b78cc;
+  --color-series-8: #c4574a;
   --color-tier-1: #863e49;
   --color-tier-2: #a65a65;
   --color-tier-3: #c37b83;
@@ -298,6 +306,8 @@
   --color-series-4: #b08c3e;
   --color-series-5: #ab5e7b;
   --color-series-6: #819243;
+  --color-series-7: #8b78cc;
+  --color-series-8: #c4574a;
   --color-tier-1: #715a2c;
   --color-tier-2: #93753b;
   --color-tier-3: #b49355;

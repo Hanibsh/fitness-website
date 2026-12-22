@@ -504,33 +504,39 @@ export async function deleteRemoteBodyweight(id) {
 // linked client's.
 function weeklyFromRow(row) {
   const n = (v) => (v == null ? null : Number(v))
-  return { weekStart: row.week_start, calories: n(row.calories), protein: n(row.protein), bodyFat: n(row.body_fat) }
+  return { weekStart: row.week_start, calories: n(row.calories), protein: n(row.protein), carbs: n(row.carbs), fat: n(row.fat), bodyFat: n(row.body_fat) }
 }
 
 export async function fetchRemoteWeeklyLog(userId) {
   const { data, error } = await supabase
     .from('weekly_log')
-    .select('week_start, calories, protein, body_fat')
+    .select('*') // carbs and fat came later: naming them fails until the SQL is run
     .eq('user_id', userId)
     .order('week_start', { ascending: false })
   if (error) throw error
   return (data || []).map(weeklyFromRow)
 }
 
+// Returns the week as it was saved. A database without the carbs and fat
+// columns yet (schema.sql, 2026-12-22) still takes the rest of the week.
+const MISSING_COLUMN = ['PGRST204', '42703']
+
 export async function upsertRemoteWeeklyLog(userId, entry) {
-  const { error } = await supabase.from('weekly_log').upsert(
-    {
-      user_id: userId,
-      week_start: entry.weekStart,
-      calories: entry.calories,
-      protein: entry.protein,
-      body_fat: entry.bodyFat,
-      updated_at: new Date().toISOString(),
-    },
-    { onConflict: 'user_id,week_start' }
-  )
-  if (error) throw error
-  return entry
+  const row = {
+    user_id: userId,
+    week_start: entry.weekStart,
+    calories: entry.calories,
+    protein: entry.protein,
+    body_fat: entry.bodyFat,
+    updated_at: new Date().toISOString(),
+  }
+  const save = (r) => supabase.from('weekly_log').upsert(r, { onConflict: 'user_id,week_start' })
+  const { error } = await save({ ...row, carbs: entry.carbs ?? null, fat: entry.fat ?? null })
+  if (!error) return entry
+  if (!MISSING_COLUMN.includes(error.code)) throw error
+  const retry = await save(row)
+  if (retry.error) throw retry.error
+  return { ...entry, carbs: null, fat: null }
 }
 
 // ---- Day annotations --------------------------------------------------------

@@ -35,6 +35,8 @@ export function useProgressLines({ sessions = [], bodyweight = [], weekly = [], 
       lean: leanMassSeries(weekly, bodyweight, unit, cutoff),
       calories: weeklySeries(weekly, 'calories', cutoff),
       protein: weeklySeries(weekly, 'protein', cutoff),
+      carbs: weeklySeries(weekly, 'carbs', cutoff),
+      fatIntake: weeklySeries(weekly, 'fat', cutoff),
     }),
     [weekly, bodyweight, unit, cutoff]
   )
@@ -47,6 +49,9 @@ export function useProgressLines({ sessions = [], bodyweight = [], weekly = [], 
         { id: 'lean', label: 'Lean mass', unit, points: food.lean, ever: leanMassSeries(weekly, bodyweight, unit).length > 0 },
         { id: 'cal', label: 'Calories', unit: 'cal', points: food.calories, ever: weeklySeries(weekly, 'calories').length > 0 },
         { id: 'protein', label: 'Protein', unit: 'g', points: food.protein, ever: weeklySeries(weekly, 'protein').length > 0 },
+        { id: 'carbs', label: 'Carbs', unit: 'g', points: food.carbs, ever: weeklySeries(weekly, 'carbs').length > 0 },
+        // 'fat' is body fat in the picks people have saved.
+        { id: 'fatIntake', label: 'Fat intake', unit: 'g', points: food.fatIntake, ever: weeklySeries(weekly, 'fat').length > 0 },
       ],
     [weightPoints, food, weekly, bodyweight, unit]
   )

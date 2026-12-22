@@ -20,7 +20,7 @@ import { weekStart } from './checkins'
 // account's log can't be reached, like the hook below.
 export async function logBodyFatThisWeek(userId, bodyFat) {
   const week = weekStart()
-  const merged = (rows) => ({ calories: null, protein: null, ...rows.find((e) => e.weekStart === week), weekStart: week, bodyFat })
+  const merged = (rows) => ({ calories: null, protein: null, carbs: null, fat: null, ...rows.find((e) => e.weekStart === week), weekStart: week, bodyFat })
   try {
     await upsertRemoteWeeklyLog(userId, merged(await fetchRemoteWeeklyLog(userId)))
   } catch {
@@ -56,12 +56,12 @@ export function useWeeklyLog() {
 
   const entryFor = useCallback((weekStart) => entries.find((e) => e.weekStart === weekStart) || null, [entries])
 
-  // Saves one week ({ weekStart, calories, protein, bodyFat }).
+  // Saves one week ({ weekStart, calories, protein, carbs, fat, bodyFat }).
   const save = useCallback(
     async (entry) => {
       if (user && remoteOk.current) {
         try {
-          await upsertRemoteWeeklyLog(user.id, entry)
+          entry = await upsertRemoteWeeklyLog(user.id, entry)
         } catch {
           remoteOk.current = false
           saveWeeklyEntry(entry)

@@ -846,6 +846,10 @@ create table if not exists public.weekly_log (
   unique (user_id, week_start)
 );
 
+-- Added 2026-12-22: carbs and fat eaten, grams a day like protein.
+alter table public.weekly_log add column if not exists carbs int check (carbs between 0 and 2000);
+alter table public.weekly_log add column if not exists fat int check (fat between 0 and 1000);
+
 alter table public.weekly_log enable row level security;
 
 drop policy if exists "Client and coach can view the weekly log" on public.weekly_log;

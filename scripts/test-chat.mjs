@@ -74,7 +74,7 @@ const ci = cards.checkinCard({ week_start: '2026-10-05', answers: { sleep: 4 } }
 check('check-in card', ci.type === 'checkin' && ci.answers.sleep === 4 && cards.cardLabel(ci) === 'Check-in updated')
 check('check-in card without food', ci.food === null)
 const ciFood = cards.checkinCard({ week_start: '2026-10-05', answers: {} }, { food: { calories: 2200, protein: null, bodyFat: 18 } })
-check('check-in card carries the week’s food', JSON.stringify(ciFood.food) === JSON.stringify({ calories: 2200, protein: null, bodyFat: 18 }))
+check('check-in card carries the week’s food', JSON.stringify(ciFood.food) === JSON.stringify({ calories: 2200, protein: null, carbs: null, fat: null, bodyFat: 18 }))
 check('an empty food entry rides as null', cards.checkinCard({ week_start: '2026-10-05' }, { food: { calories: null, protein: null, bodyFat: null } }).food === null)
 
 // ---- Lifts by use ------------------------------------------------------------------
@@ -85,6 +85,9 @@ const lifts = progress.liftsByUse([
   withRow('3', now - DAY, ['Row', 'Row']),
 ])
 check('most-trained lift first, cardio out, a repeat counts once', JSON.stringify(lifts) === JSON.stringify(['bench press', 'Row', 'Squat']), JSON.stringify(lifts))
+
+check('the main lift is a compound, not whatever is in every workout', progress.mainLift(['Seated One Arm Forearm Cable Curls', 'Cable Wrist Curl', 'Flat Bench Press', 'Romanian Deadlift (RDL)']) === 'Flat Bench Press')
+check('no compound logged: the most-trained lift', progress.mainLift(['Cable Wrist Curl', 'My Own Thing']) === 'Cable Wrist Curl' && progress.mainLift([]) === null)
 
 // ---- Top lift change ------------------------------------------------------------------
 const benchDay = (id, date, weight) => ({ id, date, unit: 'kg', exercises: [{ id: `b${id}`, exerciseId: 'barbell-bench-press', name: 'Bench Press', kind: 'strength', sets: [{ id: `s${id}`, reps: 5, weight, type: 'working' }] }] })
@@ -123,6 +126,27 @@ const single = progress.compareLines([
 check('zeros are real values', single.lines[0].plot.length === 3 && single.lines[0].change === 2200)
 check('a single point has no change', single.lines[1].change === null)
 check('nothing to compare', progress.compareLines([]).lines.length === 0 && progress.compareLines([]).strips.length === 0)
+
+// One graph: each line on its own scale.
+const over = progress.compareLines([
+  { id: 'cal', unit: 'cal', points: pts(2000, 2600) },
+  { id: 'bw', unit: 'kg', points: pts(80, 80.3) },
+  { id: 'fat', unit: '%', points: pts(18) },
+], { overlay: true })
+check('overlay: a line fills its own range', over.mode === 'overlay' && over.lines[0].lo === 2000 && over.lines[0].hi === 2600)
+check('overlay: a wobble stays small', Math.abs(over.lines[1].hi - over.lines[1].lo - 80.15 * 0.05) < 1e-6 && over.lines[1].lo < 80, JSON.stringify(over.lines[1]))
+check('overlay: one point still has a range', over.lines[2].hi > 18 && over.lines[2].lo < 18)
+check('overlay: one unit keeps one shared scale', progress.compareLines([{ id: 'a', unit: 'kg', points: pts(1, 2) }, { id: 'b', unit: 'kg', points: pts(3) }], { overlay: true }).mode === 'value')
+
+const drawn = [
+  { id: 'flat', coords: [{ x: 0, y: 10 }, { x: 100, y: 10 }] },
+  { id: 'steep', coords: [{ x: 0, y: 100 }, { x: 100, y: 0 }] },
+  { id: 'dot', coords: [{ x: 50, y: 90 }] },
+]
+check('nearest line: between its points', progress.nearestLine(drawn, 40, 14, 20) === 'flat' && progress.nearestLine(drawn, 45, 50, 20) === 'steep')
+check('nearest line: a lone point', progress.nearestLine(drawn, 52, 92, 20) === 'dot')
+check('nearest line: out of reach', progress.nearestLine(drawn, 0, 55, 20) === null && progress.nearestLine([], 0, 0, 20) === null)
+check('nearest date', progress.nearestDate([10, 20, 40], 29) === 20 && progress.nearestDate([10, 20, 40], 99) === 40)
 
 const series = pts(1, 2, 3)
 check('valueAt: before the first point', progress.valueAt(series, series[0].date - 1) === null)

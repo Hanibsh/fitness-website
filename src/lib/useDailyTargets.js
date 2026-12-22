@@ -26,12 +26,12 @@ export function useDailyTargets(sessions, now) {
   return { p, hours, result }
 }
 
-// The calories and protein a day to aim for: the coach's targets when they
-// set them, else the profile's own. { calories, protein, from: 'coach' |
-// 'profile' } or null.
+// The food a day to aim for: the coach's targets when they set them, else the
+// profile's own calories and protein. { calories, protein, carbs, fat, from:
+// 'coach' | 'profile' } or null; carbs and fat only ever come from the coach.
 export function pickTargets(coachTargets, own) {
   const n = (v) => (Number(v) > 0 ? Math.round(Number(v)) : null)
-  const coach = { calories: n(coachTargets?.calories), protein: n(coachTargets?.protein) }
+  const coach = { calories: n(coachTargets?.calories), protein: n(coachTargets?.protein), carbs: n(coachTargets?.carbs), fat: n(coachTargets?.fat) }
   if (coach.calories || coach.protein) return { ...coach, from: 'coach' }
   if (own) return { calories: own.target.kcal, protein: own.protein, from: 'profile' }
   return null

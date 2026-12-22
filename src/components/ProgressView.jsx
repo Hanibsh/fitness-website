@@ -5,6 +5,7 @@ import ExerciseSelect from './ExerciseSelect'
 import ProgressChart from './ProgressChart'
 import CompareChart from './CompareChart'
 import RangeTabs from './RangeTabs'
+import { compareStoreKey, mainLift } from '../lib/progress'
 import { liftE1rmSeries, lateralityHistory, LATERALITY_LABELS } from '../lib/workoutStats'
 import { recentPRs } from '../lib/dashboard'
 import { weightTrend } from '../lib/coachStats'
@@ -16,6 +17,14 @@ const signed = (v) => `${v > 0 ? '+' : ''}${v.toLocaleString('en-US')}`
 // "2,275 cal", "81.4 kg", "18.5%"
 const withUnit = (v, unit) => `${round1(v).toLocaleString('en-US')}${unit === '%' ? '%' : ` ${unit}`}`
 const shortDate = (ts) => new Date(ts).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: '2-digit' })
+
+function readLift(key) {
+  try {
+    return localStorage.getItem(key)
+  } catch {
+    return null
+  }
+}
 
 // A line chart with its headline: the hovered point, else the latest, and the
 // change across the range. `target` draws the dashed line; `sub` is one line
@@ -54,21 +63,31 @@ function Chart({ title, points, unit, empty, target = null, sub = null }) {
 
 // How someone's training and body are going over one chosen range: a few
 // numbers, a chart that puts any of the lines side by side (CompareChart),
-// then strength, bodyweight, body fat, lean mass, calories and protein on the
-// same timeline. The Progress page, the coach's Progress tab and the
+// then strength, bodyweight, body fat, lean mass and food, a chart each, on
+// the same timeline. The Progress page, the coach's Progress tab and the
 // chat profile panel all show this.
 //
-// `weekly`: their weekly food log (lib/weeklyLog.js); `targets`: calories and
-// protein a day to aim for (lib/useDailyTargets.js pickTargets), or null.
+// `weekly`: their weekly food log (lib/weeklyLog.js); `targets`: the food
+// a day to aim for (lib/useDailyTargets.js pickTargets), or null.
 // `compareKey`: where Compare remembers its picks (lib/progress.js
 // compareStoreKey) — one per client on the coach's side.
 export default function ProgressView({ sessions = [], bodyweight = [], weekly = [], targets = null, unit = 'kg', compareKey }) {
   const [rangeId, setRangeId] = useState('3m')
   const { range, now, cutoff, lifts, weightPoints, food, liftSeries, metrics: compareMetrics } = useProgressLines({ sessions, bodyweight, weekly, unit, rangeId })
-  const [lift, setLift] = useState('')
-  useEffect(() => {
-    if (lifts.length && !lifts.includes(lift)) setLift(lifts[0])
-  }, [lifts, lift])
+  // The lift picked here before, else the main one. Remembered next to
+  // Compare's picks, so also one per client.
+  const liftKey = `${compareKey || compareStoreKey()}:lift`
+  const [picked, setPicked] = useState({})
+  const saved = picked[liftKey] ?? readLift(liftKey)
+  const lift = lifts.includes(saved) ? saved : mainLift(lifts) || ''
+  function pickLift(name) {
+    setPicked((p) => ({ ...p, [liftKey]: name }))
+    try {
+      localStorage.setItem(liftKey, name)
+    } catch {
+      // no storage — the main lift next time
+    }
+  }
 
   const stats = useMemo(() => {
     const workouts = sessions.filter((s) => s.date >= cutoff).length
@@ -139,11 +158,12 @@ export default function ProgressView({ sessions = [], bodyweight = [], weekly = 
           <CompareChart metrics={compareMetrics} lifts={lifts} liftSeries={liftSeries} unit={unit} storeKey={compareKey} forClient={!!compareKey} />
         )}
         <div>
+          <h3 className="inline-flex items-center gap-1.5 text-[15px] font-medium text-text-primary mb-2"><TrendingUp className="w-4 h-4" /> Strength</h3>
           {lifts.length > 0 && (
-            <ExerciseSelect value={lift} options={lifts} onChange={setLift} ariaLabel="Lift to chart" className="w-full mb-3" />
+            <ExerciseSelect value={lift} options={lifts} onChange={pickLift} ariaLabel="Lift to chart" className="w-full mb-3" />
           )}
           <Chart
-            title={<span className="inline-flex items-center gap-1.5"><TrendingUp className="w-3.5 h-3.5" /> Est. 1RM</span>}
+            title="Est. 1RM"
             points={strength}
             sub={strengthSide}
             unit={unit}
@@ -174,6 +194,22 @@ export default function ProgressView({ sessions = [], bodyweight = [], weekly = 
           unit="g"
           target={targets?.protein || null}
           empty="No protein logged in this range."
+        />
+        <Chart
+          title="Carbs a day"
+          sub={targetLine(targets?.carbs, 'g')}
+          points={food.carbs}
+          unit="g"
+          target={targets?.carbs || null}
+          empty="No carbs logged in this range."
+        />
+        <Chart
+          title="Fat intake a day"
+          sub={targetLine(targets?.fat, 'g')}
+          points={food.fatIntake}
+          unit="g"
+          target={targets?.fat || null}
+          empty="No fat intake logged in this range."
         />
       </div>
     </div>

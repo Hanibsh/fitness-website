@@ -1,4 +1,4 @@
-// Checks for the weekly food log (lib/weeklyLog.js): what the three fields
+// Checks for the weekly food log (lib/weeklyLog.js): what the fields
 // save, the averages and the body fat trend over a range, the calorie-floor
 // line, and the one-line summary.
 //
@@ -27,11 +27,12 @@ function check(name, ok, detail = '') {
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b)
 
 // ---- The fields ----------------------------------------------------------------------
-check('blanks save as null', same(w.parseIntake({}).entry, { calories: null, protein: null, bodyFat: null }))
-check('numbers round', same(w.parseIntake({ calories: '2199.6', protein: '150.4', bodyFat: '18,25' }).entry, { calories: 2200, protein: 150, bodyFat: 18.3 }))
+check('blanks save as null', same(w.parseIntake({}).entry, { calories: null, protein: null, carbs: null, fat: null, bodyFat: null }))
+check('numbers round', same(w.parseIntake({ calories: '2199.6', protein: '150.4', carbs: '220.6', fat: '70', bodyFat: '18,25' }).entry, { calories: 2200, protein: 150, carbs: 221, fat: 70, bodyFat: 18.3 }))
+check('carbs and fat have bounds', w.parseIntake({ carbs: '2001' }).error === 'carbs' && w.parseIntake({ fat: '1001' }).error === 'fat')
 check('out of bounds names the field', w.parseIntake({ calories: '2200', bodyFat: '80' }).error === 'bodyFat')
 check('a typo is not a number', w.parseIntake({ protein: 'abc' }).error === 'protein')
-check('round trip through the form', same(w.parseIntake(w.foodForm({ calories: 2100, protein: null, bodyFat: 17.5 })).entry, { calories: 2100, protein: null, bodyFat: 17.5 }))
+check('round trip through the form', same(w.parseIntake(w.foodForm({ calories: 2100, protein: null, bodyFat: 17.5 })).entry, { calories: 2100, protein: null, carbs: null, fat: null, bodyFat: 17.5 }))
 check('hasIntake', w.hasIntake({ calories: null, protein: 0, bodyFat: null }) && !w.hasIntake({ calories: null, protein: null, bodyFat: null }) && !w.hasIntake(null))
 
 // ---- Weeks ---------------------------------------------------------------------------
@@ -78,6 +79,9 @@ check('no calories, no line', !w.underFloor({ calories: null }, 'male') && !w.un
 
 // ---- The line ---------------------------------------------------------------------------
 check('full line', w.intakeLine({ calories: 2200, protein: 150, bodyFat: 18 }) === '2,200 cal · 150 g protein a day · 18% bf')
+check('line with carbs and fat', w.intakeLine({ calories: 2200, protein: 150, carbs: 220, fat: 70 }) === '2,200 cal · 150 g protein · 220 g carbs · 70 g fat a day')
+check('carbs alone count as food', w.hasIntake({ carbs: 200 }))
+check('a week saved before carbs and fat has no point', same(w.weeklySeries([{ weekStart: '2026-10-05', calories: 2000 }, { weekStart: '2026-10-12', fat: 70 }], 'fat').map((p) => p.value), [70]))
 check('body fat only', w.intakeLine({ calories: null, protein: null, bodyFat: 18 }) === '18% bf')
 check('empty', w.intakeLine(null) === '' && w.intakeLine({ calories: null, protein: null, bodyFat: null }) === '')
 

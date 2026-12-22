@@ -1,10 +1,11 @@
 // The weekly food log (schema.sql weekly_log): one entry per week, keyed by
-// its Monday like the check-ins — the week's average calories and protein a
-// day, and body fat when it was measured. Weigh-ins stay daily
+// its Monday like the check-ins — the week's average calories, protein, carbs
+// and fat a day, and body fat when it was measured. Weigh-ins stay daily
 // (bodyweight_log). Pure, so scripts/test-weekly.mjs can check it.
 //
-//   entry: { weekStart: 'YYYY-MM-DD', calories, protein, bodyFat } — each
-//          number or null.
+//   entry: { weekStart: 'YYYY-MM-DD', calories, protein, carbs, fat, bodyFat }
+//          — each number or null. `fat` is fat eaten, in grams. Weeks saved
+//          before 2026-12-22 have no carbs or fat.
 import { CALORIE_FLOOR } from './calorieTargets'
 import { weekStart } from './checkins'
 import { convertWeight } from './workoutStats'
@@ -14,6 +15,8 @@ const DAY = 86400000
 export const INTAKE_BOUNDS = {
   calories: { min: 0, max: 20000 },
   protein: { min: 0, max: 1000 },
+  carbs: { min: 0, max: 2000 },
+  fat: { min: 0, max: 1000 },
   bodyFat: { min: 4, max: 65 },
 }
 
@@ -32,23 +35,22 @@ export function weekTime(key) {
 const has = (v) => v != null && Number.isFinite(Number(v))
 
 export function hasIntake(entry) {
-  return !!entry && (has(entry.calories) || has(entry.protein) || has(entry.bodyFat))
+  return !!entry && Object.keys(INTAKE_BOUNDS).some((key) => has(entry[key]))
 }
 
-// A saved week as the three fields' text (components/FoodFields.jsx).
+// A saved week as the fields' text (components/FoodFields.jsx).
 export function foodForm(entry) {
   const t = (v) => (v == null ? '' : String(v))
-  return { calories: t(entry?.calories), protein: t(entry?.protein), bodyFat: t(entry?.bodyFat) }
+  return Object.fromEntries(Object.keys(INTAKE_BOUNDS).map((key) => [key, t(entry?.[key])]))
 }
 
-// What was typed into the three fields, made ready to save: blanks are null,
+// What was typed into the fields, made ready to save: blanks are null,
 // whole calories and grams, body fat to one decimal. `error` names the first
 // field out of bounds.
-export function parseIntake({ calories = '', protein = '', bodyFat = '' } = {}) {
+export function parseIntake(fields = {}) {
   const out = {}
-  const fields = { calories, protein, bodyFat }
-  for (const [key, raw] of Object.entries(fields)) {
-    const text = String(raw ?? '').trim().replace(',', '.')
+  for (const key of Object.keys(INTAKE_BOUNDS)) {
+    const text = String(fields[key] ?? '').trim().replace(',', '.')
     if (!text) {
       out[key] = null
       continue
@@ -100,6 +102,8 @@ export function intakeLine(entry) {
   const food = [
     has(entry.calories) && `${Number(entry.calories).toLocaleString('en-US')} cal`,
     has(entry.protein) && `${entry.protein} g protein`,
+    has(entry.carbs) && `${entry.carbs} g carbs`,
+    has(entry.fat) && `${entry.fat} g fat`,
   ].filter(Boolean)
   const parts = food.length ? [`${food.join(' · ')} a day`] : []
   if (has(entry.bodyFat)) parts.push(`${entry.bodyFat}% bf`)
@@ -107,7 +111,7 @@ export function intakeLine(entry) {
 }
 
 // One point per logged week for a chart: [{ date, value }], oldest first.
-// `key`: 'calories', 'protein' or 'bodyFat'.
+// `key`: 'calories', 'protein', 'carbs', 'fat' or 'bodyFat'.
 export function weeklySeries(entries = [], key, cutoff = 0) {
   return inRange(entries, cutoff)
     .filter((e) => has(e[key]))

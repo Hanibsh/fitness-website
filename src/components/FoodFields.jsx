@@ -5,11 +5,13 @@ import { INTAKE_BOUNDS } from '../lib/weeklyLog'
 const FIELDS = [
   { key: 'calories', label: 'Calories a day', unit: 'cal', decimal: false },
   { key: 'protein', label: 'Protein a day', unit: 'g', decimal: false },
+  { key: 'carbs', label: 'Carbs a day', unit: 'g', decimal: false },
+  { key: 'fat', label: 'Fat a day', unit: 'g', decimal: false },
   { key: 'bodyFat', label: 'Body fat', unit: '%', hint: 'If you measured', wheel: { step: 0.1, start: 20, suffix: '%', title: 'Body fat' } },
 ]
 
-// The weekly food fields — the week's average calories and protein a day, and
-// body fat if measured. All optional. Shared by the check-in and the weigh-in
+// The weekly food fields — the week's average calories, protein, carbs and fat
+// a day, and body fat if measured. All optional. Shared by the check-in and the weigh-in
 // panel, which both save the same week (lib/useWeeklyLog.js). `value` is
 // lib/weeklyLog.js foodForm(); `error` is the key of a field out of bounds
 // (parseIntake, same file).
@@ -22,7 +24,7 @@ export default function FoodFields({ value, onChange, error = null, idPrefix = '
             {f.label}
           </label>
           <div className="relative">
-            {/* Calories and protein stay typed (exact numbers from a food
+            {/* Food stays typed (exact numbers from a food
                 app); body fat spins. */}
             <Field
               id={`${idPrefix}-${f.key}`}

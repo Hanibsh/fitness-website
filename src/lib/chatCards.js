@@ -9,8 +9,10 @@
 //   workout  — { type, session, prs } — the PRs worked out on the sender's
 //              side, against their whole log (the other person doesn't have it).
 //   checkin  — { type, week_start, answers, updated, food } — `food`: the
-//              week's { calories, protein, bodyFat } (lib/weeklyLog.js) or null.
+//              week's { calories, protein, carbs, fat, bodyFat } (lib/weeklyLog.js) or
+//              null. Cards sent before 2026-12-22 have no carbs or fat.
 import { sessionPRs } from './workoutStats'
+import { INTAKE_BOUNDS } from './weeklyLog'
 import { emptyProgram } from './program'
 
 export const CARD_TYPES = ['exercise', 'split', 'workout', 'checkin']
@@ -40,14 +42,16 @@ export function workoutCard(session, history = [], unit = 'kg') {
   }
 }
 
+const FOOD_KEYS = Object.keys(INTAKE_BOUNDS)
+
 export function checkinCard(row, { updated = false, food = null } = {}) {
-  const keep = food && ['calories', 'protein', 'bodyFat'].some((k) => food[k] != null)
+  const keep = food && FOOD_KEYS.some((k) => food[k] != null)
   return {
     type: 'checkin',
     week_start: row.week_start,
     answers: row.answers || {},
     updated: !!updated,
-    food: keep ? { calories: food.calories ?? null, protein: food.protein ?? null, bodyFat: food.bodyFat ?? null } : null,
+    food: keep ? Object.fromEntries(FOOD_KEYS.map((k) => [k, food[k] ?? null])) : null,
   }
 }
 
