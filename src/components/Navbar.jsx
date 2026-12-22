@@ -10,6 +10,7 @@ import { useMyCoach } from '../lib/useMyCoach'
 import { useCoachUnread, useMyUnreadMessages } from '../lib/useChat'
 import { useCommunityNew } from '../lib/useCommunity'
 import AuthModal from './AuthModal'
+import NavPill from './NavPill'
 import SwitchAccountModal from './SwitchAccountModal'
 import VersionBadge from './VersionBadge'
 
@@ -69,12 +70,24 @@ export default function Navbar() {
   const communityCoach = isCoach ? user?.id : coach?.coach_id
   const newPosts = useCommunityNew(communityCoach, user?.id, showChat && !onCommunity, location.pathname)
 
+  // The item the pill sits on. A page that still has to load only becomes the
+  // location once it has, so a tap moves the pill right away; the tap stops
+  // counting as soon as the location changes.
+  const [tapped, setTapped] = useState(null)
+  const here = onCommunity ? 'community' : onChat ? 'chat' : onCoach ? '/coach' : navLinks.find((l) => isCurrent(l, location.pathname))?.to
+  const lit = tapped?.from === location.key ? tapped.to : here
+  const tap = (to) => (e) => {
+    // A new tab or window leaves this page where it is.
+    if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return
+    setTapped({ to, from: location.key })
+  }
+
   return (
     <nav className="fixed top-0 left-0 right-0 z-50 bg-surface-nav backdrop-blur-md border-b border-border">
       <div className="status-strip" aria-hidden="true" />
       <div className="max-w-5xl mx-auto px-6 h-14 flex items-center justify-between">
         <div className="flex items-center gap-2">
-          <Link to="/" className="font-heading text-lg font-semibold text-text-primary tracking-tight no-underline">
+          <Link to="/" onClick={tap('/')} className="font-heading text-lg font-semibold text-text-primary tracking-tight no-underline">
             LEON
           </Link>
           <VersionBadge />
@@ -91,14 +104,17 @@ export default function Navbar() {
           </button>
         </div>
 
-        <div className="flex items-center gap-1">
+        <div className="relative isolate flex items-center gap-1">
+          <NavPill active={lit} />
           {showChat && (
             <Link
               to="/community"
+              data-nav="community"
+              onClick={tap('community')}
               aria-label={newPosts ? 'Community, new posts' : 'Community'}
               title="Community"
               className={`relative mr-4 lg:mr-6 inline-flex items-center no-underline transition-colors ${
-                onCommunity ? 'text-text-primary' : 'text-text-muted hover:text-text-primary'
+                lit === 'community' ? 'text-text-primary' : 'text-text-muted hover:text-text-primary'
               }`}
             >
               <UsersRound className="w-[18px] h-[18px]" />
@@ -108,10 +124,12 @@ export default function Navbar() {
           {showChat && (
             <Link
               to={chatTo}
+              data-nav="chat"
+              onClick={tap('chat')}
               aria-label={unreadMessages ? `Messages, ${unreadMessages} unread` : 'Messages'}
               title="Messages"
               className={`relative mr-4 lg:mr-6 inline-flex items-center no-underline transition-colors ${
-                onChat ? 'text-text-primary' : 'text-text-muted hover:text-text-primary'
+                lit === 'chat' ? 'text-text-primary' : 'text-text-muted hover:text-text-primary'
               }`}
             >
               <MessagesSquare className="w-[18px] h-[18px]" />
@@ -141,12 +159,14 @@ export default function Navbar() {
             <Link
               key={link.to}
               to={link.to}
+              data-nav={link.to}
+              onClick={tap(link.to)}
               title={link.profile ? user?.email : undefined}
               aria-current={isCurrent(link, location.pathname) ? 'page' : undefined}
               className={`text-[13px] tracking-wide no-underline transition-colors ${
                 link.profile ? 'max-w-[110px] truncate' : ''
               } ${
-                isCurrent(link, location.pathname)
+                lit === link.to
                   ? 'text-text-primary font-medium'
                   : 'text-text-muted hover:text-text-primary'
               }`}
@@ -160,10 +180,12 @@ export default function Navbar() {
           {user && isCoach && (
             <Link
               to="/coach"
+              data-nav="/coach"
+              onClick={tap('/coach')}
               aria-label="Clients"
               title="Clients"
               className={`inline-flex items-center gap-1.5 text-[13px] tracking-wide no-underline transition-colors ${
-                onCoach ? 'text-text-primary font-medium' : 'text-text-muted hover:text-text-primary'
+                lit === '/coach' ? 'text-text-primary font-medium' : 'text-text-muted hover:text-text-primary'
               }`}
             >
               <Users className="w-4 h-4 xl:w-3.5 xl:h-3.5" />
