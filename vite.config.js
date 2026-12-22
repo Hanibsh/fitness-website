@@ -19,7 +19,7 @@ export default defineConfig({
         name: 'Leon — Fitness Coaching & Tools',
         short_name: 'Leon',
         description: 'Free fitness calculators and a workout log, plus 1:1 coaching with Leon.',
-        theme_color: '#FAF9F6',
+        theme_color: '#F3F1EC',
         background_color: '#FAF9F6',
         display: 'standalone',
         icons: [

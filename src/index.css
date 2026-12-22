@@ -86,7 +86,7 @@
      silently breaks (the navbar stayed cream, the inverted chips below turned
      invisible). These are plain tokens, so the dark block re-points them and
      every browser follows. Suffixes are alpha, not lightness. */
-  --color-surface-nav: rgba(243, 241, 236, 0.9);
+  --color-surface-nav: #F3F1EC;
   --color-cream-90: rgba(250, 249, 246, 0.9);
   --color-cream-80: rgba(250, 249, 246, 0.8);
   --color-cream-70: rgba(250, 249, 246, 0.7);
@@ -143,7 +143,7 @@
   --color-text-hint: #62625f;
   --color-accent: #f0efeb;
   --color-accent-hover: #ffffff;
-  --color-surface-nav: rgba(30, 32, 39, 0.9);
+  --color-surface-nav: #1E2027;
   --color-cream-90: rgba(21, 22, 26, 0.9);
   --color-cream-80: rgba(21, 22, 26, 0.8);
   --color-cream-70: rgba(21, 22, 26, 0.7);
@@ -221,7 +221,7 @@
   --color-text-hint: #ADA691;
   --color-accent: #3A4628;
   --color-accent-hover: #4A5934;
-  --color-surface-nav: rgba(230, 222, 201, 0.9);
+  --color-surface-nav: #E6DEC9;
   --color-cream-90: rgba(239, 233, 218, 0.9);
   --color-cream-80: rgba(239, 233, 218, 0.8);
   --color-cream-70: rgba(239, 233, 218, 0.76);
@@ -274,7 +274,7 @@
   --color-text-hint: #6A5A52;
   --color-accent: #EFE4D4;
   --color-accent-hover: #FBF4EA;
-  --color-surface-nav: rgba(31, 11, 15, 0.9);
+  --color-surface-nav: #1F0B0F;
   --color-cream-90: rgba(43, 16, 22, 0.9);
   --color-cream-80: rgba(43, 16, 22, 0.8);
   --color-cream-70: rgba(43, 16, 22, 0.7);
@@ -327,7 +327,7 @@
   --color-text-hint: #605A4C;
   --color-accent: #C8AB6E;
   --color-accent-hover: #D6BC84;
-  --color-surface-nav: rgba(21, 19, 15, 0.9);
+  --color-surface-nav: #15130F;
   --color-cream-90: rgba(15, 14, 12, 0.94);
   --color-cream-80: rgba(15, 14, 12, 0.88);
   --color-cream-70: rgba(15, 14, 12, 0.8);
@@ -366,17 +366,16 @@ body {
   background-color: var(--color-cream);
   color: var(--color-text-secondary);
   overflow-x: hidden;
-  /* Room for the status bar the iPhone home-screen app draws over the page
-     (black-translucent, see index.html). Zero everywhere else. */
+  /* Only for home-screen icons added while the page asked for a translucent
+     status bar (before 2026-12-22, see index.html): there the page runs under
+     the clock. Zero everywhere else. */
   padding-top: env(safe-area-inset-top, 0px);
 }
 
-/* The strip behind the iPhone status bar in the home-screen app, at the top of
-   the navbar. Dark in BOTH themes on purpose: iOS draws the clock and battery
-   white in translucent mode and won't change that, so a cream strip in light
-   mode would hide them. The same colour as the dark page, so in dark mode it
-   reads as one surface. A fixed hex, not a token — it mustn't flip. Zero
-   height in a browser tab, where the browser owns that space. */
+/* The strip behind the clock on those older home-screen icons. Dark in every
+   theme on purpose: iOS draws the clock white there and won't change that. A
+   fixed hex, not a token, so it mustn't flip. Zero height on icons added since,
+   and in a browser tab, where iOS owns that space. */
 .status-strip {
   height: env(safe-area-inset-top, 0px);
   background-color: #15161a;
