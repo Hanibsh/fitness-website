@@ -2,7 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useState } from 'rea
 import { supabase } from './supabase'
 import { fetchProfile, saveProfile } from './profile'
 import { setTheme, storedTheme, themeById } from './theme'
-import { claimWorkoutSlots, getCachedNickname, getExerciseNotesMap, parkedAccountKey, parkedWorkoutKey, saveCachedNickname, saveExerciseNotesMap } from './workoutStore'
+import { claimWorkoutSlots, getCachedNickname, getExerciseNotesMap, parkedAccountKey, parkedDataKey, parkedWorkoutKey, saveCachedNickname, saveExerciseNotesMap } from './workoutStore'
 import { fetchRemoteExerciseNotes, upsertRemoteExerciseNotes } from './workoutRemote'
 import { forgetAccount, listAccounts, rememberSession, setAccountName } from './accounts'
 import { dropSnapshot, readSnapshot, saveSnapshotPart } from './snapshot'
@@ -55,7 +55,8 @@ const KEEP_KEYS = new Set(['leon_accounts', 'leon_theme', 'leon_install_dismisse
 function clearDeviceData(userId) {
   const others = (k) =>
     (k.startsWith(parkedWorkoutKey('')) && k !== parkedWorkoutKey(userId)) ||
-    (k.startsWith(parkedAccountKey('')) && k !== parkedAccountKey(userId))
+    (k.startsWith(parkedAccountKey('')) && k !== parkedAccountKey(userId)) ||
+    (k.startsWith(parkedDataKey('')) && k !== parkedDataKey(userId))
   try {
     Object.keys(localStorage)
       .filter((k) => k.startsWith('leon_') && !KEEP_KEYS.has(k) && !others(k) && !k.startsWith('leon_dev_') && !k.startsWith('leon_debug_'))

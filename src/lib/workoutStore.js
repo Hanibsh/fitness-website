@@ -699,6 +699,62 @@ function handOverAccountMaps(owner, next) {
   try { localStorage.removeItem(parkedAccountKey(next)) } catch { /* no storage */ }
 }
 
+// Everything else this device keeps a copy of for the signed-in account: its
+// splits, history, weigh-ins, food weeks, day notes, injuries, goals, blocks,
+// client list and card layouts. Signed in, the pages save here as well as to
+// the account (to open fast and work offline); signed out, they read only
+// here. So these are handed over too, or the signed-out pages show the last
+// account's splits. Whole values, like the workout slots: from a guest, what's
+// on the device carries into the account; otherwise the account gets its own
+// copy back (or nothing, and its synced data loads as usual). Device settings
+// (theme, kg/lbs, sorts) stay shared. Any NEW key holding account data
+// belongs in this list.
+const DATA_PARKED_PREFIX = 'leon_data_parked_'
+const ACCOUNT_DATA_KEYS = [
+  HISTORY_KEY, BODYWEIGHT_KEY,
+  'leon_programs', 'leon_program', 'leon_goals', 'leon_blocks', 'leon_clients',
+  'leon_weekly_log', 'leon_day_annotations', 'leon_injuries',
+  'leon_dashboard_layout', 'leon_tools_layout', 'leon_split_nudge_dismissed',
+]
+
+export function parkedDataKey(userId) {
+  return DATA_PARKED_PREFIX + userId
+}
+
+function handOverAccountData(owner, next) {
+  let changed = false
+  if (owner) {
+    const current = {}
+    for (const k of ACCOUNT_DATA_KEYS) {
+      try {
+        const raw = localStorage.getItem(k)
+        if (raw != null) current[k] = raw
+        localStorage.removeItem(k)
+      } catch { /* no storage */ }
+    }
+    if (Object.keys(current).length) changed = true
+    try {
+      if (changed) localStorage.setItem(parkedDataKey(owner), JSON.stringify(current))
+      else localStorage.removeItem(parkedDataKey(owner))
+    } catch { /* storage full: dropping beats handing it to the wrong account */ }
+  }
+  if (!next) return changed
+  const parked = read(parkedDataKey(next), null)
+  if (parked && typeof parked === 'object') {
+    for (const [k, raw] of Object.entries(parked)) {
+      if (!ACCOUNT_DATA_KEYS.includes(k)) continue
+      try {
+        // From a guest, what's already on the device wins.
+        if (!owner && localStorage.getItem(k) != null) continue
+        localStorage.setItem(k, raw)
+        changed = true
+      } catch { /* no storage */ }
+    }
+  }
+  try { localStorage.removeItem(parkedDataKey(next)) } catch { /* no storage */ }
+  return changed
+}
+
 function takeSessionSlots() {
   const slots = {}
   for (const k of SESSION_KEYS) {
@@ -740,6 +796,7 @@ export function claimWorkoutSlots(userId) {
     }
   }
   handOverAccountMaps(owner || '', next)
+  if (handOverAccountData(owner || '', next)) moved = true
   try {
     if (next) localStorage.setItem(OWNER_KEY, next)
     else localStorage.removeItem(OWNER_KEY)
