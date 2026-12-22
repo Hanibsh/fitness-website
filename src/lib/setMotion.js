@@ -219,7 +219,8 @@ export function captureSets(card) {
     const now = rows()
     const keys = new Set(now.map(([k]) => k))
     const ids = new Set(now.map(([k]) => k.split(':')[0]))
-    const gone = [...old].filter(([k]) => !ids.has(k.split(':')[0])).map(([, { el, box }]) => ({ el, box }))
+    // One slid off by hand (components/SwipeRow.jsx) has nothing left to fade.
+    const gone = [...old].filter(([k, { el }]) => !ids.has(k.split(':')[0]) && !el.closest('[data-swiped]')).map(([, { el, box }]) => ({ el, box }))
 
     around.run()
     for (const [key, row] of now) {

@@ -74,6 +74,7 @@ import PatternPicker from '../components/PatternPicker'
 import WorkoutCalendar from '../components/WorkoutCalendar'
 import SessionNamePicker from '../components/SessionNamePicker'
 import SetMenu from '../components/SetMenu'
+import SwipeRow from '../components/SwipeRow'
 import UndoBar from '../components/UndoBar'
 import { lateralityFor, usesBodyweight } from '../lib/movements'
 import LimbIcon, { LimbSwitchIcon, isLowerBody, limbWords } from '../components/LimbIcon'
@@ -2702,6 +2703,10 @@ export default function WorkoutTracker() {
       ]
       return types.length && rest.length ? [...types, { divider: true }, ...rest] : [...types, ...rest]
     }
+    // Sliding a set left removes it too, with the same Undo.
+    const slideAway = (set) => ex.sets.length > 1
+      ? [{ label: 'Remove', icon: Trash2, destructive: true, leaves: true, onSelect: () => removeSet(ex.id, set.id, ex.kind === 'cardio' ? 'Entry' : 'Set') }]
+      : []
     // Feet for lower-body movements, fists for everything else.
     const lower = isLowerBody(ex)
     // A cardio exercise's activity, grey settings and calories per entry.
@@ -2978,7 +2983,8 @@ export default function WorkoutTracker() {
                 <span />
               </div>
               {ex.sets.map((set, i) => (
-                <div key={set.id} data-set-row={set.id} className="mb-3">
+                <SwipeRow key={set.id} full actions={slideAway(set)} className="mb-3">
+                <div data-set-row={set.id}>
                 <div className={`${CARDIO_SET_GRID} mb-1.5`}>
                   <SetMenu
                     label={i + 1}
@@ -3028,6 +3034,7 @@ export default function WorkoutTracker() {
                   />
                 </div>
                 </div>
+                </SwipeRow>
               ))}
               <div data-sets-end className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 mt-1">
                 <button
@@ -3159,7 +3166,8 @@ export default function WorkoutTracker() {
                     <span />
                   </div>
                   {ex.sets.map((set, i) => (
-                    <div key={set.id} data-set-row={set.id} className={`${SET_GRID} mb-2`}>
+                    <SwipeRow key={set.id} full actions={slideAway(set)} className="mb-2">
+                    <div data-set-row={set.id} className={SET_GRID}>
                       <SetMenu
                         label={setLabels[i]}
                         ariaLabel={`Set ${i + 1} options`}
@@ -3199,6 +3207,7 @@ export default function WorkoutTracker() {
                       )}
                       {doneTick(set, i)}
                     </div>
+                    </SwipeRow>
                   ))}
                   <p data-sets-end className="text-[11px] text-text-light mt-1 mb-2">Load = bodyweight + added (use a negative number for assisted reps). Warm-up sets skip RIR.</p>
                   <button
@@ -3224,8 +3233,10 @@ export default function WorkoutTracker() {
                       and unilateral sets in the same list. */}
                   {ex.sets.map((set, i) =>
                     set.left ? (
-                      <div key={set.id} className="mb-2.5 pb-2.5 border-b border-border-soft last:border-0 last:pb-0 last:mb-1">
-                        <div data-set-row={`${set.id}:head`} className="flex items-center justify-between mb-1">
+                      <SwipeRow key={set.id} full actions={slideAway(set)} className="mb-2.5" bodyClass="pb-2.5 border-b border-border-soft">
+                        {/* Keyed apart from the joined row below: lib/setMotion.js
+                            fades the old one, so it can't be the same element. */}
+                        <div key="head" data-set-row={`${set.id}:head`} className="flex items-center justify-between mb-1">
                           <SetMenu
                             label={set.type === 'warmup' ? 'Warm-up' : set.type === 'backoff' ? 'Back-off' : `Set ${setLabels[i]}`}
                             ariaLabel={`Set ${i + 1} options`}
@@ -3268,9 +3279,10 @@ export default function WorkoutTracker() {
                             )}
                           </div>
                         ))}
-                      </div>
+                      </SwipeRow>
                     ) : (
-                      <div key={set.id} data-set-row={set.id} className={`${SET_GRID} mb-2`}>
+                      <SwipeRow key={set.id} full actions={slideAway(set)} className="mb-2">
+                      <div key="joined" data-set-row={set.id} className={SET_GRID}>
                         <SetMenu
                           label={setLabels[i]}
                           ariaLabel={`Set ${i + 1} options`}
@@ -3306,6 +3318,7 @@ export default function WorkoutTracker() {
                         )}
                         {doneTick(set, i)}
                       </div>
+                      </SwipeRow>
                     )
                   )}
                   <button

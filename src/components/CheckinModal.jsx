@@ -1,8 +1,11 @@
 import { useState } from 'react'
 import Modal from './Modal'
 import FoodFields from './FoodFields'
+import GlideSwitch from './GlideSwitch'
 import { CHECKIN_QUESTIONS, CHECKIN_NOTE_MAX, checkinHasContent } from '../lib/checkins'
 import { foodForm, parseIntake } from '../lib/weeklyLog'
+
+const SCALE = [1, 2, 3, 4, 5]
 
 // The weekly check-in: one 1–5 row per question, the week's food and a note.
 // Any part can be left out; it sends once something is filled in. Opens on this week's answers and food when there are
@@ -39,26 +42,15 @@ export default function CheckinModal({ coachName = 'Leon', initial = null, food 
           {CHECKIN_QUESTIONS.map((q) => (
             <div key={q.key}>
               <p className="text-[13px] font-medium text-text-primary mb-2">{q.label}</p>
-              <div className="grid grid-cols-5 gap-1.5" role="radiogroup" aria-label={q.label}>
-                {[1, 2, 3, 4, 5].map((n) => {
-                  const on = answers[q.key] === n
-                  return (
-                    <button
-                      key={n}
-                      type="button"
-                      role="radio"
-                      aria-checked={on}
-                      // A second tap clears it, so a mis-tap isn't sent.
-                      onClick={() => setAnswers((a) => ({ ...a, [q.key]: a[q.key] === n ? undefined : n }))}
-                      className={`py-2.5 text-[14px] font-medium border cursor-pointer transition-colors ${
-                        on ? 'bg-text-primary text-cream border-text-primary' : 'bg-white text-text-muted border-border hover:border-border-hover'
-                      }`}
-                    >
-                      {n}
-                    </button>
-                  )
-                })}
-              </div>
+              {/* A second tap clears it, so a mis-tap isn't sent. */}
+              <GlideSwitch
+                clearable
+                options={SCALE.map((n) => ({ value: n, label: n, words: `${n} out of 5` }))}
+                value={answers[q.key]}
+                onChange={(n) => setAnswers((a) => ({ ...a, [q.key]: n || undefined }))}
+                label={q.label}
+                itemClass="flex-1 py-2.5 text-[14px]"
+              />
               <div className="flex justify-between text-[10px] text-text-light mt-1">
                 <span>{q.low}</span>
                 <span>{q.high}</span>

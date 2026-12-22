@@ -8,8 +8,11 @@ import { isLockedProgram } from '../lib/coachSync'
 import { scheduleMode } from '../lib/program'
 import { useSplitHistory } from '../lib/useSplitHistory'
 import SlideClosed from './SlideClosed'
+import SwipeRow from './SwipeRow'
 import { splitSummaryLine, shouldAskReview } from '../lib/splitStats'
 import RateSplitModal from './RateSplitModal'
+
+const ROW = 'flex flex-wrap items-center justify-between gap-2 px-3 py-2.5'
 
 // Your saved splits: drag to reorder (the ⋮⋮ grip), with Set active / Duplicate / Archive / Delete, and a
 // tap-through to the full-page editor at /split/:id. Lives on the Programs page
@@ -68,6 +71,16 @@ export default function SplitList({ programs }) {
     return scheduleMode(p) === 'weekly' ? `Fixed week · ${days}` : `${p.days.length}-day rotation · ${days}`
   }
 
+  // What sliding a split left shows — the same rules as its buttons.
+  const slideActions = (p) => [
+    ...(p.archived
+      ? [{ label: 'Restore', icon: ArchiveRestore, leaves: true, onSelect: () => setArchived(p.id, false) }]
+      : p.id !== programsState.activeId
+        ? [{ label: 'Archive', icon: Archive, leaves: true, onSelect: () => setArchived(p.id, true) }]
+        : []),
+    ...(isLockedProgram(p) ? [] : [{ label: 'Delete', icon: Trash2, destructive: true, onSelect: () => setConfirmDelete({ id: p.id, name: p.name }) }]),
+  ]
+
   return (
     <>
       {/* Archiving moves a split from the first list to the second. */}
@@ -87,9 +100,10 @@ export default function SplitList({ programs }) {
                 key={p.id}
                 id={p.id}
                 data-slide-item={p.id}
-                className="flex flex-wrap items-center justify-between gap-2 px-3 py-2.5 bg-white border border-border hover:border-border-hover cursor-pointer transition-colors"
+                className="bg-white border border-border hover:border-border-hover cursor-pointer transition-colors"
                 onClick={() => navigate(`/split/${p.id}`)}
               >
+                <SwipeRow actions={slideActions(p)} bodyClass={ROW}>
                 <div className="min-w-[6rem] flex-1">
                   <div className="flex items-center gap-2">
                     <span className="text-[13px] font-medium text-text-primary break-words">{p.name}</span>
@@ -145,6 +159,7 @@ export default function SplitList({ programs }) {
                     </button>
                   )}
                 </div>
+                </SwipeRow>
               </SortableItem>
             )
           })}
@@ -167,8 +182,9 @@ export default function SplitList({ programs }) {
                     key={p.id}
                     data-slide-item={p.id}
                     onClick={() => navigate(`/split/${p.id}`)}
-                    className="flex flex-wrap items-center justify-between gap-2 px-3 py-2.5 bg-white border border-border hover:border-border-hover cursor-pointer transition-colors"
+                    className="bg-white border border-border hover:border-border-hover cursor-pointer transition-colors"
                   >
+                    <SwipeRow actions={slideActions(p)} bodyClass={ROW}>
                     <div className="min-w-[6rem] flex-1">
                       <span className="text-[13px] font-medium text-text-muted break-words">{p.name}</span>
                       <p className="text-[11px] text-text-light mt-0.5 truncate">{shapeLabel(p)}</p>
@@ -192,6 +208,7 @@ export default function SplitList({ programs }) {
                         </button>
                       )}
                     </div>
+                    </SwipeRow>
                   </div>
                 ))}
               </div>

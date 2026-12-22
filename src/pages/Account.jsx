@@ -2,7 +2,7 @@ import { useState, useEffect, useRef } from 'react'
 import Toggle from '../components/Toggle'
 import { motion } from 'framer-motion'
 import { Link, useLocation } from 'react-router-dom'
-import { ArrowLeft, LogOut, Check, Users, FileInput } from 'lucide-react'
+import { ArrowLeft, LogOut, Users, FileInput } from 'lucide-react'
 import { useAuth } from '../lib/auth'
 import { fetchProfile, saveProfile } from '../lib/profile'
 import { validateNickname, NICKNAME_MAX } from '../lib/nickname'
@@ -30,6 +30,7 @@ import HeightField from '../components/HeightField'
 import { useCoachAccess } from '../lib/useClientsState'
 import { useMyCoach } from '../lib/useMyCoach'
 import CoachSection from '../components/CoachSection'
+import SaveButton from '../components/SaveButton'
 import HoldToDelete from '../components/HoldToDelete'
 import { useReturnLink } from '../lib/returnPath'
 
@@ -657,14 +658,7 @@ export default function Account() {
               {error && <p className="text-[13px] text-red-600 mt-6">{error}</p>}
 
               <div className="flex items-center gap-3 mt-8">
-                <button
-                  onClick={save}
-                  disabled={saving || loadFailed}
-                  className="inline-flex items-center justify-center gap-2 bg-text-primary text-cream font-medium px-7 py-3 border-none cursor-pointer text-[14px] hover:bg-accent-hover transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
-                >
-                  {saved ? <Check className="w-4 h-4" /> : null}
-                  {saving ? 'Saving…' : saved ? 'Saved' : 'Save'}
-                </button>
+                <SaveButton onClick={save} saving={saving} saved={saved} disabled={loadFailed} />
                 <button
                   onClick={signOut}
                   className="inline-flex items-center gap-1.5 text-text-muted hover:text-text-primary bg-white border border-border hover:border-border-hover px-5 py-3 cursor-pointer text-[13px] transition-colors"
