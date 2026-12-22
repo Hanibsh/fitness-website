@@ -11,17 +11,16 @@ import { fetchRemoteHistory, fetchRemoteProgram } from '../lib/workoutRemote'
 import { readSnapshot } from '../lib/snapshot'
 import { usePlanPerson } from '../lib/profilePrefill'
 import { weekStart } from '../lib/dashboardInsights'
-import { cardioWeek, cardioWeeks, cardioEntries, cardioDays, cardioByActivity, shiftWeek } from '../lib/cardioStats'
+import { cardioWeek, cardioRange, CARDIO_RANGES, cardioEntries, cardioDays, cardioByActivity, shiftWeek } from '../lib/cardioStats'
 import { W, niceScale, useChartAxis, labelWidth } from '../lib/chartAxis'
 import { weeklyCardio } from '../lib/cardioPlan'
 import { scheduleMode } from '../lib/program'
 import { formatDuration } from '../lib/cardio'
 
 // Your cardio in full — /cardio, opened from the dashboard's Cardio card:
-// any week's totals, the last 12 weeks as bars, each activity's share, and
+// any week's totals, bars over a chosen range, each activity's share, and
 // every day's cardio (tap a day for its entries, an entry for its session).
 
-const WEEKS = 12
 const PAGE = 10
 const fmt = (n) => (n == null ? '—' : Math.round(n).toLocaleString('en-US'))
 const day = (ts) => new Date(ts).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })
@@ -73,15 +72,18 @@ export default function Cardio() {
 
   const [week, setWeek] = useState(thisWeek)
   const [metric, setMetric] = useState('minutes')
+  const [rangeId, setRangeId] = useState('3m')
   const [shown, setShown] = useState(PAGE)
   const [openDay, setOpenDay] = useState(null)
   const [openSession, setOpenSession] = useState(null)
 
   const entries = useMemo(() => (sessions ? cardioEntries(sessions, unit) : []), [sessions, unit])
   const days = useMemo(() => cardioDays(entries), [entries])
-  const weeks = useMemo(() => (sessions ? cardioWeeks(sessions, unit, now, WEEKS) : []), [sessions, unit, now])
+  const firstDate = entries.length ? entries[entries.length - 1].date : now
+  const range = useMemo(() => (sessions ? cardioRange(sessions, unit, rangeId, now, firstDate) : null), [sessions, unit, rangeId, now, firstDate])
+  const rangeWords = CARDIO_RANGES.find((r) => r.id === rangeId).words
   const totals = useMemo(() => (sessions ? cardioWeek(sessions, unit, week) : null), [sessions, unit, week])
-  const activities = useMemo(() => cardioByActivity(entries, weeks[0]?.start ?? -Infinity), [entries, weeks])
+  const activities = useMemo(() => cardioByActivity(entries, range?.from ?? -Infinity), [entries, range])
   // A plan only reads as "a week" on a fixed week; a rotation's cycle isn't 7 days.
   const plan = useMemo(() => {
     if (!program || scheduleMode(program) !== 'weekly') return null
@@ -142,27 +144,34 @@ export default function Cardio() {
           </div>
         </Card>
 
-        {/* ---- 12 weeks ------------------------------------------------------ */}
+        {/* ---- Over time ----------------------------------------------------- */}
         <Card>
-          <SectionHeading icon={BarChart3}>Last {WEEKS} weeks</SectionHeading>
-          <div className="flex flex-wrap gap-1.5 mb-5">
+          <SectionHeading icon={BarChart3}>Over time</SectionHeading>
+          <div className="flex flex-wrap gap-1.5 mb-2" role="group" aria-label="Range">
+            {CARDIO_RANGES.map((r) => (
+              <button key={r.id} type="button" onClick={() => setRangeId(r.id)} aria-pressed={r.id === rangeId} aria-label={r.words} className={toggleCls(r.id === rangeId)}>
+                {r.label}
+              </button>
+            ))}
+          </div>
+          <div className="flex flex-wrap gap-1.5 mb-5" role="group" aria-label="Measure">
             {METRICS.map((m) => (
-              <button key={m.id} type="button" onClick={() => setMetric(m.id)} className={toggleCls(m.id === metric)}>
+              <button key={m.id} type="button" onClick={() => setMetric(m.id)} aria-pressed={m.id === metric} className={toggleCls(m.id === metric)}>
                 {m.label}
               </button>
             ))}
           </div>
-          <WeekBars weeks={weeks} metric={metric} plan={plan} selected={week} onSelect={setWeek} unit={weeks[0]?.distanceUnit} />
+          <RangeBars key={rangeId} range={range} metric={metric} plan={plan} selected={week} onSelect={setWeek} />
         </Card>
 
         {/* ---- By activity --------------------------------------------------- */}
         <Card>
           <SectionHeading icon={Activity}>By activity</SectionHeading>
           {activities.length === 0 ? (
-            <p className="text-[13px] text-text-muted">Nothing in the last {WEEKS} weeks.</p>
+            <p className="text-[13px] text-text-muted">Nothing in this range ({rangeWords.toLowerCase()}).</p>
           ) : (
             <>
-              <p className="text-[12px] text-text-muted -mt-2 mb-4">Last {WEEKS} weeks</p>
+              <p className="text-[12px] text-text-muted -mt-2 mb-4">{rangeWords}</p>
               <ul className="m-0 p-0 list-none space-y-5">
                 {activities.map((a) => (
                   <li key={a.name}>
@@ -279,10 +288,12 @@ function Shell({ children }) {
   )
 }
 
-// Bars for each week on a round-number grid, the plan as a dashed line where
-// the metric has one (a fixed-week split's minutes or calories). Hovering a bar
-// reads it out; tapping opens that week above. Axis labels stay 11px at any
-// width (lib/chartAxis.js), the same as the progress charts.
+// Bars over the chosen range on a round-number grid — a bar per day, week,
+// month or year (cardioRange) — the plan as a dashed line on weekly bars where
+// the metric has one (a fixed-week split's minutes or calories). Hovering or
+// tapping a bar reads it out; a day or week bar also opens its week above.
+// Axis labels stay 11px at any width (lib/chartAxis.js), as on the progress
+// charts.
 const CHART_PX = 176
 const BAR_GAP_PX = 2
 const BAR_RADIUS_PX = 4
@@ -293,27 +304,53 @@ function barPath(x, y, w, h, r) {
   return `M ${x} ${y + h} V ${y + rr} Q ${x} ${y} ${x + rr} ${y} H ${x + w - rr} Q ${x + w} ${y} ${x + w} ${y + rr} V ${y + h} Z`
 }
 
-function WeekBars({ weeks, metric, plan, selected, onSelect, unit }) {
+// What a bar is called under the chart, and in the read-out above it.
+function barLabel(start, kind, dayBars) {
+  const d = new Date(start)
+  if (kind === 'day') return dayBars <= 7 ? d.toLocaleDateString('en-GB', { weekday: 'short' }) : day(start)
+  if (kind === 'week') return day(start)
+  if (kind === 'month') return d.getMonth() === 0 ? String(d.getFullYear()) : d.toLocaleDateString('en-GB', { month: 'short' })
+  return String(d.getFullYear())
+}
+function barTitle(start, kind) {
+  const d = new Date(start)
+  if (kind === 'day') return weekday(start)
+  if (kind === 'week') return `Week of ${day(start)}`
+  if (kind === 'month') return d.toLocaleDateString('en-GB', { month: 'long', year: 'numeric' })
+  return String(d.getFullYear())
+}
+
+function RangeBars({ range, metric, plan, selected, onSelect }) {
+  const { kind, buckets } = range
   const [hover, setHover] = useState(null)
-  const value = (w) => w[metric] || 0
-  const planValue = metric === 'minutes' ? plan?.minutes : metric === 'kcal' ? plan?.kcal : null
-  const top = Math.max(planValue || 0, ...weeks.map(value))
+  const [picked, setPicked] = useState(null)
+  const value = (b) => b[metric] || 0
+  const planValue = kind !== 'week' ? null : metric === 'minutes' ? plan?.minutes : metric === 'kcal' ? plan?.kcal : null
+  const top = Math.max(planValue || 0, ...buckets.map(value))
   const scale = niceScale(0, top > 0 ? top : 1, 4)
   const axis = useChartAxis(scale.labels, { heightPx: CHART_PX })
   const { ref, k, h, fontSize, pad, plotW, plotH, yLabelX, yLabelDy, dateY } = axis
   const yFor = (v) => pad.t + plotH * (1 - (v - scale.min) / (scale.max - scale.min))
-  const band = plotW / weeks.length
+  const band = plotW / buckets.length
   const gap = Math.min(BAR_GAP_PX * k, band / 3)
   const barW = band - gap
-  // Week labels from the newest back, as many as fit without touching.
-  const labelW = labelWidth('30 Sep', fontSize) + 14 * k
+  const labels = buckets.map((b) => barLabel(b.start, kind, buckets.length))
+  // Labels from the newest back, as many as fit without touching.
+  const labelW = Math.max(...labels.map((l) => labelWidth(l, fontSize))) + 14 * k
   const every = Math.max(1, Math.ceil(labelW / band))
+  const unit = buckets[0]?.distanceUnit
   const suffix = metric === 'minutes' ? ' min' : metric === 'kcal' ? ' cal' : ` ${unit}`
-  const shownWeek = weeks.find((w) => w.start === (hover ?? selected))
+  // A day bar belongs to the week shown above; a week bar is it.
+  const inSelected = (b) => (kind === 'day' ? weekStart(b.start) === selected : kind === 'week' ? b.start === selected : false)
+  const readout = buckets.find((b) => b.start === hover) || buckets.find((b) => b.start === picked) || buckets[buckets.length - 1]
+  const pick = (b) => {
+    setPicked(b.start)
+    if (kind === 'day' || kind === 'week') onSelect(weekStart(b.start))
+  }
   return (
     <div>
       <p className="text-[12px] text-text-muted mb-2 min-h-[18px]">
-        {shownWeek ? `Week of ${day(shownWeek.start)}: ${fmt(value(shownWeek))}${suffix}` : 'Tap a week to see it above.'}
+        {readout ? `${barTitle(readout.start, kind)}: ${fmt(value(readout))}${suffix}` : ''}
         {planValue ? ` · plan ${fmt(planValue)}${suffix}` : ''}
       </p>
       <svg ref={ref} viewBox={`0 0 ${W} ${h}`} className="w-full h-auto select-none" onMouseLeave={() => setHover(null)}>
@@ -325,16 +362,16 @@ function WeekBars({ weeks, metric, plan, selected, onSelect, unit }) {
             </text>
           </g>
         ))}
-        {weeks.map((w, i) => {
-          const v = value(w)
+        {buckets.map((b, i) => {
+          const v = value(b)
           const x = pad.l + i * band + gap / 2
           const y = yFor(v)
           const bh = pad.t + plotH - y
-          const on = w.start === selected
-          const lit = on || w.start === hover
-          const labelled = (weeks.length - 1 - i) % every === 0
+          const on = inSelected(b) || b.start === picked
+          const lit = on || b.start === hover
+          const labelled = (buckets.length - 1 - i) % every === 0
           return (
-            <g key={w.start}>
+            <g key={b.start}>
               {v > 0 && (
                 <path
                   d={barPath(x, y, barW, Math.max(bh, k), BAR_RADIUS_PX * k)}
@@ -344,12 +381,12 @@ function WeekBars({ weeks, metric, plan, selected, onSelect, unit }) {
               )}
               {labelled && (() => {
                 // Centred under its bar, unless that would run off the chart's edge.
-                const half = labelWidth(day(w.start), fontSize) / 2
+                const half = labelWidth(labels[i], fontSize) / 2
                 const mid = x + barW / 2
                 const [tx, anchor] = mid + half > W ? [x + barW, 'end'] : mid - half < 0 ? [x, 'start'] : [mid, 'middle']
                 return (
                   <text x={tx} y={dateY} textAnchor={anchor} fontSize={fontSize} fill="currentColor" className={on ? 'text-text-primary' : 'text-text-light'}>
-                    {day(w.start)}
+                    {labels[i]}
                   </text>
                 )
               })()}
@@ -362,17 +399,17 @@ function WeekBars({ weeks, metric, plan, selected, onSelect, unit }) {
                 fill="transparent"
                 role="button"
                 tabIndex={0}
-                aria-label={`Week of ${day(w.start)}: ${fmt(v)}${suffix}`}
+                aria-label={`${barTitle(b.start, kind)}: ${fmt(v)}${suffix}`}
                 aria-pressed={on}
                 style={{ cursor: 'pointer', outline: 'none' }}
-                onMouseEnter={() => setHover(w.start)}
-                onFocus={() => setHover(w.start)}
+                onMouseEnter={() => setHover(b.start)}
+                onFocus={() => setHover(b.start)}
                 onBlur={() => setHover(null)}
-                onClick={() => onSelect(w.start)}
+                onClick={() => pick(b)}
                 onKeyDown={(e) => {
                   if (e.key === 'Enter' || e.key === ' ') {
                     e.preventDefault()
-                    onSelect(w.start)
+                    pick(b)
                   }
                 }}
               />
