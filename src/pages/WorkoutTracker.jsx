@@ -38,6 +38,7 @@ import {
   getExerciseTarget,
   saveExerciseTarget,
   getExerciseNote,
+  noteForRow,
   saveExerciseNote,
   getExerciseNotesMap,
   migrateExerciseNotes,
@@ -50,7 +51,7 @@ import {
   saveDayAnnotation,
 } from '../lib/workoutStore'
 import { fetchRemoteHistory, insertRemoteSession, insertRemoteSessions, deleteRemoteSession, updateRemoteSessionDate, updateRemoteSessionTimes, updateRemoteSession, insertSharedLifts, submitGuestLifts, fetchRemoteProgram, pushRemoteProgram, remoteSessionExists, fetchRemoteDayAnnotations, upsertRemoteDayAnnotation, upsertRemoteExerciseNotes } from '../lib/workoutRemote'
-import { moveItem, todayPlan, advanceProgram, draftFromDay, scheduleMode, nextTrainingDate, nextDayLabel, dayForSession, dayForPlannedExercise, slotRowIds, plannedRowFor, plannedLaterality, plannedWarmups, reasonConsumesSlot, rirLabel, hasPlannedWork, syncTwins, setPointerToDay, restsSkippedTo, cardioBeforeIds } from '../lib/program'
+import { moveItem, todayPlan, advanceProgram, draftFromDay, scheduleMode, nextTrainingDate, nextDayLabel, dayForSession, dayForPlannedExercise, slotRowIds, plannedRowFor, plannedLaterality, plannedWarmups, reasonConsumesSlot, rirLabel, hasPlannedWork, syncTwins, setPointerToDay, restsSkippedTo, cardioBeforeIds, withKindFields } from '../lib/program'
 import { markSplitEdited } from '../lib/rotationSync'
 import { cardioOf, cardioLabel, cardioTargetText, loggedActivity, loggedSettingsFromPlan, lastLoggedSettings, loggedKcal, loggedSpeedKmh, finalizeLoggedEntry, LOGGED_SETTING_FIELDS, kmhToMph } from '../lib/cardio'
 import { ageFromBirthYear } from '../lib/profilePrefill'
@@ -1140,7 +1141,7 @@ export default function WorkoutTracker() {
     const bodyweight = isStrength ? (lib ? lib.bodyweight : usesBodyweight(trimmed)) : false
     const repRange = isStrength ? getExerciseTarget(trimmed) || undefined : undefined
     // Whatever this movement's note says, wherever it was last written.
-    const note = getExerciseNote({ exerciseId, name: trimmed })
+    const note = getExerciseNote({ exerciseId, name: trimmed, kind, sets: [] })
     setDraft((d) => {
       const bw = bodyweight ? (d.bodyweight != null && d.bodyweight !== '' ? d.bodyweight : prefillBodyweight()) : undefined
       const ex = createExercise(trimmed, kind, { laterality, repRange, bodyweight, bw: Number(bw) || 0, exerciseId: exerciseId || null, note })
@@ -1180,7 +1181,7 @@ export default function WorkoutTracker() {
     const laterality = isStrength ? (lib ? lib.laterality : lateralityFor(trimmed)) : undefined
     const bodyweight = isStrength ? (lib ? lib.bodyweight : usesBodyweight(trimmed)) : false
     const repRange = isStrength ? getExerciseTarget(trimmed) || undefined : undefined
-    const note = getExerciseNote({ exerciseId, name: trimmed })
+    const note = getExerciseNote({ exerciseId, name: trimmed, kind, sets: [] })
     setDraft((d) => ({
       ...d,
       exercises: d.exercises.map((e) => {
@@ -1239,7 +1240,7 @@ export default function WorkoutTracker() {
         ...p,
         days: p.days.map((d) =>
           d.id === dayId
-            ? { ...d, exercises: d.exercises.map((pe) => (pe.id === plannedExerciseId ? { ...pe, name: trimmed, exerciseId: exerciseId || null, kind } : pe)) }
+            ? { ...d, exercises: d.exercises.map((pe) => (pe.id === plannedExerciseId ? withKindFields({ ...pe, name: trimmed, exerciseId: exerciseId || null, kind }, pe) : pe)) }
             : d
         ),
         updatedAt: Date.now(),
@@ -1273,7 +1274,7 @@ export default function WorkoutTracker() {
           bodyweight: lib ? lib.bodyweight : usesBodyweight(trimmed),
           bw: Number(d.bodyweight) || 0,
           exerciseId: exerciseId || null,
-          note: getExerciseNote({ exerciseId, name: trimmed }),
+          note: getExerciseNote({ exerciseId, name: trimmed, kind, sets: [] }),
         })
         const target = Math.max(1, Number(e.slot?.sets) || 1)
         const setOpts = fresh.bodyweight ? { bodyweight: true, bw: Number(d.bodyweight) || 0 } : { unilateral: fresh.unilateral }
@@ -2028,7 +2029,8 @@ export default function WorkoutTracker() {
         })
         // The note follows the movement, so it comes from the shared store
         // rather than from this day's copy of it (draftFromDay stays pure).
-        .map((ex) => ({ ...ex, note: getExerciseNote(ex) || ex.note || '' }))
+        // Cardio asks for its plan row's, which knows what its copy is for.
+        .map((ex) => ({ ...ex, note: noteForRow((ex.kind === 'cardio' && byPeId.get(ex.plannedExerciseId)) || ex) }))
       return {
         startedAt: Date.now(),
         // This tap is the start of the workout, and what its duration counts

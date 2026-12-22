@@ -9,7 +9,7 @@ import SlideClosed from './SlideClosed'
 import CardioFields from './CardioFields'
 import { supersetLabels, exerciseBlocks, blockKeys } from '../lib/workoutStats'
 import { SortableList, SortableItem, DragHandle } from './Sortable'
-import { getExerciseNote, getExerciseNotesMap, getHistory } from '../lib/workoutStore'
+import { noteForRow, getExerciseNotesMap, getHistory } from '../lib/workoutStore'
 import { upsertRemoteExerciseNotes, fetchRemoteHistory } from '../lib/workoutRemote'
 import { patternPhrase } from '../data/movementPatterns'
 import { bankIdFor } from '../lib/planStats'
@@ -155,7 +155,7 @@ export default function DayEditor({
           // The shared store wins over this row's copy, so a note written
           // against this movement in another split (or in the logger) shows up
           // here too.
-          const note = (sharedNotes && getExerciseNote(ex)) || ex.note || ''
+          const note = sharedNotes ? noteForRow(ex) : ex.note || ''
           const noteOpen = noteOpenFor.has(ex.id) || !!note
           const bankId = bankIdFor(ex)
           const openSlot = isOpenSlot(ex)
@@ -217,7 +217,7 @@ export default function DayEditor({
                   <div className="mt-3">
                     <CardioFields
                       value={cardioOf(ex)}
-                      onChange={(c) => update((p) => setExerciseCardio(p, day.id, ex.id, c))}
+                      onChange={(c) => update((p) => setExerciseCardio(p, day.id, ex.id, c, { sharedNotes }))}
                       unit={unit}
                       weightKg={weightKg}
                       label={ex.name}

@@ -4,7 +4,7 @@ import Modal from './Modal'
 import { useAuth } from '../lib/auth'
 import { useInjuries } from '../lib/useInjuries'
 import { openInjuries, injuryTitle } from '../lib/injuries'
-import { getHistory, getUnit, getExerciseNote, getExportPrefs, saveExportPrefs } from '../lib/workoutStore'
+import { getHistory, getUnit, noteForRow, getExportPrefs, saveExportPrefs } from '../lib/workoutStore'
 import { fetchRemoteHistory } from '../lib/workoutRemote'
 import { buildExportModel, exportText, exportFileName, DEFAULT_EXPORT_PREFS, COACH_NOTES_HEADING } from '../lib/programExport'
 import { copyText, canShareText, shareText, downloadText, downloadBlob } from '../lib/download'
@@ -66,7 +66,7 @@ export default function ExportModal({ program, client = null, onClose }) {
             forName: profile?.display_name || nickname || '',
             sessions,
             unit: profile?.unit || getUnit(),
-            noteFor: (pe) => getExerciseNote(pe) || pe.note || '',
+            noteFor: noteForRow,
             injuries: openInjuries(injuries).map(injuryTitle).join(', '),
             weightKg: person.weightKg,
           })

@@ -19,14 +19,14 @@
 // Each training day lists planned exercises with a target set count + rep
 // range that pre-fill the logger when you start the session.
 
-import { createExercise, createSet, convertSet, getExerciseNote, saveExerciseNote, exerciseNoteKey } from './workoutStore'
+import { createExercise, createSet, convertSet, getExerciseNote, saveExerciseNote, exerciseNoteKey, noteForRow } from './workoutStore'
 import { getExercise } from './exerciseLibrary'
 import { plannedExerciseDbId } from './planStats'
 import { lateralityFor, usesBodyweight } from './movements'
 import { canonicalExerciseId, newSupersetId, pruneSupersets, regroupSupersets, exerciseBlocks } from './workoutStats'
 import { patternPhrase } from '../data/movementPatterns'
 import { volumePreference, shapeById, SPLIT_REFRESH_WEEKS } from './generatorConfig'
-import { cardioOf, retargetCardio, movementForCardio } from './cardio'
+import { cardioOf, retargetCardio, movementForCardio, loggedActivity } from './cardio'
 
 export { plannedExerciseDbId }
 
@@ -86,7 +86,9 @@ export function moveItem(arr, from, to) {
 //
 // A cardio row carries `cardio` instead of a rep target: the activity, its
 // machine settings and how much per session (see lib/cardio.js). Its `sets` is
-// the logger's interval count, which starts at one.
+// the logger's interval count, which starts at one. `noteFor` is the activity
+// its `note` was written for (see cardioNote in workoutStore.js); rows from
+// before notes were per duration don't have it.
 //
 // `warmupSets` is how many warm-up sets come before the working `sets` (Hani,
 // 2026-11-16): the generator plans them, the logger opens the day with them as
@@ -101,6 +103,7 @@ export function createPlannedExercise(name, opts = {}) {
   if (kind === 'cardio') {
     const prescription = cardio || cardioOf({ name })
     if (prescription) row.cardio = prescription
+    if (loggedActivity(row)) row.noteFor = loggedActivity(row)
   } else if (Number.isFinite(warmupSets)) {
     row.warmupSets = clampWarmups(warmupSets)
   }
@@ -362,10 +365,10 @@ export function addExercise(program, dayId, { name, category, exerciseId }, { sh
     kind: cardio ? 'cardio' : 'strength',
     // A cardio row's "sets" are intervals, and it has no rep target.
     ...(cardio ? { sets: 1, repRange: null } : {}),
-    // Whatever this movement's note already says, wherever it was written —
-    // notes belong to the movement, not to the slot.
-    note: sharedNotes ? getExerciseNote({ exerciseId, name }) : '',
   })
+  // Whatever this movement's note already says, wherever it was written —
+  // notes belong to the movement, not to the slot.
+  if (sharedNotes) planned.note = getExerciseNote(planned)
   return withDay(program, dayId, (d) => ({ ...d, exercises: [...d.exercises, planned] }))
 }
 
@@ -472,6 +475,12 @@ export function setExerciseNote(program, dayId, exId, note) {
   // stays on the row until the slot is filled.
   if (!isOpenSlot(target)) saveExerciseNote(target, note)
   const trimmed = note.slice(0, 300)
+  const key = exerciseNoteKey(target)
+  // Cardio goes by its key alone: a walk and an incline walk of the same length
+  // are one note, a 5 and a 40 minute walk two. No key yet = this row only.
+  const cardio = target.kind === 'cardio' && loggedActivity(target)
+  const sharesNote = (e) =>
+    cardio ? e.id === target.id || (!!key && e.kind === 'cardio' && exerciseNoteKey(e) === key) : matchesPlanned(target, e) && exerciseNoteKey(e) === key
   return {
     ...program,
     days: program.days.map((d) => ({
@@ -480,7 +489,7 @@ export function setExerciseNote(program, dayId, exId, note) {
       // movement that can be logged either way hold two different notes, so
       // writing one must not overwrite the other's copy.
       exercises: d.exercises.map((e) =>
-        matchesPlanned(target, e) && exerciseNoteKey(e) === exerciseNoteKey(target) ? { ...e, note: trimmed } : e
+        sharesNote(e) ? { ...e, note: trimmed, ...(cardio ? { noteFor: cardio } : {}) } : e
       ),
     })),
   }
@@ -516,7 +525,10 @@ export function withKindFields(next, prev) {
   if (next.kind === 'cardio') {
     const cardio = retargetCardio(prev.cardio || cardioOf(prev), next.name)
     const { cardio: _old, ...rest } = next
-    return { ...rest, supersetId: null, ...(cardio ? { cardio } : {}) }
+    // The note stays on the row but keeps saying what it was written for, so a
+    // walk's note doesn't show up on the bike you swapped it for.
+    const noteFor = prev.noteFor || (prev.kind === 'cardio' && loggedActivity(prev)) || 'lift'
+    return { ...rest, supersetId: null, noteFor, ...(cardio ? { cardio } : {}) }
   }
   if (!next.cardio && next.repRange) return next
   const { cardio: _gone, ...rest } = next
@@ -526,12 +538,19 @@ export function withKindFields(next, prev) {
 // A cardio row's prescription, replaced whole. The name follows the activity
 // where the activity has a name of its own for the setting — a walk on an
 // incline is an Incline Walk, back to Walking at 0%.
-export function setExerciseCardio(program, dayId, exId, cardio) {
-  return withExercise(program, dayId, exId, (e) => ({
-    ...e,
-    cardio,
-    name: movementForCardio(cardio.activity, cardio.params) || e.name,
-  }))
+//
+// Changing how much to do changes which note the row shows (they're per planned
+// amount). A length that already has a note shows that one; otherwise the row
+// brings its own along, so going from 40 to 45 minutes doesn't lose it.
+export function setExerciseCardio(program, dayId, exId, cardio, { sharedNotes = true } = {}) {
+  return withExercise(program, dayId, exId, (e) => {
+    const next = { ...e, cardio, name: movementForCardio(cardio.activity, cardio.params) || e.name }
+    if (!sharedNotes || exerciseNoteKey(next) === exerciseNoteKey(e)) return next
+    const carried = { ...next, note: noteForRow(e), noteFor: loggedActivity(next) }
+    const note = noteForRow(carried)
+    if (note) saveExerciseNote(carried, note)
+    return { ...carried, note }
+  })
 }
 
 // Commit this row to the movement it currently names, or hand it back to its

@@ -8,7 +8,7 @@
 import { convertWeight, canonicalExerciseId, REST_STALE_SEC } from './workoutStats'
 import { getExercise, exerciseIdForName } from './exerciseLibrary'
 import { lateralityFor, usesBodyweight } from './movements'
-import { LOGGED_SETTING_FIELDS as CARDIO_SETTING_FIELDS } from './cardio'
+import { LOGGED_SETTING_FIELDS as CARDIO_SETTING_FIELDS, cardioOf, loggedActivity } from './cardio'
 
 const DRAFT_KEY = 'leon_workout_draft'
 const HISTORY_KEY = 'leon_workout_history'
@@ -1222,11 +1222,62 @@ const UNI_SUFFIX = '::unilateral'
 // showing up on the other. Only a movement that can appear in two forms gets
 // two notes; a fixed one keeps the bare key, which is also the key whatever it
 // already says was written under.
+//
+// Cardio is keyed by activity and PLANNED amount instead (see cardioNoteKey).
 export function exerciseNoteKey(ex) {
+  if (ex?.kind === 'cardio' && loggedActivity(ex)) return cardioNoteKey(ex)
+  return movementNoteKey(ex)
+}
+
+function movementNoteKey(ex) {
   const id = canonicalExerciseId(ex?.exerciseId || exerciseIdForName(ex?.name))
   const base = id || (ex?.name || '').trim().toLowerCase()
   if (!base) return ''
   return ex?.unilateral && lateralityIsOpen(ex, id) ? `${base}${UNI_SUFFIX}` : base
+}
+
+// A 5 min warm-up walk and a 40 min walk are two different things to remember,
+// so each cardio has a note per planned amount: `cardio:walk::40min`,
+// `cardio:walk::300kcal`. Speed and incline don't split it (an incline walk is
+// a walk), and neither does what you actually logged — 37 of a planned 40
+// minutes is still the 40-minute walk. Cardio added by hand in a workout has no
+// planned amount, so it shares one `::any` note per activity.
+//
+// '' while a plan row's amount is blank or still being typed (nobody plans
+// under 50 calories; that's the start of "300"): it has no note of its own yet.
+const MIN_KCAL_FOR_NOTE = 50
+function cardioNoteKey(ex) {
+  // A logged exercise's sets are a list, a plan row's a count. Only a plan row
+  // written before rows carried a prescription falls back to the default one.
+  const logged = Array.isArray(ex.sets)
+  const cardio = logged ? ex.cardio : cardioOf(ex)
+  const base = `cardio:${loggedActivity(ex)}`
+  if (!cardio?.target) return logged ? `${base}::any` : ''
+  const { by } = cardio.target
+  const value = Number(cardio.target.value)
+  if (!(value > 0) || (by === 'kcal' && value < MIN_KCAL_FOR_NOTE)) return ''
+  return `${base}::${value}${by === 'kcal' ? 'kcal' : 'min'}`
+}
+
+// Cardio's own note if it has one — an empty one counts, it was cleared on
+// purpose. Until then:
+//   - a row marked `noteFor` shows the copy it carries, as long as it's still
+//     the activity that copy was written for;
+//   - anything older shows the one note its movement had when every duration
+//     shared it, so nothing already written disappears.
+function cardioNote(ex) {
+  const key = exerciseNoteKey(ex)
+  const map = getExerciseNotesMap()
+  if (key && Object.hasOwn(map, key)) return map[key]
+  if (ex.noteFor) return ex.noteFor === loggedActivity(ex) ? ex.note || '' : ''
+  return map[movementNoteKey(ex)] || ex.note || ''
+}
+
+// The note to show on a row or a logged exercise: the shared one, else the
+// copy it carries. Always this, never `getExerciseNote(ex) || ex.note` — a
+// cleared cardio note is '' and has to stay cleared.
+export function noteForRow(ex) {
+  return ex?.kind === 'cardio' ? cardioNote(ex) : getExerciseNote(ex) || ex?.note || ''
 }
 
 // The whole map, for the caller that needs to sync it as a unit (login merge,
@@ -1240,6 +1291,7 @@ export function saveExerciseNotesMap(map) {
 }
 
 export function getExerciseNote(ex) {
+  if (ex?.kind === 'cardio') return cardioNote(ex)
   const key = exerciseNoteKey(ex)
   if (!key) return ''
   return getExerciseNotesMap()[key] || ''
@@ -1250,7 +1302,8 @@ export function saveExerciseNote(ex, note) {
   if (!key) return
   const map = getExerciseNotesMap()
   const trimmed = (note || '').slice(0, 300)
-  if (trimmed) map[key] = trimmed
+  // A cleared cardio note is kept as '' so the older shared one stays hidden.
+  if (trimmed || key.startsWith('cardio:')) map[key] = trimmed
   else delete map[key]
   saveExerciseNotesMap(map)
 }
