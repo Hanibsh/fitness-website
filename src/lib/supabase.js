@@ -16,7 +16,8 @@ const anonKey = import.meta.env.VITE_SUPABASE_ANON_KEY
 // Supabase request back 3 s (remembered until ?slow=0), so a slow-gym open can
 // be checked on fast wifi. A production build drops it.
 let options
-if (import.meta.env.DEV) {
+// The scripts/ checks load this file in Node, where there's no window.
+if (import.meta.env.DEV && typeof window !== 'undefined') {
   const KEY = 'leon_debug_slow_ms'
   const fromUrl = new URL(window.location.href).searchParams.get('slow')
   try {

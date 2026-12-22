@@ -78,6 +78,17 @@ export default function Navbar() {
             LEON
           </Link>
           <VersionBadge />
+          {/* Refresh, for a mouse or trackpad only: a phone pulls the page down
+              instead (PullToRefresh). On this side to keep the links' side
+              uncluttered. */}
+          <button
+            onClick={() => window.location.reload()}
+            aria-label="Refresh"
+            title="Refresh"
+            className="hidden pointer-fine:inline-flex ml-1 items-center text-text-muted hover:text-text-primary bg-transparent border-none cursor-pointer p-0 transition-colors"
+          >
+            <RefreshCw className="w-4 h-4" />
+          </button>
         </div>
 
         <div className="flex items-center gap-1">
@@ -111,17 +122,6 @@ export default function Navbar() {
               )}
             </Link>
           )}
-
-          {/* Refresh, for a mouse or trackpad only: a phone pulls the page down
-              instead (PullToRefresh), and its bar has no room to spare. */}
-          <button
-            onClick={() => window.location.reload()}
-            aria-label="Refresh"
-            title="Refresh"
-            className="hidden pointer-fine:inline-flex mr-4 lg:mr-6 items-center text-text-muted hover:text-text-primary bg-transparent border-none cursor-pointer p-0 transition-colors"
-          >
-            <RefreshCw className="w-[18px] h-[18px]" />
-          </button>
 
           {/* The calculator, from every page (on the log it's also the corner
               bubble). Opens the same pop-up either way. */}
