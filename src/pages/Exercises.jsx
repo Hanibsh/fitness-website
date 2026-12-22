@@ -1,31 +1,21 @@
 import { useMemo } from 'react'
 import { motion } from 'framer-motion'
-import { Link, useSearchParams } from 'react-router-dom'
+import { Link } from 'react-router-dom'
 import { searchExercises } from '../lib/exerciseLibrary'
 import { useSearchQuery } from '../lib/useSearchQuery'
 import {
   allByCategory,
   bankCategories,
   getFullExercise,
-  TYPES,
-  titleCase,
   EXERCISE_COUNT,
 } from '../lib/exerciseBank'
 import { loggedNames } from '../lib/loggedExercises'
-import { AT_HOME_EQUIPMENT, GYM_EQUIPMENT } from '../data/equipmentGroups'
+import { matchesFilters, useBankFilters } from '../lib/useBankFilters'
+import BankFilters from '../components/BankFilters'
 import ExerciseGrid, { useMyExercises } from '../components/ExerciseGrid'
-import GlideSwitch from '../components/GlideSwitch'
 import InteractiveAnatomy from '../components/InteractiveAnatomy'
 import SearchField from '../components/SearchField'
 
-// One pick from each row, none to start with; a second tap on gear or type
-// clears it. "At home" stands for two of the DB's equipment values
-// (data/equipmentGroups.js).
-const SHOW = [{ value: 'all', label: 'All' }, { value: 'favourites', label: 'Favourites' }, { value: 'logged', label: 'Logged' }]
-const GEAR = [{ value: 'home', label: 'At home' }, ...GYM_EQUIPMENT.map((eq) => ({ value: eq, label: titleCase(eq) }))]
-const KINDS = TYPES.map((t) => ({ value: t, label: titleCase(t) }))
-const pickFrom = (options, value) => (options.some((o) => o.value === value) ? value : '')
-const PILL_ITEM = 'text-[11px] min-[375px]:text-[12px] px-2.5 min-[375px]:px-3 py-1.5 whitespace-nowrap'
 const EMPTY = { favourites: 'No favourites yet. Tap a star.', logged: 'Nothing logged yet.' }
 
 // Compact category link — the keyboard/screen-reader path and quick nav that
@@ -48,28 +38,19 @@ export default function Exercises() {
   // All in the URL, so back from an exercise lands on the same results — and
   // so a muscle hub's "search the whole bank" link can hand its query over.
   const [query, setQuery] = useSearchQuery()
-  const [showParam, setShow] = useSearchQuery('show')
-  const [gearParam, setGear] = useSearchQuery('gear')
-  const [typeParam, setType] = useSearchQuery('type')
-  const [, setParams] = useSearchParams()
-  const show = pickFrom(SHOW, showParam) || 'all'
-  const gear = pickFrom(GEAR, gearParam)
-  const type = pickFrom(KINDS, typeParam)
+  const filters = useBankFilters()
+  const { show, gear, type } = filters
 
   const q = query.trim()
   const mine = useMyExercises(`${show}|${gear}|${type}|${q}`)
   const { starred, logged, order } = mine
-  const picked = !!(q || gear || type || show !== 'all')
+  const picked = !!q || filters.any
 
   // A search, or a pick from the first row, is one flat list. Gear and type on
   // their own keep the muscle-group sections. Nothing picked: the body map.
   const { list, sections } = useMemo(() => {
     if (!picked) return {}
-    const matches = (e) =>
-      (!gear || (gear === 'home' ? AT_HOME_EQUIPMENT.includes(e.equipment) : e.equipment === gear)) &&
-      (!type || e.type === type) &&
-      (show !== 'favourites' || starred.has(e.id)) &&
-      (show !== 'logged' || logged.has(e.id))
+    const matches = (e) => matchesFilters(e, { show, gear, type }, { starred, logged })
     if (q) return { list: searchExercises(q, loggedNames(logged), starred).map((m) => getFullExercise(m.id)).filter((e) => e && matches(e)) }
     const groups = allByCategory()
     if (show !== 'all') return { list: order(groups.flatMap(([, rows]) => rows).filter(matches)) }
@@ -103,22 +84,7 @@ export default function Exercises() {
           className="max-w-md mx-auto mb-4"
         />
 
-        {/* Filters */}
-        <div className="flex flex-col items-center gap-2 mb-8">
-          <GlideSwitch look="soft" options={SHOW} value={show} onChange={(v) => setShow(v === 'all' ? '' : v)} label="Show" itemClass={PILL_ITEM} />
-          <div className="flex flex-wrap items-center justify-center gap-2">
-            <GlideSwitch look="soft" clearable options={GEAR} value={gear} onChange={setGear} label="Equipment" itemClass={PILL_ITEM} />
-            <GlideSwitch look="soft" clearable options={KINDS} value={type} onChange={setType} label="Type" itemClass={PILL_ITEM} />
-          </div>
-          {picked && (
-            <button
-              onClick={() => setParams({}, { replace: true })}
-              className="text-[12px] px-3 py-1 text-text-muted hover:text-text-primary bg-transparent border-none cursor-pointer underline underline-offset-2"
-            >
-              Clear
-            </button>
-          )}
-        </div>
+        <BankFilters filters={filters} canClear={picked} center className="mb-8" />
 
         {/* Interactive anatomy hero + category pills (pristine view) */}
         {categories && (

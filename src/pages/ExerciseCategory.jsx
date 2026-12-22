@@ -1,11 +1,13 @@
 import { motion } from 'framer-motion'
-import { Link, useParams } from 'react-router-dom'
+import { Link, useLocation, useParams } from 'react-router-dom'
 import { ArrowLeft } from 'lucide-react'
 import { categoryExercises, subcategoryExercises, subcategoryTiles, EXERCISE_COUNT } from '../lib/exerciseBank'
 import { searchExercises } from '../lib/exerciseLibrary'
 import { loggedNames } from '../lib/loggedExercises'
 import { useSearchQuery } from '../lib/useSearchQuery'
+import { matchesFilters, useBankFilters } from '../lib/useBankFilters'
 import { categoryBySlug, SUBCATEGORIES, MUSCLE_INFO } from '../data/muscleInfo'
+import BankFilters from '../components/BankFilters'
 import ExerciseGrid, { useMyExercises } from '../components/ExerciseGrid'
 import MuscleGuide from '../components/MuscleGuide'
 import SearchField from '../components/SearchField'
@@ -62,14 +64,28 @@ function HubSearch({ name, query, setQuery }) {
   )
 }
 
-// While searching, the hub collapses to just the matches (the guide and the
-// muscle tiles step aside), best match first. Nothing here? Hand the query to
-// the whole bank rather than leaving a dead end — the movement may simply live
-// under another group.
-function SearchResults({ name, rows, query, mine }) {
+// While searching or filtering, the hub collapses to just the matches (the
+// guide and the muscle tiles step aside): best match first for a search, yours
+// first otherwise. Nothing here? Hand it all to the whole bank rather than
+// leaving a dead end — the movement may simply live under another group.
+function Results({ name, rows, query, filters, mine }) {
+  const { search } = useLocation()
   const q = query.trim()
   const byId = new Map(rows.map((e) => [e.id, e]))
-  const hits = searchExercises(q, loggedNames(mine.logged), mine.starred).map((m) => byId.get(m.id)).filter(Boolean)
+  const found = q
+    ? searchExercises(q, loggedNames(mine.logged), mine.starred).map((m) => byId.get(m.id)).filter(Boolean)
+    : mine.order(rows)
+  const hits = found.filter((e) => matchesFilters(e, filters, mine))
+  const group = name.toLowerCase()
+  const { show, gear, type } = filters
+  // Only the first row picked, and nothing of theirs in this group at all.
+  const bare = !q && !gear && !type
+  const empty =
+    show === 'logged' && !mine.ready ? 'Loading…'
+    : bare && show === 'favourites' ? `No ${group} favourites yet. Tap a star.`
+    : bare && show === 'logged' ? `No ${group} exercises logged yet.`
+    : q ? `No ${group} exercises match “${q}”.`
+    : `No ${group} exercises match.`
   return (
     <div className="mt-8">
       <p className="text-text-light text-[12px] mb-4">
@@ -79,15 +95,15 @@ function SearchResults({ name, rows, query, mine }) {
         <ExerciseGrid rows={hits} mine={mine} backLabel={name} />
       ) : (
         <div className="text-center py-10">
-          <p className="text-text-muted text-[14px] mb-2">
-            No {name.toLowerCase()} exercises match “{q}”.
-          </p>
-          <Link
-            to={`/exercises?q=${encodeURIComponent(q)}`}
-            className="text-[13px] text-text-primary underline underline-offset-2 hover:text-accent-hover"
-          >
-            Search all {EXERCISE_COUNT} exercises instead
-          </Link>
+          <p className="text-text-muted text-[14px] mb-2">{empty}</p>
+          {!bare && (
+            <Link
+              to={`/exercises${search}`}
+              className="text-[13px] text-text-primary underline underline-offset-2 hover:text-accent-hover"
+            >
+              Search all {EXERCISE_COUNT} exercises instead
+            </Link>
+          )}
         </div>
       )}
     </div>
@@ -97,8 +113,10 @@ function SearchResults({ name, rows, query, mine }) {
 export default function ExerciseCategory() {
   const { cat, sub } = useParams()
   const [query, setQuery] = useSearchQuery()
-  const searching = query.trim().length > 0
-  const mine = useMyExercises(`${cat}/${sub || ''}`)
+  const filters = useBankFilters()
+  const { show, gear, type } = filters
+  const narrowed = query.trim().length > 0 || filters.any
+  const mine = useMyExercises(`${cat}/${sub || ''}|${show}|${gear}|${type}`)
   const category = categoryBySlug(cat)
   if (!category) return <NotFound />
 
@@ -122,8 +140,9 @@ export default function ExerciseCategory() {
               {subDef.name}
             </h1>
             <HubSearch name={subDef.name} query={query} setQuery={setQuery} />
-            {searching ? (
-              <SearchResults name={subDef.name} rows={rows} query={query} mine={mine} />
+            <BankFilters filters={filters} rows={rows} canClear={narrowed} className="mt-3" />
+            {narrowed ? (
+              <Results name={subDef.name} rows={rows} query={query} filters={filters} mine={mine} />
             ) : (
               <>
                 <MuscleGuide info={MUSCLE_INFO[sub]} />
@@ -157,8 +176,9 @@ export default function ExerciseCategory() {
             {category.name}
           </h1>
           <HubSearch name={category.name} query={query} setQuery={setQuery} />
-          {searching ? (
-            <SearchResults name={category.name} rows={rows} query={query} mine={mine} />
+          <BankFilters filters={filters} rows={rows} canClear={narrowed} className="mt-3" />
+          {narrowed ? (
+            <Results name={category.name} rows={rows} query={query} filters={filters} mine={mine} />
           ) : (
             <>
               <MuscleGuide info={MUSCLE_INFO[cat]} />
