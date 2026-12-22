@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { motion } from 'framer-motion'
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom'
-import { ArrowRight, Wand2 } from 'lucide-react'
+import { ArrowRight } from 'lucide-react'
 import SplitWizard from '../components/SplitWizard'
 import SplitList from '../components/SplitList'
 import StartSplitChoices from '../components/StartSplitChoices'
@@ -18,7 +18,9 @@ import { canBuildFromHistory } from '../lib/splitFromHistory'
 //   Build me a split  — the generator, opened right here on the page
 //   I have a program  — the one Leon sent (a .txt file or its text) → /import
 //   I'll make my own  — a blank split to lay out by hand → /split/new
+//   Build from my workouts — only with enough logged history; opens BuildSplitModal
 //
+// Build me a split is the featured option (big filled card); the rest are rows.
 // Hani hands clients a program exported from the app, so bringing one in is as
 // prominent as having one built. The generator is one wizard (SplitWizard); if
 // it ever becomes a paid tier, the gate belongs around it here, not inside it.
@@ -90,22 +92,13 @@ export default function Programs() {
   }
 
   const choices = (
-    <>
-      <StartSplitChoices
-        selected={building ? 'build' : null}
-        onBuild={openBuild}
-        onImport={() => navigate('/import')}
-        onManual={() => navigate('/split/new')}
-      />
-      {canBuild && (
-        <button
-          onClick={() => setFromHistory(true)}
-          className="inline-flex items-center gap-1.5 mt-4 text-[12px] font-medium text-text-muted hover:text-text-primary bg-transparent border-none cursor-pointer transition-colors"
-        >
-          <Wand2 className="w-3.5 h-3.5" /> Or build one from my recent workouts
-        </button>
-      )}
-    </>
+    <StartSplitChoices
+      selected={building ? 'build' : null}
+      onBuild={openBuild}
+      onImport={() => navigate('/import')}
+      onManual={() => navigate('/split/new')}
+      onHistory={canBuild ? () => setFromHistory(true) : undefined}
+    />
   )
 
   return (
@@ -125,12 +118,9 @@ export default function Programs() {
             </>
           ) : (
             <>
-              <h1 className="font-heading text-4xl md:text-5xl font-medium text-text-primary mb-4 tracking-tight">
-                Your program, three ways.
+              <h1 className="font-heading text-4xl md:text-5xl font-medium text-text-primary mb-8 tracking-tight">
+                Start a new split
               </h1>
-              <p className="text-text-muted text-[15px] mb-8 leading-relaxed">
-                Free, no account needed, and yours to edit afterwards.
-              </p>
               {choices}
             </>
           )}
@@ -139,7 +129,7 @@ export default function Programs() {
             <div ref={wizardRef} className="mt-12" style={{ scrollMarginTop: 'calc(5rem + env(safe-area-inset-top, 0px))' }}>
               <h2 className="font-heading text-2xl font-medium text-text-primary mb-3">Build me a split</h2>
               <p className="text-text-muted text-[14px] mb-8 leading-relaxed">
-                A few questions, then the whole week: days, movements, sets and reps, picked from the{' '}
+                Exercises come from the{' '}
                 <Link to="/exercises" className="text-text-secondary underline hover:text-text-primary">
                   exercise library
                 </Link>
@@ -160,7 +150,7 @@ export default function Programs() {
               to="/contact"
               className="inline-flex items-center justify-center gap-2 bg-text-primary text-cream font-medium px-7 py-2.5 no-underline hover:bg-accent-hover transition-colors text-[13px]"
             >
-              Book a free intro chat
+              Book an intro chat
               <ArrowRight className="w-3.5 h-3.5" />
             </Link>
           </div>
