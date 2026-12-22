@@ -1,7 +1,7 @@
 {
   "version": 1,
   "generatedAt": "2026-12-22",
-  "count": 292,
+  "count": 293,
   "exercises": [
     {
       "id": "high-to-low-cable-fly",
@@ -3611,6 +3611,46 @@
       "thumbnail": null,
       "pattern": "horizontal-pull",
       "implement": "cable"
+    },
+    {
+      "id": "meadows-row",
+      "name": "Meadows Row",
+      "category": "Back",
+      "subCategory": null,
+      "type": "compound",
+      "laterality": "unilateral",
+      "muscles": {
+        "Mid Back": 1,
+        "Lats": 0.5,
+        "Upper Traps": 0.25,
+        "Rear Delts": 0.5,
+        "Biceps": 0.25
+      },
+      "fatigueScore": 2,
+      "recoveryWindowHours": [
+        24,
+        48
+      ],
+      "restSeconds": [
+        120,
+        180
+      ],
+      "progressiveOverload": "high",
+      "stability": "moderate",
+      "hypertrophyPotential": "excellent",
+      "sfr": "good",
+      "stretchMediated": "yes",
+      "resistanceProfile": "shortened",
+      "equipment": "free weight",
+      "axialLoading": false,
+      "skill": "moderate",
+      "limiter": "target",
+      "programmable": true,
+      "notes": "Overhand grip, elbow out",
+      "video": null,
+      "thumbnail": null,
+      "pattern": "horizontal-pull",
+      "implement": "other"
     },
     {
       "id": "t-bar-row",
