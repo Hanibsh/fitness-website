@@ -1,8 +1,9 @@
 import { GLIDE_EASE, GLIDE_MS, reducedMotion } from './glide'
 
 // How a card's sets move in the log: a bilateral row splitting into left and
-// right (and folding back), and a new set sliding in. Everything under it on the
-// page slides along instead of jumping.
+// right (and folding back), a new set sliding in, a removed one closing up.
+// Everything under it on the page slides along instead of jumping. Other lists
+// close up over a deleted row the same way (captureRemoval).
 //
 //   const motion = captureSets(card)   before the change
 //   motion?.play()                     once it's drawn, before it's painted
@@ -10,7 +11,8 @@ import { GLIDE_EASE, GLIDE_MS, reducedMotion } from './glide'
 // Transform and opacity only, so it stays off the main thread. What it reads:
 //   data-set-row   on each row: the set's id, or `id:head|left|right` when split
 //   data-sets-end  on whatever comes right after the last set
-//   data-log-page  how far up the page to look for things that slide along
+//   data-slide-page  how far up the page to look for things that slide along
+//   data-slide-box   the box around a list, which gets shorter with it
 const TIMING = { duration: GLIDE_MS, easing: GLIDE_EASE, fill: 'backwards' }
 const REST = { transform: 'none' }
 
@@ -35,16 +37,23 @@ const rowsIn = (card) => [...card.querySelectorAll('[data-set-row]')]
 const rowBox = (el) => ({ el, box: boxOf(el), cells: [...el.children].map(boxOf) })
 const nearScreen = (a, b) => Math.min(a, b) < window.innerHeight + 200 && Math.max(a, b) > -200
 
-// Everything after the sets, level by level up to the page.
-function below(card) {
+// Everything after an element, level by level up to the page.
+function below(start) {
   const list = []
-  let el = card.querySelector('[data-sets-end]')
-  if (el) list.push(el)
-  while (el && !el.hasAttribute('data-log-page')) {
+  let el = start
+  while (el && !el.hasAttribute('data-slide-page')) {
     for (let next = el.nextElementSibling; next; next = next.nextElementSibling) list.push(next)
     el = el.parentElement
   }
   return list.map((e) => ({ el: e, top: e.getBoundingClientRect().top }))
+}
+
+function slideUp(after) {
+  for (const { el, top } of after) {
+    if (!el.isConnected) continue
+    const to = el.getBoundingClientRect().top
+    if (Math.abs(top - to) > 0.5 && nearScreen(top, to)) move(el, [{ transform: `translateY(${top - to}px)` }, REST])
+  }
 }
 
 // The tick keeps its size and only changes place.
@@ -60,14 +69,16 @@ export function captureSets(card) {
   // Mid-move this reads where things are right now, so a quick second tap
   // carries on from there.
   const old = new Map(rowsIn(card).map((el) => [el.dataset.setRow, rowBox(el)]))
-  const after = below(card)
+  const end = card.querySelector('[data-sets-end]')
+  const after = end ? [{ el: end, top: end.getBoundingClientRect().top }, ...below(end)] : []
   const bottom = card.getBoundingClientRect().bottom
 
   function play() {
     stop()
     const now = rowsIn(card).map((el) => [el.dataset.setRow, rowBox(el)])
     const keys = new Set(now.map(([k]) => k))
-    const gone = [] // [the old row, the one it folds into]
+    const ids = new Set(now.map(([k]) => k.split(':')[0]))
+    const gone = [...old].filter(([k]) => !ids.has(k.split(':')[0])).map(([, row]) => leaving(row))
 
     for (const [key, row] of now) {
       const [id, part] = key.split(':')
@@ -97,19 +108,35 @@ export function captureSets(card) {
         else move(cell, [{ transform: `translateY(${dy}px)`, opacity: 0 }, { opacity: 0, offset: 0.4 }, { transform: 'none', opacity: 1 }])
       })
       if (part === 'right') move(row.el, [{ opacity: 0 }, { opacity: 1, offset: 0.4 }, { opacity: 1 }])
-      if (!part) for (const p of ['head', 'right']) if (old.has(`${id}:${p}`) && !keys.has(`${id}:${p}`)) gone.push([old.get(`${id}:${p}`), row])
+      if (!part) for (const p of ['head', 'right']) if (old.has(`${id}:${p}`) && !keys.has(`${id}:${p}`)) gone.push({ row: old.get(`${id}:${p}`), dy: row.box.top - old.get(`${id}:${p}`).box.top, noTick: p === 'head' })
     }
 
-    for (const { el, top } of after) {
-      if (!el.isConnected) continue
-      const to = el.getBoundingClientRect().top
-      if (Math.abs(top - to) > 0.5 && nearScreen(top, to)) move(el, [{ transform: `translateY(${top - to}px)` }, REST])
-    }
-
+    slideUp(after)
     fold(card, gone, bottom)
   }
 
   return { play }
+}
+
+// A removed row lifts a little and fades, the way a new one arrives.
+const leaving = (row) => ({ row, dy: -14 })
+
+// One row of a list about to be deleted: it fades and the rest closes over it.
+export function captureRemoval(el) {
+  const box = el?.closest('[data-slide-box]')
+  if (!box || reducedMotion()) return null
+  const row = rowBox(el)
+  const after = below(el)
+  const bottom = box.getBoundingClientRect().bottom
+  return {
+    play() {
+      stop()
+      // Still there, or the whole list went with it: nothing to close.
+      if (el.isConnected || !box.isConnected) return
+      slideUp(after)
+      fold(box, [leaving(row)], bottom)
+    },
+  }
 }
 
 // Folding makes the card shorter at once. The rows React just removed go back
@@ -137,15 +164,14 @@ function fold(card, gone, oldBottom) {
     layer.append(strip)
     slowest = move(strip, [REST, { transform: `translateY(${-lost}px)` }], { fill: 'both' })
   }
-  for (const [row, into] of gone) {
-    if (!nearScreen(row.box.top, into.box.top)) continue
+  for (const { row, dy, noTick } of gone) {
+    if (!nearScreen(row.box.top, row.box.top + dy)) continue
     const el = row.el
     el.removeAttribute('data-set-row')
+    el.querySelectorAll('[role="menu"]').forEach((m) => m.remove()) // the menu it was removed from
     el.style.cssText = `position:absolute;margin:0;left:${row.box.left - origin.left}px;top:${row.box.top - origin.top}px;width:${row.box.width}px`
     layer.append(el)
-    // Two cells: a split set's title line. Its tick has moved to the row.
-    if (el.children.length === 2) el.lastElementChild.style.visibility = 'hidden'
-    const dy = into.box.top - row.box.top
+    if (noTick) el.lastElementChild.style.visibility = 'hidden' // it has moved to the row
     slowest = move(el, [{ transform: 'none', opacity: 1 }, { transform: `translateY(${dy}px)`, opacity: 0 }], { fill: 'both' })
   }
 

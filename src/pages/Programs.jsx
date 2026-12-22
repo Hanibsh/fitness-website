@@ -103,7 +103,7 @@ export default function Programs() {
 
   return (
     <div className="pt-24 pb-24 px-6">
-      <div className="max-w-2xl mx-auto">
+      <div data-slide-page className="max-w-2xl mx-auto">
         <motion.div initial={{ opacity: 0, y: 15 }} animate={{ opacity: 1, y: 0 }}>
           <p className="text-[11px] uppercase tracking-[3px] text-text-light mb-4">Programs</p>
 

@@ -1,4 +1,4 @@
-import { useState, useEffect, useLayoutEffect, useRef, useMemo } from 'react'
+import { useState, useEffect, useRef, useMemo } from 'react'
 import Toggle from '../components/Toggle'
 import GlideSwitch from '../components/GlideSwitch'
 import { motion } from 'framer-motion'
@@ -78,6 +78,7 @@ import UndoBar from '../components/UndoBar'
 import { lateralityFor, usesBodyweight } from '../lib/movements'
 import LimbIcon, { LimbSwitchIcon, isLowerBody, limbWords } from '../components/LimbIcon'
 import { captureSets, popTick } from '../lib/setMotion'
+import { useSlide } from '../lib/useSlide'
 import { getExercise, exerciseIdForName } from '../lib/exerciseLibrary'
 import { useInjuries, useInjuryRisk } from '../lib/useInjuries'
 import { openInjuries, injuryTitle } from '../lib/injuries'
@@ -1329,15 +1330,10 @@ export default function WorkoutTracker() {
 
   // Call right before changing a card's sets: once the change is drawn, its rows
   // slide from where they were (lib/setMotion.js).
-  const setsMotion = useRef(null)
+  const slide = useSlide(draft)
   function slideSets(exId) {
-    setsMotion.current = captureSets(document.querySelector(`[data-card="${CSS.escape(exId)}"]`))
+    slide(captureSets(document.querySelector(`[data-card="${CSS.escape(exId)}"]`)))
   }
-  useLayoutEffect(() => {
-    const motion = setsMotion.current
-    setsMotion.current = null
-    motion?.play()
-  }, [draft])
 
   // Flip an exercise between bilateral and per-limb (left/right) logging,
   // converting its existing sets so nothing typed is lost.
@@ -1833,7 +1829,8 @@ export default function WorkoutTracker() {
     const at = ex ? ex.sets.findIndex((s) => s.id === setId) : -1
     if (at >= 0) {
       const removed = ex.sets[at]
-      offerUndo(`${noun} removed`, () =>
+      offerUndo(`${noun} removed`, () => {
+        slideSets(exId)
         setDraft((d) => ({
           ...d,
           exercises: d.exercises.map((e) =>
@@ -1842,8 +1839,9 @@ export default function WorkoutTracker() {
               : e
           ),
         }))
-      )
+      })
     }
+    slideSets(exId)
     setDraft((d) => ({
       ...d,
       exercises: d.exercises.map((e) =>
@@ -3340,7 +3338,7 @@ export default function WorkoutTracker() {
 
   return (
     <div className="pt-28 pb-24 px-4 sm:px-6">
-      <div data-log-page className="max-w-2xl mx-auto">
+      <div data-slide-page className="max-w-2xl mx-auto">
         <LogTabs active="/log" />
 
         <motion.div initial={{ opacity: 0, y: 15 }} animate={{ opacity: 1, y: 0 }}>

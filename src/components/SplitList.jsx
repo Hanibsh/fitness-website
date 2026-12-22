@@ -7,6 +7,8 @@ import { useCoachAccess } from '../lib/useClientsState'
 import { isLockedProgram } from '../lib/coachSync'
 import { scheduleMode } from '../lib/program'
 import { useSplitHistory } from '../lib/useSplitHistory'
+import { captureRemoval } from '../lib/setMotion'
+import { useSlide } from '../lib/useSlide'
 import { splitSummaryLine, shouldAskReview } from '../lib/splitStats'
 import RateSplitModal from './RateSplitModal'
 
@@ -52,6 +54,13 @@ export default function SplitList({ programs }) {
     duplicateRoutine(program)
   }
 
+  // The list closes up over the deleted split.
+  const slide = useSlide(programsState)
+  function handleDelete(id) {
+    slide(captureRemoval(document.querySelector(`[data-split="${CSS.escape(id)}"]`)))
+    deleteRoutine(id)
+  }
+
   // Drag indexes are into the shown (unarchived) list; the saved order is the
   // whole list.
   function moveShown(from, to) {
@@ -69,7 +78,7 @@ export default function SplitList({ programs }) {
 
   return (
     <>
-      <div className="bg-white border border-border p-5 sm:p-6">
+      <div data-slide-box className="bg-white border border-border p-5 sm:p-6">
         <p className="text-[11px] uppercase tracking-wider text-text-light mb-1">Your splits</p>
         <p className="text-[12px] text-text-muted mb-4 leading-relaxed">
           The active one is what your log follows — it surfaces today’s session and pre-fills what you planned.
@@ -82,6 +91,7 @@ export default function SplitList({ programs }) {
               <SortableItem
                 key={p.id}
                 id={p.id}
+                data-split={p.id}
                 className="flex flex-wrap items-center justify-between gap-2 px-3 py-2.5 bg-white border border-border hover:border-border-hover cursor-pointer transition-colors"
                 onClick={() => navigate(`/split/${p.id}`)}
               >
@@ -160,6 +170,7 @@ export default function SplitList({ programs }) {
                 {archived.map((p) => (
                   <div
                     key={p.id}
+                    data-split={p.id}
                     onClick={() => navigate(`/split/${p.id}`)}
                     className="flex flex-wrap items-center justify-between gap-2 px-3 py-2.5 bg-white border border-border hover:border-border-hover cursor-pointer transition-colors"
                   >
@@ -212,7 +223,7 @@ export default function SplitList({ programs }) {
         <ConfirmModal
           title={`Delete "${confirmDelete.name}"?`}
           message="This removes all its days and exercises. This can't be undone."
-          onConfirm={() => deleteRoutine(confirmDelete.id)}
+          onConfirm={() => handleDelete(confirmDelete.id)}
           onClose={() => setConfirmDelete(null)}
         />
       )}
