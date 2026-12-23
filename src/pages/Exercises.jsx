@@ -65,7 +65,6 @@ export default function Exercises() {
     <div className="pt-24 pb-16 px-6">
       <div className="max-w-5xl mx-auto">
         <motion.div initial={{ opacity: 0, y: 15 }} animate={{ opacity: 1, y: 0 }} className="text-center mb-10">
-          <p className="text-[11px] uppercase tracking-[3px] text-text-light mb-4">Exercise Bank</p>
           <h1 className="font-heading text-4xl md:text-5xl font-medium text-text-primary mb-3 tracking-tight">
             Every exercise, explained
           </h1>
