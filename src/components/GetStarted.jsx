@@ -14,7 +14,7 @@ import { Check, ChevronRight, Dumbbell, Calculator } from 'lucide-react'
 export default function GetStarted({ hasProgram, coachName = null, messaged = false, profileDone, remainingOnly = false }) {
   const all = [
     { title: 'Set up your profile', to: '/account', done: profileDone },
-    { title: 'Build your program', to: '/programs?start=build', done: hasProgram },
+    { title: 'Build your program', to: '/split/generate', done: hasProgram },
     coachName
       ? { title: `Message ${coachName}`, to: '/messages', done: messaged }
       : { title: 'Book an intro chat', to: '/contact', done: false, chat: true },

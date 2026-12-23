@@ -30,6 +30,7 @@ const SplitOverview = lazy(() => import('./pages/SplitOverview'))
 const SplitDay = lazy(() => import('./pages/SplitDay'))
 const SplitStats = lazy(() => import('./pages/SplitStats'))
 const ImportSplit = lazy(() => import('./pages/ImportSplit'))
+const GenerateSplit = lazy(() => import('./pages/GenerateSplit'))
 const SessionGenerator = lazy(() => import('./pages/SessionGenerator'))
 // The coach's client area — only reachable on the coach's account (CoachLayout).
 const CoachLayout = lazy(() => import('./pages/CoachLayout'))
@@ -114,8 +115,8 @@ function App() {
         <Route path="/exercises/group/:cat/:sub" element={<ExerciseCategory />} />
         <Route path="/exercises/:id" element={<ExerciseDetail />} />
         <Route path="/log" element={<WorkoutTracker />} />
-        {/* The split list and the generator live on Programs now (the log is
-            sessions and injuries); their old addresses still land there. */}
+        {/* The split list lives on Programs now (the log is sessions and
+            injuries); its old address still lands there. */}
         <Route path="/log/split" element={<Navigate to="/programs" replace />} />
         <Route path="/calendar" element={<CalendarPage />} />
         <Route path="/injuries" element={<Injuries />} />
@@ -126,7 +127,7 @@ function App() {
         {/* Ahead of /split/:id on purpose — a static segment out-ranks the
             dynamic one, so "generate" never reaches SplitLayout the way "new"
             deliberately does. */}
-        <Route path="/split/generate" element={<Navigate to="/programs?start=build" replace />} />
+        <Route path="/split/generate/:step?" element={<GenerateSplit />} />
         <Route path="/import" element={<ImportSplit />} />
         <Route path="/session/new" element={<SessionGenerator />} />
         <Route path="/split/:id" element={<SplitLayout />}>
@@ -140,7 +141,7 @@ function App() {
           <Route index element={<Clients />} />
           <Route path="messages" element={<CoachInbox />} />
           <Route path=":clientId" element={<ClientDetail />} />
-          <Route path=":clientId/generate" element={<ClientGenerate />} />
+          <Route path=":clientId/generate/:step?" element={<ClientGenerate />} />
           <Route path=":clientId/training" element={<ClientTraining />} />
           <Route path=":clientId/messages" element={<ClientMessages />} />
           <Route path=":clientId/split/:id" element={<ClientSplitLayout />}>

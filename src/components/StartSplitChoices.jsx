@@ -3,7 +3,7 @@ import { ChevronRight } from 'lucide-react'
 // The ways to start a split. "Build me a split" is the recommended one, so it
 // sits on top as one big filled card; the others follow as plain rows in one
 // list, all the same format. Used on the Programs page. Each option only says
-// what it does; the host decides what tapping it means (reveal the generator,
+// what it does; the host decides what tapping it means (open the generator,
 // go to Import, open a blank split, build from the log).
 //
 // `onHistory` is optional: the "from my workouts" row shows only when the host
@@ -14,7 +14,7 @@ const OTHERS = [
   { key: 'history', title: 'Build from my workouts', text: 'Turns your recent sessions into a split.' },
 ]
 
-export default function StartSplitChoices({ onBuild, onImport, onManual, onHistory, selected = null }) {
+export default function StartSplitChoices({ onBuild, onImport, onManual, onHistory }) {
   const handlers = { import: onImport, manual: onManual, history: onHistory }
   const rows = OTHERS.filter(o => handlers[o.key])
   return (
@@ -22,7 +22,6 @@ export default function StartSplitChoices({ onBuild, onImport, onManual, onHisto
       <button
         type="button"
         onClick={onBuild}
-        aria-pressed={selected ? selected === 'build' : undefined}
         className="flex items-center gap-4 text-left p-6 sm:p-7 bg-text-primary border border-text-primary cursor-pointer hover:bg-accent-hover transition-colors"
       >
         <span className="min-w-0 flex-1">

@@ -56,7 +56,7 @@ import {
   corePlacement, CORE_MUSCLES, SUPERSET_MAX_COMPOUND_FATIGUE,
   SAME_JOB, JOB_ALTERNATIVE_MIN, JOB_COVERED_MIN, IMPLEMENT_SCORE, EMPHASIS_WEIGHT, EMPHASIS_MIN_SHARE,
   SESSION_TYPES, SESSION_RECOMMENDABLE, SESSION_GAP_HOURS, SESSION_FATIGUED_BELOW, WARMUP_SETS,
-  ROTATION_RHYTHM, ROTATION_VERSIONS, rotationVersionsApply,
+  ROTATION_RHYTHM, ROTATION_VERSIONS, rotationVersionsApply, isEveryOther, shapeById,
 } from './generatorConfig'
 
 const DAY_MS = 86400000
@@ -223,9 +223,16 @@ function familiarity(db, history) {
 // works in, filling gaps from the profile and falling back to safe defaults.
 // Every field is validated here so no downstream step has to re-check it.
 export function resolveInputs({ answers = {}, profile = null, sessions = [], injuries = [], now = Date.now() } = {}) {
-  const daysPerWeek = DAYS_PER_WEEK_OPTIONS.includes(Number(answers.daysPerWeek))
+  const daysAsked = DAYS_PER_WEEK_OPTIONS.includes(Number(answers.daysPerWeek))
     ? Number(answers.daysPerWeek)
     : DEFAULT_DAYS_PER_WEEK
+
+  // Which named shape of split — Upper/Lower, Arnold, a bro split. Null means
+  // "pick for me", which takes the recommended one for this day count.
+  const shape = typeof answers.shape === 'string' ? answers.shape : null
+  // Every other day is the same three workouts asked for at three days or four.
+  const everyOther = isEveryOther({ daysPerWeek: daysAsked, shape })
+  const daysPerWeek = everyOther ? shapeById(shape).days.length : daysAsked
 
   const focus = (answers.focus || [])
     .filter((m) => ENGINE_MUSCLES.includes(m))
@@ -246,16 +253,12 @@ export function resolveInputs({ answers = {}, profile = null, sessions = [], inj
   const excludedOverload = atGym ? new Set(GYM_EXCLUDED_OVERLOAD) : new Set()
   const limiter = limiterPolicy(experience, atGym)
 
-  // Which named shape of split — Upper/Lower, Arnold, a bro split. Null means
-  // "pick for me", which takes the recommended one for this day count.
-  const shape = typeof answers.shape === 'string' ? answers.shape : null
-
   // Leave each slot's movement undecided, to be chosen in the gym? Off by
   // default: a split you can read straight through is a better first impression
   // than a list of questions, and every row can be opened afterwards anyway.
   const openSlots = answers.openSlots === true
 
-  const schedule = answers.schedule === 'rotation' ? 'rotation' : 'weekly'
+  const schedule = everyOther || answers.schedule === 'rotation' ? 'rotation' : 'weekly'
   const weekdays = normaliseWeekdays(answers.weekdays, daysPerWeek)
   // How many versions of each day an Upper/Lower rotation takes turns through
   // (ROTATION_RHYTHM): 2 or 3, null = "pick for me" (generateProgram builds
@@ -281,6 +284,7 @@ export function resolveInputs({ answers = {}, profile = null, sessions = [], inj
     schedule,
     weekdays,
     shape,
+    everyOther,
     versions,
     openSlots,
     history: historyContext(sessions, { now }),
@@ -533,7 +537,10 @@ export function assignDirectWork(days, natural = null) {
 // `plan` is the cycle the planning runs on: each version once, over the share
 // of the cycle it covers, so weekly volume and recovery gaps come out as they
 // will be trained.
-export function cycleShape({ schedule, daysPerWeek, weekdays, versions = null }) {
+export function cycleShape({ schedule, daysPerWeek, weekdays, versions = null, everyOther = false }) {
+  if (everyOther) {
+    return { length: daysPerWeek * 2, offsets: Array.from({ length: daysPerWeek }, (_, i) => i * 2) }
+  }
   if (schedule === 'weekly') {
     return { length: 7, offsets: [...weekdays] }
   }
@@ -1385,8 +1392,9 @@ export function buildProgram(trainingDays, { length, offsets, slots = null }, na
 const WEEKDAY_NAMES = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday']
 
 // What the split is called: the focus if there is one, else its shape.
-function suggestName(focus, daysPerWeek) {
+function suggestName({ focus, daysPerWeek, everyOther }) {
   if (focus.length) return `${focus.slice(0, 2).join(' + ')} focus`
+  if (everyOther) return 'Full body every other day'
   return `${daysPerWeek}-day split`
 }
 
@@ -2081,7 +2089,7 @@ export function generateProgram({ answers = {}, profile = null, sessions = [], i
   trimSecondCore(trainingDays, perWeek)
   for (const day of trainingDays) assignWarmups(day.exercises)
 
-  const program = buildProgram(trainingDays, cycle, answers.name || suggestName(inputs.focus, inputs.daysPerWeek))
+  const program = buildProgram(trainingDays, cycle, answers.name || suggestName(inputs))
   program.schedule = inputs.schedule === 'weekly' ? 'weekly' : 'rotating'
   // What the split was built FOR, kept on it: the day cap the split editor
   // measures against, and what the wizard reopens with next time. Focus and

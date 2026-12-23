@@ -50,7 +50,7 @@ export default function Home() {
               transition={{ duration: 0.6, delay: 0.2 }}
             >
               <Link
-                to="/programs?start=build"
+                to="/split/generate"
                 className="inline-flex items-center justify-center gap-2 bg-text-primary text-cream font-medium px-7 py-2.5 rounded-lg no-underline hover:bg-accent-hover transition-colors text-[13px]"
               >
                 Build my free program

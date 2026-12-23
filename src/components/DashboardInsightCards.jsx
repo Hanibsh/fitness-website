@@ -397,7 +397,7 @@ export function SplitProgressCard({ program, now }) {
           {shelf && week > shelf && (
             <p className="text-[12px] text-text-muted">
               Time for a new emphasis.{' '}
-              <Link to="/programs?start=build" className="text-text-secondary underline hover:text-text-primary">
+              <Link to="/split/generate" className="text-text-secondary underline hover:text-text-primary">
                 Build a new split
               </Link>
             </p>

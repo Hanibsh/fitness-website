@@ -12,7 +12,7 @@ import { dirname, join } from 'node:path'
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..')
 const server = await createServer({ root: ROOT, server: { middlewareMode: true }, appType: 'custom', logLevel: 'error' })
-const { noteStep, noteGone, stepsBack, parentOf, isHome } = await server.ssrLoadModule('/src/lib/back.js')
+const { noteStep, noteGone, stepsBack, parentOf, isHome, flowStart } = await server.ssrLoadModule('/src/lib/back.js')
 
 let failed = 0
 function check(name, cond) {
@@ -30,7 +30,7 @@ const back = (trail, idx = Math.max(...Object.keys(trail.steps).map(Number))) =>
 check('back to the page before', back(walk('/', '/calendar', '/split/a/day/b')) === '/calendar')
 check('the same page from somewhere else goes there instead', back(walk('/', '/exercises/x', '/tools/tdee')) === '/exercises/x')
 check('its search comes along', back(walk('/exercises?q=curl', '/exercises/x')) === '/exercises?q=curl')
-check('the same page twice is one step', back(walk('/', '/programs', '/programs?start=build')) === '/')
+check('the same page twice is one step', back(walk('/', '/exercises', '/exercises?q=curl')) === '/')
 check('/dashboard and / are the same page', back(walk('/tools', '/dashboard', '/')) === '/tools')
 check('going back then somewhere new forgets the old way', back(noteStep(walk('/', '/programs', '/split/a'), 1, '/tools')) === '/')
 
@@ -47,6 +47,16 @@ check('back still works after an account change', back(t) === '/tools')
 check('but never into the other account’s pages', back(t, 2) === 'up:/')
 check('a step from before the trail was kept still counts', stepsBack({ steps: { 3: '/tools' }, gone: [], floor: 0 }, 3, '/tools') === 1)
 
+// The split wizard: one address per card.
+t = walk('/', '/programs', '/split/generate', '/split/generate/shape', '/split/generate/focus')
+check('back from a card is the card before', back(t) === '/split/generate/shape')
+check('and from the first card, where it was opened', back(t, 2) === '/programs')
+check('finishing drops every card', flowStart(t, 4, '/split/generate') === 2)
+check('onto the page it was opened from, when that’s where it goes', flowStart(t, 4, '/split/generate', '/programs') === 1)
+check('finishing from the only card stays put', flowStart(walk('/', '/split/generate'), 1, '/split/generate') === 1)
+check('a card opened from a link goes up to the first', parentOf('/split/generate/focus') === '/split/generate')
+check('and in the coach area', parentOf('/coach/c/generate/focus') === '/coach/c/generate')
+
 // Every page in App.jsx has a page above it that's also in App.jsx, ending home.
 const app = readFileSync(join(ROOT, 'src/App.jsx'), 'utf8')
 const routes = []
@@ -56,7 +66,9 @@ for (const line of app.split('\n')) {
   const path = line.match(/<Route path="([^"]+)"/)?.[1]
   if (!path) continue
   const full = path.startsWith('/') ? path : `${parents.join('/')}/${path}`
-  routes.push(full)
+  // An optional last part (`/:step?`) is two addresses.
+  if (full.endsWith('?')) routes.push(full.replace(/\/:\w+\?$/, ''))
+  routes.push(full.replace(/\?$/, ''))
   if (!/\/>\s*$/.test(line.trim()) || /element=\{<\w+ \/>\}>\s*$/.test(line.trim())) parents.push(full)
 }
 const matches = (url) => routes.some((r) => new RegExp(`^${r.replace(/:\w+/g, '[^/]+')}$`).test(url))

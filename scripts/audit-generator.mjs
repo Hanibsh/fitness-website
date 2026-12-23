@@ -64,12 +64,16 @@ function check(label, ok, detail) {
 // Every week is built with the abs supersetted (the default); the recommended
 // shapes are built a second time with the abs at the end.
 for (const daysPerWeek of DAYS_CASES) {
-  shapesFor(daysPerWeek).forEach(({ id: shape }, rank) => {
+  shapesFor(daysPerWeek).forEach(({ id: shape, everyOther }, rank) => {
+    // Every other day (FBEOD) is offered at 3 and 4 days as the same split, and
+    // sets its own schedule: audited once, asked for as a fixed week, and held
+    // to the frequency and minimum volume a full-body split should reach.
+    if (everyOther && daysPerWeek !== 3) return
     const coreCases = rank === 0 ? CORE_PLACEMENTS.map((p) => p.value) : [DEFAULT_CORE_PLACEMENT]
     for (const focus of FOCUS_CASES) {
       for (const equipment of EQUIPMENT_CASES) {
         for (const experience of EXPERIENCE_CASES) {
-          for (const schedule of SCHEDULE_CASES) {
+          for (const schedule of everyOther ? ['weekly'] : SCHEDULE_CASES) {
             // An Upper/Lower rotation also runs with each versions answer:
             // "pick for me" (undefined), 2 and 3 (ROTATION_RHYTHM).
             const versionCases = rotationVersionsApply({ schedule, daysPerWeek, shape }) ? [undefined, 2, 3] : [undefined]
@@ -81,7 +85,14 @@ for (const daysPerWeek of DAYS_CASES) {
                   const label = `${daysPerWeek}d/${shape}/${schedule}${versions ? `-${versions}v` : ''}/${equipment}/${experience}/${volume}/[${focus.join(',') || 'no focus'}]${core === DEFAULT_CORE_PLACEMENT ? '' : `/abs-${core}`}`
                   const { program, summary, inputs } = generateProgram({ answers })
                   if (!versions && program.settings.versions) threeVersionWeeks[program.settings.versions === 3 ? 'picked' : 'notPicked']++
-                  audit(label, program, summary, inputs, { focus, equipment, experience, daysPerWeek, schedule, volume, core, shape, recommended: rank === 0 })
+                  if (everyOther) {
+                    const rhythm = program.days.map((d) => (d.kind === 'rest' ? 'R' : 'T')).join('')
+                    check(label, rhythm === 'TRTRTR', `every other day came out ${rhythm}`)
+                    const sig = (p) => JSON.stringify(p.days.map((d) => [d.name, d.exercises.map((e) => [e.exerciseId, e.sets])]))
+                    const atFour = generateProgram({ answers: { ...answers, daysPerWeek: 4 } }).program
+                    check(label, sig(atFour) === sig(program), 'asked for at 4 days it is a different split')
+                  }
+                  audit(label, program, summary, inputs, { focus, equipment, experience, daysPerWeek, schedule: everyOther ? 'rotation' : schedule, volume, core, shape, recommended: rank === 0 || !!everyOther })
                 }
               }
             }

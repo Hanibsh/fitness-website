@@ -1,4 +1,4 @@
-import { useNavigate, useOutletContext, useParams } from 'react-router-dom'
+import { useOutletContext, useParams } from 'react-router-dom'
 import { motion } from 'framer-motion'
 import SplitWizard from '../components/SplitWizard'
 import { withProgram } from '../lib/clients'
@@ -6,14 +6,13 @@ import { InjuryScope } from '../lib/useInjuries'
 import { useLinkedClient } from '../lib/useClientData'
 import BackButton from '../components/BackButton'
 
-// The split generator, writing for a client — /coach/:clientId/generate. Same
-// wizard as the Programs page's; the client's profile seeds it, and the program it
+// The split generator, writing for a client — /coach/:clientId/generate, and
+// /:step for each card after the first. Same wizard as Build me a split; the client's profile seeds it, and the program it
 // saves goes into the client's record, not your own splits. Scoped to the
 // client's injuries (none unless their account is linked), never yours.
 export default function ClientGenerate() {
-  const { clientId } = useParams()
+  const { clientId, step } = useParams()
   const { clients, updateClient, linksLoading } = useOutletContext()
-  const navigate = useNavigate()
   const client = clients.find((c) => c.id === clientId) || null
   // The wizard plans once their injuries are in: a list arriving after it has
   // planned a week would plan it again, and lose the edits made on it.
@@ -33,9 +32,7 @@ export default function ClientGenerate() {
   // next program starts from the same emphasis, as yours does.
   function save(program, { focus }) {
     updateClient(client.id, (c) => withProgram({ ...c, profile: { ...c.profile, focus_muscles: focus } }, program), { now: true })
-    // Replace, not push: back from the new program goes to the client, not
-    // to a wizard for a program that's already saved.
-    navigate(`/coach/${client.id}/split/${program.id}`, { replace: true })
+    return `/coach/${client.id}/split/${program.id}`
   }
 
   return (
@@ -45,14 +42,16 @@ export default function ClientGenerate() {
         <h1 className="font-heading text-4xl font-medium text-text-primary mb-3 break-words">
           A program for {client.name || 'this client'}
         </h1>
-        <p className="text-text-muted text-[15px] mb-10 leading-relaxed">
-          Training age, equipment and focus start from their profile. Nothing here reads your own log or injuries.
-        </p>
+        {!step && (
+          <p className="text-text-muted text-[15px] mb-4 leading-relaxed">
+            Training age, equipment and focus start from their profile. Nothing here reads your own log or injuries.
+          </p>
+        )}
         {linksLoading || injuriesLoading ? (
           <p className="text-[13px] text-text-muted">Loading…</p>
         ) : (
           <InjuryScope.Provider value={injuries}>
-            <SplitWizard client={client} onCreate={save} />
+            <SplitWizard base={`/coach/${client.id}/generate`} client={client} onCreate={save} />
           </InjuryScope.Provider>
         )}
       </motion.div>

@@ -200,6 +200,26 @@ export const SESSION_FATIGUED_BELOW = 70
 // well under what the same person would get training it twice. That is the
 // volume model working as designed, not a fault to hide — but it is the
 // user's decision to make, so it is stated before they make it.
+const FULL_BODY_ABC = [
+  { name: 'Full body A', muscles: FULL_A },
+  { name: 'Full body B', muscles: FULL_B },
+  { name: 'Full body C', muscles: FULL_C },
+]
+
+// Full body every other day (Hani, 2026-12-23): A, rest, B, rest, C, rest — a
+// 6-day cycle, 3.5 sessions a week. `everyOther` makes it a rotation whatever
+// the schedule answer says, since every other day can't sit on fixed weekdays.
+// 3.5 is as near four days as three, so it's offered at both, and is the same
+// split from either (resolveInputs).
+const FBEOD = {
+  id: 'fbeod',
+  name: 'FBEOD',
+  sub: 'Full body every other day',
+  note: 'Train, rest, train, rest. About 3.5 sessions a week, so the weekdays shift.',
+  everyOther: true,
+  days: FULL_BODY_ABC,
+}
+
 export const TEMPLATES = {
   2: [
     {
@@ -217,12 +237,9 @@ export const TEMPLATES = {
       id: 'full-body',
       name: 'Full body',
       note: 'Every muscle three times a week — the best frequency at this count.',
-      days: [
-        { name: 'Full body A', muscles: FULL_A },
-        { name: 'Full body B', muscles: FULL_B },
-        { name: 'Full body C', muscles: FULL_C },
-      ],
+      days: FULL_BODY_ABC,
     },
+    FBEOD,
     {
       id: 'ppl',
       name: 'Push / Pull / Legs',
@@ -281,6 +298,7 @@ export const TEMPLATES = {
         { name: 'Legs', muscles: BRO_LEGS },
       ],
     },
+    FBEOD,
   ],
   5: [
     {
@@ -379,6 +397,12 @@ export function shapeById(id) {
     if (shape) return shape
   }
   return null
+}
+
+// Whether the picked shape is an every-other-day one (FBEOD), which sets the
+// schedule itself.
+export function isEveryOther({ daysPerWeek, shape }) {
+  return !!shapesFor(daysPerWeek).find((sh) => sh.id === shape)?.everyOther
 }
 
 // ---- Upper/Lower on a rotation (Hani, 2026-10-06) ------------------------------

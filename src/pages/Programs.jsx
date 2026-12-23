@@ -1,8 +1,7 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { motion } from 'framer-motion'
-import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom'
+import { Link, Navigate, useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 import { ArrowRight } from 'lucide-react'
-import SplitWizard from '../components/SplitWizard'
 import SplitList from '../components/SplitList'
 import StartSplitChoices from '../components/StartSplitChoices'
 import BuildSplitModal from '../components/BuildSplitModal'
@@ -15,18 +14,16 @@ import { canBuildFromHistory } from '../lib/splitFromHistory'
 // beside the log rather than inside it (the log is only sessions and injuries).
 //
 //   Your splits       — once there are any: the list, Set active, Duplicate, Delete
-//   Build me a split  — the generator, opened right here on the page
+//   Build me a split  — the generator → /split/generate
 //   I have a program  — the one Leon sent (a .txt file or its text) → /import
 //   I'll make my own  — a blank split to lay out by hand → /split/new
 //   Build from my workouts — only with enough logged history; opens BuildSplitModal
 //
 // Build me a split is the featured option (big filled card); the rest are rows.
 // Hani hands clients a program exported from the app, so bringing one in is as
-// prominent as having one built. The generator is one wizard (SplitWizard); if
-// it ever becomes a paid tier, the gate belongs around it here, not inside it.
+// prominent as having one built.
 //
-// `?start=build` opens the generator straight away (old /split/generate links
-// land there). The dashboard's "Build my split" nudge arrives with
+// `?start=build` is the generator's old address, and goes to its page. The dashboard's "Build my split" nudge arrives with
 // `state.buildFromHistory` and opens that modal.
 export default function Programs() {
   const navigate = useNavigate()
@@ -34,10 +31,7 @@ export default function Programs() {
   const programs = useProgramsState()
   const { user, programsState, loading, addRoutine } = programs
   const hasSplits = programsState.programs.length > 0
-  const [params, setParams] = useSearchParams()
-  const building = params.get('start') === 'build'
-  const wizardRef = useRef(null)
-  const scrollOnOpen = useRef(false)
+  const [params] = useSearchParams()
 
   // Finished sessions, for "build one from my recent workouts". Loaded the way
   // every other surface loads history: the account when signed in, this
@@ -69,21 +63,6 @@ export default function Programs() {
     }
   }, [location.state, location.pathname, location.search, navigate])
 
-  function openBuild() {
-    scrollOnOpen.current = true
-    if (building) wizardRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
-    else setParams({ start: 'build' }, { replace: true })
-  }
-
-  // Tapping the card brings the generator into view; arriving on a deep link
-  // leaves the page where it is, with the choice still visible above.
-  useEffect(() => {
-    if (building && scrollOnOpen.current) {
-      scrollOnOpen.current = false
-      wizardRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
-    }
-  }, [building])
-
   // A split built from the log goes straight into the editor — a starting point
   // to adjust, not a finished plan handed down.
   function createBuilt(program) {
@@ -91,10 +70,11 @@ export default function Programs() {
     navigate(`/split/${program.id}`)
   }
 
+  if (params.get('start') === 'build') return <Navigate to="/split/generate" replace />
+
   const choices = (
     <StartSplitChoices
-      selected={building ? 'build' : null}
-      onBuild={openBuild}
+      onBuild={() => navigate('/split/generate')}
       onImport={() => navigate('/import')}
       onManual={() => navigate('/split/new')}
       onHistory={canBuild ? () => setFromHistory(true) : undefined}
@@ -121,20 +101,6 @@ export default function Programs() {
               </h1>
               {choices}
             </>
-          )}
-
-          {building && (
-            <div ref={wizardRef} className="mt-12" style={{ scrollMarginTop: 'calc(5rem + env(safe-area-inset-top, 0px))' }}>
-              <h2 className="font-heading text-2xl font-medium text-text-primary mb-3">Build me a split</h2>
-              <p className="text-text-muted text-[14px] mb-8 leading-relaxed">
-                Exercises come from the{' '}
-                <Link to="/exercises" className="text-text-secondary underline hover:text-text-primary">
-                  exercise library
-                </Link>
-                .
-              </p>
-              <SplitWizard />
-            </div>
           )}
 
           {/* The generator is the better answer for most people. Coaching is the

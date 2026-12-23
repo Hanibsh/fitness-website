@@ -132,7 +132,7 @@ for (const daysPerWeek of [2, 3, 4, 5, 6]) {
                 // A day that comes round twice (3-version rotation) is written once.
                 const twinSeen = new Set()
                 const once = (d) => !d.twin || d.kind === 'rest' || (!twinSeen.has(d.twin) && twinSeen.add(d.twin))
-                const want = schedule === 'weekly' ? program.days : program.days.filter((d) => d.kind !== 'rest' || d.exercises.length).filter(once)
+                const want = program.schedule === 'weekly' ? program.days : program.days.filter((d) => d.kind !== 'rest' || d.exercises.length).filter(once)
                 const got = back.program?.days || []
                 check(label, got.length === want.length, `${got.length} days ≠ ${want.length}`)
                 want.forEach((d, i) => {

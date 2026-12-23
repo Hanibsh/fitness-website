@@ -30,7 +30,8 @@ const pathOf = (url) => {
 // The dashboard, or the front page signed out: where Back stops.
 export const isHome = (url) => pathOf(url) === '/'
 
-const isGone = (path, gone) => gone.some((g) => path === g || path.startsWith(`${g}/`))
+const under = (path, root) => path === root || path.startsWith(`${root}/`)
+const isGone = (path, gone) => gone.some((g) => under(path, g))
 
 // Step `idx` is now `url`. Anything after it has been overwritten.
 export function noteStep(trail, idx, url) {
@@ -55,6 +56,16 @@ export function stepsBack(trail, idx, here) {
   return 0
 }
 
+// The step a finished flow's next page (`to`) goes on: the first of the run of
+// `root`'s pages you're on now (the split wizard's cards, one address each), or
+// the one before it when that's already `to`, so it isn't there twice.
+export function flowStart(trail, idx, root, to = null) {
+  let i = idx
+  const before = () => (i > trail.floor && trail.steps[i - 1] != null ? pathOf(trail.steps[i - 1]) : null)
+  while (before() && under(before(), root)) i--
+  return before() && before() === to ? i - 1 : i
+}
+
 // Chats open at their newest message, whichever way you got there.
 export const isChat = (url) => /^\/messages$|^\/coach\/[^/]+\/messages$/.test(pathOf(url))
 
@@ -71,6 +82,7 @@ export function parentOf(url) {
     case 'injuries': return b ? '/injuries' : '/'
     case 'coach':
       if (c === 'split' && e) return `/coach/${b}/split/${d}`
+      if (c === 'generate' && d) return `/coach/${b}/generate`
       if (c) return `/coach/${b}`
       return b ? '/coach' : '/'
     default: return '/'
@@ -133,6 +145,28 @@ export function useGoBack() {
   }, [navigate])
 }
 
+let leaving = false // a finished flow opens its next page at the top
+
+// Done with a flow of several pages (`root` and everything under it): on to
+// `to`, which takes the place of all of them, so Back from there goes to
+// wherever the flow was opened from and never into a finished card.
+export function useLeaveFlow(root) {
+  const navigate = useNavigate()
+  return useCallback((to) => {
+    const arrive = () => {
+      leaving = false
+      navigate(to, { replace: true })
+      requestAnimationFrame(() => window.scrollTo(0, 0))
+    }
+    const idx = stepNow()
+    const n = idx - flowStart(read(), idx, root, to)
+    if (!n) return arrive()
+    leaving = true
+    window.addEventListener('popstate', () => setTimeout(arrive), { once: true })
+    navigate(-n)
+  }, [navigate, root])
+}
+
 // Back returns you to where you were on the page, too. The browser tries once,
 // straight away, when most pages are still loading and too short to scroll; this
 // keeps trying until the page is long enough, you touch it, or it gives up.
@@ -159,7 +193,7 @@ function useKeepScroll() {
     const onPop = () => {
       stop()
       const y = at[stepNow()]
-      if (!y || isChat(hereNow())) return
+      if (leaving || !y || isChat(hereNow())) return
       going = { y, until: performance.now() + GIVE_UP }
       frame = requestAnimationFrame(settle)
     }
