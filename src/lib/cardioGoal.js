@@ -20,17 +20,16 @@
 
 import { cardioInWindow, weekStart } from './dashboardInsights'
 import { convertDistance } from './workoutStats'
-import { plannedDayForDate } from './program'
 
 export const MAX_GOALS = 5
 export const CARD_GOALS = 2
 
 // `step`: what the wheel turns in and picks round to. `add`: the usual build-up.
 export const GOAL_TYPES = {
-  minutes: { label: 'Minutes', unit: 'min', min: 5, max: 600, step: 5, paceStep: 5, add: 10 },
-  kcal: { label: 'Calories', unit: 'cal', min: 1, max: 99999, step: 10, paceStep: 10, add: 100 },
-  distance: { label: 'Distance', unit: 'km', min: 0.1, max: 999, step: 1, paceStep: 0.1, add: 1 },
-  sessions: { label: 'Sessions', unit: '', min: 1, max: 14, step: 1, paceStep: 1, add: 1 },
+  minutes: { label: 'Minutes', unit: 'min', min: 5, max: 600, step: 5, add: 10 },
+  kcal: { label: 'Calories', unit: 'cal', min: 1, max: 99999, step: 10, add: 100 },
+  distance: { label: 'Distance', unit: 'km', min: 0.1, max: 999, step: 1, add: 1 },
+  sessions: { label: 'Sessions', unit: '', min: 1, max: 14, step: 1, add: 1 },
 }
 export const GOAL_BYS = Object.keys(GOAL_TYPES)
 export const USUAL_MINUTES = 150 // the health guideline (WHO: 150–300 a week)
@@ -38,7 +37,6 @@ export const USUAL_MINUTES = 150 // the health guideline (WHO: 150–300 a week)
 const round1 = (n) => Math.round(n * 10) / 10
 const roundFor = (by, n) => (by === 'distance' ? round1(n) : Math.round(n))
 // Steps of 0.1 leave dust behind (0.30000000000000004).
-const upTo = (n, step) => round1(Math.ceil(n / step - 1e-9) * step)
 const nearest = (n, step) => round1(Math.round(n / step) * step)
 const nameKey = (name) => String(name || 'Cardio').trim().toLowerCase()
 
@@ -229,11 +227,6 @@ export function goalLabel({ by, only }) {
   return `${what} · ${only.length > 2 ? `${only.length} activities` : only.join(', ')}`
 }
 
-// Days still open this week, today included unless its cardio is done.
-export function daysLeft(now, doneToday) {
-  return 7 - ((new Date(now).getDay() + 6) % 7) - (doneToday ? 1 : 0)
-}
-
 // Whether today already has cardio that counts for the goal.
 export function doneOn(sessions, now, only = null) {
   const d = new Date(now)
@@ -241,44 +234,6 @@ export function doneOn(sessions, now, only = null) {
   const from = d.getTime()
   d.setDate(d.getDate() + 1)
   return cardioInWindow(sessions || [], 'kg', from, d.getTime(), only).days > 0
-}
-
-// The one line under a bar this week: "60 min to go, 15 min a day".
-export function paceText(week, days) {
-  if (week.reached) return 'Goal reached'
-  const togo = `${amountText(week.left, week)} to go`
-  if (days <= 0) return togo
-  if (days === 1) return `${togo}, 1 day left`
-  if (week.by === 'sessions') return `${togo}, ${days} days left`
-  const daily = upTo(week.left / days, GOAL_TYPES[week.by].paceStep)
-  return `${togo}, ${amountText(daily, week)} a day`
-}
-
-// Your split's rest days still open this week, today included unless its cardio
-// is done. Days you marked off don't count.
-export function restDaysLeft(program, { now = Date.now(), annotations = [], sessions = [], doneToday = false } = {}) {
-  if (!program?.days?.length) return 0
-  let n = 0
-  const open = daysLeft(now, false)
-  for (let i = doneToday ? 1 : 0; i < open; i++) {
-    const d = new Date(now)
-    d.setDate(d.getDate() + i)
-    if (plannedDayForDate(program, d.getTime(), { now, annotations, sessions })?.kind === 'rest') n++
-  }
-  return n
-}
-
-// The same line fitted to those days: "60 min to go. 2 rest days left, 30 min
-// each". '' when there are none, or when it would be too much for one day.
-const MOST_A_DAY = { minutes: 90, kcal: 900 }
-export function restText(week, restDays) {
-  if (week.reached || restDays <= 0) return ''
-  const each = upTo(week.left / restDays, GOAL_TYPES[week.by].paceStep)
-  if (each > (MOST_A_DAY[week.by] ?? Infinity)) return ''
-  const togo = `${amountText(week.left, week)} to go`
-  if (restDays === 1) return `${togo}, 1 rest day left`
-  if (week.by === 'sessions') return `${togo}, ${restDays} rest days left`
-  return `${togo}. ${restDays} rest days left, ${amountText(each, week)} each`
 }
 
 // "Next week 160 min" once reached, else where it's heading.

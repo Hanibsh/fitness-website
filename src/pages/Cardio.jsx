@@ -121,7 +121,7 @@ export default function Cardio() {
   const goalsCard = (
     <Card>
       <SectionHeading icon={Target}>Weekly goals</SectionHeading>
-      <CardioGoals saved={saved} views={views} sessions={sessions || []} program={program} plan={plan} annotations={data?.annotations} dist={dist} weightKg={person.weightKg} now={now} week={week} action={start} />
+      <CardioGoals saved={saved} views={views} sessions={sessions || []} program={program} plan={plan} dist={dist} weightKg={person.weightKg} now={now} week={week} action={start} />
       {week === thisWeek && data && <FriendCardio sessions={data.sessions} />}
     </Card>
   )

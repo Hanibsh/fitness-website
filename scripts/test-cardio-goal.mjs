@@ -157,21 +157,6 @@ check('a goal from a week that isn’t here yet is left out, and an ancient one 
   assert.ok(view(goal(minutes('1800-01-01', 10)), week).weeks.length <= 521)
 })
 
-// ---- The line under the bar ----
-check('pace on every weekday', () => {
-  const w = view(goal(minutes('2026-12-21', 150)), week).now
-  const said = []
-  for (let d = 21; d <= 27; d++) said.push(G.paceText(w, G.daysLeft(at(2026, 12, d), false)))
-  assert.deepEqual(said, ['60 min to go, 10 min a day', '60 min to go, 10 min a day', '60 min to go, 15 min a day', '60 min to go, 15 min a day', '60 min to go, 20 min a day', '60 min to go, 30 min a day', '60 min to go, 1 day left'])
-  assert.equal(G.paceText(w, G.daysLeft(at(2026, 12, 27), true)), '60 min to go')
-})
-check('pace for the other types', () => {
-  const now = (by, value) => view(goal({ from: '2026-12-21', by, value }), week).now
-  assert.equal(G.paceText(now('sessions', 3), 4), '1 to go, 4 days left')
-  assert.equal(G.paceText(now('distance', 13), 4), '1 km to go, 0.3 km a day')
-  assert.equal(G.paceText(now('kcal', 12000), 5), '11,200 cal to go, 2,240 cal a day')
-  assert.equal(G.paceText(now('kcal', 800), 5), 'Goal reached')
-})
 check('today counts as done only for cardio the goal counts', () => {
   const today = [cardio(at(2026, 12, 23, 8), 20, { name: 'Running' })]
   assert.equal(G.doneOn(today, NOW), true)
@@ -180,32 +165,6 @@ check('today counts as done only for cardio the goal counts', () => {
 })
 
 const pick = (by, sessions, o = {}) => G.goalPicks(by, { sessions, now: NOW, ...o }).map((p) => `${p.label} ${p.value}`)
-
-// ---- Rest days ----
-const day = (kind) => ({ id: kind + ++n, kind, name: kind, exercises: [] })
-const fixed = { schedule: 'weekly', days: ['train', 'rest', 'train', 'rest', 'train', 'rest', 'rest'].map(day) }
-check('rest days left on a fixed week', () => {
-  assert.equal(G.restDaysLeft(fixed, { now: NOW }), 3) // Thu, Sat, Sun
-  assert.equal(G.restDaysLeft(fixed, { now: at(2026, 12, 24) }), 3)
-  assert.equal(G.restDaysLeft(fixed, { now: at(2026, 12, 24), doneToday: true }), 2)
-  assert.equal(G.restDaysLeft(fixed, { now: at(2026, 12, 27), doneToday: true }), 0)
-  assert.equal(G.restDaysLeft(fixed, { now: NOW, annotations: [{ date: at(2026, 12, 26), reason: 'sick' }] }), 2)
-  assert.equal(G.restDaysLeft(null, { now: NOW }), 0)
-  assert.equal(G.restDaysLeft({ days: [] }, { now: NOW }), 0)
-})
-check('rest days left on a rotation', () => {
-  const rotation = { schedule: 'rotating', pointer: 0, days: ['train', 'rest', 'train'].map(day) }
-  assert.equal(G.restDaysLeft(rotation, { now: NOW }), 2) // Wed train, Thu rest, Fri, Sat, Sun rest
-})
-check('the line for them, and when it stays away', () => {
-  const now = (by, value) => view(goal({ from: '2026-12-21', by, value }), week).now
-  assert.equal(G.restText(now('minutes', 150), 2), '60 min to go. 2 rest days left, 30 min each')
-  assert.equal(G.restText(now('minutes', 150), 1), '60 min to go, 1 rest day left')
-  assert.equal(G.restText(now('sessions', 4), 3), '2 to go, 3 rest days left')
-  assert.equal(G.restText(now('minutes', 400), 2), '')
-  assert.equal(G.restText(now('minutes', 150), 0), '')
-  assert.equal(G.restText(now('minutes', 90), 2), '')
-})
 
 // ---- Fat loss ----
 const C = await server.ssrLoadModule('/src/lib/calorieTargets.js')
