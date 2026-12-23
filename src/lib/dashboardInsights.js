@@ -345,11 +345,18 @@ export function restSummary(sessions, now = Date.now(), limit = 6) {
 // display unit's system, and net calories (entries logged before calories were
 // stamped add nothing).
 export function cardioThisWeek(sessions, unit = 'kg', now = Date.now()) {
-  return cardioInWindow(sessions, unit, weekStart(now), now + 1)
+  // To the end of the week, not to `now`: a session is saved at noon of its day,
+  // so one from this morning would be missing until then.
+  const end = new Date(weekStart(now))
+  end.setDate(end.getDate() + 7)
+  return cardioInWindow(sessions, unit, weekStart(now), end.getTime())
 }
 
-// The same totals for any window [from, to) — the Cardio page's weeks.
-export function cardioInWindow(sessions, unit, from, to) {
+// The same totals for any window [from, to) — the Cardio page's weeks. `only`:
+// just these movements (names), for a goal that counts some of your cardio.
+export function cardioInWindow(sessions, unit, from, to, only = null) {
+  const nameOf = (n) => String(n || 'Cardio').trim().toLowerCase()
+  const counted = only?.length ? new Set(only.map(nameOf)) : null
   const dist = distanceUnit(unit)
   let minutes = 0
   let distance = 0
@@ -359,7 +366,7 @@ export function cardioInWindow(sessions, unit, from, to) {
     if (!inWindow(s, from, to)) continue
     let any = false
     for (const ex of s.exercises) {
-      if (ex.kind !== 'cardio') continue
+      if (ex.kind !== 'cardio' || (counted && !counted.has(nameOf(ex.name)))) continue
       for (const set of ex.sets) {
         const m = Number(set.duration) || 0
         if (m <= 0) continue

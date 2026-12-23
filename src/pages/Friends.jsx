@@ -78,7 +78,7 @@ export default function Friends() {
                   <span className="min-w-0 flex-1">
                     <span className="block text-[15px] font-medium text-text-primary truncate">{friendName(f)}</span>
                     <span className="block text-[12px] text-text-muted truncate mt-0.5">
-                      {(f.goal?.state === 'asked' && 'Asks for a weekly goal') || activityText(f.activity) || (f.their_shares.length ? 'See their training' : 'Not sharing anything yet')}
+                      {(f.goal?.state === 'asked' && 'Asks for a weekly goal') || (f.cardio?.state === 'asked' && 'Asks for a cardio goal') || activityText(f.activity) || (f.their_shares.length ? 'See their training' : 'Not sharing anything yet')}
                     </span>
                   </span>
                   <ChevronRight className="w-4 h-4 shrink-0 text-text-light group-hover:text-text-primary transition-colors" />

@@ -59,8 +59,8 @@ create table if not exists public.profiles (
   dashboard_layout jsonb,
   -- The order of the Tools page: { order: [ids] } (lib/toolsLayout.js).
   tools_layout jsonb,
-  -- The weekly cardio goal: { by: 'minutes' | 'kcal', value }, or {} once removed
-  -- (lib/cardioGoal.js).
+  -- The weekly cardio goals: { goals: [...] } (lib/cardioGoal.js). The first
+  -- version kept a single { by, value }.
   cardio_goal jsonb,
   -- The Photos card (section 2l): [{ path, x, y, zoom }], in order. x/y/zoom are
   -- the crop; the files themselves are never cropped.
@@ -1321,6 +1321,12 @@ alter table public.friendships add column if not exists goal_by uuid;
 alter table public.friendships add column if not exists inviter_goal int check (inviter_goal between 1 and 7);
 alter table public.friendships add column if not exists friend_goal int check (friend_goal between 1 and 7);
 alter table public.friendships add column if not exists goal_week date;
+-- The weekly cardio goal, the same way, in minutes. Never calories: together
+-- with the minutes they give away someone's bodyweight.
+alter table public.friendships add column if not exists cardio_by uuid;
+alter table public.friendships add column if not exists inviter_cardio int check (inviter_cardio between 5 and 600);
+alter table public.friendships add column if not exists friend_cardio int check (friend_cardio between 5 and 600);
+alter table public.friendships add column if not exists cardio_week date;
 
 create table if not exists public.friend_messages (
   id uuid primary key default gen_random_uuid(),
@@ -1870,6 +1876,85 @@ returns json language sql stable security definer set search_path = public as $$
   ) from f;
 $$;
 
+-- ---- The weekly cardio goal ----
+-- Asked, accepted and stopped like the one above, in minutes of cardio a week.
+
+create or replace function public.friend_cardio_ask(p_id uuid, p_mine int, p_theirs int)
+returns boolean language plpgsql security definer set search_path = public as $$
+begin
+  if p_mine is null or p_theirs is null or p_mine not between 5 and 600 or p_theirs not between 5 and 600 then
+    raise exception 'bad_goal';
+  end if;
+  update public.friendships set
+      cardio_by = auth.uid(),
+      cardio_week = null,
+      inviter_cardio = case when inviter_id = auth.uid() then p_mine else p_theirs end,
+      friend_cardio = case when inviter_id = auth.uid() then p_theirs else p_mine end
+    where id = p_id and status = 'active' and auth.uid() in (inviter_id, friend_id) and cardio_by is null;
+  return found;
+end;
+$$;
+
+create or replace function public.friend_cardio_accept(p_id uuid, p_mine int, p_theirs int, p_today date default null)
+returns boolean language plpgsql security definer set search_path = public as $$
+begin
+  update public.friendships set cardio_week = date_trunc('week', public.friend_today(p_today))::date
+    where id = p_id and status = 'active' and auth.uid() in (inviter_id, friend_id)
+      and cardio_by <> auth.uid() and cardio_week is null
+      and inviter_cardio = case when inviter_id = auth.uid() then p_mine else p_theirs end
+      and friend_cardio = case when inviter_id = auth.uid() then p_theirs else p_mine end;
+  return found;
+end;
+$$;
+
+create or replace function public.friend_cardio_stop(p_id uuid)
+returns void language sql security definer set search_path = public as $$
+  update public.friendships set cardio_by = null, cardio_week = null, inviter_cardio = null, friend_cardio = null
+    where id = p_id and auth.uid() in (inviter_id, friend_id);
+$$;
+
+-- Minutes of cardio in one session's exercises. Internal.
+create or replace function public.friend_cardio_minutes(p_exercises jsonb)
+returns numeric language sql immutable set search_path = public as $$
+  select coalesce(sum(greatest(public.friend_num(s->>'duration'), 0)), 0)
+  from jsonb_array_elements(case when jsonb_typeof(p_exercises) = 'array' then p_exercises else '[]'::jsonb end) e,
+    jsonb_array_elements(case when jsonb_typeof(e->'sets') = 'array' then e->'sets' else '[]'::jsonb end) s
+  where e->>'kind' = 'cardio';
+$$;
+
+-- The goal as the asker sees it: like friend_goal_of, adding up minutes.
+-- Internal.
+create or replace function public.friend_cardio_of(p_id uuid, p_today date)
+returns json language sql stable security definer set search_path = public as $$
+  with f as (
+    select *, inviter_id = auth.uid() as i_invited, date_trunc('week', p_today)::date as monday
+    from public.friendships
+    where id = p_id and status = 'active' and auth.uid() in (inviter_id, friend_id) and cardio_by is not null
+  ), counts as (
+    select s.user_id, date_trunc('week', (s.date at time zone 'UTC')::date)::date as w,
+      round(sum(public.friend_cardio_minutes(s.exercises)))::int as n
+    from f join public.sessions s on s.user_id in (f.inviter_id, f.friend_id)
+    where (s.date at time zone 'UTC')::date between f.cardio_week and p_today
+    group by 1, 2
+  ), made as (
+    select a.w, a.w + (row_number() over (order by a.w desc))::int * 7 as run
+    from f
+    join counts a on a.user_id = f.inviter_id and a.n >= f.inviter_cardio
+    join counts b on b.user_id = f.friend_id and b.w = a.w and b.n >= f.friend_cardio
+  ), newest as (
+    select w, run from made order by w desc limit 1
+  )
+  select json_build_object(
+    'state', case when f.cardio_week is not null then 'on' when f.cardio_by = auth.uid() then 'sent' else 'asked' end,
+    'mine', case when i_invited then inviter_cardio else friend_cardio end,
+    'theirs', case when i_invited then friend_cardio else inviter_cardio end,
+    'my_minutes', case when cardio_week is not null then coalesce((select n from counts where user_id = auth.uid() and w = monday), 0) end,
+    'their_minutes', case when cardio_week is not null then coalesce((select n from counts where user_id <> auth.uid() and w = monday), 0) end,
+    'weeks', case when cardio_week is not null and (select w from newest) >= monday - 7
+      then (select count(*) from made where run = (select run from newest)) else 0 end
+  ) from f;
+$$;
+
 -- Everything the friends page needs, in one go.
 create or replace function public.friends_list(p_today date default null)
 returns json language sql stable security definer set search_path = public as $$
@@ -1894,6 +1979,7 @@ returns json language sql stable security definer set search_path = public as $$
       'next', case when m.status = 'active' and 'split' = any (m.their_shares)
         then public.friend_next(m.id, p_today) end,
       'goal', case when m.status = 'active' then public.friend_goal_of(m.id, public.friend_today(p_today)) end,
+      'cardio', case when m.status = 'active' then public.friend_cardio_of(m.id, public.friend_today(p_today)) end,
       'last', (select json_build_object('body', left(x.body, 120), 'mine', x.sender_id = auth.uid(), 'created_at', x.created_at)
         from public.friend_messages x where x.friendship_id = m.id and m.status = 'active' order by x.created_at desc limit 1),
       'unread', (select count(*) from public.friend_messages x
@@ -1916,6 +2002,8 @@ returns json language sql stable security definer set search_path = public as $$
     'requests', (select count(*) from public.friendships
       where (inviter_id = auth.uid() and status = 'pending')
         or (auth.uid() in (inviter_id, friend_id) and status = 'active' and goal_by <> auth.uid() and goal_week is null))
+      + (select count(*) from public.friendships
+      where auth.uid() in (inviter_id, friend_id) and status = 'active' and cardio_by <> auth.uid() and cardio_week is null)
   );
 $$;
 
@@ -1966,7 +2054,8 @@ grant execute on function
   public.friend_report(uuid, text, text), public.friend_set_shares(uuid, text[]),
   public.friends_list(date), public.friends_news(), public.friend_workouts(uuid, int), public.friend_records(uuid),
   public.friend_split(uuid, date), public.friend_send(uuid, text), public.friend_read(uuid),
-  public.friend_goal_ask(uuid, int, int), public.friend_goal_accept(uuid, int, int, date), public.friend_goal_stop(uuid)
+  public.friend_goal_ask(uuid, int, int), public.friend_goal_accept(uuid, int, int, date), public.friend_goal_stop(uuid),
+  public.friend_cardio_ask(uuid, int, int), public.friend_cardio_accept(uuid, int, int, date), public.friend_cardio_stop(uuid)
   to authenticated;
 
 -- Live messages and requests (Realtime applies the select policies above).

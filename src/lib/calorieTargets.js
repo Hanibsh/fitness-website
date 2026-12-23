@@ -32,6 +32,14 @@ const deficitKcal = (weightKg, percent) => Math.round((weightKg * (percent / 100
 // moving more, not eating less.
 export const CALORIE_FLOOR = { male: 1500, female: 1400 }
 
+// "Burn more": the extra calories a day the TDEE calculator starts on, and what
+// a calorie goal for fat loss is built from.
+export const BURN_MORE_KCAL = 250
+
+// A week's cardio calories for a cut: seven days of that, or of what the floor
+// leaves for movement when it's more. `target` is a calorieTargets() entry.
+export const fatLossKcal = (target) => 7 * Math.max(BURN_MORE_KCAL, target?.moveKcal || 0)
+
 // A deficit target held at the floor. `moveKcal` is the part of the deficit the
 // floor stops eating from covering, which has to be burned with extra movement.
 function deficitTarget(tdee, weightKg, percent, sex) {

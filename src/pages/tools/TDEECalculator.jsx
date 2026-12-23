@@ -14,7 +14,7 @@ import { proteinRange, macroSplit, macroLimits, shiftMacro, MACRO_STEP_PCT, FAT_
 import { macroFoods, foodKcal } from '../../data/macroFoods'
 import { CARDIO_PRESETS, netKcalPerMin, durationParts, kmhToMph } from '../../lib/cardio'
 import { estimateTdee } from '../../lib/tdee'
-import { loseSpeeds, gainOptions, recompOptions, GOAL_DEFAULT_TARGET, DEFAULT_TARGET, CALORIE_FLOOR, calorieTargets } from '../../lib/calorieTargets'
+import { BURN_MORE_KCAL, loseSpeeds, gainOptions, recompOptions, GOAL_DEFAULT_TARGET, DEFAULT_TARGET, CALORIE_FLOOR, calorieTargets } from '../../lib/calorieTargets'
 import HeightField from '../../components/HeightField'
 import StepsField from '../../components/StepsField'
 import NumberWheel from '../../components/NumberWheel'
@@ -55,7 +55,7 @@ export default function TDEECalculator() {
   const [result, setResult] = useState(null)
   const [error, setError] = useState('')
   const [targetId, setTargetId] = useState(null)
-  const [burnChoice, setBurnChoice] = useState(250)
+  const [burnChoice, setBurnChoice] = useState(BURN_MORE_KCAL)
   const [burnBy, setBurnBy] = useState('kcal')
   const [burnMinutes, setBurnMinutes] = useState(30)
   // A hand-adjusted split, as calories per macro, for one target only:
@@ -205,9 +205,9 @@ export default function TDEECalculator() {
   // selected target's floor gap when it has one) to see how long each takes,
   // or a few set times to see what each burns. A remembered "gap" choice
   // falls back once it's gone.
-  const burnOptions = [200, 250, 300].map(v => ({ value: v, label: `${v} cal` }))
+  const burnOptions = [200, BURN_MORE_KCAL, 300].map(v => ({ value: v, label: `${v} cal` }))
   if (selected?.floored) burnOptions.push({ value: 'gap', label: `Gap ${selected.moveKcal}` })
-  const burn = burnOptions.some(o => o.value === burnChoice) ? burnChoice : 250
+  const burn = burnOptions.some(o => o.value === burnChoice) ? burnChoice : BURN_MORE_KCAL
   const burnKcal = burn === 'gap' ? selected.moveKcal : burn
   const minuteOptions = [20, 30, 45, 60].map((m) => ({ value: m, label: `${m} min` }))
   const speedLabel = (kmh) => unit === 'imperial' ? `${(Math.round(kmhToMph(kmh) * 10) / 10)} mph` : `${kmh} km/h`

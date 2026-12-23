@@ -1,25 +1,29 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { ChevronLeft, ChevronRight, ChevronDown, HeartPulse, BarChart3, Activity, List } from 'lucide-react'
+import { ChevronLeft, ChevronRight, ChevronDown, HeartPulse, Target, BarChart3, Activity, List } from 'lucide-react'
 import Card from '../components/Card'
 import GlideSwitch from '../components/GlideSwitch'
 import SectionHeading from '../components/SectionHeading'
 import MiniStat from '../components/MiniStat'
-import CardioGoal from '../components/CardioGoal'
+import CardioGoals from '../components/CardioGoals'
+import FriendCardio from '../components/FriendCardio'
 import SessionSummary from '../components/SessionSummary'
 import { useAuth } from '../lib/auth'
-import { getHistory, getProgram, getUnit } from '../lib/workoutStore'
-import { fetchRemoteHistory, fetchRemoteProgram } from '../lib/workoutRemote'
+import { getDayAnnotations, getDraft, getHistory, getProgram, getUnit } from '../lib/workoutStore'
+import { fetchRemoteDayAnnotations, fetchRemoteHistory, fetchRemoteProgram } from '../lib/workoutRemote'
 import { readSnapshot } from '../lib/snapshot'
 import { useStoredState } from '../lib/useStoredState'
-import { useCardioGoal } from '../lib/useCardioGoal'
+import { useCardioGoals } from '../lib/useCardioGoals'
+import { countsAll, doneOn, goalViews } from '../lib/cardioGoal'
 import { usePlanPerson } from '../lib/profilePrefill'
 import { weekStart } from '../lib/dashboardInsights'
 import { cardioWeek, cardioRange, CARDIO_RANGES, cardioEntries, cardioDays, cardioByActivity, shiftWeek } from '../lib/cardioStats'
 import { W, niceScale, useChartAxis, labelWidth } from '../lib/chartAxis'
 import { weeklyCardio } from '../lib/cardioPlan'
-import { scheduleMode } from '../lib/program'
+import { hasPlannedWork, scheduleMode, todayPlan } from '../lib/program'
+import { liveDraft } from '../lib/draftState'
 import { formatDuration } from '../lib/cardio'
+import { distanceUnit } from '../lib/workoutStats'
 import BackButton from '../components/BackButton'
 
 // Your cardio in full — /cardio, opened from the dashboard's Cardio card:
@@ -51,14 +55,14 @@ function useCardioData() {
   const { user } = useAuth()
   const [data, setData] = useState(() => {
     const snap = user ? readSnapshot(user.id) : null
-    return snap?.sessions ? { sessions: snap.sessions, program: snap.program || getProgram() } : null
+    return snap?.sessions ? { sessions: snap.sessions, program: snap.program || getProgram(), annotations: snap.annotations || [] } : null
   })
   useEffect(() => {
     let cancelled = false
-    const local = () => ({ sessions: getHistory(), program: getProgram() })
+    const local = () => ({ sessions: getHistory(), program: getProgram(), annotations: getDayAnnotations() })
     const load = user
-      ? Promise.all([fetchRemoteHistory(user.id), fetchRemoteProgram(user.id)])
-          .then(([sessions, program]) => ({ sessions: sessions || [], program: program || getProgram() }))
+      ? Promise.all([fetchRemoteHistory(user.id), fetchRemoteProgram(user.id), fetchRemoteDayAnnotations(user.id).catch(() => [])])
+          .then(([sessions, program, annotations]) => ({ sessions: sessions || [], program: program || getProgram(), annotations: annotations || [] }))
           .catch(local)
       : Promise.resolve(local())
     load.then((d) => { if (!cancelled) setData(d) })
@@ -70,10 +74,11 @@ function useCardioData() {
 export default function Cardio() {
   const data = useCardioData()
   const person = usePlanPerson()
-  const { goal, save: saveGoal } = useCardioGoal()
+  const saved = useCardioGoals()
   const unit = getUnit()
   const now = useMemo(() => Date.now(), [])
   const thisWeek = weekStart(now)
+  const dist = distanceUnit(unit)
   const sessions = data?.sessions
   const program = data?.program
 
@@ -98,6 +103,29 @@ export default function Cardio() {
     return t.sessions > 0 ? t : null
   }, [program, person.weightKg])
 
+  const views = useMemo(() => goalViews(saved.goals, sessions || [], { dist, now }), [saved.goals, sessions, dist, now])
+  // A rest day with a goal still open: start from here. Not over a workout
+  // that's going, and not once today's cardio is in.
+  const today = data ? todayPlan(program, { now, annotations: data.annotations }) : null
+  const canStart =
+    today?.status === 'rest' && week === thisWeek && views.some((v) => !v.now.reached) && !doneOn(sessions, now) && !liveDraft(getDraft())
+  const start = canStart && entries.length > 0 && (
+    <Link
+      to="/log"
+      state={hasPlannedWork(today.day) ? { startPlannedDay: today.day.id } : { logCardio: true }}
+      className="inline-flex items-center gap-1.5 bg-text-primary text-cream font-medium px-4 py-2 border border-text-primary no-underline text-[13px] hover:bg-accent-hover transition-colors"
+    >
+      <Activity className="w-3.5 h-3.5" /> Start cardio
+    </Link>
+  )
+  const goalsCard = (
+    <Card>
+      <SectionHeading icon={Target}>Weekly goals</SectionHeading>
+      <CardioGoals saved={saved} views={views} sessions={sessions || []} program={program} plan={plan} annotations={data?.annotations} dist={dist} weightKg={person.weightKg} now={now} week={week} action={start} />
+      {week === thisWeek && data && <FriendCardio sessions={data.sessions} />}
+    </Card>
+  )
+
   if (!data) {
     return (
       <Shell>
@@ -118,8 +146,8 @@ export default function Cardio() {
           >
             <Activity className="w-3.5 h-3.5" /> Log cardio
           </Link>
-          <CardioGoal goal={goal} onSave={saveGoal} totals={totals} plan={plan} weightKg={person.weightKg} className="mt-5" />
         </Card>
+        <div className="mt-3">{goalsCard}</div>
       </Shell>
     )
   }
@@ -144,21 +172,22 @@ export default function Cardio() {
         {/* ---- One week ------------------------------------------------------ */}
         <Card>
           <SectionHeading icon={HeartPulse} right={weekNav}>{weekTitle}</SectionHeading>
-          <CardioGoal goal={goal} onSave={saveGoal} totals={totals} plan={plan} weightKg={person.weightKg} past={!isThisWeek} className="mb-4" />
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
-            <MiniStat label="Sessions" value={totals.days} sub={isThisWeek && plan ? `of ${plan.sessions} planned` : null} />
-            <MiniStat label="Minutes" value={fmt(totals.minutes)} sub={isThisWeek && plan?.minutes && goal.by !== 'minutes' ? `of ${fmt(plan.minutes)} planned` : null} />
+            <MiniStat label="Sessions" value={totals.days} sub={isThisWeek && plan && !countsAll(views, 'sessions') ? `of ${plan.sessions} planned` : null} />
+            <MiniStat label="Minutes" value={fmt(totals.minutes)} sub={isThisWeek && plan?.minutes && !countsAll(views, 'minutes') ? `of ${fmt(plan.minutes)} planned` : null} />
             <MiniStat label="Distance" value={totals.distance ? `${totals.distance} ${totals.distanceUnit}` : '—'} />
             <MiniStat label="Calories" value={totals.kcal ? fmt(totals.kcal) : '—'} />
           </div>
         </Card>
+
+        {goalsCard}
 
         {/* ---- Over time ----------------------------------------------------- */}
         <Card>
           <SectionHeading icon={BarChart3}>Over time</SectionHeading>
           <GlideSwitch options={RANGE_OPTIONS} value={rangeId} onChange={setRangeId} label="Range" itemClass={SWITCH_ITEM} className="mb-2" />
           <GlideSwitch options={METRIC_OPTIONS} value={metric} onChange={setMetric} label="Measure" itemClass={SWITCH_ITEM} className="mb-5" />
-          <RangeBars key={rangeId} range={range} metric={metric} plan={plan} goal={goal} selected={week} onSelect={setWeek} />
+          <RangeBars key={rangeId} range={range} metric={metric} plan={plan} goals={views} selected={week} onSelect={setWeek} />
         </Card>
 
         {/* ---- By activity --------------------------------------------------- */}
@@ -315,14 +344,23 @@ function barTitle(start, kind) {
   return String(d.getFullYear())
 }
 
-function RangeBars({ range, metric, plan, goal, selected, onSelect }) {
+function RangeBars({ range, metric, plan, goals, selected, onSelect }) {
   const { kind, buckets } = range
   const [hover, setHover] = useState(null)
   const [picked, setPicked] = useState(null)
   const value = (b) => b[metric] || 0
-  const isGoal = goal.by === metric
-  const lineValue = kind !== 'week' ? null : isGoal ? goal.value : metric === 'minutes' ? plan?.minutes : metric === 'kcal' ? plan?.kcal : null
-  const top = Math.max(lineValue || 0, ...buckets.map(value))
+  // The dashed line, per bar: what the goal asked that week (the first one that
+  // counts all your cardio), or the plan when you have no goal for this number.
+  const goalView = goals.find((g) => g.now.by === metric && !g.now.only)
+  const planValue = metric === 'minutes' ? plan?.minutes : metric === 'kcal' ? plan?.kcal : null
+  const lineFor = (b) => {
+    if (kind !== 'week') return null
+    if (!goalView) return planValue || null
+    const week = goalView.weeks.find((w) => w.start === b.start)
+    return week?.by === metric && !week.only ? week.value : null
+  }
+  const lines = buckets.map(lineFor)
+  const top = Math.max(...lines.map((v) => v || 0), ...buckets.map(value))
   const scale = niceScale(0, top > 0 ? top : 1, 4)
   const axis = useChartAxis(scale.labels, { heightPx: CHART_PX })
   const { ref, k, h, fontSize, pad, plotW, plotH, yLabelX, yLabelDy, dateY } = axis
@@ -347,7 +385,7 @@ function RangeBars({ range, metric, plan, goal, selected, onSelect }) {
     <div>
       <p className="text-[12px] text-text-muted mb-2 min-h-[18px]">
         {readout ? `${barTitle(readout.start, kind)}: ${fmt(value(readout))}${suffix}` : ''}
-        {lineValue ? ` · ${isGoal ? 'goal' : 'plan'} ${fmt(lineValue)}${suffix}` : ''}
+        {readout && lineFor(readout) ? ` · ${goalView ? 'goal' : 'plan'} ${fmt(lineFor(readout))}${suffix}` : ''}
       </p>
       <svg ref={ref} viewBox={`0 0 ${W} ${h}`} className="w-full h-auto select-none" onMouseLeave={() => setHover(null)}>
         {scale.values.map((v, i) => (
@@ -412,12 +450,10 @@ function RangeBars({ range, metric, plan, goal, selected, onSelect }) {
             </g>
           )
         })}
-        {lineValue > 0 && (
-          <line
-            x1={pad.l}
-            y1={yFor(lineValue)}
-            x2={W - pad.r}
-            y2={yFor(lineValue)}
+        {lines.some(Boolean) && (
+          <path
+            d={lines.map((v, i) => (v ? `${lines[i - 1] ? 'L' : 'M'} ${pad.l + i * band} ${yFor(v)} H ${pad.l + (i + 1) * band}` : '')).join(' ')}
+            fill="none"
             stroke="currentColor"
             className="text-text-muted pointer-events-none"
             strokeWidth={1.25 * k}

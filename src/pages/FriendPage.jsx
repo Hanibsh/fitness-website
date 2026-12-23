@@ -61,6 +61,7 @@ export default function FriendPage() {
             </div>
 
             <FriendGoal key={`goal ${id}`} friend={friend} reload={reload} />
+            <FriendGoal key={`cardio ${id}`} kind="cardio" friend={friend} reload={reload} />
             <FriendTraining key={id} friend={friend} unit={getUnit()} />
             <FriendShares key={`shares ${id}`} friend={friend} onSaved={reload} />
 

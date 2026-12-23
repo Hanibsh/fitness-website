@@ -5,7 +5,7 @@ import Card from './Card'
 import SectionHeading from './SectionHeading'
 import SeeAllLink from './SeeAllLink'
 import MiniStat from './MiniStat'
-import CardioGoal from './CardioGoal'
+import CardioGoals from './CardioGoals'
 import StatusChip from './StatusChip'
 import { planAdherence, liftProgress, strengthLevels, effortSummary, restSummary, cardioThisWeek, trainingTime } from '../lib/dashboardInsights'
 import { reasonLabel } from '../lib/dayLog'
@@ -15,7 +15,8 @@ import { scheduleMode } from '../lib/program'
 import { convertWeight, formatRest, LATERALITY_LABELS } from '../lib/workoutStats'
 import { formatDuration } from '../lib/dashboard'
 import { useDailyTargets } from '../lib/useDailyTargets'
-import { useCardioGoal } from '../lib/useCardioGoal'
+import { useCardioGoals } from '../lib/useCardioGoals'
+import { countsAll, goalViews } from '../lib/cardioGoal'
 import { recentPRs } from '../lib/dashboard'
 import { topLiftChange } from '../lib/progress'
 import { bodyFatTrend } from '../lib/weeklyLog'
@@ -229,7 +230,7 @@ export function RestTimesCard({ sessions, now }) {
 
 // ---- Cardio ------------------------------------------------------------------------------
 export function CardioCard({ sessions, program, unit, weightKg, now }) {
-  const { goal, save } = useCardioGoal()
+  const saved = useCardioGoals()
   const done = useMemo(() => cardioThisWeek(sessions, unit, now), [sessions, unit, now])
   // A plan only reads as "this week" on a fixed week; a rotation's cycle isn't 7 days.
   const plan = useMemo(
@@ -237,14 +238,15 @@ export function CardioCard({ sessions, program, unit, weightKg, now }) {
     [program, weightKg]
   )
   const planned = plan && plan.sessions > 0 ? plan : null
+  const views = useMemo(() => goalViews(saved.goals, sessions, { dist: done.distanceUnit, now }), [saved.goals, sessions, done.distanceUnit, now])
   const seeAll = <SeeAllLink to="/cardio" />
   return (
     <Card>
       <SectionHeading icon={HeartPulse} right={seeAll}>Cardio this week</SectionHeading>
-      <CardioGoal goal={goal} onSave={save} totals={done} plan={planned} weightKg={weightKg} className="mb-4" />
+      <CardioGoals card saved={saved} views={views} sessions={sessions} program={program} plan={planned} dist={done.distanceUnit} weightKg={weightKg} now={now} className="mb-4" />
       <div className="grid grid-cols-2 sm:grid-cols-4 card-s:grid-cols-2 gap-2.5">
-        <MiniStat label="Sessions" value={done.days} sub={planned ? `of ${planned.sessions} planned` : null} />
-        <MiniStat label="Minutes" value={fmt(done.minutes)} sub={planned?.minutes && goal.by !== 'minutes' ? `of ${fmt(planned.minutes)} planned` : null} />
+        <MiniStat label="Sessions" value={done.days} sub={planned && !countsAll(views, 'sessions') ? `of ${planned.sessions} planned` : null} />
+        <MiniStat label="Minutes" value={fmt(done.minutes)} sub={planned?.minutes && !countsAll(views, 'minutes') ? `of ${fmt(planned.minutes)} planned` : null} />
         <MiniStat label="Distance" value={done.distance ? `${done.distance} ${done.distanceUnit}` : '—'} />
         <MiniStat label="Calories" value={done.kcal ? fmt(done.kcal) : '—'} />
       </div>

@@ -13,6 +13,7 @@ import { dirname, join } from 'node:path'
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..')
 const server = await createServer({ root: ROOT, server: { middlewareMode: true }, appType: 'custom', logLevel: 'error' })
 const f = await server.ssrLoadModule('/src/lib/friends.js')
+const goals = await server.ssrLoadModule('/src/lib/friendGoals.js')
 const back = await server.ssrLoadModule('/src/lib/back.js')
 const invite = await server.ssrLoadModule('/src/lib/pendingInvite.js')
 
@@ -49,10 +50,15 @@ is('card: nothing shared', [f.friendLine(pal(), now), f.friendLine(pal({ goal: g
 is('card: before the SQL is run again', f.friendLine({ status: 'active', their_shares: [], activity: null }, now), 'Not sharing anything yet')
 const many = ['a', 'b', 'c', 'd'].map((id) => pal({ id })).concat(pal({ id: 'on', goal: goal() }), pal({ id: 'ask', goal: goal({ state: 'asked' }) }), pal({ id: 'no', status: 'waiting' }))
 is('card: questions, goals, then the rest', [f.cardFriends(many).shown.map((x) => x.id), f.cardFriends(many).more], [['ask', 'on', 'a'], 3])
+is('cardio question', f.goalAskText(pal({ cardio: goal({ state: 'asked', mine: 90, theirs: 120 }) }), 'cardio'), 'You 90 min, Anna 120 min a week.')
+is('card: a cardio question', [f.friendLine(pal({ cardio: goal({ state: 'asked' }) }), now), f.cardFriends([pal({ id: 'a' }), pal({ id: 'c', cardio: goal({ state: 'asked' }) })]).shown[0].id], ['Asks for a cardio goal', 'c'])
 const ago = (n) => new Date(now.getFullYear(), now.getMonth(), now.getDate() - n, 12).getTime()
 const weekday = (now.getDay() + 6) % 7
 is('your count from this device', f.withMyDays(pal({ goal: goal({ my_days: 0 }) }), [{ date: ago(0) }, { date: ago(0) + 3600000 }, { date: ago(weekday + 1) }, { date: ago(-1) }], now.getTime()).goal.my_days, 1)
 is('…never below the server’s', f.withMyDays(pal({ goal: goal({ my_days: 3 }) }), [], now.getTime()).goal.my_days, 3)
+const walked = (date, duration) => ({ date, exercises: [{ kind: 'cardio', name: 'Walk', sets: [{ duration }] }] })
+const mins = (mine, sessions) => goals.withMine(pal({ cardio: { state: 'on', mine: 90, theirs: 90, my_minutes: mine, their_minutes: 0, weeks: 0 } }), sessions, now.getTime()).cardio.my_minutes
+is('your cardio from this device', [mins(0, [walked(ago(0), '40'), walked(ago(weekday + 1), '99')]), mins(60, [])], [40, 60])
 is('cheer', [0, 1, 2].map((n) => f.cheerFor(pal({ activity: { last_day: f.localDay(new Date(ago(n))), streak: 1 } }), now)), ['Nice work today!', 'Nice work yesterday!', ''])
 is('no cheer when they don’t share it', f.cheerFor(pal(), now), '')
 

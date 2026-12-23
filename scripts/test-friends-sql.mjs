@@ -259,6 +259,41 @@ check('a missed week starts it over', (await listed(ANNA)).goal.weeks === 1, (aw
 check('either side can stop', (await call(CARL, 'friend_goal_stop', AB), (await listed(ANNA)).goal !== null) && (await call(BO, 'friend_goal_stop', AB), (await listed(ANNA)).goal === null))
 await db.query('delete from sessions where user_id = $1', [BO])
 
+// ---- The weekly cardio goal ----------------------------------------------------------
+// Anna walked 20 minutes today; every switch is still off.
+check('no cardio goal to begin with', (await listed(ANNA)).cardio === null)
+for (const bad of [[4, 90], [90, 601], [null, 90]]) check(`a cardio goal of ${bad} is refused`, (await refused(call(ANNA, 'friend_cardio_ask', AB, ...bad))) === 'bad_goal')
+check('cardio: a stranger can’t ask', (await call(CARL, 'friend_cardio_ask', AB, 60, 60)) === false)
+check('cardio: Anna asks', (await call(ANNA, 'friend_cardio_ask', AB, 15, 90)) === true)
+check('cardio: asking shows no minutes yet', JSON.stringify((await listed(BO)).cardio) === '{"state":"asked","mine":90,"theirs":15,"my_minutes":null,"their_minutes":null,"weeks":0}', (await listed(BO)).cardio)
+check('cardio: news for Bo only', (await call(BO, 'friends_news')).requests === 1 && (await call(ANNA, 'friends_news')).requests === 0)
+await call(ANNA, 'friend_goal_ask', AB, 3, 3)
+check('both goals can be asked at once', (await call(BO, 'friends_news')).requests === 2 && (await listed(BO)).goal.state === 'asked')
+await call(ANNA, 'friend_goal_stop', AB)
+check('stopping one leaves the other', (await listed(BO)).goal === null && (await listed(BO)).cardio.state === 'asked')
+check('cardio: not your own, not a stranger, not other numbers', (await call(ANNA, 'friend_cardio_accept', AB, 15, 90)) === false && (await call(CARL, 'friend_cardio_accept', AB, 90, 15)) === false && (await call(BO, 'friend_cardio_accept', AB, 90, 20)) === false)
+check('cardio: no asking over a question', (await call(BO, 'friend_cardio_ask', AB, 60, 60)) === false)
+check('cardio: Bo accepts', (await call(BO, 'friend_cardio_accept', AB, 90, 15)) === true && (await call(BO, 'friends_news')).requests === 0)
+check('cardio: no writing it by hand', (await as(BO, 'update friendships set friend_cardio = 5 where id = $1 returning id', [AB])).length === 0)
+const cardioNow = await listed(BO)
+check('cardio: minutes this week, with every switch off', JSON.stringify(cardioNow.cardio) === '{"state":"on","mine":90,"theirs":15,"my_minutes":0,"their_minutes":20,"weeks":0}', cardioNow.cardio)
+check('cardio: …and opens nothing else', cardioNow.activity === null && cardioNow.goal === null && (await call(BO, 'friend_workouts', AB)) === null && (await as(BO, 'select * from sessions where user_id = $1', [ANNA])).length === 0)
+check('cardio: …no calories, heart rate or weight in it', leaks(cardioNow).length === 0, leaks(cardioNow))
+const walk = (...d) => [null, { kind: 'cardio', sets: null }, { kind: 'strength', sets: [{ duration: '500' }] }, { kind: 'cardio', name: 'Walk', sets: d.map((duration) => ({ duration, kcal: 288 })) }]
+await log(BO, 0, 'Bo', walk('45.5', '44.6', '', 'abc', -10, null))
+check('cardio: intervals add up, junk and lifting don’t count', (await listed(ANNA)).cardio.their_minutes === 90, (await listed(ANNA)).cardio)
+check('cardio: this week counts once you both made it', (await listed(ANNA)).cardio.weeks === 1)
+await db.query('update friendships set cardio_week = $1 where id = $2', [iso(weekday + 14), AB])
+await log(BO, 14, 'Bo', walk('90'))
+await log(ANNA, 14, 'Walk', walk('15'))
+check('cardio: a missed week starts it over', (await listed(ANNA)).cardio.weeks === 1)
+await log(BO, 7, 'Bo', walk('90'))
+await log(ANNA, 7, 'Walk', walk('15'))
+check('cardio: three in a row, for both', (await listed(ANNA)).cardio.weeks === 3 && (await listed(BO)).cardio.weeks === 3)
+check('cardio: either side can stop, a stranger can’t', (await call(CARL, 'friend_cardio_stop', AB), (await listed(ANNA)).cardio !== null) && (await call(BO, 'friend_cardio_stop', AB), (await listed(ANNA)).cardio === null))
+await db.query('delete from sessions where user_id = $1', [BO])
+await db.query(`delete from sessions where name = 'Walk'`)
+
 // ---- Strangers, the coach, signed out --------------------------------------------
 await call(ANNA, 'friend_set_shares', AB, ['activity', 'workouts', 'records', 'split'])
 await call(BO, 'friend_send', AB, '  See you at 6?  ')
@@ -267,8 +302,8 @@ for (const [who, u] of [['a stranger', CARL], ['the coach', LEON]]) {
   check(`${who} sees no friendship or message`, (await as(u, 'select * from friendships')).length === 0 && (await as(u, 'select * from friend_messages')).length === 0)
   check(`${who} can’t text, block, remove or report`, (await refused(call(u, 'friend_send', AB, 'x'))) === 'not_friends' && (await call(u, 'friend_block', AB)) === false && (await call(u, 'friend_report', AB, 'spam')) === false && (await call(u, 'friend_remove', AB), (await call(ANNA, 'friends_list')).friends.length === 1))
 }
-for (const f of [...reads, 'friend_read', 'friend_remove', 'friend_goal_stop']) check(`signed out: ${f} refused`, /permission denied/.test(await refused(call(null, f, AB))))
-for (const [f, args] of [['friend_name', [ANNA]], ['friend_sharing', [AB, 'workouts']], ['friend_activity_of', [ANNA, iso(0)]], ['friend_goal_of', [AB, iso(0)]], ['friend_next', [AB, iso(0)]]]) {
+for (const f of [...reads, 'friend_read', 'friend_remove', 'friend_goal_stop', 'friend_cardio_stop']) check(`signed out: ${f} refused`, /permission denied/.test(await refused(call(null, f, AB))))
+for (const [f, args] of [['friend_name', [ANNA]], ['friend_sharing', [AB, 'workouts']], ['friend_activity_of', [ANNA, iso(0)]], ['friend_goal_of', [AB, iso(0)]], ['friend_cardio_of', [AB, iso(0)]], ['friend_cardio_minutes', ['[]']], ['friend_next', [AB, iso(0)]]]) {
   check(`${f} can’t be called directly`, /permission denied/.test(await refused(call(BO, f, ...args))))
 }
 // A coach sees their client's training, but not through friends, nor their friends.

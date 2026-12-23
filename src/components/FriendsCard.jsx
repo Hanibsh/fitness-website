@@ -7,7 +7,8 @@ import SectionHeading from './SectionHeading'
 import SeeAllLink from './SeeAllLink'
 import { useAuth } from '../lib/auth'
 import { useFriends } from '../lib/useFriends'
-import { cardFriends, cheerFor, friendLine, friendName, rememberCheer, sendFriendMessage, wasCheered, withMyDays } from '../lib/friends'
+import { asksGoal, cardFriends, cheerFor, friendLine, friendName, rememberCheer, sendFriendMessage, wasCheered } from '../lib/friends'
+import { withMine } from '../lib/friendGoals'
 
 // The dashboard's Friends card: how each friend is doing (only what they share),
 // a Cheer for one who just trained, and the weekly goals you have together.
@@ -26,7 +27,7 @@ export default function FriendsCard({ sessions }) {
             : !shown.length ? <Empty text="Train alongside someone you know." link={friends.length ? 'Open Friends' : 'Add a friend'} />
               : (
                 <div className="divide-y divide-border">
-                  {shown.map((f) => <Row key={f.id} friend={withMyDays(f, sessions)} userId={user.id} />)}
+                  {shown.map((f) => <Row key={f.id} friend={withMine(f, sessions)} userId={user.id} />)}
                   {more > 0 && <p className="text-[12px] text-text-muted pt-3">{more} more</p>}
                 </div>
               )}
@@ -51,11 +52,12 @@ function Row({ friend, userId }) {
           <span className="block text-[14px] font-medium text-text-primary truncate group-hover:underline">{friendName(friend)}</span>
           <span className="block text-[12px] text-text-muted mt-0.5 break-words">{friendLine(friend)}</span>
         </Link>
-        {friend.goal?.state === 'asked'
+        {asksGoal(friend)
           ? <Link to={to} className="shrink-0 border border-text-primary bg-text-primary text-cream text-[12px] font-medium px-3 py-2 no-underline hover:bg-accent-hover transition-colors">Answer</Link>
           : <Cheer friend={friend} userId={userId} />}
       </div>
       {friend.goal?.state === 'on' && <div className="mt-4"><GoalWeek friend={friend} /></div>}
+      {friend.cardio?.state === 'on' && <div className="mt-4"><GoalWeek friend={friend} kind="cardio" /></div>}
     </div>
   )
 }

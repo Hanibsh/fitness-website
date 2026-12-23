@@ -63,6 +63,11 @@ export const fetchFriendSplit = (id) => call('friend_split', { p_id: id, p_today
 export const askFriendGoal = (id, mine, theirs) => call('friend_goal_ask', { p_id: id, p_mine: mine, p_theirs: theirs })
 export const acceptFriendGoal = (id, mine, theirs) => call('friend_goal_accept', { p_id: id, p_mine: mine, p_theirs: theirs, p_today: localDay() })
 export const stopFriendGoal = (id) => call('friend_goal_stop', { p_id: id })
+// The same for cardio, in minutes a week. Never calories: they give away
+// bodyweight.
+export const askFriendCardio = (id, mine, theirs) => call('friend_cardio_ask', { p_id: id, p_mine: mine, p_theirs: theirs })
+export const acceptFriendCardio = (id, mine, theirs) => call('friend_cardio_accept', { p_id: id, p_mine: mine, p_theirs: theirs, p_today: localDay() })
+export const stopFriendCardio = (id) => call('friend_cardio_stop', { p_id: id })
 
 // ---- Texting ---------------------------------------------------------------------
 
@@ -148,27 +153,32 @@ export const weeksText = (n) => `${n} week${n === 1 ? '' : 's'} in a row`
 
 const times = (n) => `${n} workout${n === 1 ? '' : 's'}`
 
+// Someone's question is waiting for your answer, for either goal.
+export const asksGoal = (friend) => friend.goal?.state === 'asked' || friend.cardio?.state === 'asked'
+
 // The question while it's still one: "You 4 workouts, Anna 3 workouts a week".
-export function goalAskText(friend) {
-  const { state, mine, theirs } = friend.goal
-  const text = `You ${times(mine)}, ${friendName(friend)} ${times(theirs)} a week`
+export function goalAskText(friend, kind = 'workouts') {
+  const { state, mine, theirs } = kind === 'cardio' ? friend.cardio : friend.goal
+  const amount = kind === 'cardio' ? (n) => `${n} min` : times
+  const text = `You ${amount(mine)}, ${friendName(friend)} ${amount(theirs)} a week`
   return state === 'sent' ? `Waiting for an answer. ${text}.` : `${text}.`
 }
 
 // The line under a friend's name on the dashboard card.
 export function friendLine(friend, now = new Date()) {
   if (friend.goal?.state === 'asked') return 'Asks for a weekly goal'
+  if (friend.cardio?.state === 'asked') return 'Asks for a cardio goal'
   const said = [activityText(friend.activity && { ...friend.activity, streak: 0 }, now), nextText(friend.next)].filter(Boolean).join(' · ')
   if (said) return said[0].toUpperCase() + said.slice(1)
-  if (friend.goal?.state === 'sent') return 'Weekly goal: waiting for an answer'
-  if (friend.goal) return 'Weekly goal'
+  if (friend.goal?.state === 'sent' || (!friend.goal && friend.cardio?.state === 'sent')) return 'Weekly goal: waiting for an answer'
+  if (friend.goal || friend.cardio) return 'Weekly goal'
   return friend.their_shares.length ? 'See their training' : 'Not sharing anything yet'
 }
 
 // Who the card shows: a question first, then goals, then the rest. Up to three.
 const CARD_FRIENDS = 3
 export function cardFriends(friends) {
-  const rank = (f) => (f.goal?.state === 'asked' ? 0 : f.goal?.state === 'on' ? 1 : 2)
+  const rank = (f) => (asksGoal(f) ? 0 : f.goal?.state === 'on' || f.cardio?.state === 'on' ? 1 : 2)
   const active = friends.filter((f) => f.status === 'active').sort((a, b) => rank(a) - rank(b))
   return { shown: active.slice(0, CARD_FRIENDS), more: Math.max(0, active.length - CARD_FRIENDS) }
 }
