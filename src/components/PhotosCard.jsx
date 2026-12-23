@@ -7,18 +7,20 @@ import { useDashboardPhotos, usePhotoUrls } from '../lib/useDashboardPhotos'
 import { reducedMotion } from '../lib/glide'
 
 // The dashboard's Photos card: up to five of your own pictures, one at a time.
-// Swipe, or the arrows on a PC; it never moves on by itself. The pencil opens
+// Swipe, or the arrows on a PC; it never moves on by itself. A tap on the
+// photo shows the pencil and the dots, another hides them. The pencil opens
 // PhotosModal. Small or medium only: small is a square on a PC and a phone, a
 // strip on a tablet (full width there, so a square would fill the screen).
 // `fill`: on a phone, beside the session card, it takes the shape of the box it's put in.
 //
 // Everything on top of a photo has fixed colours: a photo doesn't follow the theme.
+// The shapes are also in photosRatio (lib/dashboardPhotos.js).
 const SHAPES = {
   pc: { 1: 'aspect-square', 2: 'aspect-[16/10]' },
   touch: { 1: 'aspect-square sm:aspect-[3/1]', 2: 'aspect-[4/5] sm:aspect-[3/2]' },
 }
 const ON_PHOTO = 'flex items-center justify-center rounded-full bg-[rgba(0,0,0,0.5)] text-[#fff]'
-const PHOTO_BTN = `absolute z-10 ${ON_PHOTO} border-none p-0 cursor-pointer hover:bg-[rgba(0,0,0,0.7)] transition-colors`
+const PHOTO_BTN = `absolute z-10 ${ON_PHOTO} border-none p-0 cursor-pointer hover:bg-[rgba(0,0,0,0.7)] transition`
 
 export default function PhotosCard({ size, pc, fill = false }) {
   const album = useDashboardPhotos()
@@ -29,6 +31,7 @@ export default function PhotosCard({ size, pc, fill = false }) {
   const picker = useRef(null)
   const [at, setAt] = useState(0)
   const [open, setOpen] = useState(null) // the pop-up: { ratio } of the card when it opened
+  const [controls, setControls] = useState(false) // pencil and dots
   const [login, setLogin] = useState(false)
   const index = Math.min(at, Math.max(0, photos.length - 1))
 
@@ -68,10 +71,11 @@ export default function PhotosCard({ size, pc, fill = false }) {
           <div
             ref={strip}
             data-no-slide=""
+            onClick={() => setControls((on) => !on)}
             tabIndex={photos.length > 1 ? 0 : undefined}
             aria-label={photos.length > 1 ? `Photo ${index + 1} of ${photos.length}` : undefined}
             onScroll={(e) => setAt(Math.round(e.currentTarget.scrollLeft / e.currentTarget.clientWidth))}
-            className="absolute inset-0 flex overflow-x-auto overflow-y-hidden snap-x snap-mandatory overscroll-x-contain [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+            className="absolute inset-0 flex cursor-pointer [-webkit-tap-highlight-color:transparent] overflow-x-auto overflow-y-hidden snap-x snap-mandatory overscroll-x-contain [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
           >
             {photos.map((p, i) => (
               <div key={p.path} className="relative w-full h-full shrink-0 snap-center snap-always overflow-hidden bg-cream">
@@ -86,9 +90,12 @@ export default function PhotosCard({ size, pc, fill = false }) {
           </div>
           <button
             type="button"
-            onClick={() => setOpen({ ratio: box.current.clientWidth / box.current.clientHeight })}
+            onClick={() => {
+              setControls(false)
+              setOpen({ ratio: box.current.clientWidth / box.current.clientHeight })
+            }}
             aria-label="Edit photos"
-            className={`${PHOTO_BTN} top-2 right-2 ${pc ? 'w-8 h-8' : fill ? "w-8 h-8 before:absolute before:-inset-2 before:content-['']" : 'w-10 h-10'}`}
+            className={`${PHOTO_BTN} top-2 right-2 ${controls ? '' : 'opacity-0 pointer-events-none focus-visible:opacity-100'} ${pc ? 'w-8 h-8' : fill ? "w-8 h-8 before:absolute before:-inset-2 before:content-['']" : 'w-10 h-10'}`}
           >
             <Pencil className="w-4 h-4" />
           </button>
@@ -104,7 +111,7 @@ export default function PhotosCard({ size, pc, fill = false }) {
                   <ChevronRight className="w-5 h-5" />
                 </button>
               )}
-              <div aria-hidden="true" className={`absolute z-10 bottom-2 left-1/2 -translate-x-1/2 gap-1.5 px-2 py-1.5 pointer-events-none ${ON_PHOTO}`}>
+              <div aria-hidden="true" className={`absolute z-10 bottom-2 left-1/2 -translate-x-1/2 gap-1.5 px-2 py-1.5 pointer-events-none transition-opacity ${controls ? '' : 'opacity-0'} ${ON_PHOTO}`}>
                 {photos.map((p, i) => (
                   <span key={p.path} className={`w-1.5 h-1.5 rounded-full ${i === index ? 'bg-[#fff]' : 'bg-[rgba(255,255,255,0.45)]'}`} />
                 ))}

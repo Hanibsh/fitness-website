@@ -6,7 +6,7 @@ import SlideClosed from './SlideClosed'
 import { SortableList, SortableItem, DragHandle } from './Sortable'
 import { PHOTO_LIMIT, cropStyle } from '../lib/dashboardPhotos'
 
-// Behind the pencil on the Photos card: add, crop, replace, remove, and drag into
+// Behind the pencil on the Photos card, and Manage photos in the profile: add, crop, replace, remove, and drag into
 // order. Everything saves as you do it. `album` is useDashboardPhotos(), `urls`
 // its pictures, `ratio` the card's shape right now, for the crop.
 const ROW_BTN = 'bg-transparent border-none p-0 py-3 text-[13px] text-text-muted hover:text-text-primary cursor-pointer transition-colors disabled:opacity-40 disabled:cursor-default'

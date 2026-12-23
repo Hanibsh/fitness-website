@@ -40,6 +40,14 @@ const cleanCrop = (c) => ({
   zoom: clamp(number(c?.zoom, 1), 1, ZOOM_MAX),
 })
 
+// The card's shape (width / height) when it isn't on screen to be measured, as in
+// the profile. Same numbers as SHAPES in PhotosCard.jsx.
+export function photosRatio(size, pc, phone) {
+  if (pc) return size === 1 ? 1 : 16 / 10
+  if (phone) return size === 1 ? 1 : 4 / 5
+  return size === 1 ? 3 : 3 / 2
+}
+
 // A photo filling its frame, cropped. The same spot anchors the fit and the zoom,
 // so at any zoom `x` 0 is the photo's left edge and 1 its right.
 export function cropStyle({ x, y, zoom }) {

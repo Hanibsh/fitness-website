@@ -2,6 +2,7 @@ import { Link } from 'react-router-dom'
 import { LayoutGrid, Lock, RotateCcw } from 'lucide-react'
 import Toggle from './Toggle'
 import GlideSwitch from './GlideSwitch'
+import ManagePhotos from './ManagePhotos'
 import { cardSize, dashboardCard, isDefaultLayout, moveInList, photosBesideSession, resizeCard, sizeOptions, toggleCard } from '../lib/dashboardLayout'
 import { usePc, usePhone } from '../lib/useMediaQuery'
 import { useDashboardLayout } from '../lib/useDashboardLayout'
@@ -15,6 +16,8 @@ import { SortableList, SortableItem, DragHandle } from './Sortable'
 // shows a lock instead of a box: it moves, but stays. The session card moves on
 // a PC only, so it isn't listed. Cards are full width here, so only one that
 // changes shape (Photos) has a size to pick.
+const BTN = 'inline-flex items-center gap-1.5 text-[13px] font-medium text-text-muted hover:text-text-primary bg-white border border-border hover:border-border-hover px-4 py-2 no-underline cursor-pointer transition-colors'
+
 export default function DashboardSettings() {
   const { layout, save, reset } = useDashboardLayout()
   const pc = usePc()
@@ -22,20 +25,24 @@ export default function DashboardSettings() {
   const hidden = new Set(layout.hidden)
   const ids = layout.order.filter((id) => !dashboardCard(id).pcOnly)
 
+  const managePhotos = (className) => (
+    <ManagePhotos shown={!hidden.has('photos')} size={cardSize(layout, 'photos')} pc={pc} phone={phone} className={className} />
+  )
+
   if (pc) {
     return (
-      <Link
-        to="/dashboard"
-        state={{ editPage: true }}
-        className="inline-flex items-center gap-1.5 text-[13px] font-medium text-text-muted hover:text-text-primary bg-white border border-border hover:border-border-hover px-4 py-2 no-underline transition-colors"
-      >
-        <LayoutGrid className="w-3.5 h-3.5" /> Edit dashboard
-      </Link>
+      <div className="flex flex-wrap gap-2">
+        <Link to="/dashboard" state={{ editPage: true }} className={BTN}>
+          <LayoutGrid className="w-3.5 h-3.5" /> Edit dashboard
+        </Link>
+        {managePhotos(BTN)}
+      </div>
     )
   }
 
   return (
     <div>
+      {managePhotos(`${BTN} mb-3`)}
       <SortableList ids={ids} onMove={(from, to) => save(moveInList(layout, ids, from, to))}>
         <ul className="list-none m-0 p-0 divide-y divide-border">
           {ids.map((id) => {
