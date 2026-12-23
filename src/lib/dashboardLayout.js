@@ -26,7 +26,7 @@ export const DASHBOARD_CARDS = [
   { id: 'month', label: 'This month', sub: 'Workouts, volume, PRs and muscle focus', splitFrom: 'calendar', size: 2 },
   { id: 'adherence', label: 'Plan adherence', sub: 'Sessions done vs planned', defaultOn: false },
   { id: 'injuries', label: 'Injuries', sub: 'Pain trend from your check-ins', defaultOn: false },
-  { id: 'volume', label: 'Muscle volume', sub: 'Effective sets per muscle', size: 2 },
+  { id: 'volume', label: 'Muscle volume', sub: 'Effective sets per muscle' },
   { id: 'recovery', label: 'Recovery', sub: 'How fresh each muscle is' },
   { id: 'advisor', label: 'Advisor', sub: 'What to change this week' },
   { id: 'effort', label: 'Effort', sub: 'How close to failure you train', defaultOn: false },
