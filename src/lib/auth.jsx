@@ -12,7 +12,7 @@ import { dropSnapshot, readSnapshot, saveSnapshotPart } from './snapshot'
 // Tracks the signed-in user across the app. If Supabase isn't configured
 // (no env vars), it stays "signed out" and everything runs anonymously.
 // Also carries the user's profile row so any component can read it without its
-// own fetch — the navbar/dashboard use `nickname`, the anatomy map defaults its
+// own fetch — the dashboard uses `nickname`, the anatomy map defaults its
 // sex toggle from `profile.sex`, and the calculators prefill from it (see
 // lib/profilePrefill.js). `setNickname` lets editors update the name live
 // everywhere (and keeps the device's copy in step); `refreshProfile` re-reads

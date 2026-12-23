@@ -3,13 +3,13 @@
 // in the navbar; the full history lives in the version modal.
 
 export const VERSION = '0.1.0'
-export const STAGE = 'Alpha'
+export const STAGE = 'Beta'
 
 // Newest first. `stage` is the release stage at that point.
 export const CHANGELOG = [
   {
     version: '0.1.0',
-    stage: 'Alpha',
+    stage: 'Beta',
     date: 'July 2026',
     current: true,
     notes: [

@@ -431,7 +431,7 @@ function StartNewConfirm({ live, stashOccupied, onConfirm, onClose }) {
 }
 
 export default function Dashboard() {
-  // Nickname lives in the auth context so the navbar reflects edits instantly.
+  // Nickname lives in the auth context so other pages reflect edits instantly.
   const { user, profile, nickname, setNickname } = useAuth()
   const navigate = useNavigate()
   // Opens on this device's copy of the account's data (lib/snapshot.js) when

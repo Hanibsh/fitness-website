@@ -2,7 +2,7 @@ import { useState } from 'react'
 import Modal from './Modal'
 import { STAGE, VERSION, CHANGELOG } from '../lib/version'
 
-// Small "Alpha" pill (shown next to the wordmark) that opens the version
+// Small "Beta" pill (shown next to the wordmark) that opens the version
 // history + roadmap. Bump the data in lib/version.js to update it.
 export default function VersionBadge() {
   const [open, setOpen] = useState(false)

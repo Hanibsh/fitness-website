@@ -32,14 +32,13 @@ export default function NavPill({ active }) {
       el.style.opacity = 0
       return
     }
-    // A word gets its side room; a lone icon gets a circle. Told apart by the
-    // icon, not by width alone: a short nickname is as narrow as one.
+    // A word gets its side room; a lone icon gets a circle.
     const icon = r.width < HEIGHT && item.querySelector('svg')
     const w = icon ? HEIGHT : Math.max(HEIGHT, r.width + SIDE * 2)
     const x = r.left - bar.getBoundingClientRect().left + (r.width - w) / 2
     const was = at.current
-    // Only another item is a move. The same one shifting (the font loading, a
-    // nickname or the chat icons arriving, the window resized) isn't: keep up.
+    // Only another item is a move. The same one shifting (the font loading,
+    // Home turning into Dashboard, the window resized) isn't: keep up.
     const moved = was && was.key !== key
     if (was && !moved && Math.abs(was.x - x) < 0.5 && Math.abs(was.w - w) < 0.5) return
     at.current = { key, x, w }
@@ -59,7 +58,9 @@ export default function NavPill({ active }) {
     const bar = pill.current?.parentElement
     if (!bar || typeof ResizeObserver === 'undefined') return
     const ro = new ResizeObserver(() => place.current(active))
-    ro.observe(bar)
+    // The bar fills the page, so its two sides are watched as well: a longer
+    // word in one moves its items without the bar changing size.
+    for (const el of [bar, ...bar.children]) if (el !== pill.current) ro.observe(el)
     return () => ro.disconnect()
   }, [active])
 

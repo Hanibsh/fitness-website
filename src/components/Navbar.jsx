@@ -19,11 +19,11 @@ import { useSlideCloses } from '../lib/swipeLayers'
 // `match` is every path a link stands for, so it stays lit across its whole
 // section: Programs over your splits, their days and Import — not only on its
 // own address. The calendar lives on the dashboard and the log and Progress
-// in Tools, so those light Home and Tools. The profile leads the row: the
-// page works signed out too (its logging settings), so it's always there.
+// in Tools, so those light Home and Tools. The profile page
+// works signed out too (its logging settings), so it's always there.
 const navLinks = [
-  { to: '/account', label: 'Profile', match: ['/account', '/profile'], profile: true },
   { to: '/', label: 'Home', match: ['/', '/dashboard', '/calendar'], exact: true },
+  { to: '/account', label: 'Profile', match: ['/account', '/profile'] },
   { to: '/programs', label: 'Programs', match: ['/programs', '/split', '/import'] },
   { to: '/exercises', label: 'Exercises', match: ['/exercises'] },
   { to: '/tools', label: 'Tools', match: ['/tools', '/log', '/injuries', '/progress'] },
@@ -34,15 +34,7 @@ function isCurrent(link, pathname) {
   return link.match.some((p) => pathname === p || (!link.exact && pathname.startsWith(`${p}/`)))
 }
 
-// The profile link's label: the nickname if set, otherwise the name part of
-// the email, and plain "Profile" when no one's signed in.
-function accountLabel(user, nickname) {
-  if (nickname && nickname.trim()) return nickname.trim()
-  return user?.email ? user.email.split('@')[0] : 'Profile'
-}
-
-function linkLabel(link, user, nickname) {
-  if (link.profile) return accountLabel(user, nickname)
+function linkLabel(link, user) {
   return link.to === '/' && user ? 'Dashboard' : link.label
 }
 
@@ -51,7 +43,7 @@ export default function Navbar() {
   useSlideCloses(() => setIsOpen(false), isOpen)
   const [authOpen, setAuthOpen] = useState(false)
   const location = useLocation()
-  const { user, nickname } = useAuth()
+  const { user } = useAuth()
   const { isCoach } = useCoachAccess()
   // Chat sits in the bar itself, at every width, so an unread message shows
   // without opening the menu. One icon for everything between Leon and his
@@ -94,27 +86,23 @@ export default function Navbar() {
   return (
     <nav data-top-bar className="fixed top-0 left-0 right-0 z-50 bg-surface-nav border-b border-border">
       <div className="status-strip" aria-hidden="true" />
-      <div className="max-w-5xl mx-auto px-6 h-14 flex items-center justify-between">
+      <div className="relative isolate max-w-5xl mx-auto px-6 h-14 flex items-center justify-between">
+        <NavPill active={lit} />
         <div className="flex items-center gap-2">
-          <Link to="/" onClick={tap('/')} className="font-heading text-lg font-semibold text-text-primary tracking-tight no-underline">
-            LEON
-          </Link>
-          <VersionBadge />
-          {/* Refresh, for a mouse or trackpad only: a phone pulls the page down
-              instead (PullToRefresh). On this side to keep the links' side
-              uncluttered. */}
+          {/* For a mouse or trackpad only: a phone pulls the page down
+              instead (PullToRefresh). */}
           <button
             onClick={() => window.location.reload()}
             aria-label="Refresh"
             title="Refresh"
-            className="hidden pointer-fine:inline-flex ml-1 items-center text-text-muted hover:text-text-primary bg-transparent border-none cursor-pointer p-0 transition-colors"
+            className="hidden pointer-fine:inline-flex mr-1 items-center text-text-muted hover:text-text-primary bg-transparent border-none cursor-pointer p-0 transition-colors"
           >
             <RefreshCw className="w-4 h-4" />
           </button>
-        </div>
-
-        <div className="relative isolate flex items-center gap-1">
-          <NavPill active={lit} />
+          <Link to="/" onClick={tap('/')} className="font-heading text-lg font-semibold text-text-primary tracking-tight no-underline">
+            LEON
+          </Link>
+          <VersionBadge />
           {showChat && (
             <Link
               to={chatTo}
@@ -122,7 +110,7 @@ export default function Navbar() {
               onClick={tap('chat')}
               aria-label={unreadMessages ? `Messages and community, ${unreadMessages} unread` : newPosts ? 'Messages and community, new posts' : 'Messages and community'}
               title="Messages and community"
-              className={`tap-44 mr-4 lg:mr-6 inline-flex items-center no-underline transition-colors ${
+              className={`tap-44 ml-4 inline-flex items-center no-underline transition-colors ${
                 lit === 'chat' ? 'text-text-primary' : 'text-text-muted hover:text-text-primary'
               }`}
             >
@@ -141,11 +129,13 @@ export default function Navbar() {
             onClick={toggleCalculator}
             aria-label="Calculator"
             title="Calculator"
-            className="tap-44 mr-4 lg:mr-6 inline-flex items-center text-text-muted hover:text-text-primary bg-transparent border-none cursor-pointer p-0 transition-colors"
+            className="tap-44 ml-4 inline-flex items-center text-text-muted hover:text-text-primary bg-transparent border-none cursor-pointer p-0 transition-colors"
           >
             <Calculator className="w-[18px] h-[18px]" />
           </button>
+        </div>
 
+        <div className="flex items-center">
           {/* The full row from 1024px; the menu below that. gap-6 at every
               width. */}
           <div className="hidden lg:flex items-center gap-6">
@@ -155,17 +145,14 @@ export default function Navbar() {
               to={link.to}
               data-nav={link.to}
               onClick={tap(link.to)}
-              title={link.profile ? user?.email : undefined}
               aria-current={isCurrent(link, location.pathname) ? 'page' : undefined}
               className={`text-[13px] tracking-wide no-underline transition-colors ${
-                link.profile ? 'max-w-[110px] truncate' : ''
-              } ${
                 lit === link.to
                   ? 'text-text-primary font-medium'
                   : 'text-text-muted hover:text-text-primary'
               }`}
             >
-              {linkLabel(link, user, nickname)}
+              {linkLabel(link, user)}
             </Link>
           ))}
 
@@ -204,13 +191,12 @@ export default function Navbar() {
                   key={link.to}
                   to={link.to}
                   onClick={() => setIsOpen(false)}
-                  title={link.profile ? user?.email : undefined}
                   aria-current={isCurrent(link, location.pathname) ? 'page' : undefined}
-                  className={`text-sm no-underline ${link.profile ? 'truncate' : ''} ${
+                  className={`text-sm no-underline ${
                     isCurrent(link, location.pathname) ? 'text-text-primary font-medium' : 'text-text-muted'
                   }`}
                 >
-                  {linkLabel(link, user, nickname)}
+                  {linkLabel(link, user)}
                 </Link>
               ))}
 
