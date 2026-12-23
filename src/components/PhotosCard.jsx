@@ -7,8 +7,8 @@ import { useDashboardPhotos, usePhotoUrls } from '../lib/useDashboardPhotos'
 import { reducedMotion } from '../lib/glide'
 
 // The dashboard's Photos card: up to five of your own pictures, one at a time.
-// Swipe, or the arrows on a PC; it never moves on by itself, and opens on the photo
-// you left it on. A tap on the
+// Swipe, or the arrows on a PC, round and round; it never moves on by itself, and
+// opens on the photo you left it on. A tap on the
 // photo shows the pencil and the dots for a few seconds; another hides them sooner. The pencil opens
 // PhotosModal. Small or medium only: small is a square on a PC and a phone, a
 // strip on a tablet (full width there, so a square would fill the screen).
@@ -40,18 +40,49 @@ export default function PhotosCard({ size, pc, fill = false }) {
   const current = photos[index]?.path
   useEffect(() => { if (current) rememberPhoto(current) }, [current])
 
+  // The loop: a copy of the last photo sits before the first, and one of the first
+  // after the last. Once a swipe comes to rest on a copy, the strip jumps to the
+  // real one, which looks the same. `lead` is how many copies come first.
+  const loops = photos.length > 1
+  const lead = loops ? 1 : 0
+  const slides = loops ? [photos.at(-1), ...photos, photos[0]] : photos
+  const slideWidth = (el) => el.scrollWidth / el.children.length
+  const jump = (el) => {
+    const slot = Math.round(el.scrollLeft / slideWidth(el))
+    const by = !loops ? 0 : slot === 0 ? photos.length : slot > photos.length ? -photos.length : 0
+    if (by) el.scrollTo({ left: el.scrollLeft + by * slideWidth(el), behavior: 'instant' })
+    return slot + by
+  }
+  const touching = useRef(false)
+  const rest = useRef(0)
+  const whenAtRest = (el) => {
+    clearTimeout(rest.current)
+    rest.current = setTimeout(() => {
+      const slot = el.scrollLeft / slideWidth(el)
+      // Never mid-swipe: iOS drops a swipe when the strip moves by itself.
+      if (!touching.current && Math.abs(slot - Math.round(slot)) < 0.02) jump(el)
+    }, 100)
+  }
+  const touch = (e) => {
+    touching.current = e.touches.length > 0
+    if (!touching.current) whenAtRest(e.currentTarget)
+    // Swiping again before it came to rest: jump first, so there's always a next one.
+    else if (e.type === 'touchstart' && e.touches.length === 1) jump(e.currentTarget)
+  }
+  useEffect(() => () => clearTimeout(rest.current), [])
+
   // It opens on that photo, and a wider or narrower card keeps it in view.
   const shown = useRef(0)
-  useLayoutEffect(() => { shown.current = index })
+  useLayoutEffect(() => { shown.current = index + lead })
   useLayoutEffect(() => {
     const el = strip.current
     if (!el) return undefined
-    const settle = () => el.scrollTo({ left: shown.current * el.clientWidth, behavior: 'instant' })
+    const settle = () => el.scrollTo({ left: shown.current * slideWidth(el), behavior: 'instant' })
     settle() // before anything is drawn, so it never slides over from the first
     const watch = new ResizeObserver(settle)
     watch.observe(el)
     return () => watch.disconnect()
-  }, [filled])
+  }, [filled, photos.length])
 
   // What went wrong shows on the card for a while; in the pop-up it stays.
   useEffect(() => {
@@ -67,9 +98,9 @@ export default function PhotosCard({ size, pc, fill = false }) {
     return () => clearTimeout(timer)
   }, [controls, index])
 
-  const go = (to) => {
+  const go = (by) => {
     const el = strip.current
-    el.scrollTo({ left: to * el.clientWidth, behavior: reducedMotion() ? 'auto' : 'smooth' })
+    el.scrollTo({ left: (jump(el) + by) * slideWidth(el), behavior: reducedMotion() ? 'auto' : 'smooth' })
   }
 
   return (
@@ -85,21 +116,33 @@ export default function PhotosCard({ size, pc, fill = false }) {
             ref={strip}
             data-no-slide=""
             onClick={() => setControls((on) => !on)}
-            tabIndex={photos.length > 1 ? 0 : undefined}
-            aria-label={photos.length > 1 ? `Photo ${index + 1} of ${photos.length}` : undefined}
-            onScroll={(e) => setAt(Math.round(e.currentTarget.scrollLeft / e.currentTarget.clientWidth))}
+            tabIndex={loops ? 0 : undefined}
+            aria-label={loops ? `Photo ${index + 1} of ${photos.length}` : undefined}
+            onScroll={(e) => {
+              const el = e.currentTarget
+              const slot = Math.round(el.scrollLeft / slideWidth(el))
+              setAt((slot - lead + photos.length) % photos.length)
+              if (loops) whenAtRest(el)
+            }}
+            onTouchStart={loops ? touch : undefined}
+            onTouchEnd={loops ? touch : undefined}
+            onTouchCancel={loops ? touch : undefined}
             className="absolute inset-0 flex cursor-pointer [-webkit-tap-highlight-color:transparent] overflow-x-auto overflow-y-hidden snap-x snap-mandatory overscroll-x-contain [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
           >
-            {photos.map((p, i) => (
-              <div key={p.path} className="relative w-full h-full shrink-0 snap-center snap-always overflow-hidden bg-cream">
+            {slides.map((p, slot) => {
+              const i = slot - lead
+              const copy = i < 0 || i >= photos.length
+              return (
+              <div key={copy ? `copy ${slot ? 'after' : 'before'}` : p.path} aria-hidden={copy || undefined} className="relative w-full h-full shrink-0 snap-center snap-always overflow-hidden bg-cream">
                 {urls[p.path] && (
-                  <img src={urls[p.path]} alt={`Photo ${i + 1}`} draggable={false} className="absolute inset-0 w-full h-full" style={cropStyle(p)} />
+                  <img src={urls[p.path]} alt={copy ? '' : `Photo ${i + 1}`} decoding="sync" draggable={false} className="absolute inset-0 w-full h-full" style={cropStyle(p)} />
                 )}
                 {urls[p.path] === null && (
                   <p className="absolute inset-0 flex items-center justify-center text-[13px] text-text-muted">Couldn’t load this photo.</p>
                 )}
               </div>
-            ))}
+              )
+            })}
           </div>
           <button
             type="button"
@@ -112,15 +155,15 @@ export default function PhotosCard({ size, pc, fill = false }) {
           >
             <Pencil className="w-4 h-4" />
           </button>
-          {photos.length > 1 && (
+          {loops && (
             <>
-              {pc && index > 0 && (
-                <button type="button" onClick={() => go(index - 1)} aria-label="Previous photo" className={`${PHOTO_BTN} left-2 top-1/2 -translate-y-1/2 w-8 h-8 opacity-0 group-hover:opacity-100 focus-visible:opacity-100`}>
+              {pc && (
+                <button type="button" onClick={() => go(-1)} aria-label="Previous photo" className={`${PHOTO_BTN} left-2 top-1/2 -translate-y-1/2 w-8 h-8 opacity-0 group-hover:opacity-100 focus-visible:opacity-100`}>
                   <ChevronLeft className="w-5 h-5" />
                 </button>
               )}
-              {pc && index < photos.length - 1 && (
-                <button type="button" onClick={() => go(index + 1)} aria-label="Next photo" className={`${PHOTO_BTN} right-2 top-1/2 -translate-y-1/2 w-8 h-8 opacity-0 group-hover:opacity-100 focus-visible:opacity-100`}>
+              {pc && (
+                <button type="button" onClick={() => go(1)} aria-label="Next photo" className={`${PHOTO_BTN} right-2 top-1/2 -translate-y-1/2 w-8 h-8 opacity-0 group-hover:opacity-100 focus-visible:opacity-100`}>
                   <ChevronRight className="w-5 h-5" />
                 </button>
               )}
