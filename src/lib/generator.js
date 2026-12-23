@@ -1545,7 +1545,7 @@ export function summarize(program, { targets, schedule, cycle, inputs, shape = n
   return {
     schedule,
     shapeLabel: splitShapeLabel(program),
-    shape: shape ? { id: shape.id, name: shape.name, note: shape.note } : null,
+    shape: shape ? { id: shape.id, name: shape.name } : null,
     // A rotation whose cycle is not 7 days long reports an AVERAGE week, and the
     // preview has to say so — every landmark in engineConfig is weekly, so this
     // is the only form that can be graded, but an averaged number must never be

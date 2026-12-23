@@ -194,7 +194,8 @@ export const SESSION_FATIGUED_BELOW = 70
 // takes. The rest are there because people ask for them by name, and a split
 // somebody will actually run beats a better one they abandon.
 //
-// `note` is the one-line consequence shown in the picker. The bro shapes say
+// `note` shows in the picker, and only a shape that costs something has one
+// (Hani: a line describing the others is redundant). The bro shapes say
 // what they cost outright: with a muscle trained once a week, `allocate` caps
 // the session at MAX_SETS_PER_MUSCLE_PER_SESSION and the weekly total lands
 // well under what the same person would get training it twice. That is the
@@ -215,7 +216,6 @@ const FBEOD = {
   id: 'fbeod',
   name: 'FBEOD',
   sub: 'Full body every other day',
-  note: 'Train, rest, train, rest. About 3.5 sessions a week, so the weekdays shift.',
   everyOther: true,
   days: FULL_BODY_ABC,
 }
@@ -225,7 +225,6 @@ export const TEMPLATES = {
     {
       id: 'full-body',
       name: 'Full body',
-      note: 'Everything, twice a week. The most volume two sessions can carry.',
       days: [
         { name: 'Full body A', muscles: FULL_A },
         { name: 'Full body B', muscles: FULL_B },
@@ -236,7 +235,6 @@ export const TEMPLATES = {
     {
       id: 'full-body',
       name: 'Full body',
-      note: 'Every muscle three times a week — the best frequency at this count.',
       days: FULL_BODY_ABC,
     },
     FBEOD,
@@ -255,7 +253,6 @@ export const TEMPLATES = {
     {
       id: 'upper-lower',
       name: 'Upper / Lower',
-      note: 'Everything twice a week. One upper day leads with presses and rows, the other with shoulders and arms; one lower day is quads, the other glutes and hamstrings.',
       days: [
         { name: 'Upper · Chest & back', muscles: UPPER, emphasis: ['Chest', 'Lats', 'Upper Back'] },
         { name: 'Lower · Quads', ...QUAD_DAY },
@@ -279,7 +276,6 @@ export const TEMPLATES = {
     {
       id: 'arnold-4',
       name: 'Arnold',
-      note: 'Chest with back, delts with arms. Chest and back get two sessions — one opens on the chest, the other on the back.',
       days: [
         { name: 'Chest & Back A', muscles: CHEST_BACK, emphasis: ['Chest'] },
         { name: 'Shoulders & Arms', muscles: SHOULDERS_ARMS, repeatJobs: ARM_DAY_REPEATS },
@@ -304,7 +300,6 @@ export const TEMPLATES = {
     {
       id: 'upper-lower-ppl',
       name: 'Upper / Lower + PPL',
-      note: 'Most muscles twice a week. Upper and Lower lead with chest, lats and quads; Push, Pull and Legs with shoulders, arms, upper back and glutes.',
       days: [
         { name: 'Upper', muscles: UPPER, emphasis: ['Chest', 'Lats'] },
         { name: 'Lower · Quads', ...QUAD_DAY },
@@ -328,7 +323,6 @@ export const TEMPLATES = {
     {
       id: 'arnold-5',
       name: 'Arnold',
-      note: 'Arnold pairing with a second legs day: one for quads, one for glutes and hamstrings.',
       days: [
         { name: 'Chest & Back A', muscles: CHEST_BACK, emphasis: ['Chest'] },
         { name: 'Shoulders & Arms', muscles: SHOULDERS_ARMS, repeatJobs: ARM_DAY_REPEATS },
@@ -342,7 +336,6 @@ export const TEMPLATES = {
     {
       id: 'ppl-x2',
       name: 'Push / Pull / Legs ×2',
-      note: 'Everything twice a week, each pair of days with its own lead: chest or shoulders, lats or upper back, quads or glutes.',
       days: [
         { name: 'Push · Chest', ...CHEST_PUSH },
         { name: 'Pull · Lats', ...LAT_PULL },
@@ -355,7 +348,6 @@ export const TEMPLATES = {
     {
       id: 'arnold-6',
       name: 'Arnold ×2',
-      note: 'The full Arnold split — every muscle twice a week.',
       days: [
         { name: 'Chest & Back A', muscles: CHEST_BACK, emphasis: ['Chest'] },
         { name: 'Shoulders & Arms A', muscles: SHOULDERS_ARMS, emphasis: ['Side Delts', 'Front Delts', 'Rear Delts'], repeatJobs: ARM_DAY_REPEATS },
@@ -368,7 +360,6 @@ export const TEMPLATES = {
     {
       id: 'bro-6',
       name: 'Bro + arms',
-      note: 'One body part a day, with a second arms and delts session.',
       days: [
         { name: 'Chest', muscles: BRO_CHEST, repeatJobs: CHEST_DAY_REPEATS },
         { name: 'Back', muscles: BRO_BACK },

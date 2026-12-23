@@ -49,13 +49,6 @@ function planRow(dayId, half, kind) {
 
 const isPlanRow = (e) => e.kind === 'cardio' && !!e.cardio?.plan
 
-// How many weeks one turn of the split takes: 1 for a fixed week, 3 for the
-// 21-day Upper/Lower rotation, null for a rotation that isn't whole weeks.
-export function cycleWeeks(program) {
-  const n = program.days.length
-  return n > 0 && n % 7 === 0 ? n / 7 : null
-}
-
 // The program with the plan's cardio in it: last on every lifting day, alone on
 // every rest day. Rows the planner wrote before are replaced; everything else —
 // cardio you added yourself included — is left alone.

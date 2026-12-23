@@ -22,7 +22,7 @@ import { donutRows } from '../lib/planStats'
 import { readWizardDraft, saveWizardDraft, clearWizardDraft } from '../lib/wizardDraft'
 import { supersetLabels } from '../lib/workoutStats'
 import { usePlanPerson } from '../lib/profilePrefill'
-import { applyCardioPlan, cardioPlanFrom, cardioPlanOn, weeklyCardio, cycleWeeks, DEFAULT_CARDIO_PLAN } from '../lib/cardioPlan'
+import { applyCardioPlan, cardioPlanFrom, cardioPlanOn, DEFAULT_CARDIO_PLAN } from '../lib/cardioPlan'
 import { cardioTargetText, cardioSettingsText, cardioCounterpartText } from '../lib/cardio'
 import {
   DAYS_PER_WEEK_OPTIONS, DEFAULT_DAYS_PER_WEEK, DEFAULT_WEEKDAYS,
@@ -518,6 +518,10 @@ function Wizard({ base, client = null, onCreate = null, onStartOver }) {
   const cardCls = 'bg-white border border-border p-6 sm:p-8'
   // The open card's heading: where a screen reader lands on a new card.
   const head = { ref: heading, tabIndex: -1, className: 'font-heading text-xl font-medium text-text-primary mb-1 outline-none' }
+  // The same with nothing under it but the answers.
+  const headAlone = { ...head, className: head.className.replace('mb-1', 'mb-5') }
+
+  const shapeNote = (shapesFor(daysPerWeek).find((sh) => sh.id === shape) || shapesFor(daysPerWeek)[0]).note
 
   const choice = (active, onClick, label, sub) => (
     <button
@@ -568,21 +572,19 @@ function Wizard({ base, client = null, onCreate = null, onStartOver }) {
                 </p>
               ) : (
                 <>
-                  <ToolSwitch options={SCHEDULE_OPTIONS} value={schedule} onChange={chooseSchedule} label="Schedule" itemClass="py-2.5" className="mb-5" />
-                  {schedule === 'weekly' ? (
-                    <>
+                  <ToolSwitch options={SCHEDULE_OPTIONS} value={schedule} onChange={chooseSchedule} label="Schedule" itemClass="py-2.5" />
+                  {schedule === 'weekly' && (
+                    <div className="mt-5">
                       <label className={labelCls}>Which days</label>
                       <div className="grid grid-cols-7 gap-1 min-[375px]:gap-1.5 [&>button]:px-0 [&>button]:text-[12px] min-[375px]:[&>button]:text-[13px]">
                         {WEEKDAYS.map((d, i) => choice(weekdays.includes(i), () => toggleWeekday(i), d))}
                       </div>
-                      <p className={`text-[12px] mt-2 ${weekdayMismatch ? 'text-amber-600' : 'text-text-light'}`}>
-                        {weekdayMismatch
-                          ? `Pick ${daysPerWeek} day${daysPerWeek !== 1 ? 's' : ''} — using a sensible spread until you do.`
-                          : 'Rest days fill the gaps. Missing one never shifts the rest of the week.'}
-                      </p>
-                    </>
-                  ) : (
-                    <p className="text-[12px] text-text-light">Miss a day and your workouts wait for you.</p>
+                      {weekdayMismatch && (
+                        <p className="text-[12px] mt-2 text-amber-600">
+                          Pick {daysPerWeek} day{daysPerWeek !== 1 ? 's' : ''} — using a sensible spread until you do.
+                        </p>
+                      )}
+                    </div>
                   )}
                 </>
               )}
@@ -591,35 +593,20 @@ function Wizard({ base, client = null, onCreate = null, onStartOver }) {
 
           {step === 'shape' && (
             <section className={cardCls}>
-              <h2 {...head}>Which shape?</h2>
-              <p className="text-[12px] text-text-light mb-5">How the muscles are shared between your days.</p>
-              <div className="grid grid-cols-2 gap-2 mb-3">
+              <h2 {...headAlone}>Which shape?</h2>
+              <div className="grid grid-cols-2 gap-2">
                 {choice(shape === null, () => chooseShape(null), 'Pick for me', 'The one that trains you best')}
                 {shapesFor(daysPerWeek).map((sh) => choice(shape === sh.id, () => chooseShape(sh.id), sh.name, sh.sub))}
               </div>
-              {/* What the chosen shape costs, in its own words. The bro splits say
-                  outright that a muscle trained once a week takes less weekly
-                  volume — the user should read that before choosing, not discover
-                  it in the amber bars afterwards. */}
-              <p className="text-[12px] text-text-light leading-relaxed">
-                {(shapesFor(daysPerWeek).find((sh) => sh.id === shape) || shapesFor(daysPerWeek)[0]).note}
-              </p>
+              {/* Only where a shape costs something: each muscle once a week means
+                  less weekly volume, to be read before choosing it. */}
+              {shapeNote && <p className="text-[12px] text-text-light mt-3 leading-relaxed">{shapeNote}</p>}
               {/* Upper/Lower on a rotation: 2 on, 1 off, 2 on, 2 off, with two
                   or three versions of each day taking turns. */}
               {versionsApply && (
                 <>
                   <label className={`${labelCls} mt-5`}>Versions</label>
-                  <ToolSwitch options={VERSION_OPTIONS} value={versions} onChange={chooseVersions} label="Versions" itemClass="py-2.5" className="mb-2" />
-                  <p className="text-[12px] text-text-light leading-relaxed">
-                    2 on, 1 off, 2 on, 2 off.{' '}
-                    {versions === null
-                      ? built?.summary.versions === 3
-                        ? 'Using 3 — more muscles land in the green.'
-                        : 'Using 2 — a third version adds nothing here.'
-                      : versions === 3
-                        ? 'Repeats every 3 weeks.'
-                        : 'Repeats every week.'}
-                  </p>
+                  <ToolSwitch options={VERSION_OPTIONS} value={versions} onChange={chooseVersions} label="Versions" itemClass="py-2.5" />
                 </>
               )}
             </section>
@@ -627,34 +614,19 @@ function Wizard({ base, client = null, onCreate = null, onStartOver }) {
 
           {step === 'focus' && (
             <section className={cardCls}>
-              <h2 {...head}>Anything you want to bring up?</h2>
-              <p className="text-[12px] text-text-light mb-5">
-                Trained first and more often. Leave empty for a balanced split.
-                {client ? ` Saved to ${client.name || 'their'} profile.` : user ? ' Saved to your profile.' : ''}
-              </p>
+              <h2 {...headAlone}>Anything you want to bring up?</h2>
               <FocusPicker value={focus} onChange={chooseFocus} />
             </section>
           )}
 
           {step === 'you' && (
             <section className={cardCls}>
-              <h2 {...head}>{client ? 'Them and their gym' : 'You and your gym'}</h2>
-              <p className="text-[12px] text-text-light mb-5">
-                {profile?.experience_level || profile?.equipment
-                  ? `From ${client ? `${client.name || 'their'}'s` : 'your'} profile — change it just for this split.`
-                  : 'Decides the exercises and how much volume to start with.'}
-              </p>
-
+              <h2 {...headAlone}>{client ? 'Them and their gym' : 'You and your gym'}</h2>
               <label className={labelCls}>Training age</label>
               <ToolSwitch snug options={EXPERIENCE_LEVELS} value={experience || DEFAULT_EXPERIENCE} onChange={chooseExperience} label="Training age" itemClass="py-2.5" className="mb-6" />
 
               <label className={labelCls}>Equipment</label>
-              <ToolSwitch options={EQUIPMENT_PRESETS} value={equipment || 'gym'} onChange={chooseEquipment} label="Equipment" itemClass="py-2.5" className="mb-3" />
-              <p className="text-[12px] text-text-light leading-relaxed">
-                {(equipment || 'gym') === 'gym'
-                  ? 'Machines, cables and free weights — movements you can keep adding weight to.'
-                  : 'Bodyweight and bands only.'}
-              </p>
+              <ToolSwitch options={EQUIPMENT_PRESETS} value={equipment || 'gym'} onChange={chooseEquipment} label="Equipment" itemClass="py-2.5" />
             </section>
           )}
 
@@ -693,7 +665,7 @@ function Wizard({ base, client = null, onCreate = null, onStartOver }) {
 
           {step === 'cardio' && built && (
             <CardioSection
-              head={head}
+              head={headAlone}
               plan={cardio}
               onChange={chooseCardio}
               program={program}
@@ -819,26 +791,11 @@ const CARDIO_HALVES = [
 ]
 
 function CardioSection({ head, plan, onChange, program, person, client, signedIn }) {
-  // Added up per week, however many weeks the rotation takes — or per rotation
-  // where it isn't whole weeks long.
   const hasDays = { lifting: program.days.some((d) => d.kind !== 'rest'), rest: program.days.some((d) => d.kind === 'rest') }
-  const cycle = weeklyCardio(program, person.weightKg)
-  const weeks = cycleWeeks(program)
-  const per = (n) => (n == null ? null : Math.round((n / (weeks || 1)) * 10) / 10)
-  const sessions = { total: per(cycle.total.sessions), lifting: per(cycle.lifting.sessions), rest: per(cycle.rest.sessions) }
-  const total = { minutes: per(cycle.total.minutes), kcal: per(cycle.total.kcal) }
-  const amount = (w) =>
-    [
-      w.minutes ? `${Math.round(w.minutes).toLocaleString('en-US')} min` : null,
-      w.kcal ? `${(Math.round(w.kcal / 5) * 5).toLocaleString('en-US')} cal` : null,
-    ].filter(Boolean).join(' and ')
 
   return (
     <section className="bg-white border border-border p-6 sm:p-8">
       <h2 {...head}>Cardio</h2>
-      <p className="text-[12px] text-text-light mb-5 leading-relaxed">
-        Optional. Walking and cycling cost your lifting the least.
-      </p>
       <div className="space-y-3">
         {CARDIO_HALVES.map(({ kind, title }) => {
           const half = plan[kind]
@@ -870,15 +827,8 @@ function CardioSection({ head, plan, onChange, program, person, client, signedIn
           )
         })}
       </div>
-      {sessions.total > 0 && (
-        <p className="text-[12px] text-text-secondary mt-4 leading-relaxed">
-          {weeks ? 'Every week' : 'Every rotation'}: {sessions.total} session{sessions.total === 1 ? '' : 's'}
-          {sessions.lifting > 0 && sessions.rest > 0 ? ` (${sessions.lifting} after lifting, ${sessions.rest} on rest days)` : ''}
-          {amount(total) ? `, about ${amount(total)} in all.` : '.'}
-        </p>
-      )}
       {cardioPlanOn(plan) && !person.weightKg && (
-        <p className="text-[12px] text-text-light mt-2 leading-relaxed">
+        <p className="text-[12px] text-text-light mt-4 leading-relaxed">
           {client
             ? `Add ${client.name ? `${client.name}'s` : 'their'} bodyweight to their profile to see calories beside minutes.`
             : signedIn

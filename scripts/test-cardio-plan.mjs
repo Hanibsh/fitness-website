@@ -38,13 +38,13 @@ const lifts = (d) => d.exercises.filter((e) => e.kind !== 'cardio').map((e) => `
 
 const abc = build({ daysPerWeek: 4, shape: 'upper-lower', schedule: 'rotation', versions: 3 })
 const SPLITS = {
-  'A/B/C rotation': [abc, 3],
-  'two-version rotation': [build({ daysPerWeek: 4, shape: 'upper-lower', schedule: 'rotation', versions: 2 }), 1],
-  'fixed week': [build({ daysPerWeek: 4, schedule: 'weekly' }), 1],
-  "rotation that isn't whole weeks": [build({ daysPerWeek: 3, schedule: 'rotation' }), null],
+  'A/B/C rotation': abc,
+  'two-version rotation': build({ daysPerWeek: 4, shape: 'upper-lower', schedule: 'rotation', versions: 2 }),
+  'fixed week': build({ daysPerWeek: 4, schedule: 'weekly' }),
+  "rotation that isn't whole weeks": build({ daysPerWeek: 3, schedule: 'rotation' }),
 }
 
-for (const [name, [p, weeks]] of Object.entries(SPLITS)) {
+for (const [name, p] of Object.entries(SPLITS)) {
   for (const [lifting, rest] of [[true, false], [false, true], [true, true], [false, false]]) {
     check(`${name}: lifting ${lifting ? 'on' : 'off'}, rest ${rest ? 'on' : 'off'}`, () => {
       const out = C.applyCardioPlan(p, plan(lifting, rest))
@@ -54,7 +54,6 @@ for (const [name, [p, weeks]] of Object.entries(SPLITS)) {
         if (on) assert.equal(d.exercises.at(-1).kind, 'cardio')
       })
       assert.deepEqual(out.days.map(lifts), p.days.map(lifts))
-      assert.equal(C.cycleWeeks(out), weeks)
     })
   }
 }
