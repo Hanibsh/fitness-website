@@ -2,12 +2,13 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { ChevronLeft, ChevronRight, Loader2, Pencil } from 'lucide-react'
 import AuthModal from './AuthModal'
 import PhotosModal from './PhotosModal'
-import { cropStyle } from '../lib/dashboardPhotos'
+import { cropStyle, lastPhotoIndex, rememberPhoto } from '../lib/dashboardPhotos'
 import { useDashboardPhotos, usePhotoUrls } from '../lib/useDashboardPhotos'
 import { reducedMotion } from '../lib/glide'
 
 // The dashboard's Photos card: up to five of your own pictures, one at a time.
-// Swipe, or the arrows on a PC; it never moves on by itself. A tap on the
+// Swipe, or the arrows on a PC; it never moves on by itself, and opens on the photo
+// you left it on. A tap on the
 // photo shows the pencil and the dots for a few seconds; another hides them sooner. The pencil opens
 // PhotosModal. Small or medium only: small is a square on a PC and a phone, a
 // strip on a tablet (full width there, so a square would fill the screen).
@@ -29,20 +30,25 @@ export default function PhotosCard({ size, pc, fill = false }) {
   const box = useRef(null)
   const strip = useRef(null)
   const picker = useRef(null)
-  const [at, setAt] = useState(0)
+  const [at, setAt] = useState(null) // null until the photos are here
   const [open, setOpen] = useState(null) // the pop-up: { ratio } of the card when it opened
   const [controls, setControls] = useState(false) // pencil and dots
   const [login, setLogin] = useState(false)
-  const index = Math.min(at, Math.max(0, photos.length - 1))
+  const filled = photos.length > 0
+  if (filled && at === null) setAt(lastPhotoIndex(photos))
+  const index = Math.min(at || 0, Math.max(0, photos.length - 1))
+  const current = photos[index]?.path
+  useEffect(() => { if (current) rememberPhoto(current) }, [current])
 
-  // A wider or narrower card keeps the same photo in view.
+  // It opens on that photo, and a wider or narrower card keeps it in view.
   const shown = useRef(0)
   useLayoutEffect(() => { shown.current = index })
-  const filled = photos.length > 0
-  useEffect(() => {
+  useLayoutEffect(() => {
     const el = strip.current
     if (!el) return undefined
-    const watch = new ResizeObserver(() => el.scrollTo({ left: shown.current * el.clientWidth, behavior: 'instant' }))
+    const settle = () => el.scrollTo({ left: shown.current * el.clientWidth, behavior: 'instant' })
+    settle() // before anything is drawn, so it never slides over from the first
+    const watch = new ResizeObserver(settle)
     watch.observe(el)
     return () => watch.disconnect()
   }, [filled])

@@ -282,3 +282,17 @@ function newId() {
   if (typeof crypto !== 'undefined' && crypto.randomUUID) return crypto.randomUUID()
   return `${Date.now()}-${Math.random().toString(36).slice(2)}`
 }
+
+// The photo the card was last on, on this device. Kept by its path, so it's found
+// again after a reorder; paths start with the account, so each has its own.
+const lastKey = (path) => `leon_photo_at_${path.split('/')[0]}`
+export function rememberPhoto(path) {
+  try { localStorage.setItem(lastKey(path), path) } catch { /* no storage */ }
+}
+export function lastPhotoIndex(photos) {
+  try {
+    return Math.max(0, photos.findIndex((p) => p.path === localStorage.getItem(lastKey(p.path))))
+  } catch {
+    return 0
+  }
+}
