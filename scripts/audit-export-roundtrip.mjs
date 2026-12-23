@@ -129,10 +129,18 @@ for (const daysPerWeek of [2, 3, 4, 5, 6]) {
                 check(label, back.program?.settings?.volume === volume, `volume ${back.program?.settings?.volume}`)
                 check(label, back.program?.settings?.shape === program.settings.shape, `shape ${back.program?.settings?.shape} ≠ ${program.settings.shape}`)
 
-                // A day that comes round twice (3-version rotation) is written once.
+                // A day that comes round twice (3-version rotation) is written
+                // once, from the turn with cardio if only one has it, marked.
                 const twinSeen = new Set()
                 const once = (d) => !d.twin || d.kind === 'rest' || (!twinSeen.has(d.twin) && twinSeen.add(d.twin))
-                const want = program.schedule === 'weekly' ? program.days : program.days.filter((d) => d.kind !== 'rest' || d.exercises.length).filter(once)
+                const cardioIn = (d) => d.exercises.filter((e) => e.kind === 'cardio').length
+                const asWritten = (d) => {
+                  const other = d.kind !== 'rest' && d.twin ? program.days.find((x) => x.twin === d.twin && x.id !== d.id) : null
+                  if (!other || cardioIn(other) === cardioIn(d)) return d
+                  const full = cardioIn(other) > cardioIn(d) ? other : d
+                  return { ...full, exercises: full.exercises.map((e) => (e.kind === 'cardio' ? { ...e, note: ['every other time', e.note].filter(Boolean).join(', ') } : e)) }
+                }
+                const want = program.schedule === 'weekly' ? program.days : program.days.filter((d) => d.kind !== 'rest' || d.exercises.length).filter(once).map(asWritten)
                 const got = back.program?.days || []
                 check(label, got.length === want.length, `${got.length} days ≠ ${want.length}`)
                 want.forEach((d, i) => {

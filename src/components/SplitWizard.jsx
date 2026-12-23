@@ -16,14 +16,14 @@ import ToolSwitch from './ToolSwitch'
 import { SortableList, SortableItem, DragHandle } from './Sortable'
 import { generateProgram, swapProposedRow, summarizeProposal } from '../lib/generator'
 import { useInjuries } from '../lib/useInjuries'
-import { setProgramName, setDayName, isOpenSlot, rirLabel, warmupLabel, splitRefresh, withoutStaleFocus, scheduleMode, syncTwins, moveDayTo } from '../lib/program'
+import { setProgramName, setDayName, isOpenSlot, rirLabel, warmupLabel, splitRefresh, withoutStaleFocus, syncTwins, sameCardio, moveDayTo } from '../lib/program'
 import { getHistory, saveExerciseNote, getExerciseNotesMap } from '../lib/workoutStore'
 import { fetchRemoteHistory, upsertRemoteExerciseNotes } from '../lib/workoutRemote'
 import { donutRows } from '../lib/planStats'
 import { readWizardDraft, saveWizardDraft, clearWizardDraft } from '../lib/wizardDraft'
 import { supersetLabels } from '../lib/workoutStats'
 import { usePlanPerson } from '../lib/profilePrefill'
-import { applyCardioPlan, cardioPlanFrom, cardioPlanOn, weeklyCardio, plannedDayCount, cardioDayCounts, DEFAULT_CARDIO_PLAN } from '../lib/cardioPlan'
+import { applyCardioPlan, cardioPlanFrom, cardioPlanOn, weeklyCardio, plannedDayCount, cardioDayCounts, cycleWeeks, DEFAULT_CARDIO_PLAN } from '../lib/cardioPlan'
 import { cardioTargetText, cardioSettingsText, cardioCounterpartText } from '../lib/cardio'
 import {
   DAYS_PER_WEEK_OPTIONS, DEFAULT_DAYS_PER_WEEK, DEFAULT_WEEKDAYS,
@@ -824,12 +824,24 @@ const CARDIO_HALVES = [
   },
 ]
 
+// How a repeated day's cardio differs from its first turn's: ", plus Incline
+// Walk 20 min", ", without the cardio", or nothing when it's the same.
+function cardioDifference(first, again) {
+  if (sameCardio(first, again)) return ''
+  const own = (again.exercises || []).filter((e) => e.kind === 'cardio')
+  if (!own.length) return ', without the cardio'
+  return `, plus ${own.map((e) => [e.name, e.cardio && cardioTargetText(e.cardio.target)].filter(Boolean).join(' ')).join(' and ')}`
+}
+
 function CardioSection({ head, plan, onChange, program, person, client, signedIn }) {
-  // A day that comes round twice (3 versions) is one workout here.
+  // Everything here is per week, however many weeks the rotation takes — only
+  // one that isn't whole weeks long is asked about as a rotation.
   const available = cardioDayCounts(program)
-  const twinned = program.days.some((d) => d.twin)
-  const week = weeklyCardio(program, person.weightKg)
-  const weekly = scheduleMode(program) === 'weekly'
+  const cycle = weeklyCardio(program, person.weightKg)
+  const weeks = cycleWeeks(program)
+  const per = (n) => (n == null ? null : Math.round((n / (weeks || 1)) * 10) / 10)
+  const sessions = { total: per(cycle.total.sessions), lifting: per(cycle.lifting.sessions), rest: per(cycle.rest.sessions) }
+  const total = { minutes: per(cycle.total.minutes), kcal: per(cycle.total.kcal) }
   const amount = (w) =>
     [
       w.minutes ? `${Math.round(w.minutes).toLocaleString('en-US')} min` : null,
@@ -869,7 +881,7 @@ function CardioSection({ head, plan, onChange, program, person, client, signedIn
                     />
                     <div>
                       <p className="text-[10px] uppercase tracking-wider text-text-light mb-1.5">
-                        {kind === 'rest' ? 'Rest days' : twinned ? 'Lifting workouts' : 'Lifting days'} {weekly ? 'a week' : twinned && kind !== 'rest' ? '' : 'per rotation'}
+                        {kind === 'rest' ? 'Rest days' : 'Lifting days'} {weeks ? 'a week' : 'per rotation'}
                       </p>
                       <GlideSwitch
                         options={Array.from({ length: available[kind] }, (_, i) => ({ value: i + 1, label: i + 1 }))}
@@ -888,11 +900,11 @@ function CardioSection({ head, plan, onChange, program, person, client, signedIn
           )
         })}
       </div>
-      {week.total.sessions > 0 && (
+      {sessions.total > 0 && (
         <p className="text-[12px] text-text-secondary mt-4 leading-relaxed">
-          {weekly ? 'Every week' : 'Every rotation'}: {week.total.sessions} session{week.total.sessions === 1 ? '' : 's'}
-          {week.lifting.sessions > 0 && week.rest.sessions > 0 ? ` (${week.lifting.sessions} after lifting, ${week.rest.sessions} on rest days)` : ''}
-          {amount(week.total) ? `, about ${amount(week.total)} in all.` : '.'}
+          {weeks ? 'Every week' : 'Every rotation'}: {sessions.total} session{sessions.total === 1 ? '' : 's'}
+          {sessions.lifting > 0 && sessions.rest > 0 ? ` (${sessions.lifting} after lifting, ${sessions.rest} on rest days)` : ''}
+          {amount(total) ? `, about ${amount(total)} in all.` : '.'}
         </p>
       )}
       {cardioPlanOn(plan) && !person.weightKg && (
@@ -1033,9 +1045,9 @@ function Preview({ head, base, program, summary, history, edited, update, onSwap
                   <p className="text-[11px] text-text-light mt-0.5">{d.exercises.length ? 'Rest · optional cardio' : 'Rest'}</p>
                 )}
                 {/* A version's second turn (3 versions): the same workout as
-                    its first, kept identical — edit it there. */}
+                    its first, bar the cardio — edit it there. */}
                 {d.repeatOf != null ? (
-                  <p className="text-[11px] text-text-light mt-0.5">Same as Day {d.repeatOf + 1}.</p>
+                  <p className="text-[11px] text-text-light mt-0.5">Same as Day {d.repeatOf + 1}{cardioDifference(program.days[d.repeatOf], program.days[i])}.</p>
                 ) : (
                 <>
                   {/* What this day is FOR, at a glance. The exercise list below

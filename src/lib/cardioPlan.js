@@ -6,7 +6,8 @@
 //     rest:    { on, activity, params, target, days },   // on rest days
 //   }
 //
-// `days` is how many of that kind of day get it — null means all of them. The
+// `days` is how many of that kind of day get it a week — null means all of them
+// (a rotation that isn't whole weeks long counts per rotation instead). The
 // halves are independent, so either can be off, both on is every day, and each
 // has its own amount: more on rest days, or more on lifting days (Hani).
 // `target` is per session, minutes or calories (lib/cardio.js).
@@ -70,61 +71,62 @@ function planRow(dayId, half, kind) {
 
 const isPlanRow = (e) => e.kind === 'cardio' && !!e.cardio?.plan
 
-// The lifting workouts a plan chooses from: each lifting day once — a day that
-// comes round twice in a long rotation (program.js syncTwins) is one workout,
-// and both its copies get the cardio or neither does.
-const liftingWorkouts = (days) => {
-  const seen = new Set()
-  return days.filter((d) => {
-    if (d.kind === 'rest') return false
-    if (!d.twin) return true
-    if (seen.has(d.twin)) return false
-    seen.add(d.twin)
-    return true
-  })
+// How many weeks one turn of the split takes: 1 for a fixed week, 3 for the
+// 21-day Upper/Lower rotation, null for a rotation that isn't whole weeks.
+export function cycleWeeks(program) {
+  const n = program.days.length
+  return n > 0 && n % 7 === 0 ? n / 7 : null
 }
 
-// How many days each half can be put on: { lifting, rest }.
+// The stretches the plan's day counts are asked over: each week of the split,
+// or the whole rotation when it doesn't divide into weeks.
+function planStretches(days, weeks) {
+  if (!weeks) return [days]
+  return Array.from({ length: weeks }, (_, w) => days.slice(w * 7, (w + 1) * 7))
+}
+
+const isRest = (d) => d.kind === 'rest'
+
+// How many days a week (or a rotation, see cycleWeeks) each half can be put
+// on: { lifting, rest }. The fullest week, where weeks were edited to differ.
 export function cardioDayCounts(program) {
-  return {
-    lifting: liftingWorkouts(program.days).length,
-    rest: program.days.filter((d) => d.kind === 'rest').length,
-  }
+  const stretches = planStretches(program.days, cycleWeeks(program))
+  const most = (test) => Math.max(0, ...stretches.map((days) => days.filter(test).length))
+  return { lifting: most((d) => !isRest(d)), rest: most(isRest) }
 }
 
 // The program with the plan's cardio in it: last on the chosen lifting days,
-// alone on the chosen rest days. Rows the planner wrote before are replaced;
-// everything else — cardio you added yourself included — is left alone.
+// alone on the chosen rest days, the same number every week. Rows the planner
+// wrote before are replaced; everything else — cardio you added yourself
+// included — is left alone.
+//
+// Days are chosen week by week, so the two turns of a day in a long rotation
+// can differ: one with cardio, one without (program.js syncTwins allows it).
 export function applyCardioPlan(program, plan) {
   const days = program.days.map((d) => {
     const kept = (d.exercises || []).filter((e) => !isPlanRow(e))
     return kept.length === (d.exercises || []).length ? d : { ...d, exercises: kept }
   })
-  const chosen = { lifting: new Set(), rest: new Set() }
-  const lifting = liftingWorkouts(days)
-  const rest = days.filter((d) => d.kind === 'rest')
-  if (plan?.lifting?.on) chosen.lifting = pickLiftingDays(lifting, plannedDayCount(plan.lifting, lifting.length))
-  if (plan?.rest?.on && rest.length) chosen.rest = pickSpread(rest, plannedDayCount(plan.rest, rest.length))
-  // A pair of twins is one workout: choosing either copy chooses both.
-  const keyOf = (d) => (d.kind !== 'rest' && d.twin) || d.id
-  const byId = new Map(days.map((d) => [d.id, d]))
-  const keys = {
-    lifting: new Set([...chosen.lifting].map((id) => keyOf(byId.get(id)))),
-    rest: chosen.rest,
+  const chosen = new Set()
+  for (const stretch of planStretches(days, cycleWeeks(program))) {
+    const lifting = stretch.filter((d) => !isRest(d))
+    const rest = stretch.filter(isRest)
+    if (plan?.lifting?.on) for (const id of pickLiftingDays(lifting, plannedDayCount(plan.lifting, lifting.length))) chosen.add(id)
+    if (plan?.rest?.on) for (const id of pickSpread(rest, plannedDayCount(plan.rest, rest.length))) chosen.add(id)
   }
   return {
     ...program,
     days: days.map((d) => {
-      const kind = d.kind === 'rest' ? 'rest' : 'lifting'
-      if (!keys[kind].has(keyOf(d))) return d
+      if (!chosen.has(d.id)) return d
+      const kind = isRest(d) ? 'rest' : 'lifting'
       const row = planRow(d.id, plan[kind], kind)
-      return { ...d, exercises: [...d.exercises, d.twin ? { ...row, twin: planRowId(d.twin) } : row] }
+      return { ...d, exercises: [...(d.exercises || []), d.twin ? { ...row, twin: planRowId(d.twin) } : row] }
     }),
     settings: { ...(program.settings || {}), cardio: cardioPlanFrom(plan) },
   }
 }
 
-// What the week's cardio adds up to, from the rows themselves — so a day
+// What one turn of the split's cardio adds up to (a week on a fixed week), from the rows themselves — so a day
 // edited by hand counts as edited. Minutes and calories are null where they
 // can't be worked out (a calorie target without a bodyweight, say).
 //
