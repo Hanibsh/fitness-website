@@ -50,14 +50,6 @@ export function normalizeToolsLayout(saved) {
   return { order }
 }
 
-export function defaultToolsLayout() {
-  return normalizeToolsLayout(null)
-}
-
-export function isDefaultToolsLayout(layout) {
-  return JSON.stringify(normalizeToolsLayout(layout)) === JSON.stringify(defaultToolsLayout())
-}
-
 export function moveToolTo(layout, from, to) {
   const order = [...layout.order]
   if (from < 0 || from >= order.length || to < 0 || to >= order.length) return layout

@@ -1,7 +1,7 @@
 import { useCallback, useMemo, useState } from 'react'
 import { useAuth } from './auth'
 import { saveProfile } from './profile'
-import { defaultToolsLayout, getLocalToolsLayout, normalizeToolsLayout, saveLocalToolsLayout } from './toolsLayout'
+import { getLocalToolsLayout, normalizeToolsLayout, saveLocalToolsLayout } from './toolsLayout'
 
 // The Tools page layout, read and written in one place — the same shape and
 // rules as useDashboardLayout: signed in, the account's copy wins; the device
@@ -26,7 +26,5 @@ export function useToolsLayout() {
     [user, mergeProfile]
   )
 
-  const reset = useCallback(() => save(defaultToolsLayout()), [save])
-
-  return { layout, save, reset }
+  return { layout, save }
 }
