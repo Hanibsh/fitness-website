@@ -715,7 +715,7 @@ const ACCOUNT_DATA_KEYS = [
   'leon_programs', 'leon_program', 'leon_goals', 'leon_blocks', 'leon_clients',
   'leon_weekly_log', 'leon_day_annotations', 'leon_injuries',
   'leon_dashboard_layout', 'leon_tools_layout', 'leon_split_nudge_dismissed',
-  'leon_favourites',
+  'leon_favourites', 'leon_cardio_goal',
 ]
 
 export function parkedDataKey(userId) {

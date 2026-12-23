@@ -59,6 +59,9 @@ create table if not exists public.profiles (
   dashboard_layout jsonb,
   -- The order of the Tools page: { order: [ids] } (lib/toolsLayout.js).
   tools_layout jsonb,
+  -- The weekly cardio goal: { by: 'minutes' | 'kcal', value }, or {} once removed
+  -- (lib/cardioGoal.js).
+  cardio_goal jsonb,
   -- The Photos card (section 2l): [{ path, x, y, zoom }], in order. x/y/zoom are
   -- the crop; the files themselves are never cropped.
   dashboard_photos jsonb,
@@ -95,6 +98,8 @@ alter table public.profiles add column if not exists diet text;
 alter table public.profiles add column if not exists training_start_year int;
 alter table public.profiles add column if not exists dashboard_layout jsonb;
 alter table public.profiles add column if not exists tools_layout jsonb;
+-- The weekly cardio goal (added 2026-12-23).
+alter table public.profiles add column if not exists cardio_goal jsonb;
 -- The dashboard's Photos card (added 2026-12-23).
 alter table public.profiles add column if not exists dashboard_photos jsonb;
 -- Starred exercises, by id (added 2026-12-22).

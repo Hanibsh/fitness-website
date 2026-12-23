@@ -5,12 +5,14 @@ import Card from '../components/Card'
 import GlideSwitch from '../components/GlideSwitch'
 import SectionHeading from '../components/SectionHeading'
 import MiniStat from '../components/MiniStat'
+import CardioGoal from '../components/CardioGoal'
 import SessionSummary from '../components/SessionSummary'
 import { useAuth } from '../lib/auth'
 import { getHistory, getProgram, getUnit } from '../lib/workoutStore'
 import { fetchRemoteHistory, fetchRemoteProgram } from '../lib/workoutRemote'
 import { readSnapshot } from '../lib/snapshot'
 import { useStoredState } from '../lib/useStoredState'
+import { useCardioGoal } from '../lib/useCardioGoal'
 import { usePlanPerson } from '../lib/profilePrefill'
 import { weekStart } from '../lib/dashboardInsights'
 import { cardioWeek, cardioRange, CARDIO_RANGES, cardioEntries, cardioDays, cardioByActivity, shiftWeek } from '../lib/cardioStats'
@@ -68,6 +70,7 @@ function useCardioData() {
 export default function Cardio() {
   const data = useCardioData()
   const person = usePlanPerson()
+  const { goal, save: saveGoal } = useCardioGoal()
   const unit = getUnit()
   const now = useMemo(() => Date.now(), [])
   const thisWeek = weekStart(now)
@@ -115,6 +118,7 @@ export default function Cardio() {
           >
             <Activity className="w-3.5 h-3.5" /> Log cardio
           </Link>
+          <CardioGoal goal={goal} onSave={saveGoal} totals={totals} plan={plan} weightKg={person.weightKg} className="mt-5" />
         </Card>
       </Shell>
     )
@@ -140,9 +144,10 @@ export default function Cardio() {
         {/* ---- One week ------------------------------------------------------ */}
         <Card>
           <SectionHeading icon={HeartPulse} right={weekNav}>{weekTitle}</SectionHeading>
+          <CardioGoal goal={goal} onSave={saveGoal} totals={totals} plan={plan} weightKg={person.weightKg} past={!isThisWeek} className="mb-4" />
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
             <MiniStat label="Sessions" value={totals.days} sub={isThisWeek && plan ? `of ${plan.sessions} planned` : null} />
-            <MiniStat label="Minutes" value={fmt(totals.minutes)} sub={isThisWeek && plan?.minutes ? `of ${fmt(plan.minutes)} planned` : null} />
+            <MiniStat label="Minutes" value={fmt(totals.minutes)} sub={isThisWeek && plan?.minutes && goal.by !== 'minutes' ? `of ${fmt(plan.minutes)} planned` : null} />
             <MiniStat label="Distance" value={totals.distance ? `${totals.distance} ${totals.distanceUnit}` : '—'} />
             <MiniStat label="Calories" value={totals.kcal ? fmt(totals.kcal) : '—'} />
           </div>
@@ -153,7 +158,7 @@ export default function Cardio() {
           <SectionHeading icon={BarChart3}>Over time</SectionHeading>
           <GlideSwitch options={RANGE_OPTIONS} value={rangeId} onChange={setRangeId} label="Range" itemClass={SWITCH_ITEM} className="mb-2" />
           <GlideSwitch options={METRIC_OPTIONS} value={metric} onChange={setMetric} label="Measure" itemClass={SWITCH_ITEM} className="mb-5" />
-          <RangeBars key={rangeId} range={range} metric={metric} plan={plan} selected={week} onSelect={setWeek} />
+          <RangeBars key={rangeId} range={range} metric={metric} plan={plan} goal={goal} selected={week} onSelect={setWeek} />
         </Card>
 
         {/* ---- By activity --------------------------------------------------- */}
@@ -279,8 +284,8 @@ function Shell({ children }) {
 }
 
 // Bars over the chosen range on a round-number grid — a bar per day, week,
-// month or year (cardioRange) — the plan as a dashed line on weekly bars where
-// the metric has one (a fixed-week split's minutes or calories). Hovering or
+// month or year (cardioRange) — your weekly goal as a dashed line on weekly bars,
+// or the plan where the metric has one (a fixed-week split's minutes or calories). Hovering or
 // tapping a bar reads it out; a day or week bar also opens its week above.
 // Axis labels stay 11px at any width (lib/chartAxis.js), as on the progress
 // charts.
@@ -310,13 +315,14 @@ function barTitle(start, kind) {
   return String(d.getFullYear())
 }
 
-function RangeBars({ range, metric, plan, selected, onSelect }) {
+function RangeBars({ range, metric, plan, goal, selected, onSelect }) {
   const { kind, buckets } = range
   const [hover, setHover] = useState(null)
   const [picked, setPicked] = useState(null)
   const value = (b) => b[metric] || 0
-  const planValue = kind !== 'week' ? null : metric === 'minutes' ? plan?.minutes : metric === 'kcal' ? plan?.kcal : null
-  const top = Math.max(planValue || 0, ...buckets.map(value))
+  const isGoal = goal.by === metric
+  const lineValue = kind !== 'week' ? null : isGoal ? goal.value : metric === 'minutes' ? plan?.minutes : metric === 'kcal' ? plan?.kcal : null
+  const top = Math.max(lineValue || 0, ...buckets.map(value))
   const scale = niceScale(0, top > 0 ? top : 1, 4)
   const axis = useChartAxis(scale.labels, { heightPx: CHART_PX })
   const { ref, k, h, fontSize, pad, plotW, plotH, yLabelX, yLabelDy, dateY } = axis
@@ -341,7 +347,7 @@ function RangeBars({ range, metric, plan, selected, onSelect }) {
     <div>
       <p className="text-[12px] text-text-muted mb-2 min-h-[18px]">
         {readout ? `${barTitle(readout.start, kind)}: ${fmt(value(readout))}${suffix}` : ''}
-        {planValue ? ` · plan ${fmt(planValue)}${suffix}` : ''}
+        {lineValue ? ` · ${isGoal ? 'goal' : 'plan'} ${fmt(lineValue)}${suffix}` : ''}
       </p>
       <svg ref={ref} viewBox={`0 0 ${W} ${h}`} className="w-full h-auto select-none" onMouseLeave={() => setHover(null)}>
         {scale.values.map((v, i) => (
@@ -406,12 +412,12 @@ function RangeBars({ range, metric, plan, selected, onSelect }) {
             </g>
           )
         })}
-        {planValue > 0 && (
+        {lineValue > 0 && (
           <line
             x1={pad.l}
-            y1={yFor(planValue)}
+            y1={yFor(lineValue)}
             x2={W - pad.r}
-            y2={yFor(planValue)}
+            y2={yFor(lineValue)}
             stroke="currentColor"
             className="text-text-muted pointer-events-none"
             strokeWidth={1.25 * k}

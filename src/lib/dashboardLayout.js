@@ -48,7 +48,7 @@ export const DASHBOARD_CARDS = [
   { id: 'splitAge', label: 'Split progress', sub: 'Weeks on your current split', defaultOn: false },
   { id: 'lifetime', label: 'Lifetime statistics', sub: 'Everything you’ve logged', size: 3 },
   { id: 'time', label: 'Training time', sub: 'Hours a week and session length', defaultOn: false },
-  { id: 'cardio', label: 'Cardio', sub: 'This week vs your plan', defaultOn: false },
+  { id: 'cardio', label: 'Cardio', sub: 'This week and your goal', defaultOn: false },
   { id: 'activity', label: 'Previous workouts', sub: 'All your workouts, newest first', size: 2 },
   { id: 'throwback', label: 'This day in history', sub: 'What you trained a year ago' },
   { id: 'bodyweight', label: 'Weight & food', sub: 'Weigh-ins and weekly food' },
