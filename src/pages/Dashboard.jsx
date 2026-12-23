@@ -22,6 +22,7 @@ import { cardSize, layoutRows, photosBesideSession, shownCards } from '../lib/da
 import { useDashboardLayout } from '../lib/useDashboardLayout'
 import { usePc, usePhone } from '../lib/useMediaQuery'
 import DashboardGrid from '../components/DashboardGrid'
+import FriendsCard from '../components/FriendsCard'
 import PhotosCard from '../components/PhotosCard'
 import SmallSession from '../components/SmallSession'
 import { usePlanPerson } from '../lib/profilePrefill'
@@ -1569,6 +1570,7 @@ export default function Dashboard() {
     targets: <DailyTargetsCard sessions={sessions} now={nowTs} />,
     time: <TrainingTimeCard sessions={sessions} now={nowTs} />,
     splitAge: <SplitProgressCard program={program} now={nowTs} />,
+    friends: <FriendsCard sessions={sessions} />,
     photos: <PhotosCard size={cardSize(layout, 'photos')} pc={pc} fill={besidePhotos} />,
   }
 

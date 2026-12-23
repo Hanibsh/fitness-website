@@ -36,6 +36,26 @@ is('no streak', f.activityText({ last_day: '2026-12-01', streak: 0 }, now), 'Tra
 is('nothing yet', f.activityText({ last_day: null, streak: 0 }, now), 'No workouts yet')
 is('not shared', f.activityText(null, now), '')
 
+// The weekly goal and the dashboard card.
+const pal = (x) => ({ id: 'x', status: 'active', name: 'Anna', their_shares: [], activity: null, next: null, goal: null, ...x })
+const goal = (x) => ({ state: 'on', mine: 4, theirs: 1, my_days: 1, their_days: 1, weeks: 0, ...x })
+is('the question', f.goalAskText(pal({ goal: goal({ state: 'asked' }) })), 'You 4 workouts, Anna 1 workout a week.')
+is('waiting', f.goalAskText(pal({ goal: goal({ state: 'sent' }) })), 'Waiting for an answer. You 4 workouts, Anna 1 workout a week.')
+is('weeks', [f.weeksText(1), f.weeksText(3)], ['1 week in a row', '3 weeks in a row'])
+const today = f.localDay(now)
+is('card: trained and next', f.friendLine(pal({ activity: { last_day: today, streak: 5 }, next: { name: 'Lower', rest: false } }), now), 'Trained today · next: Lower')
+is('card: only the split', f.friendLine(pal({ next: { name: 'Rest', rest: true } }), now), 'Next: rest')
+is('card: nothing shared', [f.friendLine(pal(), now), f.friendLine(pal({ goal: goal() }), now), f.friendLine(pal({ their_shares: ['records'] }), now)], ['Not sharing anything yet', 'Weekly goal', 'See their training'])
+is('card: before the SQL is run again', f.friendLine({ status: 'active', their_shares: [], activity: null }, now), 'Not sharing anything yet')
+const many = ['a', 'b', 'c', 'd'].map((id) => pal({ id })).concat(pal({ id: 'on', goal: goal() }), pal({ id: 'ask', goal: goal({ state: 'asked' }) }), pal({ id: 'no', status: 'waiting' }))
+is('card: questions, goals, then the rest', [f.cardFriends(many).shown.map((x) => x.id), f.cardFriends(many).more], [['ask', 'on', 'a'], 3])
+const ago = (n) => new Date(now.getFullYear(), now.getMonth(), now.getDate() - n, 12).getTime()
+const weekday = (now.getDay() + 6) % 7
+is('your count from this device', f.withMyDays(pal({ goal: goal({ my_days: 0 }) }), [{ date: ago(0) }, { date: ago(0) + 3600000 }, { date: ago(weekday + 1) }, { date: ago(-1) }], now.getTime()).goal.my_days, 1)
+is('…never below the server’s', f.withMyDays(pal({ goal: goal({ my_days: 3 }) }), [], now.getTime()).goal.my_days, 3)
+is('cheer', [0, 1, 2].map((n) => f.cheerFor(pal({ activity: { last_day: f.localDay(new Date(ago(n))), streak: 1 } }), now)), ['Nice work today!', 'Nice work yesterday!', ''])
+is('no cheer when they don’t share it', f.cheerFor(pal(), now), '')
+
 is('a set', f.setText({ weight: 82.5, reps: 8 }, 'kg', 'kg'), '82.5 kg × 8')
 is('in your unit', f.setText({ weight: 100, reps: 5 }, 'kg', 'lbs'), '220.5 lbs × 5')
 is('warm-up', f.setText({ type: 'warmup', weight: 40, reps: 10 }, 'kg', 'kg'), 'Warm-up 40 kg × 10')

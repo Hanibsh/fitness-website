@@ -104,7 +104,9 @@ await db.query(`insert into bodyweight_log (user_id, weight, unit, date) values 
 
 // Nothing private may appear in anything a friend can fetch.
 const LEAKS = ['PRIVATE', '83.7', '93.7', 'secret-', 'example.test', 'rir', 'hr', 'kcal', '288', '151', '3723000', '1700000000123', 'started', 'programId', 'coach', 'body_fat', 'Carl']
-const leaks = (v, skip = []) => LEAKS.filter((w) => !skip.includes(w) && JSON.stringify(v ?? null).includes(w))
+// Random ids are left out: one can hold "288" by chance.
+const UUID = /[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}/g
+const leaks = (v, skip = []) => LEAKS.filter((w) => !skip.includes(w) && JSON.stringify(v ?? null).replace(UUID, '').includes(w))
 
 // ---- Inviting ------------------------------------------------------------------
 check('signed out can’t make a link', /permission denied/.test(await refused(call(null, 'friend_invite_create'))))
@@ -126,6 +128,7 @@ const AB = (await call(ANNA, 'friends_list')).friends[0].id
 check('waiting shows nothing', (await call(BO, 'friends_list')).friends[0].status === 'waiting' && (await call(ANNA, 'friends_list')).friends[0].status === 'confirm')
 check('the one who accepted can’t confirm', (await call(BO, 'friend_confirm', AB)) === false)
 check('a stranger can’t confirm', (await call(CARL, 'friend_confirm', AB)) === false)
+check('no goal yet', (await call(BO, 'friend_goal_ask', AB, 3, 3)) === false && (await call(ANNA, 'friend_goal_ask', AB, 3, 3)) === false)
 check('no texting yet', (await refused(call(BO, 'friend_send', AB, 'hi'))) === 'not_friends')
 check('no sharing yet', (await call(BO, 'friend_set_shares', AB, ['workouts'])) === false && (await call(BO, 'friend_workouts', AB)) === null)
 // Even if a switch were somehow on before the yes, it opens nothing.
@@ -202,6 +205,60 @@ check('activity: nothing private', leaks(act).length === 0, leaks(act))
 check('activity opens nothing else', (await call(BO, 'friend_workouts', AB)) === null)
 check('switching off is instant', (await call(ANNA, 'friend_set_shares', AB, [])) && (await call(BO, 'friends_list')).friends[0].activity === null)
 
+// ---- What's next, for the list -----------------------------------------------------
+await call(ANNA, 'friend_set_shares', AB, ['split'])
+const listed = async (u) => (await call(u, 'friends_list')).friends[0]
+check('next day in the list', JSON.stringify((await listed(BO)).next) === JSON.stringify({ name: 'Upper', rest: false, day: iso(0) }), (await listed(BO)).next)
+check('…only that way round', (await listed(ANNA)).next === null)
+await setSplit({ ...split, coach: { updatedAt: 1 } })
+check('…never from a coach’s split', (await listed(BO)).next === null)
+await setSplit(split)
+await call(ANNA, 'friend_set_shares', AB, [])
+check('…off with the switch', (await listed(BO)).next === null)
+
+// ---- The weekly goal -----------------------------------------------------------------
+// Anna trained today (and 7 and 14 days ago); everything else is still switched off.
+check('no goal to begin with', (await listed(ANNA)).goal === null)
+for (const bad of [[0, 3], [3, 8], [null, 3]]) check(`a goal of ${bad} is refused`, (await refused(call(ANNA, 'friend_goal_ask', AB, ...bad))) === 'bad_goal')
+check('a stranger can’t ask', (await call(CARL, 'friend_goal_ask', AB, 3, 3)) === false)
+check('Anna asks', (await call(ANNA, 'friend_goal_ask', AB, 1, 2)) === true)
+check('asking shows no counts yet', JSON.stringify((await listed(BO)).goal) === '{"state":"asked","mine":2,"theirs":1,"my_days":null,"their_days":null,"weeks":0}', (await listed(BO)).goal)
+check('…to the asker either', (await listed(ANNA)).goal.state === 'sent' && (await listed(ANNA)).goal.their_days === null)
+check('it’s news for Bo only', (await call(BO, 'friends_news')).requests === 1 && (await call(ANNA, 'friends_news')).requests === 0)
+check('you can’t accept your own', (await call(ANNA, 'friend_goal_accept', AB, 1, 2)) === false)
+check('a stranger can’t accept', (await call(CARL, 'friend_goal_accept', AB, 2, 1)) === false)
+check('no asking over a question', (await call(BO, 'friend_goal_ask', AB, 7, 7)) === false)
+check('only the numbers shown can be accepted', (await call(BO, 'friend_goal_accept', AB, 1, 2)) === false && (await call(BO, 'friend_goal_accept', AB, 2, 7)) === false)
+check('declining clears it', (await call(BO, 'friend_goal_stop', AB), (await listed(ANNA)).goal === null && (await call(BO, 'friends_news')).requests === 0))
+await call(ANNA, 'friend_goal_ask', AB, 1, 2)
+check('Bo accepts', (await call(BO, 'friend_goal_accept', AB, 2, 1)) === true && (await call(BO, 'friends_news')).requests === 0)
+check('no writing a goal by hand', (await as(BO, 'update friendships set friend_goal = 1 where id = $1 returning id', [AB])).length === 0)
+check('no asking over a goal', (await call(ANNA, 'friend_goal_ask', AB, 1, 1)) === false && (await call(BO, 'friend_goal_accept', AB, 2, 1)) === false)
+const goalNow = await listed(BO)
+check('counts this week, with every switch off', JSON.stringify(goalNow.goal) === '{"state":"on","mine":2,"theirs":1,"my_days":0,"their_days":1,"weeks":0}', goalNow.goal)
+check('…and opens nothing else', goalNow.activity === null && goalNow.next === null && (await call(BO, 'friend_workouts', AB)) === null && (await as(BO, 'select * from sessions where user_id = $1', [ANNA])).length === 0)
+check('…nothing private in it', leaks(goalNow).length === 0, leaks(goalNow))
+await log(ANNA, 0, 'Second today', [])
+check('two in one day count once', (await listed(BO)).goal.their_days === 1)
+await db.query(`delete from sessions where name = 'Second today'`)
+
+// Weeks in a row, on fixed dates so the weekday of the run doesn't matter.
+const weekday = (new Date().getUTCDay() + 6) % 7 // days since Monday
+await db.query('update friendships set goal_week = $1, inviter_goal = 1, friend_goal = 1 where id = $2', [iso(weekday + 7), AB])
+check('last week missed by Bo: none', (await listed(ANNA)).goal.weeks === 0)
+await log(BO, 7, 'Bo', [])
+check('both made last week', (await listed(ANNA)).goal.weeks === 1 && (await listed(BO)).goal.weeks === 1)
+await log(BO, 14, 'Bo', [])
+check('weeks before the goal don’t count', (await listed(ANNA)).goal.weeks === 1)
+await db.query('update friendships set goal_week = $1 where id = $2', [iso(weekday + 14), AB])
+check('two in a row', (await listed(ANNA)).goal.weeks === 2)
+await log(BO, 0, 'Bo', [])
+check('this week counts once you both made it', (await listed(ANNA)).goal.weeks === 3)
+await db.query(`delete from sessions where user_id = $1 and (date at time zone 'UTC')::date = $2`, [BO, iso(7)])
+check('a missed week starts it over', (await listed(ANNA)).goal.weeks === 1, (await listed(ANNA)).goal)
+check('either side can stop', (await call(CARL, 'friend_goal_stop', AB), (await listed(ANNA)).goal !== null) && (await call(BO, 'friend_goal_stop', AB), (await listed(ANNA)).goal === null))
+await db.query('delete from sessions where user_id = $1', [BO])
+
 // ---- Strangers, the coach, signed out --------------------------------------------
 await call(ANNA, 'friend_set_shares', AB, ['activity', 'workouts', 'records', 'split'])
 await call(BO, 'friend_send', AB, '  See you at 6?  ')
@@ -210,8 +267,8 @@ for (const [who, u] of [['a stranger', CARL], ['the coach', LEON]]) {
   check(`${who} sees no friendship or message`, (await as(u, 'select * from friendships')).length === 0 && (await as(u, 'select * from friend_messages')).length === 0)
   check(`${who} can’t text, block, remove or report`, (await refused(call(u, 'friend_send', AB, 'x'))) === 'not_friends' && (await call(u, 'friend_block', AB)) === false && (await call(u, 'friend_report', AB, 'spam')) === false && (await call(u, 'friend_remove', AB), (await call(ANNA, 'friends_list')).friends.length === 1))
 }
-for (const f of [...reads, 'friend_read', 'friend_remove']) check(`signed out: ${f} refused`, /permission denied/.test(await refused(call(null, f, AB))))
-for (const [f, args] of [['friend_name', [ANNA]], ['friend_sharing', [AB, 'workouts']], ['friend_activity_of', [ANNA, iso(0)]]]) {
+for (const f of [...reads, 'friend_read', 'friend_remove', 'friend_goal_stop']) check(`signed out: ${f} refused`, /permission denied/.test(await refused(call(null, f, AB))))
+for (const [f, args] of [['friend_name', [ANNA]], ['friend_sharing', [AB, 'workouts']], ['friend_activity_of', [ANNA, iso(0)]], ['friend_goal_of', [AB, iso(0)]], ['friend_next', [AB, iso(0)]]]) {
   check(`${f} can’t be called directly`, /permission denied/.test(await refused(call(BO, f, ...args))))
 }
 // A coach sees their client's training, but not through friends, nor their friends.
@@ -251,7 +308,7 @@ await call(ANNA, 'friend_unblock', BO)
 check('unblocked: starts from nothing', (await call(BO, 'friend_invite_accept', again)).status === 'pending')
 check('both said yes: active at once', (await call(ANNA, 'friend_invite_accept', back)).status === 'active')
 const two = (await call(ANNA, 'friends_list')).friends[0]
-check('nothing shared from before', two.my_shares.length === 0 && two.their_shares.length === 0 && two.last === null)
+check('nothing shared from before', two.my_shares.length === 0 && two.their_shares.length === 0 && two.last === null && two.goal === null)
 await call(BO, 'friend_remove', two.id)
 check('removing ends it for both', (await call(ANNA, 'friends_list')).friends.length === 0)
 

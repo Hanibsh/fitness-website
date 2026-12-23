@@ -53,6 +53,7 @@ export const DASHBOARD_CARDS = [
   { id: 'throwback', label: 'This day in history', sub: 'What you trained a year ago' },
   { id: 'bodyweight', label: 'Weight & food', sub: 'Weigh-ins and weekly food' },
   { id: 'targets', label: 'Daily targets', sub: 'Calories and protein for your goal', defaultOn: false },
+  { id: 'friends', label: 'Friends', sub: 'How they’re doing, and your weekly goals', defaultOn: false, sizes: [1, 2] },
   { id: 'photos', label: 'Photos', sub: 'Up to 5 pictures', defaultOn: false, sizes: [1, 2], phoneSizes: true },
 ]
 

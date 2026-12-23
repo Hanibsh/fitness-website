@@ -7,6 +7,7 @@ import { useFriends } from '../lib/useFriends'
 import { activityText, blockFriend, friendName, removeFriend } from '../lib/friends'
 import BackButton from '../components/BackButton'
 import ConfirmModal from '../components/ConfirmModal'
+import FriendGoal from '../components/FriendGoal'
 import FriendReport from '../components/FriendReport'
 import FriendShares from '../components/FriendShares'
 import FriendTraining from '../components/FriendTraining'
@@ -59,6 +60,7 @@ export default function FriendPage() {
               </Link>
             </div>
 
+            <FriendGoal key={`goal ${id}`} friend={friend} reload={reload} />
             <FriendTraining key={id} friend={friend} unit={getUnit()} />
             <FriendShares key={`shares ${id}`} friend={friend} onSaved={reload} />
 

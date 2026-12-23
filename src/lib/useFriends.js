@@ -15,6 +15,16 @@ function useFriendsTick(enabled) {
   return tick
 }
 
+// Runs again when the app comes back to the front: a friend's workout doesn't
+// reach us live, and a phone keeps the page open for days.
+function useOnReturn(run) {
+  useEffect(() => {
+    const back = () => { if (document.visibilityState === 'visible') run() }
+    document.addEventListener('visibilitychange', back)
+    return () => document.removeEventListener('visibilitychange', back)
+  }, [run])
+}
+
 // { friends, blocked, openInvites, loading, error: '' | 'missing' | 'failed', reload }
 export function useFriends(userId) {
   const [state, setState] = useState({ friends: [], blocked: [], openInvites: 0, loading: true, error: '' })
@@ -35,6 +45,7 @@ export function useFriends(userId) {
   useEffect(() => {
     if (userId) reload()
   }, [userId, tick, reload])
+  useOnReturn(useCallback(() => { if (userId) reload() }, [userId, reload]))
 
   return { ...state, reload }
 }

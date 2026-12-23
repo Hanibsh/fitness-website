@@ -1276,6 +1276,11 @@ create policy "Users can delete their dashboard photos"
 --     goes), effort, heart rate, calories, times of day, notes, injuries, and a
 --     split the coach sent.
 --
+--     A weekly goal is the one thing two friends can do together: each a number
+--     of training days, asked by one and accepted by the other. While it's on,
+--     both see each other's count for the week, whatever their switches say:
+--     the count, never which days or what they did.
+--
 --     Removing or blocking deletes the friendship and its messages for both.
 -- ---------------------------------------------------------------------------
 create table if not exists public.friend_invites (
@@ -1304,6 +1309,13 @@ create unique index if not exists friendships_pair_idx
   on public.friendships (least(inviter_id, friend_id), greatest(inviter_id, friend_id));
 create index if not exists friendships_inviter_idx on public.friendships (inviter_id);
 create index if not exists friendships_friend_idx on public.friendships (friend_id);
+
+-- The weekly goal: who asked, each side's days a week, and the Monday it was
+-- accepted (null: still only asked). All null: no goal.
+alter table public.friendships add column if not exists goal_by uuid;
+alter table public.friendships add column if not exists inviter_goal int check (inviter_goal between 1 and 7);
+alter table public.friendships add column if not exists friend_goal int check (friend_goal between 1 and 7);
+alter table public.friendships add column if not exists goal_week date;
 
 create table if not exists public.friend_messages (
   id uuid primary key default gen_random_uuid(),
@@ -1600,49 +1612,6 @@ returns json language sql stable security definer set search_path = public as $$
   );
 $$;
 
--- Everything the friends page needs, in one go.
-create or replace function public.friends_list(p_today date default null)
-returns json language sql stable security definer set search_path = public as $$
-  with mine as (
-    select f.*,
-      f.inviter_id = auth.uid() as i_invited,
-      case when f.inviter_id = auth.uid() then f.friend_id else f.inviter_id end as other,
-      case when f.inviter_id = auth.uid() then f.inviter_shares else f.friend_shares end as my_shares,
-      case when f.inviter_id = auth.uid() then f.friend_shares else f.inviter_shares end as their_shares
-    from public.friendships f where auth.uid() in (f.inviter_id, f.friend_id)
-  )
-  select json_build_object(
-    'friends', coalesce((select json_agg(json_build_object(
-      'id', m.id,
-      'name', public.friend_name(m.other),
-      'status', case when m.status = 'active' then 'active' when m.i_invited then 'confirm' else 'waiting' end,
-      'since', m.confirmed_at,
-      'my_shares', m.my_shares,
-      'their_shares', case when m.status = 'active' then m.their_shares else '{}' end,
-      'activity', case when m.status = 'active' and 'activity' = any (m.their_shares)
-        then public.friend_activity_of(m.other, public.friend_today(p_today)) end,
-      'last', (select json_build_object('body', left(x.body, 120), 'mine', x.sender_id = auth.uid(), 'created_at', x.created_at)
-        from public.friend_messages x where x.friendship_id = m.id and m.status = 'active' order by x.created_at desc limit 1),
-      'unread', (select count(*) from public.friend_messages x
-        where x.friendship_id = m.id and m.status = 'active' and x.sender_id <> auth.uid() and x.read_at is null)
-    ) order by m.created_at) from mine m), '[]'::json),
-    'blocked', coalesce((select json_agg(json_build_object('id', b.blocked_id, 'name', b.name) order by b.created_at)
-      from public.friend_blocks b where b.blocker_id = auth.uid()), '[]'::json),
-    'open_invites', (select count(*) from public.friend_invites
-      where from_id = auth.uid() and used_at is null and expires_at >= now())
-  );
-$$;
-
--- For the top bar: unread messages, and people waiting for your yes.
-create or replace function public.friends_news()
-returns json language sql stable security definer set search_path = public as $$
-  select json_build_object(
-    'unread', (select count(*) from public.friend_messages x join public.friendships f on f.id = x.friendship_id
-      where auth.uid() in (f.inviter_id, f.friend_id) and f.status = 'active' and x.sender_id <> auth.uid() and x.read_at is null),
-    'requests', (select count(*) from public.friendships where inviter_id = auth.uid() and status = 'pending')
-  );
-$$;
-
 -- A number out of a logged field, which may be '', text or missing.
 create or replace function public.friend_num(p text)
 returns numeric language sql immutable set search_path = public as $$
@@ -1812,6 +1781,139 @@ begin
 end;
 $$;
 
+-- Just the day that's up, for the list. Null: not shared, or nothing to show.
+-- Internal.
+create or replace function public.friend_next(p_id uuid, p_today date)
+returns json language sql stable security definer set search_path = public as $$
+  select case when s->'days' is not null then json_build_object(
+    'name', s->'days'->((s->'next'->>'index')::int)->>'name',
+    'rest', s->'days'->((s->'next'->>'index')::int)->'rest',
+    'day', s->'next'->>'day'
+  ) end from (select public.friend_split(p_id, p_today) as s) x;
+$$;
+
+-- ---- The weekly goal ----
+
+-- Ask for one: your days a week, and theirs. Only where there's none yet.
+create or replace function public.friend_goal_ask(p_id uuid, p_mine int, p_theirs int)
+returns boolean language plpgsql security definer set search_path = public as $$
+begin
+  if p_mine is null or p_theirs is null or p_mine not between 1 and 7 or p_theirs not between 1 and 7 then
+    raise exception 'bad_goal';
+  end if;
+  update public.friendships set
+      goal_by = auth.uid(),
+      goal_week = null,
+      inviter_goal = case when inviter_id = auth.uid() then p_mine else p_theirs end,
+      friend_goal = case when inviter_id = auth.uid() then p_theirs else p_mine end
+    where id = p_id and status = 'active' and auth.uid() in (inviter_id, friend_id) and goal_by is null;
+  return found;
+end;
+$$;
+
+-- Only the one who was asked can accept, and only the numbers they were shown.
+create or replace function public.friend_goal_accept(p_id uuid, p_mine int, p_theirs int, p_today date default null)
+returns boolean language plpgsql security definer set search_path = public as $$
+begin
+  update public.friendships set goal_week = date_trunc('week', public.friend_today(p_today))::date
+    where id = p_id and status = 'active' and auth.uid() in (inviter_id, friend_id)
+      and goal_by <> auth.uid() and goal_week is null
+      and inviter_goal = case when inviter_id = auth.uid() then p_mine else p_theirs end
+      and friend_goal = case when inviter_id = auth.uid() then p_theirs else p_mine end;
+  return found;
+end;
+$$;
+
+-- Say no, take the question back, or stop: either side, any time.
+create or replace function public.friend_goal_stop(p_id uuid)
+returns void language sql security definer set search_path = public as $$
+  update public.friendships set goal_by = null, goal_week = null, inviter_goal = null, friend_goal = null
+    where id = p_id and auth.uid() in (inviter_id, friend_id);
+$$;
+
+-- The goal as the asker sees it. Counts are days trained (two workouts in a day
+-- are one), only from the week it was accepted. `weeks`: how many in a row you
+-- both made it; this week only counts once you have. Internal.
+create or replace function public.friend_goal_of(p_id uuid, p_today date)
+returns json language sql stable security definer set search_path = public as $$
+  with f as (
+    select *, inviter_id = auth.uid() as i_invited, date_trunc('week', p_today)::date as monday
+    from public.friendships
+    where id = p_id and status = 'active' and auth.uid() in (inviter_id, friend_id) and goal_by is not null
+  ), counts as (
+    select s.user_id, date_trunc('week', (s.date at time zone 'UTC')::date)::date as w,
+      count(distinct (s.date at time zone 'UTC')::date) as n
+    from f join public.sessions s on s.user_id in (f.inviter_id, f.friend_id)
+    where (s.date at time zone 'UTC')::date between f.goal_week and p_today
+    group by 1, 2
+  ), made as (
+    select a.w, a.w + (row_number() over (order by a.w desc))::int * 7 as run
+    from f
+    join counts a on a.user_id = f.inviter_id and a.n >= f.inviter_goal
+    join counts b on b.user_id = f.friend_id and b.w = a.w and b.n >= f.friend_goal
+  ), newest as (
+    select w, run from made order by w desc limit 1
+  )
+  select json_build_object(
+    'state', case when f.goal_week is not null then 'on' when f.goal_by = auth.uid() then 'sent' else 'asked' end,
+    'mine', case when i_invited then inviter_goal else friend_goal end,
+    'theirs', case when i_invited then friend_goal else inviter_goal end,
+    'my_days', case when goal_week is not null then coalesce((select n from counts where user_id = auth.uid() and w = monday), 0) end,
+    'their_days', case when goal_week is not null then coalesce((select n from counts where user_id <> auth.uid() and w = monday), 0) end,
+    'weeks', case when goal_week is not null and (select w from newest) >= monday - 7
+      then (select count(*) from made where run = (select run from newest)) else 0 end
+  ) from f;
+$$;
+
+-- Everything the friends page needs, in one go.
+create or replace function public.friends_list(p_today date default null)
+returns json language sql stable security definer set search_path = public as $$
+  with mine as (
+    select f.*,
+      f.inviter_id = auth.uid() as i_invited,
+      case when f.inviter_id = auth.uid() then f.friend_id else f.inviter_id end as other,
+      case when f.inviter_id = auth.uid() then f.inviter_shares else f.friend_shares end as my_shares,
+      case when f.inviter_id = auth.uid() then f.friend_shares else f.inviter_shares end as their_shares
+    from public.friendships f where auth.uid() in (f.inviter_id, f.friend_id)
+  )
+  select json_build_object(
+    'friends', coalesce((select json_agg(json_build_object(
+      'id', m.id,
+      'name', public.friend_name(m.other),
+      'status', case when m.status = 'active' then 'active' when m.i_invited then 'confirm' else 'waiting' end,
+      'since', m.confirmed_at,
+      'my_shares', m.my_shares,
+      'their_shares', case when m.status = 'active' then m.their_shares else '{}' end,
+      'activity', case when m.status = 'active' and 'activity' = any (m.their_shares)
+        then public.friend_activity_of(m.other, public.friend_today(p_today)) end,
+      'next', case when m.status = 'active' and 'split' = any (m.their_shares)
+        then public.friend_next(m.id, p_today) end,
+      'goal', case when m.status = 'active' then public.friend_goal_of(m.id, public.friend_today(p_today)) end,
+      'last', (select json_build_object('body', left(x.body, 120), 'mine', x.sender_id = auth.uid(), 'created_at', x.created_at)
+        from public.friend_messages x where x.friendship_id = m.id and m.status = 'active' order by x.created_at desc limit 1),
+      'unread', (select count(*) from public.friend_messages x
+        where x.friendship_id = m.id and m.status = 'active' and x.sender_id <> auth.uid() and x.read_at is null)
+    ) order by m.created_at) from mine m), '[]'::json),
+    'blocked', coalesce((select json_agg(json_build_object('id', b.blocked_id, 'name', b.name) order by b.created_at)
+      from public.friend_blocks b where b.blocker_id = auth.uid()), '[]'::json),
+    'open_invites', (select count(*) from public.friend_invites
+      where from_id = auth.uid() and used_at is null and expires_at >= now())
+  );
+$$;
+
+-- For the top bar: unread messages, and everything waiting for your yes: people
+-- and weekly goals.
+create or replace function public.friends_news()
+returns json language sql stable security definer set search_path = public as $$
+  select json_build_object(
+    'unread', (select count(*) from public.friend_messages x join public.friendships f on f.id = x.friendship_id
+      where auth.uid() in (f.inviter_id, f.friend_id) and f.status = 'active' and x.sender_id <> auth.uid() and x.read_at is null),
+    'requests', (select count(*) from public.friendships
+      where (inviter_id = auth.uid() and status = 'pending')
+        or (auth.uid() in (inviter_id, friend_id) and status = 'active' and goal_by <> auth.uid() and goal_week is null))
+  );
+$$;
+
 -- ---- Texting ----
 
 create or replace function public.friend_send(p_id uuid, p_body text)
@@ -1858,7 +1960,8 @@ grant execute on function
   public.friend_confirm(uuid), public.friend_remove(uuid), public.friend_block(uuid), public.friend_unblock(uuid),
   public.friend_report(uuid, text, text), public.friend_set_shares(uuid, text[]),
   public.friends_list(date), public.friends_news(), public.friend_workouts(uuid, int), public.friend_records(uuid),
-  public.friend_split(uuid, date), public.friend_send(uuid, text), public.friend_read(uuid)
+  public.friend_split(uuid, date), public.friend_send(uuid, text), public.friend_read(uuid),
+  public.friend_goal_ask(uuid, int, int), public.friend_goal_accept(uuid, int, int, date), public.friend_goal_stop(uuid)
   to authenticated;
 
 -- Live messages and requests (Realtime applies the select policies above).

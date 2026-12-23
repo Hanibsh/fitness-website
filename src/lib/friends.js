@@ -59,6 +59,10 @@ export const setFriendShares = (id, shares) => call('friend_set_shares', { p_id:
 export const fetchFriendWorkouts = (id, skip = 0) => call('friend_workouts', { p_id: id, p_skip: skip })
 export const fetchFriendRecords = (id) => call('friend_records', { p_id: id })
 export const fetchFriendSplit = (id) => call('friend_split', { p_id: id, p_today: localDay() })
+// The weekly goal: your workouts a week, then theirs.
+export const askFriendGoal = (id, mine, theirs) => call('friend_goal_ask', { p_id: id, p_mine: mine, p_theirs: theirs })
+export const acceptFriendGoal = (id, mine, theirs) => call('friend_goal_accept', { p_id: id, p_mine: mine, p_theirs: theirs, p_today: localDay() })
+export const stopFriendGoal = (id) => call('friend_goal_stop', { p_id: id })
 
 // ---- Texting ---------------------------------------------------------------------
 
@@ -132,6 +136,66 @@ export function activityText(activity, now = new Date()) {
   const day = dayText(activity.last_day, now)
   const last = `Trained ${/^(Today|Yesterday)$/.test(day) ? day.toLowerCase() : `on ${day}`}`
   return activity.streak > 0 ? `${last} · ${activity.streak}-week streak` : last
+}
+
+// "next: Lower", or '' when they don't share their split.
+export function nextText(next) {
+  if (!next) return ''
+  return next.rest ? 'next: rest' : `next: ${next.name || 'workout'}`
+}
+
+export const weeksText = (n) => `${n} week${n === 1 ? '' : 's'} in a row`
+
+const times = (n) => `${n} workout${n === 1 ? '' : 's'}`
+
+// The question while it's still one: "You 4 workouts, Anna 3 workouts a week".
+export function goalAskText(friend) {
+  const { state, mine, theirs } = friend.goal
+  const text = `You ${times(mine)}, ${friendName(friend)} ${times(theirs)} a week`
+  return state === 'sent' ? `Waiting for an answer. ${text}.` : `${text}.`
+}
+
+// The line under a friend's name on the dashboard card.
+export function friendLine(friend, now = new Date()) {
+  if (friend.goal?.state === 'asked') return 'Asks for a weekly goal'
+  const said = [activityText(friend.activity && { ...friend.activity, streak: 0 }, now), nextText(friend.next)].filter(Boolean).join(' · ')
+  if (said) return said[0].toUpperCase() + said.slice(1)
+  if (friend.goal?.state === 'sent') return 'Weekly goal: waiting for an answer'
+  if (friend.goal) return 'Weekly goal'
+  return friend.their_shares.length ? 'See their training' : 'Not sharing anything yet'
+}
+
+// Who the card shows: a question first, then goals, then the rest. Up to three.
+const CARD_FRIENDS = 3
+export function cardFriends(friends) {
+  const rank = (f) => (f.goal?.state === 'asked' ? 0 : f.goal?.state === 'on' ? 1 : 2)
+  const active = friends.filter((f) => f.status === 'active').sort((a, b) => rank(a) - rank(b))
+  return { shown: active.slice(0, CARD_FRIENDS), more: Math.max(0, active.length - CARD_FRIENDS) }
+}
+
+// Your own count from this device's workouts, when it's ahead of the server's.
+export function withMyDays(friend, sessions = [], now = Date.now()) {
+  if (friend.goal?.state !== 'on') return friend
+  const today = new Date(now)
+  const monday = localDay(new Date(today.getFullYear(), today.getMonth(), today.getDate() - ((today.getDay() + 6) % 7)))
+  const days = new Set(sessions.map((s) => localDay(new Date(s.date))).filter((d) => d >= monday && d <= localDay(today)))
+  return { ...friend, goal: { ...friend.goal, my_days: Math.max(friend.goal.my_days, days.size) } }
+}
+
+// What Cheer sends: only for a friend who trained today or yesterday.
+export function cheerFor(friend, now = new Date()) {
+  const day = friend.activity?.last_day && dayText(friend.activity.last_day, now)
+  return day === 'Today' ? 'Nice work today!' : day === 'Yesterday' ? 'Nice work yesterday!' : ''
+}
+
+// The last day you cheered each friend for, on this device, per account.
+const cheersKey = (userId) => `leon_cheers_${userId}`
+function readCheers(userId) {
+  try { return JSON.parse(localStorage.getItem(cheersKey(userId))) || {} } catch { return {} }
+}
+export const wasCheered = (userId, friendId, day) => readCheers(userId)[friendId] === day
+export function rememberCheer(userId, friendId, day) {
+  try { localStorage.setItem(cheersKey(userId), JSON.stringify({ ...readCheers(userId), [friendId]: day })) } catch { /* no storage */ }
 }
 
 const trim = (n) => String(Math.round(n * 10) / 10)
