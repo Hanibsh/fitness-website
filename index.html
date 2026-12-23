@@ -27,7 +27,7 @@
     <script>
       (function () {
         try {
-          var bar = { light: '#F3F1EC', dark: '#1E2027', olive: '#E6DEC9', burgundy: '#1F0B0F', gold: '#15130F' }
+          var bar = { light: '#F3F1EC', dark: '#1E2027', olive: '#E6DEC9', burgundy: '#1F0B0F', gold: '#15130F', blush: '#E9D5D3', crimson: '#EBE3D3', forest: '#0D2018', navy: '#0F1A2E' }
           var stored = localStorage.getItem('leon_theme')
           var theme = bar[stored] ? stored : window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'
           document.documentElement.dataset.theme = theme

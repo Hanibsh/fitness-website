@@ -4,7 +4,7 @@
    overrides below use — for the few spots (status chips) that need raw palette
    colors rather than a semantic token. Every theme on a dark page counts
    (lib/theme.js THEMES, tone 'dark'). */
-@custom-variant dark (&:where([data-theme='dark'], [data-theme='dark'] *, [data-theme='burgundy'], [data-theme='burgundy'] *, [data-theme='gold'], [data-theme='gold'] *));
+@custom-variant dark (&:where([data-theme='dark'], [data-theme='dark'] *, [data-theme='burgundy'], [data-theme='burgundy'] *, [data-theme='gold'], [data-theme='gold'] *, [data-theme='forest'], [data-theme='forest'] *, [data-theme='navy'], [data-theme='navy'] *));
 
 /* `card-s:` and `card-m:` — a dashboard card one or two columns wide on a PC
    (components/DashboardGrid.jsx). `sm:`/`lg:` go by the window, which is wide
@@ -346,6 +346,225 @@
   --color-accent-soft: rgba(200, 171, 110, 0.4);
 }
 
+/* Blush & white — powder-pink page, soft white cards, plum-rose ink. A light theme. */
+:root[data-theme='blush'] {
+  --color-cream: #F2E2E0;
+  --color-cream-dark: #E9D5D3;
+  --color-white: #FDF8F6;
+  --color-muscle-chest: #557ab9;
+  --color-muscle-back: #529c6a;
+  --color-muscle-shoulders: #9668a6;
+  --color-muscle-biceps: #b1843a;
+  --color-muscle-triceps: #95483d;
+  --color-muscle-forearms: #199d91;
+  --color-muscle-quads: #853d23;
+  --color-muscle-hamstrings: #899343;
+  --color-muscle-glutes: #884268;
+  --color-muscle-calves: #00608a;
+  --color-muscle-abs: #7c7cc3;
+  --color-muscle-adductors: #8a7f6c;
+  --color-series-1: #4c7fb9;
+  --color-series-2: #c07a4f;
+  --color-series-3: #226531;
+  --color-series-4: #a38634;
+  --color-series-5: #883d54;
+  --color-series-6: #788b3d;
+  --color-series-7: #7a66b8;
+  --color-series-8: #b8483c;
+  --color-tier-1: #d3a1b3;
+  --color-tier-2: #bf7f98;
+  --color-tier-3: #9f627a;
+  --color-tier-4: #80455d;
+  --color-tier-5: #612a42;
+  --color-ribbon: #DDBB7A;
+  --color-border: #DFC8C6;
+  --color-border-hover: #CDB1B0;
+  --color-text-primary: #6A2C40;
+  --color-text-secondary: #594248;
+  --color-text-muted: #6F535A;
+  --color-text-light: #775B62;
+  --color-text-hint: #BBA3A5;
+  --color-accent: #6A2C40;
+  --color-accent-hover: #7F3B50;
+  --color-surface-nav: #E9D5D3;
+  --color-cream-90: rgba(242, 226, 224, 0.9);
+  --color-cream-80: rgba(242, 226, 224, 0.8);
+  --color-cream-70: rgba(242, 226, 224, 0.76);
+  --color-cream-60: rgba(242, 226, 224, 0.66);
+  --color-cream-50: rgba(242, 226, 224, 0.54);
+  --color-cream-30: rgba(242, 226, 224, 0.3);
+  --color-cream-20: rgba(242, 226, 224, 0.2);
+  --color-cream-10: rgba(242, 226, 224, 0.1);
+  --color-border-soft: rgba(223, 200, 198, 0.6);
+  --color-accent-soft: rgba(106, 44, 64, 0.4);
+}
+
+/* Crimson & ivory — ivory page, deep crimson ink. A light theme. The tier ramp
+   is tobacco rather than crimson, so its far end can't be read as the red
+   tier-over cap. The ink stays dark so filled buttons don't look like the
+   brighter red of the delete buttons. */
+:root[data-theme='crimson'] {
+  --color-cream: #F4EEE2;
+  --color-cream-dark: #EBE3D3;
+  --color-white: #FCF9F1;
+  --color-muscle-chest: #557ab9;
+  --color-muscle-back: #529c6a;
+  --color-muscle-shoulders: #9668a6;
+  --color-muscle-biceps: #b1843a;
+  --color-muscle-triceps: #95483d;
+  --color-muscle-forearms: #199d91;
+  --color-muscle-quads: #853d23;
+  --color-muscle-hamstrings: #899343;
+  --color-muscle-glutes: #884268;
+  --color-muscle-calves: #00608a;
+  --color-muscle-abs: #7c7cc3;
+  --color-muscle-adductors: #8a7f6c;
+  --color-series-1: #4c7fb9;
+  --color-series-2: #c07a4f;
+  --color-series-3: #226531;
+  --color-series-4: #a38634;
+  --color-series-5: #883d54;
+  --color-series-6: #788b3d;
+  --color-series-7: #7a66b8;
+  --color-series-8: #b8483c;
+  --color-tier-1: #c9ab8b;
+  --color-tier-2: #b38d62;
+  --color-tier-3: #947045;
+  --color-tier-4: #765328;
+  --color-tier-5: #593808;
+  --color-ribbon: #D8B65E;
+  --color-border: #E0D5C2;
+  --color-border-hover: #CFC1A9;
+  --color-text-primary: #7B1E26;
+  --color-text-secondary: #54423C;
+  --color-text-muted: #6F5E56;
+  --color-text-light: #756359;
+  --color-text-hint: #B5A594;
+  --color-accent: #7B1E26;
+  --color-accent-hover: #8E2A33;
+  --color-surface-nav: #EBE3D3;
+  --color-cream-90: rgba(244, 238, 226, 0.9);
+  --color-cream-80: rgba(244, 238, 226, 0.8);
+  --color-cream-70: rgba(244, 238, 226, 0.76);
+  --color-cream-60: rgba(244, 238, 226, 0.66);
+  --color-cream-50: rgba(244, 238, 226, 0.54);
+  --color-cream-30: rgba(244, 238, 226, 0.3);
+  --color-cream-20: rgba(244, 238, 226, 0.2);
+  --color-cream-10: rgba(244, 238, 226, 0.1);
+  --color-border-soft: rgba(224, 213, 194, 0.6);
+  --color-accent-soft: rgba(123, 30, 38, 0.4);
+  /* Tailwind's own red-700 (slide-to-delete) sits too close to the crimson of
+     the button beside it, so it is a step brighter here. */
+  --color-red-700: #d4000b;
+}
+
+/* Forest & brass — deep green page, near-black green cards, matte brass ink. A
+   dark theme. */
+:root[data-theme='forest'] {
+  --color-cream: #12291F;
+  --color-cream-dark: #0D2018;
+  --color-white: #0C1A14;
+  --color-muscle-chest: #577dbc;
+  --color-muscle-back: #53a679;
+  --color-muscle-shoulders: #986aa9;
+  --color-muscle-biceps: #b38b3e;
+  --color-muscle-triceps: #a35350;
+  --color-muscle-forearms: #01968c;
+  --color-muscle-quads: #9c592c;
+  --color-muscle-hamstrings: #879d4f;
+  --color-muscle-glutes: #985179;
+  --color-muscle-calves: #006e93;
+  --color-muscle-abs: #8785cd;
+  --color-muscle-adductors: #a0957f;
+  --color-series-1: #4e81bc;
+  --color-series-2: #c57f52;
+  --color-series-3: #33733e;
+  --color-series-4: #b08c3e;
+  --color-series-5: #ab5e7b;
+  --color-series-6: #819243;
+  --color-series-7: #8b78cc;
+  --color-series-8: #c4574a;
+  --color-tier-1: #2c5f40;
+  --color-tier-2: #497c5b;
+  --color-tier-3: #669a78;
+  --color-tier-4: #88bc99;
+  --color-tier-5: #b5ddc1;
+  --color-ribbon: #D0B988;
+  --color-border: #24402F;
+  --color-border-hover: #355642;
+  --color-text-primary: #D0B988;
+  --color-text-secondary: #CFCBB8;
+  --color-text-muted: #9DA595;
+  --color-text-light: #8C9686;
+  --color-text-hint: #5D6A5E;
+  --color-accent: #D0B988;
+  --color-accent-hover: #DDC99D;
+  --color-surface-nav: #0D2018;
+  --color-cream-90: rgba(18, 41, 31, 0.94);
+  --color-cream-80: rgba(18, 41, 31, 0.9);
+  --color-cream-70: rgba(18, 41, 31, 0.84);
+  --color-cream-60: rgba(18, 41, 31, 0.74);
+  --color-cream-50: rgba(18, 41, 31, 0.62);
+  --color-cream-30: rgba(18, 41, 31, 0.3);
+  --color-cream-20: rgba(18, 41, 31, 0.2);
+  --color-cream-10: rgba(18, 41, 31, 0.1);
+  --color-border-soft: rgba(36, 64, 47, 0.6);
+  --color-accent-soft: rgba(208, 185, 136, 0.4);
+}
+
+/* Navy & silver — navy page, darker navy cards, pale silver ink. A dark theme. */
+:root[data-theme='navy'] {
+  --color-cream: #14223B;
+  --color-cream-dark: #0F1A2E;
+  --color-white: #0D1728;
+  --color-muscle-chest: #577dbc;
+  --color-muscle-back: #53a679;
+  --color-muscle-shoulders: #986aa9;
+  --color-muscle-biceps: #b38b3e;
+  --color-muscle-triceps: #a35350;
+  --color-muscle-forearms: #01968c;
+  --color-muscle-quads: #9c592c;
+  --color-muscle-hamstrings: #879d4f;
+  --color-muscle-glutes: #985179;
+  --color-muscle-calves: #006e93;
+  --color-muscle-abs: #8785cd;
+  --color-muscle-adductors: #a0957f;
+  --color-series-1: #4e81bc;
+  --color-series-2: #c57f52;
+  --color-series-3: #33733e;
+  --color-series-4: #b08c3e;
+  --color-series-5: #ab5e7b;
+  --color-series-6: #819243;
+  --color-series-7: #8b78cc;
+  --color-series-8: #c4574a;
+  --color-tier-1: #365b80;
+  --color-tier-2: #52789f;
+  --color-tier-3: #6f96bf;
+  --color-tier-4: #8db5e0;
+  --color-tier-5: #b9d8f9;
+  --color-ribbon: #D2B873;
+  --color-border: #263750;
+  --color-border-hover: #384B68;
+  --color-text-primary: #D3DAE3;
+  --color-text-secondary: #B9C3D0;
+  --color-text-muted: #8E9BAE;
+  --color-text-light: #8592A6;
+  --color-text-hint: #55637A;
+  --color-accent: #D3DAE3;
+  --color-accent-hover: #EAEEF3;
+  --color-surface-nav: #0F1A2E;
+  --color-cream-90: rgba(20, 34, 59, 0.92);
+  --color-cream-80: rgba(20, 34, 59, 0.84);
+  --color-cream-70: rgba(20, 34, 59, 0.78);
+  --color-cream-60: rgba(20, 34, 59, 0.67);
+  --color-cream-50: rgba(20, 34, 59, 0.55);
+  --color-cream-30: rgba(20, 34, 59, 0.3);
+  --color-cream-20: rgba(20, 34, 59, 0.2);
+  --color-cream-10: rgba(20, 34, 59, 0.1);
+  --color-border-soft: rgba(38, 55, 80, 0.6);
+  --color-accent-soft: rgba(211, 218, 227, 0.4);
+}
+
 :root[data-theme='olive'] ::selection {
   background: rgba(58, 70, 40, 0.14);
   color: var(--color-text-primary);
@@ -356,6 +575,22 @@
 }
 :root[data-theme='gold'] ::selection {
   background: rgba(200, 171, 110, 0.22);
+  color: var(--color-text-primary);
+}
+:root[data-theme='blush'] ::selection {
+  background: rgba(106, 44, 64, 0.14);
+  color: var(--color-text-primary);
+}
+:root[data-theme='crimson'] ::selection {
+  background: rgba(123, 30, 38, 0.14);
+  color: var(--color-text-primary);
+}
+:root[data-theme='forest'] ::selection {
+  background: rgba(208, 185, 136, 0.22);
+  color: var(--color-text-primary);
+}
+:root[data-theme='navy'] ::selection {
+  background: rgba(211, 218, 227, 0.18);
   color: var(--color-text-primary);
 }
 
