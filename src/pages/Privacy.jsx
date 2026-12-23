@@ -38,6 +38,15 @@ const sections = [
     ],
   },
   {
+    title: 'Friends',
+    body: [
+      'Friends are people you add with a private link, and you confirm each one. They start by seeing only your nickname and your messages. For each friend you can switch on: the last day you trained and your streak, your workouts (exercises, sets, weights, cardio), your records, and your split.',
+      "Friends never see your email, bodyweight, body fat, photos, food, notes, injuries, a split your coach sent, or anything between you and your coach. Switching something off, removing or blocking someone works straight away.",
+      "Friend messages are private to the two of you, and I don't see them in the app, even if I coach you. They aren't end-to-end encrypted: they're stored in the database I run, so it's technically possible for me to read them there. I only would if I had to look into a report or a problem, or if the law required it.",
+      'Removing or blocking a friend deletes the chat for both of you. If you report someone, I receive your report and a copy of the last 20 messages they sent you.',
+    ],
+  },
+  {
     title: 'Who processes your data',
     body: [
       'Supabase — provides the login and database where account data is stored.',
@@ -64,7 +73,7 @@ const sections = [
   {
     title: 'Data security & retention',
     body: [
-      'Account data is protected so that each user can only access their own — your workouts are visible to you alone, unless you link your account to me for coaching. I keep your account data for as long as your account exists; delete your account and it\'s removed.',
+      'Account data is protected so that each user can only access their own — your workouts are visible to you alone, unless you link your account to me for coaching or share them with a friend. I keep your account data for as long as your account exists; delete your account and it\'s removed.',
     ],
   },
   {

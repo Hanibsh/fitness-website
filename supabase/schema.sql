@@ -1261,6 +1261,622 @@ create policy "Users can delete their dashboard photos"
   );
 
 -- ---------------------------------------------------------------------------
+-- 2m) FRIENDS — two accounts that agreed to see a little of each other's
+--     training, and to text. Nothing to do with coaching: being a friend never
+--     opens anything in 2i, and the coach sees none of this.
+--
+--     How it starts: one person makes a link that works once, for 7 days; the
+--     other accepts it; the first CONFIRMS who that was. Only then is it
+--     active, with nothing shared until each switches something on.
+--
+--     A friend gets NO policy on sessions, programs or profiles. They read
+--     through the functions below, which build a copy field by field, so a new
+--     field in the app stays private until someone adds it here. Never in it:
+--     bodyweight (a pull-up's saved weight includes it: only the added weight
+--     goes), effort, heart rate, calories, times of day, notes, injuries, and a
+--     split the coach sent.
+--
+--     Removing or blocking deletes the friendship and its messages for both.
+-- ---------------------------------------------------------------------------
+create table if not exists public.friend_invites (
+  id uuid primary key default gen_random_uuid(),
+  from_id uuid not null references auth.users(id) on delete cascade,
+  code text not null unique,
+  created_at timestamptz not null default now(),
+  expires_at timestamptz not null default now() + interval '7 days',
+  used_at timestamptz
+);
+create index if not exists friend_invites_from_idx on public.friend_invites (from_id, created_at desc);
+
+-- What each side shares: any of activity, workouts, records, split.
+create table if not exists public.friendships (
+  id uuid primary key default gen_random_uuid(),
+  inviter_id uuid not null references auth.users(id) on delete cascade,
+  friend_id uuid not null references auth.users(id) on delete cascade,
+  status text not null default 'pending' check (status in ('pending', 'active')),
+  inviter_shares text[] not null default '{}' check (inviter_shares <@ array['activity', 'workouts', 'records', 'split']),
+  friend_shares text[] not null default '{}' check (friend_shares <@ array['activity', 'workouts', 'records', 'split']),
+  created_at timestamptz not null default now(),
+  confirmed_at timestamptz,
+  check (inviter_id <> friend_id)
+);
+create unique index if not exists friendships_pair_idx
+  on public.friendships (least(inviter_id, friend_id), greatest(inviter_id, friend_id));
+create index if not exists friendships_inviter_idx on public.friendships (inviter_id);
+create index if not exists friendships_friend_idx on public.friendships (friend_id);
+
+create table if not exists public.friend_messages (
+  id uuid primary key default gen_random_uuid(),
+  friendship_id uuid not null references public.friendships(id) on delete cascade,
+  sender_id uuid not null references auth.users(id) on delete cascade,
+  body text not null check (char_length(body) between 1 and 2000),
+  created_at timestamptz not null default now(),
+  read_at timestamptz
+);
+create index if not exists friend_messages_chat_idx on public.friend_messages (friendship_id, created_at desc);
+create index if not exists friend_messages_sender_idx on public.friend_messages (sender_id, created_at desc);
+
+create table if not exists public.friend_blocks (
+  blocker_id uuid not null references auth.users(id) on delete cascade,
+  blocked_id uuid not null references auth.users(id) on delete cascade,
+  name text,
+  created_at timestamptz not null default now(),
+  primary key (blocker_id, blocked_id)
+);
+
+-- Read in the Supabase dashboard only: no policy, no function returns it.
+create table if not exists public.friend_reports (
+  id uuid primary key default gen_random_uuid(),
+  reporter_id uuid not null references auth.users(id) on delete cascade,
+  reported_id uuid not null references auth.users(id) on delete cascade,
+  reported_name text,
+  reason text not null check (reason in ('harassment', 'spam', 'inappropriate', 'other')),
+  note text check (char_length(note) <= 500),
+  -- The last messages the REPORTED person sent, copied, since blocking deletes
+  -- the chat. The reporter's own aren't in it.
+  messages jsonb not null default '[]'::jsonb,
+  created_at timestamptz not null default now()
+);
+
+alter table public.friend_invites enable row level security;
+alter table public.friendships enable row level security;
+alter table public.friend_messages enable row level security;
+alter table public.friend_blocks enable row level security;
+alter table public.friend_reports enable row level security;
+
+-- The signed-in user is in this friendship, and it's active.
+create or replace function public.friend_member(p_id uuid)
+returns boolean language sql stable security definer set search_path = public as $$
+  select auth.uid() is not null and exists (
+    select 1 from public.friendships
+    where id = p_id and status = 'active' and auth.uid() in (inviter_id, friend_id)
+  );
+$$;
+
+-- The only policies: see your own friendships and their messages (Realtime
+-- needs these), and delete a message you sent. Everything else is a function.
+drop policy if exists "Friends can view their friendships" on public.friendships;
+create policy "Friends can view their friendships"
+  on public.friendships for select using (auth.uid() in (inviter_id, friend_id));
+drop policy if exists "Friends can view their messages" on public.friend_messages;
+create policy "Friends can view their messages"
+  on public.friend_messages for select using (public.friend_member(friendship_id));
+drop policy if exists "Senders can delete their friend messages" on public.friend_messages;
+create policy "Senders can delete their friend messages"
+  on public.friend_messages for delete using (sender_id = auth.uid() and public.friend_member(friendship_id));
+
+-- The name a friend sees: the nickname, never the email. Internal.
+create or replace function public.friend_name(p_user uuid)
+returns text language sql stable security definer set search_path = public as $$
+  select nullif(left(trim(display_name), 40), '') from public.profiles where id = p_user;
+$$;
+
+-- The other person in an ACTIVE friendship, if they share `p_what` with you;
+-- null otherwise. Every read of someone's training starts here. Internal.
+create or replace function public.friend_sharing(p_id uuid, p_what text)
+returns uuid language sql stable security definer set search_path = public as $$
+  select case when inviter_id = auth.uid() then friend_id else inviter_id end
+  from public.friendships
+  where id = p_id and status = 'active' and (
+    (inviter_id = auth.uid() and p_what = any (friend_shares))
+    or (friend_id = auth.uid() and p_what = any (inviter_shares))
+  );
+$$;
+
+-- ---- Inviting ----
+
+create or replace function public.friend_invite_create()
+returns json language plpgsql security definer set search_path = public as $$
+declare
+  i public.friend_invites;
+begin
+  if auth.uid() is null then
+    raise exception 'sign_in';
+  end if;
+  if public.friend_name(auth.uid()) is null then
+    raise exception 'name_needed';
+  end if;
+  -- Tidies as it goes, and keeps at most 20 open links.
+  delete from public.friend_invites
+    where from_id = auth.uid() and (expires_at < now() - interval '30 days' or used_at < now() - interval '30 days');
+  delete from public.friend_invites where id in (
+    select id from public.friend_invites
+    where from_id = auth.uid() and used_at is null
+    order by created_at desc offset 19
+  );
+  -- gen_random_uuid() is 122 random bits: unguessable.
+  insert into public.friend_invites (from_id, code)
+    values (auth.uid(), replace(gen_random_uuid()::text, '-', ''))
+    returning * into i;
+  return json_build_object('code', i.code, 'expires_at', i.expires_at);
+end;
+$$;
+
+create or replace function public.friend_invites_cancel()
+returns void language sql security definer set search_path = public as $$
+  delete from public.friend_invites where from_id = auth.uid() and used_at is null;
+$$;
+
+-- What the invite page shows. Callable signed out, so it can say who's asking
+-- before the log-in. A blocked link looks like one that never existed.
+create or replace function public.friend_invite_info(p_code text)
+returns json language plpgsql stable security definer set search_path = public as $$
+declare
+  i public.friend_invites;
+  f public.friendships;
+begin
+  select * into i from public.friend_invites where code = p_code;
+  if not found or exists (
+    select 1 from public.friend_blocks
+    where (blocker_id = i.from_id and blocked_id = auth.uid()) or (blocker_id = auth.uid() and blocked_id = i.from_id)
+  ) then
+    return json_build_object('state', 'invalid');
+  end if;
+  if i.from_id = auth.uid() then
+    return json_build_object('state', 'self');
+  end if;
+  select * into f from public.friendships
+    where auth.uid() in (inviter_id, friend_id) and i.from_id in (inviter_id, friend_id);
+  if found and (f.status = 'active' or f.friend_id = auth.uid()) then
+    return json_build_object('state', case f.status when 'active' then 'friends' else 'waiting' end, 'id', f.id, 'name', public.friend_name(i.from_id));
+  end if;
+  return json_build_object(
+    'state', case when i.used_at is not null then 'used' when i.expires_at < now() then 'expired' else 'open' end,
+    'name', case when i.used_at is null and i.expires_at >= now() then public.friend_name(i.from_id) end
+  );
+end;
+$$;
+
+-- Accept a link: uses it up and asks its maker to confirm. If they had already
+-- accepted one of yours, you both said yes, so it's active straight away.
+create or replace function public.friend_invite_accept(p_code text)
+returns json language plpgsql security definer set search_path = public as $$
+declare
+  me uuid := auth.uid();
+  i public.friend_invites;
+  f public.friendships;
+begin
+  if me is null then
+    raise exception 'sign_in';
+  end if;
+  if public.friend_name(me) is null then
+    raise exception 'name_needed';
+  end if;
+  select * into i from public.friend_invites where code = p_code for update;
+  if not found or i.used_at is not null or i.expires_at < now() or i.from_id = me or exists (
+    select 1 from public.friend_blocks
+    where (blocker_id = i.from_id and blocked_id = me) or (blocker_id = me and blocked_id = i.from_id)
+  ) then
+    raise exception 'invite_invalid';
+  end if;
+  select * into f from public.friendships
+    where me in (inviter_id, friend_id) and i.from_id in (inviter_id, friend_id) for update;
+  if found then
+    if f.status = 'pending' and f.inviter_id = me then
+      update public.friendships set status = 'active', confirmed_at = now() where id = f.id returning * into f;
+      update public.friend_invites set used_at = now() where id = i.id;
+    end if;
+    return json_build_object('id', f.id, 'status', f.status);
+  end if;
+  if (select count(*) from public.friendships where me in (inviter_id, friend_id)) >= 100
+    or (select count(*) from public.friendships where i.from_id in (inviter_id, friend_id)) >= 100 then
+    raise exception 'too_many';
+  end if;
+  update public.friend_invites set used_at = now() where id = i.id;
+  insert into public.friendships (inviter_id, friend_id) values (i.from_id, me) returning * into f;
+  return json_build_object('id', f.id, 'status', f.status);
+end;
+$$;
+
+-- Only the person whose link it was can confirm.
+create or replace function public.friend_confirm(p_id uuid)
+returns boolean language plpgsql security definer set search_path = public as $$
+begin
+  update public.friendships set status = 'active', confirmed_at = now()
+    where id = p_id and status = 'pending' and inviter_id = auth.uid();
+  return found;
+end;
+$$;
+
+-- ---- Ending ----
+
+-- Remove a friend, turn a request down, or take your own back.
+create or replace function public.friend_remove(p_id uuid)
+returns void language sql security definer set search_path = public as $$
+  delete from public.friendships where id = p_id and auth.uid() in (inviter_id, friend_id);
+$$;
+
+create or replace function public.friend_block(p_id uuid)
+returns boolean language plpgsql security definer set search_path = public as $$
+declare
+  other uuid;
+begin
+  select case when inviter_id = auth.uid() then friend_id else inviter_id end into other
+    from public.friendships where id = p_id and auth.uid() in (inviter_id, friend_id);
+  if other is null then
+    return false;
+  end if;
+  insert into public.friend_blocks (blocker_id, blocked_id, name)
+    values (auth.uid(), other, public.friend_name(other)) on conflict do nothing;
+  delete from public.friendships where id = p_id;
+  return true;
+end;
+$$;
+
+create or replace function public.friend_unblock(p_user uuid)
+returns void language sql security definer set search_path = public as $$
+  delete from public.friend_blocks where blocker_id = auth.uid() and blocked_id = p_user;
+$$;
+
+-- Reports also block: nobody reports someone to keep hearing from them.
+create or replace function public.friend_report(p_id uuid, p_reason text, p_note text default null)
+returns boolean language plpgsql security definer set search_path = public as $$
+declare
+  other uuid;
+begin
+  select case when inviter_id = auth.uid() then friend_id else inviter_id end into other
+    from public.friendships where id = p_id and auth.uid() in (inviter_id, friend_id);
+  if other is null then
+    return false;
+  end if;
+  if (select count(*) from public.friend_reports where reporter_id = auth.uid() and created_at > now() - interval '1 day') >= 10 then
+    raise exception 'too_many';
+  end if;
+  insert into public.friend_reports (reporter_id, reported_id, reported_name, reason, note, messages)
+    values (auth.uid(), other, public.friend_name(other), p_reason, nullif(left(trim(p_note), 500), ''), coalesce((
+      select jsonb_agg(jsonb_build_object('body', m.body, 'at', m.created_at) order by m.created_at)
+      from (
+        select body, created_at from public.friend_messages
+        where friendship_id = p_id and sender_id = other
+        order by created_at desc limit 20
+      ) m
+    ), '[]'::jsonb));
+  return public.friend_block(p_id);
+end;
+$$;
+
+-- ---- Sharing ----
+
+-- Your own side only. The table's check turns away anything not on the list.
+create or replace function public.friend_set_shares(p_id uuid, p_shares text[])
+returns boolean language plpgsql security definer set search_path = public as $$
+begin
+  if p_shares is null or array_position(p_shares, null) is not null or coalesce(array_length(p_shares, 1), 0) > 4 then
+    raise exception 'bad_shares';
+  end if;
+  update public.friendships set
+      inviter_shares = case when inviter_id = auth.uid() then p_shares else inviter_shares end,
+      friend_shares = case when friend_id = auth.uid() then p_shares else friend_shares end
+    where id = p_id and status = 'active' and auth.uid() in (inviter_id, friend_id);
+  return found;
+end;
+$$;
+
+-- "Today" is the asker's, a day either side of the server's at most.
+create or replace function public.friend_today(p_today date)
+returns date language sql stable set search_path = public as $$
+  select least(greatest(coalesce(p_today, current_date), current_date - 1), current_date + 1);
+$$;
+
+-- Last training day and weeks in a row (Mon–Sun; this week only counts once
+-- it's trained, as in lib/dashboard.js weeklyStreak). Sessions are saved at
+-- noon where they were logged, so the UTC date is their day. Internal.
+create or replace function public.friend_activity_of(p_owner uuid, p_today date)
+returns json language sql stable security definer set search_path = public as $$
+  with days as (
+    select distinct (date at time zone 'UTC')::date as d from public.sessions
+    where user_id = p_owner and (date at time zone 'UTC')::date <= p_today
+  ), weeks as (
+    select distinct date_trunc('week', d)::date as w from days
+  ), runs as (
+    select w, w + (row_number() over (order by w desc))::int * 7 as run from weeks
+  ), newest as (
+    select w, run from runs order by w desc limit 1
+  )
+  select json_build_object(
+    'last_day', (select max(d) from days),
+    'streak', case when (select w from newest) >= date_trunc('week', p_today)::date - 7
+      then (select count(*) from runs where run = (select run from newest)) else 0 end
+  );
+$$;
+
+-- Everything the friends page needs, in one go.
+create or replace function public.friends_list(p_today date default null)
+returns json language sql stable security definer set search_path = public as $$
+  with mine as (
+    select f.*,
+      f.inviter_id = auth.uid() as i_invited,
+      case when f.inviter_id = auth.uid() then f.friend_id else f.inviter_id end as other,
+      case when f.inviter_id = auth.uid() then f.inviter_shares else f.friend_shares end as my_shares,
+      case when f.inviter_id = auth.uid() then f.friend_shares else f.inviter_shares end as their_shares
+    from public.friendships f where auth.uid() in (f.inviter_id, f.friend_id)
+  )
+  select json_build_object(
+    'friends', coalesce((select json_agg(json_build_object(
+      'id', m.id,
+      'name', public.friend_name(m.other),
+      'status', case when m.status = 'active' then 'active' when m.i_invited then 'confirm' else 'waiting' end,
+      'since', m.confirmed_at,
+      'my_shares', m.my_shares,
+      'their_shares', case when m.status = 'active' then m.their_shares else '{}' end,
+      'activity', case when m.status = 'active' and 'activity' = any (m.their_shares)
+        then public.friend_activity_of(m.other, public.friend_today(p_today)) end,
+      'last', (select json_build_object('body', left(x.body, 120), 'mine', x.sender_id = auth.uid(), 'created_at', x.created_at)
+        from public.friend_messages x where x.friendship_id = m.id and m.status = 'active' order by x.created_at desc limit 1),
+      'unread', (select count(*) from public.friend_messages x
+        where x.friendship_id = m.id and m.status = 'active' and x.sender_id <> auth.uid() and x.read_at is null)
+    ) order by m.created_at) from mine m), '[]'::json),
+    'blocked', coalesce((select json_agg(json_build_object('id', b.blocked_id, 'name', b.name) order by b.created_at)
+      from public.friend_blocks b where b.blocker_id = auth.uid()), '[]'::json),
+    'open_invites', (select count(*) from public.friend_invites
+      where from_id = auth.uid() and used_at is null and expires_at >= now())
+  );
+$$;
+
+-- For the top bar: unread messages, and people waiting for your yes.
+create or replace function public.friends_news()
+returns json language sql stable security definer set search_path = public as $$
+  select json_build_object(
+    'unread', (select count(*) from public.friend_messages x join public.friendships f on f.id = x.friendship_id
+      where auth.uid() in (f.inviter_id, f.friend_id) and f.status = 'active' and x.sender_id <> auth.uid() and x.read_at is null),
+    'requests', (select count(*) from public.friendships where inviter_id = auth.uid() and status = 'pending')
+  );
+$$;
+
+-- A number out of a logged field, which may be '', text or missing.
+create or replace function public.friend_num(p text)
+returns numeric language sql immutable set search_path = public as $$
+  select case when p ~ '^-?[0-9]{1,6}(\.[0-9]{1,6})?$' then p::numeric end;
+$$;
+
+-- One logged set, as a friend sees it: weight and reps, or time and distance.
+-- `added` in place of the weight wherever bodyweight is part of it.
+create or replace function public.friend_set(p_set jsonb, p_cardio boolean, p_bodyweight boolean)
+returns jsonb language sql immutable set search_path = public as $$
+  select jsonb_strip_nulls(jsonb_build_object('type', case when p_set->>'type' in ('warmup', 'backoff') then p_set->>'type' end) ||
+    case
+      when p_cardio then jsonb_build_object('duration', public.friend_num(p_set->>'duration'), 'distance', public.friend_num(p_set->>'distance'))
+      when p_bodyweight or p_set ? 'bw' or p_set ? 'added' then
+        jsonb_build_object('added', coalesce(public.friend_num(p_set->>'added'), 0), 'reps', public.friend_num(p_set->>'reps'))
+      when jsonb_typeof(p_set->'left') = 'object' or jsonb_typeof(p_set->'right') = 'object' then jsonb_build_object(
+        'left', jsonb_build_object('weight', public.friend_num(p_set->'left'->>'weight'), 'reps', public.friend_num(p_set->'left'->>'reps')),
+        'right', jsonb_build_object('weight', public.friend_num(p_set->'right'->>'weight'), 'reps', public.friend_num(p_set->'right'->>'reps')))
+      else jsonb_build_object('weight', public.friend_num(p_set->>'weight'), 'reps', public.friend_num(p_set->>'reps'))
+    end);
+$$;
+
+create or replace function public.friend_exercises(p_exercises jsonb)
+returns jsonb language sql immutable set search_path = public as $$
+  select coalesce(jsonb_agg(jsonb_build_object(
+    'name', left(e->>'name', 80),
+    'kind', case when e->>'kind' = 'cardio' then 'cardio' else 'strength' end,
+    'sets', (select coalesce(jsonb_agg(public.friend_set(s, coalesce(e->>'kind' = 'cardio', false), coalesce(e->>'bodyweight' = 'true', false)) order by n), '[]'::jsonb)
+      from jsonb_array_elements(case when jsonb_typeof(e->'sets') = 'array' then e->'sets' else '[]'::jsonb end) with ordinality t(s, n)
+      where jsonb_typeof(s) = 'object')
+  ) order by i), '[]'::jsonb)
+  from jsonb_array_elements(case when jsonb_typeof(p_exercises) = 'array' then p_exercises else '[]'::jsonb end) with ordinality x(e, i)
+  where jsonb_typeof(e) = 'object';
+$$;
+
+-- A friend's workouts, newest first, 10 at a time. Null: not shared with you.
+create or replace function public.friend_workouts(p_id uuid, p_skip int default 0)
+returns json language plpgsql stable security definer set search_path = public as $$
+declare
+  owner uuid := public.friend_sharing(p_id, 'workouts');
+begin
+  if owner is null then
+    return null;
+  end if;
+  return coalesce((select json_agg(json_build_object(
+      'id', s.id, 'day', (s.date at time zone 'UTC')::date, 'name', left(s.name, 60), 'unit', s.unit,
+      'exercises', public.friend_exercises(s.exercises)
+    ) order by s.date desc, s.id)
+    from (
+      select * from public.sessions where user_id = owner
+      order by date desc, id limit 10 offset greatest(coalesce(p_skip, 0), 0)
+    ) s), '[]'::json);
+end;
+$$;
+
+-- A friend's heaviest set of each lift, the most recent first. One-sided sets
+-- are their own record. Bodyweight lifts count the added weight, then reps.
+create or replace function public.friend_records(p_id uuid)
+returns json language plpgsql stable security definer set search_path = public as $$
+declare
+  owner uuid := public.friend_sharing(p_id, 'records');
+begin
+  if owner is null then
+    return null;
+  end if;
+  return coalesce((
+    with sets as (
+      select trim(e->>'name') as name, s.unit, (s.date at time zone 'UTC')::date as day,
+        public.friend_set(t, false, coalesce(e->>'bodyweight' = 'true', false)) as v
+      from public.sessions s
+      cross join lateral jsonb_array_elements(case when jsonb_typeof(s.exercises) = 'array' then s.exercises else '[]'::jsonb end) e
+      cross join lateral jsonb_array_elements(case when jsonb_typeof(e->'sets') = 'array' then e->'sets' else '[]'::jsonb end) t
+      where s.user_id = owner and e->>'kind' is distinct from 'cardio' and t->>'type' is distinct from 'warmup'
+    ), sides as (
+      select name, unit, day, v ? 'added' as bodyweight, false as one_side,
+        coalesce(v->>'added', v->>'weight')::numeric as weight, (v->>'reps')::numeric as reps
+      from sets where not v ? 'left'
+      union all
+      select name, unit, day, false, true, (v->side->>'weight')::numeric, (v->side->>'reps')::numeric
+      from sets cross join unnest(array['left', 'right']) side where v ? 'left'
+    ), best as (
+      select distinct on (lower(name), one_side) *
+      from sides
+      where reps >= 1 and coalesce(name, '') <> '' and (bodyweight or weight > 0)
+      order by lower(name), one_side, weight * case when unit = 'lbs' then 0.45359237 else 1 end desc, reps desc, day
+    )
+    select json_agg(json_build_object(
+      'name', left(name, 80), 'unit', unit, 'day', day, 'weight', weight, 'reps', reps,
+      'bodyweight', bodyweight, 'one_side', one_side
+    ) order by day desc, name)
+    from (select * from best order by day desc, name limit 30) b
+  ), '[]'::json);
+end;
+$$;
+
+-- A friend's current split and which day is up. A split their coach sent isn't
+-- theirs to pass on: that answers { hidden: true }, as does having none.
+create or replace function public.friend_split(p_id uuid, p_today date default null)
+returns json language plpgsql stable security definer set search_path = public as $$
+declare
+  owner uuid := public.friend_sharing(p_id, 'split');
+  today date := public.friend_today(p_today);
+  d jsonb;
+  p jsonb;
+  days jsonb;
+  n int;
+  i int;
+  stamp date;
+  at date;
+  weekly boolean;
+begin
+  if owner is null then
+    return null;
+  end if;
+  select data into d from public.programs where user_id = owner;
+  if jsonb_typeof(d->'programs') = 'array' then
+    select x into p from jsonb_array_elements(d->'programs') x where x->>'id' = d->>'activeId' limit 1;
+  else
+    p := d;
+  end if;
+  days := p->'days';
+  if p is null or jsonb_typeof(days) is distinct from 'array' or jsonb_array_length(days) = 0
+    or coalesce(jsonb_typeof(p->'coach'), 'null') <> 'null'
+    or exists (select 1 from public.coach_programs c where c.client_id = owner and c.id::text = p->>'id') then
+    return json_build_object('hidden', true);
+  end if;
+
+  -- Which day is up: lib/program.js todayPlan, without sick days (private).
+  n := jsonb_array_length(days);
+  weekly := n = 7 and coalesce(p->>'schedule', '') <> 'rotating';
+  at := today;
+  if weekly then
+    i := extract(isodow from today)::int - 1;
+  else
+    i := mod(greatest(coalesce(public.friend_num(p->>'pointer'), 0), 0)::int, n);
+    if p->>'lastAdvancedAt' ~ '^[0-9]{12,14}$' then
+      stamp := least((to_timestamp((p->>'lastAdvancedAt')::bigint / 1000.0) at time zone 'UTC')::date, today);
+      if stamp = today then
+        at := today + 1;
+      else
+        for step in 1..least(today - stamp - 1, 400) loop
+          exit when days->i->>'kind' is distinct from 'rest';
+          i := mod(i + 1, n);
+        end loop;
+      end if;
+    end if;
+  end if;
+
+  return json_build_object(
+    'name', left(p->>'name', 60),
+    'weekly', weekly,
+    'next', json_build_object('index', i, 'day', at),
+    'days', (select json_agg(json_build_object(
+        'name', left(x->>'name', 60),
+        'rest', coalesce(x->>'kind' = 'rest', false),
+        'exercises', (select coalesce(json_agg(json_build_object(
+            'name', left(e->>'name', 80),
+            'cardio', coalesce(e->>'kind' = 'cardio', false),
+            'sets', public.friend_num(e->>'sets'),
+            'low', public.friend_num(e->'repRange'->>'low'),
+            'high', public.friend_num(e->'repRange'->>'high')
+          ) order by k), '[]'::json)
+          from jsonb_array_elements(case when jsonb_typeof(x->'exercises') = 'array' then x->'exercises' else '[]'::jsonb end) with ordinality y(e, k))
+      ) order by j)
+      from jsonb_array_elements(days) with ordinality z(x, j))
+  );
+end;
+$$;
+
+-- ---- Texting ----
+
+create or replace function public.friend_send(p_id uuid, p_body text)
+returns public.friend_messages language plpgsql security definer set search_path = public as $$
+declare
+  m public.friend_messages;
+begin
+  if not public.friend_member(p_id) then
+    raise exception 'not_friends';
+  end if;
+  if (select count(*) from public.friend_messages where sender_id = auth.uid() and created_at > now() - interval '1 minute') >= 30 then
+    raise exception 'too_fast';
+  end if;
+  insert into public.friend_messages (friendship_id, sender_id, body)
+    values (p_id, auth.uid(), trim(p_body)) returning * into m;
+  return m;
+end;
+$$;
+
+create or replace function public.friend_read(p_id uuid)
+returns void language sql security definer set search_path = public as $$
+  update public.friend_messages set read_at = now()
+    where friendship_id = p_id and sender_id <> auth.uid() and read_at is null and public.friend_member(p_id);
+$$;
+
+-- Who may call what. Functions are open to everyone until told otherwise: the
+-- internal ones close completely, the rest need a signed-in account. Only the
+-- invite page's friend_invite_info answers signed out (friend_member stays
+-- open because policies call it; it says no to anyone not in the friendship).
+do $$
+declare f regprocedure;
+begin
+  for f in
+    select p.oid::regprocedure from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+    where n.nspname = 'public' and (p.proname like 'friend\_%' or p.proname like 'friends\_%')
+      and p.proname not in ('friend_member', 'friend_invite_info')
+  loop
+    execute format('revoke execute on function %s from public, anon, authenticated', f);
+  end loop;
+end;
+$$;
+grant execute on function
+  public.friend_invite_create(), public.friend_invites_cancel(), public.friend_invite_accept(text),
+  public.friend_confirm(uuid), public.friend_remove(uuid), public.friend_block(uuid), public.friend_unblock(uuid),
+  public.friend_report(uuid, text, text), public.friend_set_shares(uuid, text[]),
+  public.friends_list(date), public.friends_news(), public.friend_workouts(uuid, int), public.friend_records(uuid),
+  public.friend_split(uuid, date), public.friend_send(uuid, text), public.friend_read(uuid)
+  to authenticated;
+
+-- Live messages and requests (Realtime applies the select policies above).
+do $$
+declare t text;
+begin
+  foreach t in array array['friendships', 'friend_messages'] loop
+    if not exists (
+      select 1 from pg_publication_tables
+      where pubname = 'supabase_realtime' and schemaname = 'public' and tablename = t
+    ) then
+      execute format('alter publication supabase_realtime add table public.%I', t);
+    end if;
+  end loop;
+end;
+$$;
+
+-- ---------------------------------------------------------------------------
 -- 3) SHARED_LIFTS — anonymized data for analysis. NO user identity is stored.
 --    Signed-in users may contribute (insert), but the app can't read it back
 --    (no select policy) — only the Supabase dashboard can, for your analysis.

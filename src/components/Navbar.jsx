@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import { motion, AnimatePresence } from 'framer-motion'
-import { Menu, X, MessagesSquare, UsersRound, ClipboardList, Calculator, RefreshCw } from 'lucide-react'
+import { Menu, X, MessagesSquare, UsersRound, ClipboardList, Contact, Calculator, RefreshCw } from 'lucide-react'
 import { toggleCalculator } from '../lib/calculator'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../lib/auth'
@@ -9,6 +9,7 @@ import { useCoachAccess } from '../lib/useClientsState'
 import { useMyCoach } from '../lib/useMyCoach'
 import { useCoachUnread, useMyUnreadMessages } from '../lib/useChat'
 import { useCommunityNew } from '../lib/useCommunity'
+import { useFriendsNews } from '../lib/useFriends'
 import { DEV_CLIENT_ID, DEV_COACH_ID } from '../lib/messages'
 import AuthModal from './AuthModal'
 import NavPill from './NavPill'
@@ -46,26 +47,36 @@ export default function Navbar() {
   const { user } = useAuth()
   const { isCoach } = useCoachAccess()
   // Chat sits in the bar itself, at every width, so an unread message shows
-  // without opening the menu. One icon for everything between Leon and his
-  // clients: messages, the community and, for the coach, the client list. The
-  // pill at the bottom of those pages (ChatTabs) switches between them. Only a
-  // coached client or the coach has it; signed out, that's the dev samples.
+  // without opening the menu. One icon for everyone you talk to: Leon and his
+  // clients (messages, the community and, for the coach, the client list), and
+  // your friends. The pill at the bottom of those pages (ChatTabs) switches
+  // between them. The first part is only for a coached client or the coach
+  // (signed out, that's the dev samples), friends for any account.
   const { coach } = useMyCoach()
-  const showChat = isCoach || !!coach
+  const coached = isCoach || !!coach
+  const friendsNews = useFriendsNews(user?.id, location.pathname)
+  const friendsCount = friendsNews.unread + friendsNews.requests
+  const showChat = coached || friendsNews.ready
   const me = user?.id || (isCoach ? DEV_COACH_ID : DEV_CLIENT_ID)
   const messagesTo = isCoach ? '/coach/messages' : '/messages'
-  const myUnread = useMyUnreadMessages(me, showChat && !isCoach, location.pathname)
-  const coachUnread = useCoachUnread(me, showChat && isCoach, location.pathname)
+  const myUnread = useMyUnreadMessages(me, coached && !isCoach, location.pathname)
+  const coachUnread = useCoachUnread(me, isCoach, location.pathname)
   const unreadMessages = isCoach ? Object.values(coachUnread).reduce((a, n) => a + n, 0) : myUnread
   // A dot when someone posted since this device last looked.
   const onCommunity = location.pathname === '/community'
-  const newPosts = useCommunityNew(isCoach ? me : coach?.coach_id, me, showChat && !onCommunity, location.pathname)
-  const onChat = onCommunity || location.pathname === '/messages' || location.pathname === '/coach' || location.pathname.startsWith('/coach/')
-  // Opens on messages, unless the only news is in the community.
-  const chatTo = newPosts && !unreadMessages ? '/community' : messagesTo
+  const newPosts = useCommunityNew(isCoach ? me : coach?.coach_id, me, coached && !onCommunity, location.pathname)
+  const onFriends = location.pathname === '/friends' || location.pathname.startsWith('/friends/')
+  const onChat = onCommunity || onFriends || location.pathname === '/messages' || location.pathname === '/coach' || location.pathname.startsWith('/coach/')
+  // Opens on messages, unless the only news is somewhere else.
+  const chatTo = !coached || (friendsCount && !unreadMessages) ? '/friends' : newPosts && !unreadMessages ? '/community' : messagesTo
+  const chatCount = unreadMessages + friendsCount
+  const chatName = coached ? 'Messages and friends' : 'Friends'
   const chatTabs = [
-    { id: 'messages', to: messagesTo, label: 'Messages', Icon: MessagesSquare, count: unreadMessages },
-    { id: 'community', to: '/community', label: 'Community', Icon: UsersRound, dot: newPosts },
+    ...(coached ? [
+      { id: 'messages', to: messagesTo, label: 'Messages', Icon: MessagesSquare, count: unreadMessages },
+      { id: 'community', to: '/community', label: 'Community', Icon: UsersRound, dot: newPosts },
+    ] : []),
+    ...(friendsNews.ready ? [{ id: 'friends', to: '/friends', label: 'Friends', Icon: Contact, count: friendsCount }] : []),
     ...(isCoach ? [{ id: 'clients', to: '/coach', label: 'Clients', Icon: ClipboardList }] : []),
   ]
 
@@ -108,16 +119,16 @@ export default function Navbar() {
               to={chatTo}
               data-nav="chat"
               onClick={tap('chat')}
-              aria-label={unreadMessages ? `Messages and community, ${unreadMessages} unread` : newPosts ? 'Messages and community, new posts' : 'Messages and community'}
-              title="Messages and community"
+              aria-label={chatCount ? `${chatName}, ${chatCount} new` : newPosts ? `${chatName}, new posts` : chatName}
+              title={chatName}
               className={`tap-44 ml-4 inline-flex items-center no-underline transition-colors ${
                 lit === 'chat' ? 'text-text-primary' : 'text-text-muted hover:text-text-primary'
               }`}
             >
               <MessagesSquare className="w-[18px] h-[18px]" />
-              {unreadMessages > 0 ? (
+              {chatCount > 0 ? (
                 <span className="absolute -top-1.5 -right-2 min-w-[16px] h-4 px-1 rounded-full bg-text-primary text-cream text-[9px] font-semibold flex items-center justify-center">
-                  {unreadMessages > 9 ? '9+' : unreadMessages}
+                  {chatCount > 9 ? '9+' : chatCount}
                 </span>
               ) : newPosts && <span className="absolute -top-0.5 -right-1 w-2 h-2 rounded-full bg-text-primary" />}
             </Link>

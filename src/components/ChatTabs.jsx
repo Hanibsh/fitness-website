@@ -3,8 +3,8 @@ import { createPortal } from 'react-dom'
 import { Link, useLocation } from 'react-router-dom'
 import { GLIDE_EASE, GLIDE_MS } from '../lib/glide'
 
-// The pill at the bottom of Messages, Community and (the coach's) Clients: one
-// place in the top bar, three pages behind it. The open tab shows its name, the
+// The pill at the bottom of Messages, Community, Friends and (the coach's)
+// Clients: one place in the top bar, several pages behind it. The open tab shows its name, the
 // others are icons. Mounted by the Navbar, outside the pages, so it stays put
 // and glides while they change underneath.
 //
@@ -58,7 +58,7 @@ export default function ChatTabs({ tabs }) {
   const names = useRef({})
   const [widths, setWidths] = useState({})
   const ids = tabs.map((t) => t.id).join()
-  const shown = here !== -1
+  const shown = here !== -1 && tabs.length > 1 // on its own it switches nothing
   useLayoutEffect(() => {
     if (!shown) return
     const measure = () => setWidths(Object.fromEntries(Object.entries(names.current).filter(([, el]) => el).map(([id, el]) => [id, el.offsetWidth])))
@@ -76,7 +76,7 @@ export default function ChatTabs({ tabs }) {
 
   return createPortal(
     <nav
-      aria-label="Messages and community"
+      aria-label="Messages and friends"
       inert={typing}
       className="fixed bottom-3 left-0 right-0 z-30 flex justify-center pointer-events-none"
       style={{
@@ -98,7 +98,7 @@ export default function ChatTabs({ tabs }) {
           const open = i === at
           const left = i * SHUT + (i > at ? OPEN - SHUT : 0)
           const x = left + (open ? (OPEN - ICON - SPACE - (widths[id] || 0)) / 2 : (SHUT - ICON) / 2)
-          const news = count ? `${count} unread` : dot ? 'new posts' : ''
+          const news = count ? `${count} new` : dot ? 'new posts' : ''
           return (
             <Link
               key={id}

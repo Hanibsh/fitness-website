@@ -8,7 +8,7 @@ import InstallPrompt from './components/InstallPrompt'
 import QuickCalculator from './components/QuickCalculator'
 import { useAuth } from './lib/auth'
 import { isChat, useTrackTrail } from './lib/back'
-import { pendingInvite, forgetInvite } from './lib/pendingInvite'
+import { pendingInvite, forgetInvite, invitePath } from './lib/pendingInvite'
 
 // Every page except the landing page is lazy-loaded so first paint doesn't
 // pay for calculators and the tracker up front.
@@ -48,6 +48,10 @@ const Weight = lazy(() => import('./pages/Weight'))
 const Community = lazy(() => import('./pages/Community'))
 // A coach's invite: open it, sign in, accept.
 const Join = lazy(() => import('./pages/Join'))
+const Friends = lazy(() => import('./pages/Friends'))
+const FriendJoin = lazy(() => import('./pages/FriendJoin'))
+const FriendPage = lazy(() => import('./pages/FriendPage'))
+const FriendChat = lazy(() => import('./pages/FriendChat'))
 
 // The routine builder became the "Training split" tab of the log (2026-07).
 // Old /routine URLs (bookmarks, synced devices mid-deploy) land on the new ones.
@@ -74,7 +78,7 @@ function useResumeInvite(user) {
     const code = pendingInvite()
     if (!code) return
     forgetInvite()
-    if (!pathname.startsWith('/join/')) navigate(`/join/${code}`, { replace: true })
+    if (!/^\/(friends\/)?join\//.test(pathname)) navigate(invitePath(code), { replace: true })
   }, [user, pathname, navigate])
 }
 
@@ -155,6 +159,10 @@ function App() {
         <Route path="/cardio" element={<Cardio />} />
         <Route path="/weight" element={<Weight />} />
         <Route path="/community" element={<Community />} />
+        <Route path="/friends" element={<Friends />} />
+        <Route path="/friends/join/:code" element={<FriendJoin />} />
+        <Route path="/friends/:id" element={<FriendPage />} />
+        <Route path="/friends/:id/chat" element={<FriendChat />} />
         <Route path="/routine" element={<Navigate to="/programs" replace />} />
         <Route path="/routine/:id" element={<LegacyRoutineRedirect />} />
         <Route path="/account" element={<Account />} />

@@ -1,4 +1,5 @@
 import { Fragment, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { Link } from 'react-router-dom'
 import { Plus, SendHorizontal, X, Trash2, Loader2, Reply, Image as ImageIcon, ChevronRight } from 'lucide-react'
 import ConfirmModal from './ConfirmModal'
 import ChatCard from './ChatCard'
@@ -38,8 +39,16 @@ function snippet(m) {
 //
 // The page's title is drawn here: `title`, tapped, opens the profile panel
 // (ChatProfile) with `about` and this chat's photos and videos.
-export default function Chat({ coachId, clientId, meId, otherName, title = otherName, about = null, splits = null, sessions = null, saveSplit = null, sentSplitPath = null, initialCard = null }) {
-  const { messages, loading, error, send, remove, react, typing, otherTyping, urlFor } = useChat(coachId, clientId, meId)
+export default function Chat({ coachId, clientId, ...props }) {
+  const chat = useChat(coachId, clientId, props.meId)
+  return <ChatScreen chat={chat} {...props} />
+}
+
+// The screen itself, for whichever `chat` it's given (useChat, or useFriendChat
+// between friends). `textOnly`: no sharing, reactions or replies — tapping your
+// own message offers Delete. `titleTo`: the title is a link there instead.
+export function ChatScreen({ chat, meId, otherName, title = otherName, titleTo = null, textOnly = false, maxLength = MESSAGE_MAX, about = null, splits = null, sessions = null, saveSplit = null, sentSplitPath = null, initialCard = null }) {
+  const { messages, loading, error, send, remove, react, typing, otherTyping, urlFor } = chat
   const [text, setText] = useState('')
   // What goes with the text: { media } (a prepared file + preview URL) or { card }.
   // `initialCard`: shared from elsewhere in the app (SendToCoachButton).
@@ -169,8 +178,8 @@ export default function Chat({ coachId, clientId, meId, otherName, title = other
       setText('')
       setAttachment(null)
       setReplyTo(null)
-    } catch {
-      setSendError('Didn’t send — check your connection and try again.')
+    } catch (err) {
+      setSendError(err?.message === 'too_fast' ? 'That’s a lot of messages. Wait a minute.' : 'Didn’t send — check your connection and try again.')
     }
     setSending(false)
   }
@@ -211,7 +220,13 @@ export default function Chat({ coachId, clientId, meId, otherName, title = other
 
   return (
     <div ref={rootRef} className="flex flex-col">
-      {about ? (
+      {titleTo ? (
+        <Link to={titleTo} className="self-start max-w-full mb-2 no-underline group">
+          <span className="flex items-center gap-1 font-heading text-3xl font-medium text-text-primary">
+            <span className="min-w-0 break-words">{title}</span> <ChevronRight className="w-6 h-6 shrink-0 text-text-light group-hover:text-text-primary transition-colors" />
+          </span>
+        </Link>
+      ) : about ? (
         <button
           type="button"
           onClick={() => setProfileOpen(true)}
@@ -242,6 +257,8 @@ export default function Chat({ coachId, clientId, meId, otherName, title = other
           const myReaction = (m.reactions || []).find((r) => r.user_id === meId)?.emoji || null
           const isOpen = selected === m.id
           const toggle = () => setSelected(isOpen ? null : m.id)
+          // Between friends, only your own messages have anything to offer.
+          const tappable = !textOnly || mine
           return (
             <Fragment key={m.id}>
               {newDay && <p className="text-[11px] text-text-light text-center pt-4 pb-2">{dayLabel(m.created_at)}</p>}
@@ -261,13 +278,15 @@ export default function Chat({ coachId, clientId, meId, otherName, title = other
                       bottom-right corner, like a sticker. */}
                   <div className={`relative max-w-full ${chips.length ? 'mb-4' : ''}`}>
                   <div
-                    onClick={toggle}
-                    onKeyDown={(e) => e.key === 'Enter' && e.target === e.currentTarget && toggle()}
-                    role="button"
-                    tabIndex={0}
-                    aria-label="Message options"
-                    aria-expanded={isOpen}
-                    className={`flex flex-col cursor-pointer ${mine ? 'items-end' : 'items-start'} ${highlight === m.id ? 'ring-2 ring-text-primary' : ''}`}
+                    {...(tappable ? {
+                      onClick: toggle,
+                      onKeyDown: (e) => e.key === 'Enter' && e.target === e.currentTarget && toggle(),
+                      role: 'button',
+                      tabIndex: 0,
+                      'aria-label': 'Message options',
+                      'aria-expanded': isOpen,
+                    } : {})}
+                    className={`flex flex-col ${tappable ? 'cursor-pointer' : ''} ${mine ? 'items-end' : 'items-start'} ${highlight === m.id ? 'ring-2 ring-text-primary' : ''}`}
                   >
                     {m.media_type === 'image' && (
                       url ? (
@@ -325,7 +344,7 @@ export default function Chat({ coachId, clientId, meId, otherName, title = other
                   </span>
                   {isOpen && (
                     <div className={`flex flex-col gap-1.5 mt-1 ${mine ? 'items-end' : 'items-start'}`}>
-                      <div className="flex flex-wrap bg-white border border-border">
+                      {!textOnly && <div className="flex flex-wrap bg-white border border-border">
                         {REACTIONS.map((emoji) => (
                           <button
                             key={emoji}
@@ -340,15 +359,15 @@ export default function Chat({ coachId, clientId, meId, otherName, title = other
                             {emoji}
                           </button>
                         ))}
-                      </div>
+                      </div>}
                       <div className="flex items-center gap-4">
-                        <button
+                        {!textOnly && <button
                           type="button"
                           onClick={() => startReply(m)}
                           className="inline-flex items-center gap-1 text-[12px] text-text-muted hover:text-text-primary bg-transparent border-none cursor-pointer p-0"
                         >
                           <Reply className="w-3.5 h-3.5" /> Reply
-                        </button>
+                        </button>}
                         {mine && (
                           <button
                             type="button"
@@ -415,7 +434,7 @@ export default function Chat({ coachId, clientId, meId, otherName, title = other
         <div className="relative flex items-end gap-2">
           <input ref={fileRef} type="file" accept="image/*,video/*" onChange={pick} className="hidden" />
           {menuOpen && <ShareMenu items={menu} onClose={() => setMenuOpen(false)} />}
-          <button
+          {!textOnly && <button
             type="button"
             onClick={() => setMenuOpen((o) => !o)}
             disabled={sending}
@@ -424,7 +443,7 @@ export default function Chat({ coachId, clientId, meId, otherName, title = other
             className="shrink-0 w-10 h-10 inline-flex items-center justify-center text-text-muted hover:text-text-primary bg-white border border-border cursor-pointer transition-colors disabled:opacity-40"
           >
             <Plus className="w-4 h-4" />
-          </button>
+          </button>}
           <textarea
             ref={inputRef}
             value={text}
@@ -433,7 +452,7 @@ export default function Chat({ coachId, clientId, meId, otherName, title = other
               if (e.target.value.trim()) typing()
             }}
             onKeyDown={onKeyDown}
-            maxLength={MESSAGE_MAX}
+            maxLength={maxLength}
             rows={1}
             placeholder="Message"
             aria-label={`Message ${otherName}`}

@@ -67,7 +67,7 @@ export function flowStart(trail, idx, root, to = null) {
 }
 
 // Chats open at their newest message, whichever way you got there.
-export const isChat = (url) => /^\/messages$|^\/coach\/[^/]+\/messages$/.test(pathOf(url))
+export const isChat = (url) => /^\/messages$|^\/coach\/[^/]+\/messages$|^\/friends\/[^/]+\/chat$/.test(pathOf(url))
 
 // The page above, for when there's no page behind.
 export function parentOf(url) {
@@ -80,6 +80,7 @@ export function parentOf(url) {
     case 'split': return c ? `/split/${b}` : '/programs'
     case 'import': return '/programs'
     case 'injuries': return b ? '/injuries' : '/'
+    case 'friends': return c === 'chat' ? `/friends/${b}` : b ? '/friends' : '/'
     case 'coach':
       if (b === 'messages') return '/'
       if (c === 'split' && e) return `/coach/${b}/split/${d}`
