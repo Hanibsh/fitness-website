@@ -26,7 +26,7 @@ import { usePlanPerson } from '../lib/profilePrefill'
 import { applyCardioPlan, cardioPlanFrom, cardioPlanOn, weeklyCardio, plannedDayCount, cardioDayCounts, DEFAULT_CARDIO_PLAN } from '../lib/cardioPlan'
 import { cardioTargetText, cardioSettingsText, cardioCounterpartText } from '../lib/cardio'
 import {
-  DAYS_PER_WEEK_OPTIONS, DEFAULT_DAYS_PER_WEEK, DEFAULT_WEEKDAYS, MAX_FOCUS_MUSCLES,
+  DAYS_PER_WEEK_OPTIONS, DEFAULT_DAYS_PER_WEEK, DEFAULT_WEEKDAYS,
   DEFAULT_EXPERIENCE, shapesFor,
   VOLUME_PREFERENCES, DEFAULT_VOLUME_PREFERENCE, volumePreference,
   CORE_PLACEMENTS, DEFAULT_CORE_PLACEMENT, corePlacement, rotationVersionsApply } from '../lib/generatorConfig'
@@ -581,7 +581,7 @@ function Wizard({ client = null, onCreate = null, onStartOver }) {
           <section className={cardCls}>
             <h2 className={headCls}>Anything you want to bring up?</h2>
             <p className="text-[12px] text-text-light mb-5">
-              Up to {MAX_FOCUS_MUSCLES}. Trained first and more often. Leave empty for a balanced split.
+              Trained first and more often. Leave empty for a balanced split.
               {client ? ` Saved to ${client.name || 'their'} profile.` : user ? ' Saved to your profile.' : ''}
             </p>
             <FocusPicker value={focus} onChange={chooseFocus} />

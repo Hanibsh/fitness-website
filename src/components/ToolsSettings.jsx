@@ -33,8 +33,7 @@ export default function ToolsSettings() {
           })}
         </ul>
       </SortableList>
-      <div className="flex flex-wrap items-center justify-between gap-3 mt-4 pt-4 border-t border-border">
-        <p className="text-[12px] text-text-light">Hold ⋮⋮ and drag to reorder. Saved straight away.</p>
+      <div className="flex justify-end mt-4 pt-4 border-t border-border">
         <button
           type="button"
           onClick={reset}

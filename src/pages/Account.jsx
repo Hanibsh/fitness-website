@@ -310,13 +310,11 @@ export default function Account() {
     <ProfileSection id="customize" title="Dashboard & tools" {...sec('customize')}>
       <div className="space-y-8">
         <div id="dashboard" style={anchorStyle}>
-          <h3 className={subHeadCls}>Dashboard</h3>
-          <p className="text-[13px] text-text-muted mb-4">Pick your cards and their order.</p>
+          <h3 className={`${subHeadCls} mb-2`}>Dashboard</h3>
           <DashboardSettings />
         </div>
         <div id="tools" className="border-t border-border pt-8" style={anchorStyle}>
-          <h3 className={subHeadCls}>Tools</h3>
-          <p className="text-[13px] text-text-muted mb-4">Pick your tools and their order.</p>
+          <h3 className={`${subHeadCls} mb-2`}>Tools</h3>
           <ToolsSettings />
         </div>
       </div>
@@ -329,8 +327,7 @@ export default function Account() {
     <ProfileSection id="settings" title="Settings" {...sec('settings')}>
       <div className="space-y-8">
         <div>
-          <h3 className={subHeadCls}>Appearance</h3>
-          <p className="text-[13px] text-text-muted mb-4">{user ? 'Saved to your account.' : 'Saved on this device.'}</p>
+          <h3 className={`${subHeadCls} mb-4`}>Appearance</h3>
           <ThemePicker />
         </div>
         <div className="border-t border-border pt-8">
@@ -342,7 +339,6 @@ export default function Account() {
               Counts the time since your last set.
             </span>
           </label>
-          <p className="text-[12px] text-text-light mt-4">Saved on this device.</p>
         </div>
       </div>
     </ProfileSection>
@@ -390,7 +386,7 @@ export default function Account() {
                   <span className="text-[11px] font-medium text-cream bg-text-primary px-2 py-0.5">Coaching client</span>
                 )}
               </div>
-              <div className="flex flex-wrap gap-x-5 gap-y-2 mb-3">
+              <div className="flex flex-wrap gap-x-5 gap-y-2 mb-10">
                 {/* A split sent as text can fill this page in too. */}
                 <Link to="/import" className="inline-flex items-center gap-1.5 text-[13px] font-medium text-text-secondary hover:text-text-primary no-underline transition-colors">
                   <FileInput className="w-4 h-4" /> Import from a text file
@@ -402,10 +398,6 @@ export default function Account() {
                   </Link>
                 )}
               </div>
-
-              <p className="text-[13px] text-text-muted mb-10 leading-relaxed">
-                Everything here is optional — fill in whatever helps us tailor your training.
-              </p>
 
               <div className="space-y-3">
                 {/* ---- Coach (linked clients only) ---------------------------------- */}
@@ -425,7 +417,6 @@ export default function Account() {
                           placeholder="What should we call you?"
                           className={inputCls}
                         />
-                        <p className="text-[11px] text-text-light mt-1.5">Shown on your dashboard.</p>
                       </div>
 
                       <div>
@@ -451,10 +442,7 @@ export default function Account() {
                     </div>
 
                     <div className="border-t border-border pt-8">
-                      <h3 className={subHeadCls}>Body</h3>
-                      <p className="text-[13px] text-text-muted mb-6 leading-relaxed">
-                        The calculators fill these in for you.
-                      </p>
+                      <h3 className={`${subHeadCls} mb-6`}>Body</h3>
                       <div className="space-y-7">
                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                           <div>
@@ -588,7 +576,6 @@ export default function Account() {
                           <span className="text-[13px] text-text-muted">{startYears === 0 ? 'This year' : `${startYears} year${startYears === 1 ? '' : 's'}`}</span>
                         )}
                       </div>
-                      <p className="text-[11px] text-text-light mt-1.5">The year you started training consistently.</p>
                     </div>
 
                     <div>
@@ -598,9 +585,6 @@ export default function Account() {
 
                     <div>
                       <label className={labelCls}>Muscles to bring up</label>
-                      <p className="text-[12px] text-text-light -mt-1 mb-3 leading-relaxed">
-                        Up to 3. Trained first and more often in your splits.
-                      </p>
                       <FocusPicker value={focusMuscles} onChange={(next) => { setFocusMuscles(next); edited() }} />
                     </div>
                   </div>

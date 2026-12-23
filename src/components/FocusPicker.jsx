@@ -45,7 +45,7 @@ export default function FocusPicker({ value, onChange }) {
         onSelect={pickZone}
         selected={value.map(zoneOf).filter(Boolean)}
         viewToggle
-        hint="Tap a muscle to bring it up"
+        hint={`Pick up to ${MAX_FOCUS_MUSCLES}`}
         className="mb-4"
       >
         <div className="mt-3 min-h-[2.5rem] text-center" aria-live="polite">
@@ -75,7 +75,7 @@ export default function FocusPicker({ value, onChange }) {
             </>
           )}
           <p className="text-[12px] text-[#efc65b]">
-            {note || (value.length ? `${value.join(' · ')} — ${value.length} of ${MAX_FOCUS_MUSCLES}` : `Pick up to ${MAX_FOCUS_MUSCLES}`)}
+            {note || (value.length > 0 && `${value.join(' · ')} — ${value.length} of ${MAX_FOCUS_MUSCLES}`)}
           </p>
         </div>
       </InteractiveAnatomy>
