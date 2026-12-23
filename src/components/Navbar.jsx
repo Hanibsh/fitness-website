@@ -67,8 +67,10 @@ export default function Navbar() {
   const newPosts = useCommunityNew(isCoach ? me : coach?.coach_id, me, coached && !onCommunity, location.pathname)
   const onFriends = location.pathname === '/friends' || location.pathname.startsWith('/friends/')
   const onChat = onCommunity || onFriends || location.pathname === '/messages' || location.pathname === '/coach' || location.pathname.startsWith('/coach/')
-  // Opens on messages, unless the only news is somewhere else.
-  const chatTo = !coached || (friendsCount && !unreadMessages) ? '/friends' : newPosts && !unreadMessages ? '/community' : messagesTo
+  // Opens on friends (Hani, 2026-12-23), unless the only news is somewhere else.
+  // Before schema.sql is run there are no friends, so on messages.
+  const chatNews = friendsCount ? '/friends' : unreadMessages ? messagesTo : newPosts ? '/community' : null
+  const chatTo = chatNews || (friendsNews.ready ? '/friends' : messagesTo)
   const chatCount = unreadMessages + friendsCount
   const chatName = coached ? 'Messages and friends' : 'Friends'
   // Left to right as Hani set it: friends, community, coach, clients. A client's
