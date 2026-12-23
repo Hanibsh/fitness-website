@@ -18,9 +18,9 @@ import { liveDraft } from '../lib/draftState'
 import { shouldSuggestSplit } from '../lib/splitFromHistory'
 import { reasonLabel, annotationForDate } from '../lib/dayLog'
 import { activeBlock, sortedBlocks, blockWeek } from '../lib/blocks'
-import { cardSize, layoutRows, shownCards } from '../lib/dashboardLayout'
+import { cardSize, layoutRows, phoneRows, photosBesideToday, shownCards } from '../lib/dashboardLayout'
 import { useDashboardLayout } from '../lib/useDashboardLayout'
-import { usePc } from '../lib/useMediaQuery'
+import { usePc, usePhone } from '../lib/useMediaQuery'
 import DashboardGrid from '../components/DashboardGrid'
 import PhotosCard from '../components/PhotosCard'
 import { usePlanPerson } from '../lib/profilePrefill'
@@ -499,6 +499,7 @@ export default function Dashboard() {
   // right here, where they sit on a grid and have sizes too.
   const { layout, save: saveLayout, reset: resetLayout } = useDashboardLayout()
   const pc = usePc()
+  const phone = usePhone()
   // PC only: the cards shake and can be added, removed, moved and resized until
   // Done. The profile's Edit dashboard button arrives with it already on.
   const [editingPage, setEditingPage] = useState(() => !!location.state?.editPage)
@@ -930,6 +931,46 @@ export default function Dashboard() {
           : null
       }
     />
+  )
+
+  // Today at half width, beside small photos on a phone: today, tomorrow and the
+  // streak. The session row above starts the workout and counts its exercises.
+  // Always a square, like the photo: long names are cut.
+  const todayPair = phone && photosBesideToday(layout)
+  const smallToday = todayPair && (
+    <div className="absolute inset-0 overflow-hidden bg-text-primary text-cream p-3 min-[360px]:p-3.5 flex flex-col gap-2">
+      <button
+        type="button"
+        onClick={() => goToDay(new Date(), todaySessions)}
+        aria-label={`See today's exercises${upToday.label ? `: ${upToday.label}` : ''}`}
+        className="block w-full text-left cursor-pointer bg-transparent border-none p-0 text-cream"
+      >
+        <p className="text-[10px] uppercase tracking-wider text-cream-50 mb-0.5">{doneToday ? 'Today ✓' : program ? 'Today' : 'Up next'}</p>
+        <p className="font-heading text-[15px] leading-snug font-medium break-words line-clamp-1 min-[360px]:line-clamp-2">{doneToday ? hero.last.name : upToday.label}</p>
+        {(upToday.off || upToday.rest) && upToday.sub && <p className="text-[11px] text-cream-50 truncate">{upToday.sub}</p>}
+      </button>
+      {upTomorrow && (
+        <button
+          type="button"
+          onClick={() => goToDay(tomorrowDate, tomorrowSessions)}
+          aria-label={`See tomorrow's exercises: ${upTomorrow.label}`}
+          className="block w-full text-left cursor-pointer bg-transparent border-none p-0 text-cream"
+        >
+          <p className="text-[10px] uppercase tracking-wider text-cream-50 mb-0.5">Tomorrow</p>
+          <p className="text-[13px] leading-snug font-medium truncate">{upTomorrow.label}</p>
+        </button>
+      )}
+      <div className="mt-auto flex items-center gap-3 whitespace-nowrap text-[11px] text-cream-70">
+        <span className="inline-flex items-center gap-1">
+          <Flame className="w-3.5 h-3.5 text-orange-400" /> {hero.streak}-week streak
+        </span>
+        {openInjuryList.length > 0 && (
+          <Link to="/injuries" aria-label={`${openInjuryList.length} open ${openInjuryList.length === 1 ? 'injury' : 'injuries'}`} className="inline-flex items-center gap-1 text-cream-70 no-underline">
+            <Bandage className="w-3.5 h-3.5" /> {openInjuryList.length}
+          </Link>
+        )}
+      </div>
+    </div>
   )
 
   // Every card the layout can show, by id (lib/dashboardLayout.js). The page
@@ -1565,7 +1606,7 @@ export default function Dashboard() {
     targets: <DailyTargetsCard sessions={sessions} now={nowTs} />,
     time: <TrainingTimeCard sessions={sessions} now={nowTs} />,
     splitAge: <SplitProgressCard program={program} now={nowTs} />,
-    photos: <PhotosCard size={cardSize(layout, 'photos')} pc={pc} />,
+    photos: <PhotosCard size={cardSize(layout, 'photos')} pc={pc} fill={todayPair} />,
   }
 
   return (
@@ -1608,12 +1649,19 @@ export default function Dashboard() {
 
         {/* The cards, in the order chosen on the profile page. A PC gets the
             grid; elsewhere it's one column, and two half cards next to each
-            other share a row on a wide screen. */}
+            other share a row on a wide screen. On a phone, small photos and a
+            smaller Today are two squares side by side. */}
         {pc ? (
           <DashboardGrid ids={shownCards(layout, (id) => cards[id] != null)} cards={cards} layout={layout} save={saveLayout} reset={resetLayout} editing={editingPage} onDone={doneEditing} />
         ) : (
-          layoutRows(layout, (id) => cards[id] != null).map((row) =>
-            row.length === 2 ? (
+          (phone ? phoneRows : layoutRows)(layout, (id) => cards[id] != null).map((row) =>
+            row.includes('today') && row.length === 2 ? (
+              <div key="today" className="grid grid-cols-2 gap-3">
+                {row.map((id) => (
+                  <div key={id} className="relative aspect-square min-w-0">{id === 'today' ? smallToday : cards[id]}</div>
+                ))}
+              </div>
+            ) : row.length === 2 ? (
               <div key={row.join('+')} className="grid lg:grid-cols-2 gap-6">
                 {cards[row[0]]}
                 {cards[row[1]]}

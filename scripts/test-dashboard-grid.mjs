@@ -1,6 +1,6 @@
 // The PC dashboard's grid and saved layout. Run: node scripts/test-dashboard-grid.mjs
 import assert from 'node:assert/strict'
-import { DASHBOARD_CARDS, cardSize, defaultLayout, isDefaultLayout, layoutRows, normalizeLayout, addCard, moveInList, placeCards, reorderCards, resizeCard, shownCards, sizeOptions, toggleCard } from '../src/lib/dashboardLayout.js'
+import { DASHBOARD_CARDS, cardSize, defaultLayout, isDefaultLayout, layoutRows, normalizeLayout, phoneRows, addCard, moveInList, placeCards, reorderCards, resizeCard, shownCards, sizeOptions, toggleCard } from '../src/lib/dashboardLayout.js'
 import { GRID_COLS, GRID_GAP, dropCard, dropIndex, freeCards, moveItem, packCards, placeAtEnd, placesFrom, resizeFree, settleCards } from '../src/lib/dashboardGrid.js'
 
 let n = 0
@@ -76,6 +76,16 @@ test('the Photos card: off until added, small or medium, never wide', () => {
   assert.equal(cardSize(resizeCard(l, 'photos', 2), 'photos'), 2)
   assert.equal(cardSize(resizeCard(l, 'photos', 3), 'photos'), 1)
   assert.deepEqual(sizeOptions('photos').map((o) => o.label), ['S', 'M'])
+})
+test('phone rows: small photos sit beside Today, in the list’s order; medium or no Today, on their own', () => {
+  const at = (l) => phoneRows(l).filter((row) => row.includes('photos') || row.includes('today'))
+  const on = toggleCard(defaultLayout(), 'photos', true)
+  assert.deepEqual(at(on), [['today', 'photos']])
+  assert.equal(phoneRows(on).flat().length, shownCards(on).length)
+  assert.deepEqual(at(normalizeLayout({ ...on, order: ['photos', ...on.order.filter((id) => id !== 'photos')] })), [['photos', 'today']])
+  assert.deepEqual(at(resizeCard(on, 'photos', 2)), [['today'], ['photos']])
+  assert.deepEqual(at(toggleCard(on, 'today', false)), [['photos']])
+  assert.deepEqual(phoneRows(defaultLayout()), layoutRows(defaultLayout()))
 })
 test('moving a card leaves the switched-off ones in place', () => {
   const l = defaultLayout()

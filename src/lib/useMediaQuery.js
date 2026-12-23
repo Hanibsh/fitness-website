@@ -15,3 +15,6 @@ export function useMediaQuery(query) {
 // A PC: a wide window and a mouse. A tablet on its side is wide enough too, but
 // has no hover, so it keeps the phone's layout.
 export const usePc = () => useMediaQuery('(min-width: 1024px) and (hover: hover) and (pointer: fine)')
+
+// Narrower than Tailwind's `sm:`.
+export const usePhone = () => useMediaQuery('(max-width: 639px)')

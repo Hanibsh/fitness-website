@@ -2,8 +2,8 @@ import { Link } from 'react-router-dom'
 import { LayoutGrid, Lock, RotateCcw } from 'lucide-react'
 import Toggle from './Toggle'
 import GlideSwitch from './GlideSwitch'
-import { cardSize, dashboardCard, isDefaultLayout, moveInList, resizeCard, sizeOptions, toggleCard } from '../lib/dashboardLayout'
-import { usePc } from '../lib/useMediaQuery'
+import { cardSize, dashboardCard, isDefaultLayout, moveInList, photosBesideToday, resizeCard, sizeOptions, toggleCard } from '../lib/dashboardLayout'
+import { usePc, usePhone } from '../lib/useMediaQuery'
 import { useDashboardLayout } from '../lib/useDashboardLayout'
 import { SortableList, SortableItem, DragHandle } from './Sortable'
 
@@ -18,6 +18,7 @@ import { SortableList, SortableItem, DragHandle } from './Sortable'
 export default function DashboardSettings() {
   const { layout, save, reset } = useDashboardLayout()
   const pc = usePc()
+  const phone = usePhone()
   const hidden = new Set(layout.hidden)
   const ids = layout.order.filter((id) => !dashboardCard(id).pcOnly)
 
@@ -52,7 +53,9 @@ export default function DashboardSettings() {
                     <span className={`block text-[13px] font-medium break-words ${on ? 'text-text-primary' : 'text-text-light'}`}>
                       {card.label}
                     </span>
-                    <span className="block text-[11px] text-text-light break-words">{card.sub}</span>
+                    <span className="block text-[11px] text-text-light break-words">
+                      {id === 'photos' && phone && photosBesideToday(layout) ? 'Next to Today' : card.sub}
+                    </span>
                   </span>
                 </label>
                 {card.phoneSizes && on && (

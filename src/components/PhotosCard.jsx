@@ -10,6 +10,7 @@ import { reducedMotion } from '../lib/glide'
 // Swipe, or the arrows on a PC; it never moves on by itself. The pencil opens
 // PhotosModal. Small or medium only: small is a square on a PC and a phone, a
 // strip on a tablet (full width there, so a square would fill the screen).
+// `fill`: on a phone, beside Today, it takes the shape of the box it's put in.
 //
 // Everything on top of a photo has fixed colours: a photo doesn't follow the theme.
 const SHAPES = {
@@ -19,7 +20,7 @@ const SHAPES = {
 const ON_PHOTO = 'flex items-center justify-center rounded-full bg-[rgba(0,0,0,0.5)] text-[#fff]'
 const PHOTO_BTN = `absolute z-10 ${ON_PHOTO} border-none p-0 cursor-pointer hover:bg-[rgba(0,0,0,0.7)] transition-colors`
 
-export default function PhotosCard({ size, pc }) {
+export default function PhotosCard({ size, pc, fill = false }) {
   const album = useDashboardPhotos()
   const { signedIn, loading, photos, busy, note, setNote } = album
   const urls = usePhotoUrls(photos)
@@ -60,7 +61,7 @@ export default function PhotosCard({ size, pc }) {
       ref={box}
       role="group"
       aria-label="Photos"
-      className={`group relative overflow-hidden bg-white border border-border ${SHAPES[pc ? 'pc' : 'touch'][size]}`}
+      className={`group overflow-hidden bg-white border border-border ${fill ? 'absolute inset-0' : `relative ${SHAPES[pc ? 'pc' : 'touch'][size]}`}`}
     >
       {filled ? (
         <>
@@ -87,7 +88,7 @@ export default function PhotosCard({ size, pc }) {
             type="button"
             onClick={() => setOpen({ ratio: box.current.clientWidth / box.current.clientHeight })}
             aria-label="Edit photos"
-            className={`${PHOTO_BTN} top-2 right-2 ${pc ? 'w-8 h-8' : 'w-10 h-10'}`}
+            className={`${PHOTO_BTN} top-2 right-2 ${pc ? 'w-8 h-8' : fill ? "w-8 h-8 before:absolute before:-inset-2 before:content-['']" : 'w-10 h-10'}`}
           >
             <Pencil className="w-4 h-4" />
           </button>
@@ -118,17 +119,17 @@ export default function PhotosCard({ size, pc }) {
           )}
         </>
       ) : !loading && (
-        <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 px-4 text-center">
+        <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 px-2 text-center">
           <button
             type="button"
             disabled={busy}
             onClick={() => (signedIn ? picker.current.click() : setLogin(true))}
-            className="inline-flex items-center gap-2 text-[13px] font-medium text-text-primary bg-white border border-border hover:border-border-hover px-5 py-2.5 cursor-pointer disabled:cursor-default transition-colors"
+            className={`inline-flex items-center gap-2 text-[13px] font-medium text-text-primary bg-white border border-border hover:border-border-hover ${fill ? 'px-3' : 'px-5'} py-2.5 cursor-pointer disabled:cursor-default transition-colors`}
           >
             {busy && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
             {busy ? 'Adding photo…' : signedIn ? 'Add photos' : 'Log in to add photos'}
           </button>
-          <p role="status" className={`text-[12px] ${note ? 'text-red-600' : 'text-text-light'}`}>{note || 'Up to 5'}</p>
+          <p role="status" className={`${fill ? 'text-[11px] leading-snug' : 'text-[12px]'} ${note ? 'text-red-600' : 'text-text-light'}`}>{note || 'Up to 5'}</p>
           <input
             ref={picker}
             type="file"
