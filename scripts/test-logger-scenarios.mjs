@@ -23,6 +23,7 @@ const server = await createServer({ root: ROOT, server: { middlewareMode: true }
 const P = await server.ssrLoadModule('/src/lib/program.js')
 const D = await server.ssrLoadModule('/src/lib/draftState.js')
 const S = await server.ssrLoadModule('/src/lib/workoutStore.js')
+const L = await server.ssrLoadModule('/src/lib/liveWorkout.js')
 
 let failed = 0
 let section = ''
@@ -158,6 +159,49 @@ group('A fixed week')
   check('a rest day reads rest before anything is logged', P.todayPlan(p, { now: at(0, 9) }).status === 'rest')
   check('a rest day with its cardio logged reads done', P.todayPlan(p, { now: at(0, 19), trainedToday: true }).status === 'done', P.todayPlan(p, { now: at(0, 19), trainedToday: true }).status)
   check('a training day with a session logged reads done', P.todayPlan(p, { now: at(1, 19), trainedToday: true }).status === 'done')
+}
+
+// ---- The bubble on the other pages -------------------------------------------
+{
+  group('Browsing other pages mid-workout (the bubble)')
+  const MIN = 60e3
+  const start = at(0, 18)
+  const rest = { enabled: true, anchor: null, dismissedAt: null }
+  const say = (d, now, { restTimer = rest, program = null } = {}) => {
+    const b = L.workoutBubble(d, { restTimer, program, now })
+    return b ? `${b.kind} ${b.ms == null ? '-' : b.ms / 1000}` : 'none'
+  }
+  const is = (name, got, want) => check(name, got === want, got)
+  const cardio = (timer, extra = {}) => ({ id: 'c', name: 'Walk', kind: 'cardio', sets: [{ id: 'cs', duration: '', timer, ...extra }] })
+  const withCardio = (d, c) => ({ ...d, exercises: [...d.exercises, c] })
+  const d = draft(start) // two of three sets, the last at 18:06
+
+  is('no workout, no bubble', say(null, start), 'none')
+  is('an empty log, no bubble', say({ ...d, exercises: [] }, start), 'none')
+  is('started, nothing logged yet: workout time', say(draft(start, { sets: 0 }), start + 2 * MIN), 'workout 120')
+  is('after a set: rest', say(d, start + 7 * MIN), 'rest 60')
+  is('same moment as the log\'s own clock', String(L.restClock(d, rest).anchorTs), String(start + 6 * MIN))
+  is('rest older than 30 min: workout time', say(d, start + 40 * MIN), 'workout 2400')
+  is('rest timer switched off: workout time', say(d, start + 7 * MIN, { restTimer: { ...rest, enabled: false } }), 'workout 420')
+  is('rest hidden until the next set: workout time', say(d, start + 7 * MIN, { restTimer: { ...rest, dismissedAt: start + 6.5 * MIN } }), 'workout 420')
+  is('rest restarted by hand', say(d, start + 9 * MIN, { restTimer: { ...rest, anchor: start + 8 * MIN } }), 'rest 60')
+  is('every set done: workout time', say(draft(start, { sets: 3 }), start + 10 * MIN), 'workout 600')
+  is('Done lifting: workout time', say({ ...d, liftsDoneAt: start + 6.5 * MIN }, start + 7 * MIN), 'workout 420')
+
+  const running = { from: start + 7 * MIN, at: start + 7 * MIN, ms: 0 }
+  is('cardio running after lifts', say(withCardio(d, cardio(running)), start + 9 * MIN), 'cardio 120')
+  is('cardio paused', say(withCardio(d, cardio({ ...running, at: null, ms: 90e3 })), start + 12 * MIN), 'cardio 90')
+  const pausedWarmup = { from: start + MIN, at: null, ms: 60e3 }
+  is('a warm-up left paused, then lifting: rest', say({ ...d, exercises: [cardio(pausedWarmup), ...d.exercises] }, start + 7 * MIN), 'rest 60')
+  const only = { ...d, programId: null, programDayId: null, exercises: [cardio(undefined)] }
+  is('rest-day cardio, stopwatch not started', say(only, start + 5 * MIN), 'cardio 300')
+
+  is('untouched for over 4 hours: gone', say(d, start + 5 * HOUR), 'none')
+  is('past midnight, still training', say(draft(at(0, 23, 50)), at(1, 0, 0)), 'rest 240')
+  is('editing a past session: none', say({ ...d, editingId: 'x' }, start + 7 * MIN), 'none')
+  is('filling in a missed day: none', say({ ...d, date: at(-1, 18), backdated: true }, start + 7 * MIN), 'none')
+  is('already finished on another device: none', say(d, start + 7 * MIN, { program: split({ advances: [{ dayId: 'U1', date: at(0, 17) }] }) }), 'none')
+  is('an older split saved here doesn\'t hide it', say(d, start + 7 * MIN, { program: split({ id: 'other' }) }), 'rest 60')
 }
 
 await server.close()

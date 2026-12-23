@@ -12,6 +12,8 @@ import { pendingInvite, forgetInvite, invitePath } from './lib/pendingInvite'
 
 // Every page except the landing page is lazy-loaded so first paint doesn't
 // pay for calculators and the tracker up front.
+// Lazy too: it needs the exercise library, and shows only mid-workout.
+const WorkoutBubble = lazy(() => import('./components/WorkoutBubble'))
 const Tools = lazy(() => import('./pages/Tools'))
 const Programs = lazy(() => import('./pages/Programs'))
 const Contact = lazy(() => import('./pages/Contact'))
@@ -107,7 +109,7 @@ function App() {
   // home. While auth is resolving, show Home to avoid a flash of empty state.
   const homeElement = user && !loading ? <Dashboard /> : <Home />
   return (
-    <div className="min-h-screen bg-cream">
+    <div className="min-h-screen bg-cream pb-[var(--bubble-room,0px)]">
       <Navbar />
       <Suspense fallback={<div className="pt-28 px-6 text-center text-[13px] text-text-muted">Loading…</div>}>
       <Routes>
@@ -187,6 +189,8 @@ function App() {
       {/* One calculator for the whole app: a corner bubble on the log, the
           navbar icon and the Tools card everywhere (lib/calculator.js). */}
       <QuickCalculator bubble={pathname === '/log'} />
+      {/* Mid-workout on any other page: the way back to it. */}
+      {pathname !== '/log' && <Suspense fallback={null}><WorkoutBubble /></Suspense>}
     </div>
   )
 }

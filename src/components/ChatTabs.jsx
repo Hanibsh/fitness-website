@@ -1,7 +1,8 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { useLayoutEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { Link, useLocation } from 'react-router-dom'
 import { GLIDE_EASE, GLIDE_MS } from '../lib/glide'
+import { useTyping } from '../lib/useTyping'
 
 // The pill at the bottom of Friends, Community, Messages and (the coach's)
 // Clients: one place in the top bar, several pages behind it. The open tab shows its name, the
@@ -24,27 +25,6 @@ const SPACE = 7 // between an icon and its name
 const ROOM = 68 // the box plus air above and below it
 
 const move = `transform ${GLIDE_MS}ms ${GLIDE_EASE}`
-const TEXT_BOX = 'textarea, [contenteditable="true"], input:not([type="checkbox"], [type="radio"], [type="range"], [type="button"], [type="file"])'
-
-// A phone's keyboard is up (or about to be). A computer keeps the pill.
-const typingNow = () =>
-  !!window.matchMedia?.('(pointer: coarse)').matches && !!document.activeElement?.matches?.(TEXT_BOX)
-
-function useTyping(pathname) {
-  const [typing, setTyping] = useState(false)
-  useEffect(() => {
-    // After the focus has landed: moving between two boxes isn't a stop.
-    const check = () => setTimeout(() => setTyping(typingNow()))
-    check()
-    document.addEventListener('focusin', check)
-    document.addEventListener('focusout', check)
-    return () => {
-      document.removeEventListener('focusin', check)
-      document.removeEventListener('focusout', check)
-    }
-  }, [pathname])
-  return typing
-}
 
 export default function ChatTabs({ tabs }) {
   const location = useLocation()

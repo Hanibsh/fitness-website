@@ -51,15 +51,16 @@ import {
   saveDayAnnotation,
 } from '../lib/workoutStore'
 import { fetchRemoteHistory, insertRemoteSession, insertRemoteSessions, deleteRemoteSession, updateRemoteSessionDate, updateRemoteSessionTimes, updateRemoteSession, insertSharedLifts, submitGuestLifts, fetchRemoteProgram, pushRemoteProgram, remoteSessionExists, fetchRemoteDayAnnotations, upsertRemoteDayAnnotation, upsertRemoteExerciseNotes } from '../lib/workoutRemote'
-import { moveItem, todayPlan, advanceProgram, draftFromDay, scheduleMode, nextTrainingDate, nextDayLabel, dayForSession, dayForPlannedExercise, slotRowIds, plannedRowFor, plannedLaterality, plannedWarmups, reasonConsumesSlot, rirLabel, hasPlannedWork, syncTwins, setPointerToDay, restsSkippedTo, cardioBeforeIds, withKindFields } from '../lib/program'
+import { moveItem, todayPlan, advanceProgram, draftFromDay, scheduleMode, nextTrainingDate, nextDayLabel, dayForSession, dayForPlannedExercise, slotRowIds, plannedRowFor, plannedLaterality, plannedWarmups, reasonConsumesSlot, rirLabel, hasPlannedWork, syncTwins, setPointerToDay, restsSkippedTo, withKindFields } from '../lib/program'
 import { markSplitEdited } from '../lib/rotationSync'
 import { cardioOf, cardioLabel, cardioTargetText, loggedActivity, loggedSettingsFromPlan, lastLoggedSettings, loggedKcal, loggedSpeedKmh, finalizeLoggedEntry, LOGGED_SETTING_FIELDS, kmhToMph } from '../lib/cardio'
 import { ageFromBirthYear } from '../lib/profilePrefill'
-import { buildSharedLifts, distanceUnit, repRangeStatus, convertWeight, supersetLabels, setSummary, sideSetSummary, lastLoggedExercise, newSupersetId, pruneSupersets, regroupSupersets, blockKeys, exerciseBlocks, setHasWork, sideHasWork, isStampedSet, sessionProgress } from '../lib/workoutStats'
+import { buildSharedLifts, distanceUnit, repRangeStatus, convertWeight, supersetLabels, setSummary, sideSetSummary, lastLoggedExercise, newSupersetId, pruneSupersets, regroupSupersets, blockKeys, exerciseBlocks, setHasWork, sideHasWork, sessionProgress } from '../lib/workoutStats'
 import { SortableList, SortableItem, DragHandle } from '../components/Sortable'
 import { diffSessionAgainstDay, applySplitChanges } from '../lib/splitSync'
 import { isLockedProgram } from '../lib/coachSync'
 import { useSessionComments } from '../lib/useCoachNotes'
+import { restClock } from '../lib/liveWorkout'
 import { draftHasWork, isStaleProgramDraft, isStaleEditDraft, draftIsLive, liveDraft, isLeftoverDraft as leftoverDraft } from '../lib/draftState'
 import { reasonLabel, annotationForDate } from '../lib/dayLog'
 import { fetchProfile } from '../lib/profile'
@@ -666,36 +667,12 @@ export default function WorkoutTracker() {
     return muscleRecovery(history).muscles.filter((m) => hit.has(m.muscle) && m.status === 'recovering')
   }, [plan, history])
 
-  // What the rest clock counts from: the most recent set holding real work,
-  // warm-ups included. `isStampedSet` rather than `isLoggedSet` — the two part
-  // company exactly here. You rest after a warm-up like you rest after anything
-  // else, and a clock that ignored them sat there counting from the previous
-  // exercise while you worked up to your first heavy set. The recorded "avg
-  // rest" still uses `isLoggedSet` and still ignores warm-ups; what's on screen
-  // and what's in your history are answering different questions.
-  //
-  // The winning set's exercise comes back too — that's where the rest target
-  // shown in the widget comes from — and whether it was a warm-up, because the
-  // target doesn't apply to one.
-  const lastLogged = useMemo(() => {
-    let at = 0
-    let name = ''
-    let exerciseId = null
-    let warmup = false
-    for (const ex of draft.exercises) {
-      // Cardio is never something you rest after — it used to restart the
-      // clock with no target, counting through the walk you'd just logged.
-      if (ex.kind === 'cardio') continue
-      for (const s of ex.sets) {
-        if (!isStampedSet(s, ex.kind) || s.completedAt <= at) continue
-        at = s.completedAt
-        name = ex.name
-        exerciseId = ex.exerciseId || exerciseIdForName(ex.name)
-        warmup = s.type === 'warmup'
-      }
-    }
-    return at ? { at, name, exerciseId, warmup } : null
-  }, [draft])
+  // The rest clock: what it counts from, and whether the lifts are done. Shared
+  // with the bubble on the other pages, so the two always show the same time.
+  const { lastLogged, liftsFinished, liftsDoneAt, anchorTs: restAnchorTs } = useMemo(
+    () => restClock(draft, restTimer),
+    [draft, restTimer]
+  )
 
   // The whole session so far. Runs from the moment the workout started — the
   // "Start session" tap, or adding the first exercise — so the live number in
@@ -706,47 +683,6 @@ export default function WorkoutTracker() {
     [draft]
   )
 
-  // A manual tap wins over the derived anchor when it's more recent; the next
-  // logged set takes it back. `dismissedAt` hides the number the same way,
-  // until a newer set revives it — the widget itself stays put, showing its
-  // idle face, so there's always something to tap to start a rest.
-  //
-  // The clock stops after your last lift. Two signals, either is enough:
-  // every lifting row holds work (nothing left to rest for), or a cardio entry
-  // was logged after it (you've moved on, even past a set you skipped). Cardio
-  // AHEAD of the first lift doesn't count — backfilling the warm-up walk
-  // mid-session isn't moving on. Cardio between lifts pauses the clock until
-  // the next set. A tap on the bubble still starts a rest. Starting a cardio
-  // timer counts as moving on too — the clock stops the moment you press
-  // Start, not when you finally log the minutes.
-  const lastAfterCardioAt = useMemo(() => {
-    let at = 0
-    const warmup = cardioBeforeIds(draft.exercises)
-    for (const ex of draft.exercises) {
-      if (ex.kind !== 'cardio' || warmup.has(ex.id)) continue
-      for (const s of ex.sets) {
-        if (isStampedSet(s, ex.kind) && s.completedAt > at) at = s.completedAt
-        if (s.timer?.from > at) at = s.timer.from
-      }
-    }
-    return at
-  }, [draft])
-  const liftsFinished = useMemo(() => {
-    const lifts = draft.exercises.filter((e) => e.kind !== 'cardio')
-    if (!lifts.length || !lastLogged) return false
-    return lifts.every((e) => e.sets.length > 0 && e.sets.every((s) => setHasWork(s, e.kind)))
-  }, [draft, lastLogged])
-  // "Done lifting" said outright — for the day you skip a lift and every row
-  // never fills. Holds until a lift set is logged after it.
-  const liftsDoneAt = draft.liftsDoneAt && draft.liftsDoneAt >= (lastLogged?.at || 0) ? draft.liftsDoneAt : 0
-  const liftsDone = liftsFinished || !!liftsDoneAt
-  const derivedAnchor = liftsDone ? 0 : lastLogged?.at || 0
-  // A manual tap only counts if it came after your latest set: an old tap
-  // must not come back to life once the derived anchor stops.
-  const manualAnchor = (restTimer.anchor || 0) > (lastLogged?.at || 0) ? restTimer.anchor : 0
-  const anchorCandidate = Math.max(manualAnchor, derivedAnchor) || null
-  const restAnchorTs =
-    anchorCandidate > (restTimer.dismissedAt || 0) && anchorCandidate >= lastAfterCardioAt && anchorCandidate >= liftsDoneAt ? anchorCandidate : null
   // Only once a session is genuinely underway — the draft holds at least one
   // exercise and isn't a leftover from another day. Without that last clause the
   // bubble sat on the log screen permanently, next to the "Start session" card,
@@ -758,6 +694,12 @@ export default function WorkoutTracker() {
   // A workout happening now — not a past session open for editing. The rest
   // clock, the cardio stopwatch and Done lifting only make sense here.
   const liveSession = !isEditing && (isToday || liveOvernight)
+  // A rest day's card steps aside once you're logging something (or picking the
+  // cardio): its Log cardio and Change day are for before you start. A split
+  // workout already hides the card; this is for one tied to no split day.
+  const restCardAside =
+    !doneToday && (todayDay?.kind === 'rest' || restMovedHere) &&
+    (cardioPickerOpen || !!location.state?.logCardio || (liveSession && sessionUnderway))
   const showRestTimer = restTimer.enabled && liveSession && sessionUnderway
 
   // No target after a warm-up. The DB's rest figure is what to take between
@@ -3373,7 +3315,7 @@ export default function WorkoutTracker() {
           </p>
 
           {/* Today's planned session (from the active program) */}
-          {showTodayCard && (
+          {showTodayCard && !restCardAside && (
             <div className="bg-text-primary text-cream p-6 md:p-7 mb-6">
               <div className="flex items-center justify-between gap-3 mb-4">
                 <div className="flex items-center gap-2 min-w-0">

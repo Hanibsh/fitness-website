@@ -27,6 +27,12 @@ export default function DashboardEditBar({ layout, isEmpty, open, setOpen, onAdd
     return () => document.removeEventListener('pointerdown', onDown, true)
   }, [adding, setOpen])
 
+  // The workout bubble steps aside while the page is being edited.
+  useEffect(() => {
+    document.documentElement.dataset.editingDashboard = ''
+    return () => { delete document.documentElement.dataset.editingDashboard }
+  }, [])
+
   const hidden = new Set(layout.hidden)
   const missing = DASHBOARD_CARDS.filter((c) => !c.locked && (hidden.has(c.id) || isEmpty(c.id)))
 
