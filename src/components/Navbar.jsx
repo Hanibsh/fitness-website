@@ -85,10 +85,11 @@ export default function Navbar() {
   ]
 
   // The item the pill sits on. A page that still has to load only becomes the
-  // location once it has, so a tap moves the pill right away; the tap stops
-  // counting as soon as the location changes.
+  // location once it has, so a tap moves the pill right away; the tap is
+  // forgotten as soon as the location changes, or going back would light it again.
   const [tapped, setTapped] = useState(null)
   const here = onChat ? 'chat' : navLinks.find((l) => isCurrent(l, location.pathname))?.to
+  if (tapped && tapped.from !== location.key) setTapped(null)
   const lit = tapped?.from === location.key ? tapped.to : here
   const tap = (to) => (e) => {
     // A new tab or window leaves this page where it is.
