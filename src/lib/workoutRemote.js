@@ -7,6 +7,7 @@ import { mergeCoachPrograms, isLockedProgram } from './coachSync'
 import { guardWrite, reconcileRotations } from './rotationSync'
 import { getProgramsState } from './workoutStore'
 import { readUnsent, dropUnsent, withUnsent } from './unsentSplits'
+import { settleDeleted, withoutDeleted } from './deletedSplits'
 import { saveSnapshotPart, saveSnapshotParts, patchSnapshotPart, readSnapshot, currentAccountId, upsertById, updateById, removeById } from './snapshot'
 
 // DB row <-> app session shape (dates are ms in the app, timestamptz in the DB).
@@ -258,7 +259,9 @@ async function loadProgramsState(userId, { coach = true } = {}) {
   const reconciled = reconcileRotations(fetched, getProgramsState())
   const rows = await fetchRemoteCoachPrograms(userId)
   // Splits made here that the server doesn't have yet (lib/unsentSplits.js).
-  const state = withUnsent(reconciled, [...waiting, ...readUnsent(userId)], getProgramsState())
+  // Minus the ones deleted here that it still has (lib/deletedSplits.js).
+  settleDeleted(userId, fetched.programs, rows?.map((r) => r.id))
+  const state = withoutDeleted(userId, withUnsent(reconciled, [...waiting, ...readUnsent(userId)], getProgramsState()))
   // Couldn't ask (offline, or no coaching tables yet): leave everything as it
   // is — reading a failure as "no programs" would unlock every sent split.
   const merged = rows === null || (!rows.length && !state.programs.some(isLockedProgram)) ? state : mergeCoachPrograms(state, rows)
@@ -282,7 +285,9 @@ export async function fetchRemoteCoachPrograms(userId) {
   }
 }
 
-export async function upsertRemoteProgramsState(userId, state) {
+export async function upsertRemoteProgramsState(userId, listState) {
+  // Whoever is saving may hold a list from before a split was deleted.
+  const state = withoutDeleted(userId, listState)
   const { error } = await supabase.from('programs').upsert({ user_id: userId, data: state, updated_at: new Date().toISOString() })
   if (error && !missingProgramsTable(error)) throw error
   dropUnsent(userId, state.programs.map((p) => p.id))

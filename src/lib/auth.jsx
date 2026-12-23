@@ -6,6 +6,7 @@ import { claimWorkoutSlots, getCachedNickname, getExerciseNotesMap, parkedAccoun
 import { fetchRemoteExerciseNotes, upsertRemoteExerciseNotes } from './workoutRemote'
 import { forgetAccount, listAccounts, rememberSession, setAccountName } from './accounts'
 import { unsentSplitsKey } from './unsentSplits'
+import { deletedSplitsKey } from './deletedSplits'
 import { dropSnapshot, readSnapshot, saveSnapshotPart } from './snapshot'
 
 // Tracks the signed-in user across the app. If Supabase isn't configured
@@ -58,7 +59,8 @@ function clearDeviceData(userId) {
     (k.startsWith(parkedWorkoutKey('')) && k !== parkedWorkoutKey(userId)) ||
     (k.startsWith(parkedAccountKey('')) && k !== parkedAccountKey(userId)) ||
     (k.startsWith(parkedDataKey('')) && k !== parkedDataKey(userId)) ||
-    (k.startsWith(unsentSplitsKey('')) && k !== unsentSplitsKey(userId))
+    (k.startsWith(unsentSplitsKey('')) && k !== unsentSplitsKey(userId)) ||
+    (k.startsWith(deletedSplitsKey('')) && k !== deletedSplitsKey(userId))
   try {
     Object.keys(localStorage)
       .filter((k) => k.startsWith('leon_') && !KEEP_KEYS.has(k) && !others(k) && !k.startsWith('leon_dev_') && !k.startsWith('leon_debug_'))

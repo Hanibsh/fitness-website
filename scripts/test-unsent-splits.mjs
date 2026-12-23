@@ -1,5 +1,6 @@
 // Checks that a split you just made can't go missing before the server has it
-// (lib/unsentSplits.js + the split list in lib/workoutRemote.js).
+// (lib/unsentSplits.js + the split list in lib/workoutRemote.js), and that one
+// you just deleted can't come back (lib/deletedSplits.js).
 //
 //   node scripts/test-unsent-splits.mjs
 //
@@ -46,6 +47,7 @@ process.env.VITE_SUPABASE_ANON_KEY = 'test'
 const server = await createServer({ root: ROOT, server: { middlewareMode: true }, appType: 'custom', logLevel: 'error' })
 const R = await server.ssrLoadModule('/src/lib/workoutRemote.js')
 const U = await server.ssrLoadModule('/src/lib/unsentSplits.js')
+const D = await server.ssrLoadModule('/src/lib/deletedSplits.js')
 
 let failed = 0
 function check(name, cond) {
@@ -154,6 +156,65 @@ await reset()
 await R.fetchRemoteProgramsState(ME)
 await wait(20)
 check('nothing waiting: opening a page writes nothing', net.writes === 0)
+
+// ---- Deleting one, then opening the list --------------------------------------
+
+const two = () => ({ programs: [split('old'), split('gone')], activeId: 'gone' })
+
+await reset(two())
+net.writeMs = 80
+D.markDeleted(ME, 'gone')
+const deleting = R.deleteRemoteProgramById(ME, 'gone')
+page = await R.fetchRemoteProgramsState(ME)
+check('the list doesn’t have a split whose delete hasn’t landed', ids(page) === 'old' && ids(net.row) === 'old,gone')
+check('and another takes over as active', page.activeId === 'old')
+await deleting
+check('then the server has it gone too', ids(net.row) === 'old' && net.row.activeId === 'old')
+
+await reset(two())
+net.down = true
+D.markDeleted(ME, 'gone')
+await R.deleteRemoteProgramById(ME, 'gone').catch(() => {})
+net.down = false
+page = await R.fetchRemoteProgramsState(ME)
+await wait(30)
+check('deleted with no signal: the next page leaves it out and sends that', ids(page) === 'old' && ids(net.row) === 'old')
+
+await reset()
+net.writeMs = 60
+U.queueUnsent(ME, { program: split('new') })
+sending = R.sendUnsentSplits(ME)
+await wait(25) // its save is on the way...
+U.dropUnsent(ME, ['new'])
+D.markDeleted(ME, 'new') // ...when it's deleted
+await sending
+check('a new split’s save landing after its delete...', ids(net.row) === 'old,new')
+page = await R.fetchRemoteProgramsState(ME)
+await wait(90)
+check('...doesn’t bring it back', ids(page) === 'old' && ids(net.row) === 'old')
+
+await reset(two())
+D.markDeleted(ME, 'gone')
+await R.saveRemoteProgramsState(ME, two())
+check('saving a list from before the delete doesn’t either', ids(net.row) === 'old')
+
+await reset()
+D.markDeleted(ME, 'gone')
+await R.fetchRemoteProgramsState(ME)
+check('a fresh delete stays remembered', D.readDeleted(ME).length === 1)
+D.markDeleted(ME, 'gone', Date.now() - 10 * 60 * 1000)
+await R.fetchRemoteProgramsState(ME)
+check('an old one the server has dropped is forgotten', D.readDeleted(ME).length === 0)
+
+await reset({ programs: [split('sent', { coach: { updatedAt: 1 } })], activeId: 'sent' })
+D.markDeleted(ME, 'sent')
+check('one your coach sends again under the same id shows', ids(D.withoutDeleted(ME, net.row)) === 'sent')
+D.settleDeleted(ME, [], ['sent'])
+check('and stops counting as deleted', D.readDeleted(ME).length === 0)
+
+await reset(two())
+D.markDeleted('someone-else', 'gone')
+check('another account’s delete leaves yours alone', ids(await R.fetchRemoteProgramsState(ME)) === 'old,gone')
 
 await server.close()
 if (failed) {

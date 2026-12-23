@@ -1,7 +1,7 @@
 // Shared load/persist logic for the routines list — used by both the list
 // page and the full-page editor (they mount independently on navigation, so
-// each just loads on mount like any other page). The one thing shared between
-// them is a split that was just made — see addRoutine.
+// each just loads on mount like any other page). The things shared between them
+// are a split that was just made (addRoutine) and one just deleted (deleteRoutine).
 import { useState, useEffect, useRef } from 'react'
 import { useAuth } from './auth'
 import { getProgramsState, saveProgramsState, deleteProgramById } from './workoutStore'
@@ -9,11 +9,13 @@ import { fetchRemoteProgramsState, saveRemoteProgramsState, sendUnsentSplits, de
 import { emptyProgram, moveInArray, moveItem } from './program'
 import { stampSplitEdit } from './rotationSync'
 import { clearUnsentActive, dropUnsent, insertSplit, queueUnsent } from './unsentSplits'
+import { markDeleted, withoutSplits } from './deletedSplits'
 
 const EMPTY_STATE = { programs: [], activeId: null }
 
 // Every mounted copy of the list. The Programs page and the generator on it
-// each hold one, so a split made by the generator is added to both.
+// each hold one, so a split made by the generator is added to both, and one
+// deleted from the page leaves both.
 const openLists = new Set()
 
 export function useProgramsState() {
@@ -184,9 +186,15 @@ export function useProgramsState() {
     })
   }
 
+  // Remembered as deleted (lib/deletedSplits.js) before this returns, so the
+  // list can open straight away without the server handing the split back.
   function deleteRoutine(id) {
-    if (user) dropUnsent(user.id, [id])
+    if (user) {
+      dropUnsent(user.id, [id])
+      markDeleted(user.id, id)
+    }
     const next = deleteProgramById(id) // local: filters + reassigns active + persists, returns new state
+    for (const set of openLists) if (set !== setProgramsState) set((prev) => withoutSplits(prev, [id]))
     setProgramsState(next)
     persistRemoteNow(next)
     if (user) deleteRemoteProgramById(user.id, id).catch(() => {})
