@@ -2,8 +2,10 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } fr
 import { DndContext, KeyboardSensor, MouseSensor, useDraggable, useSensor, useSensors } from '@dnd-kit/core'
 import GlideSwitch from './GlideSwitch'
 import { DragHandle, HandleContext } from './Sortable'
-import { cardSize, dashboardCard, reorderCards, resizeCard, sizeChoices } from '../lib/dashboardLayout'
-import { GRID_COLS, GRID_GAP, dropIndex, moveItem, packCards, settleCards } from '../lib/dashboardGrid'
+import { cardSize, dashboardCard, normalizeLayout, placeCards, reorderCards, resizeCard, sizeChoices } from '../lib/dashboardLayout'
+import {
+  GRID_COLS, GRID_GAP, dropCard, dropIndex, freeCards, moveItem, packCards, placesFrom, readingOrder, resizeFree, settleCards,
+} from '../lib/dashboardGrid'
 import { reducedMotion } from '../lib/glide'
 
 // The dashboard on a PC: cards of one, two or three columns, packed so short
@@ -12,7 +14,7 @@ import { reducedMotion } from '../lib/glide'
 //
 // `editing` (the Edit page button) works like an iPhone's home screen: the cards
 // shake, what's in them stops responding, and a card can be dragged from
-// anywhere on it. A small bar on its top edge has S, M and L, and a ⋮⋮ for
+// anywhere on it to anywhere on the grid, empty space around it included. A small bar on its top edge has S, M and L, and a ⋮⋮ for
 // moving it by keyboard. Escape, or the page's Done button, ends it (`onDone`).
 //
 // Cards are placed with left/top, never a transform: some open pop-ups, and a
@@ -25,7 +27,8 @@ const SIZE_OPTIONS = {
   2: { value: 2, label: 'M', words: 'Medium' },
   3: { value: 3, label: 'L', words: 'Wide' },
 }
-const ARROWS = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }
+// Moving by keyboard: [columns, px] an arrow key goes.
+const ARROWS = { ArrowRight: [1, 0], ArrowLeft: [-1, 0], ArrowDown: [0, 48], ArrowUp: [0, -48] }
 const clamp = (n, lo, hi) => Math.min(Math.max(n, lo), hi)
 
 export default function DashboardGrid({ ids, cards, layout, save, editing, onDone }) {
@@ -49,24 +52,24 @@ export default function DashboardGrid({ ids, cards, layout, save, editing, onDon
   const colStep = colWidth + GRID_GAP
   const items = ids.map((id) => ({ id, w: cardSize(layout, id), h: heights[id] || 0 }))
 
-  // Pack freely while the page loads in. Once someone clicks inside, a card
-  // that grows only pushes its own column down, until the next move or resize.
+  // Moved anything: the cards stay in their places. Never moved: they're packed,
+  // freely while the page loads in. Once someone clicks inside, a card that
+  // grows only pushes its own column down, until the next resize.
+  const { places } = layout
   const last = useRef(null)
   const touched = useRef(false)
   const key = `${Math.round(width)}|${items.map((it) => `${it.id}:${it.w}`).join()}`
   const itemsKey = `${key}|${items.map((it) => it.h).join()}`
-  const spots = useMemo(
-    () => (touched.current && last.current?.key === key ? settleCards(items, last.current.spots) : packCards(items)),
-    [itemsKey] // eslint-disable-line react-hooks/exhaustive-deps
-  )
+  const spots = useMemo(() => {
+    if (places) return freeCards(items, places)
+    return touched.current && last.current?.key === key ? settleCards(items, last.current.spots) : packCards(items)
+  }, [itemsKey, places]) // eslint-disable-line react-hooks/exhaustive-deps
   useLayoutEffect(() => {
     if (last.current?.key !== key) touched.current = false
     last.current = { key, spots }
   }, [key, spots])
 
-  const from = drag ? ids.indexOf(drag.id) : -1
-  const to = from < 0 ? -1 : dropIndex(items, drag.id, { x: drag.x + drag.dx, y: drag.y + drag.dy }, colStep)
-  const shown = to === from ? spots : packCards(moveItem(items, from, to))
+  const shown = drag ? dropCard(spots, drag.id, { col: Math.round((drag.x + drag.dx) / colStep), y: drag.y + drag.dy }) : spots
   const height = Math.max(0, ...[...shown.values()].map((p) => p.y + p.h))
 
   // Cards slide only for a move or a resize, not when one opens and pushes the
@@ -79,24 +82,15 @@ export default function DashboardGrid({ ids, cards, layout, save, editing, onDon
     if (!hold) glideTimer.current = setTimeout(() => setGliding(false), GLIDE_MS + 60)
   }
 
-  // Arrow keys go to the next place in the order that actually looks different.
-  const held = useRef(null)
+  const step = useRef(colStep)
   useLayoutEffect(() => {
-    held.current = drag && { ...drag, items, to, colStep }
+    step.current = colStep
   })
   const keyboardMove = useCallback((event, { currentCoordinates }) => {
-    const step = ARROWS[event.code]
-    const h = held.current
-    if (!step || !h) return undefined
+    const arrow = ARROWS[event.code]
+    if (!arrow) return undefined
     event.preventDefault()
-    const at = h.items.findIndex((it) => it.id === h.id)
-    const now = { x: h.x + h.dx, y: h.y + h.dy }
-    for (let i = h.to + step; i >= 0 && i < h.items.length; i += step) {
-      const spot = packCards(moveItem(h.items, at, i)).get(h.id)
-      const moved = { x: spot.col * h.colStep - now.x, y: spot.y - now.y }
-      if (Math.hypot(moved.x, moved.y) > 1) return { x: currentCoordinates.x + moved.x, y: currentCoordinates.y + moved.y }
-    }
-    return undefined
+    return { x: currentCoordinates.x + arrow[0] * step.current, y: currentCoordinates.y + arrow[1] }
   }, [])
 
   const sensors = useSensors(
@@ -111,18 +105,38 @@ export default function DashboardGrid({ ids, cards, layout, save, editing, onDon
   function end(keep) {
     glide()
     setDrag(null)
-    if (keep && to !== from) save(reorderCards(layout, moveItem(ids, from, to)))
+    if (!keep || !drag) return
+    const { id } = drag
+    const was = spots.get(id)
+    const now = shown.get(id)
+    if (was.col === now.col && was.y === now.y) return
+    const follows = (order) => order[order.indexOf(id) - 1] || null
+    const next = follows(readingOrder(shown))
+    save(placeCards(layout, placesFrom(shown), next === follows(readingOrder(spots)) ? {} : { id, follows: next }))
   }
 
-  // A new size can fit nowhere near the old spot, so the card also takes the
-  // place in the order that keeps it closest to where it was clicked.
+  // Trying sizes on one card always starts from how things stood before the
+  // first try, so going back to the old size puts everything it pushed back.
+  const tried = useRef(null)
   function resize(id, size) {
-    const spot = spots.get(id)
-    const next = items.map((it) => (it.id === id ? { ...it, w: size } : it))
-    const x = Math.min(spot.col, GRID_COLS - size) * colStep
-    const at = dropIndex(next, id, { x, y: spot.y }, colStep)
     glide()
-    save(resizeCard(reorderCards(layout, moveItem(ids, ids.indexOf(id), at)), id, size))
+    const same = tried.current?.id === id && tried.current.after === asText(layout)
+    const before = same ? tried.current.before : { layout, spots, size: spots.get(id).w }
+    const next = size === before.size ? before.layout : resized(before, id, size)
+    tried.current = { id, before, after: asText(next) }
+    save(next)
+  }
+
+  function resized({ layout: was, spots: at }, id, size) {
+    if (was.places) return placeCards(resizeCard(was, id, size), placesFrom(resizeFree(at, id, size)))
+    // Packed, the new size can fit nowhere near the old spot, so the card also
+    // takes the place in the order that keeps it closest to where it was clicked.
+    const spot = at.get(id)
+    const order = was.order.filter((o) => at.has(o))
+    const next = order.map((o) => ({ ...at.get(o), w: o === id ? size : at.get(o).w }))
+    const x = Math.min(spot.col, GRID_COLS - size) * colStep
+    const to = dropIndex(next, id, { x, y: spot.y }, colStep)
+    return resizeCard(reorderCards(was, moveItem(order, order.indexOf(id), to)), id, size)
   }
 
   // Escape while holding a card only puts it back. Caught on the way down, before
@@ -188,6 +202,8 @@ export default function DashboardGrid({ ids, cards, layout, save, editing, onDon
     </DndContext>
   )
 }
+
+const asText = (layout) => JSON.stringify(normalizeLayout(layout))
 
 // The shake moves a card's far edge about this many px, whatever its size: the
 // same angle on every card would swing a tall one wildly.

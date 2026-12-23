@@ -1,7 +1,6 @@
 import { Lock, RotateCcw } from 'lucide-react'
 import Toggle from './Toggle'
-import { dashboardCard, isDefaultLayout, reorderCards, toggleCard } from '../lib/dashboardLayout'
-import { moveItem } from '../lib/dashboardGrid'
+import { dashboardCard, isDefaultLayout, moveInList, toggleCard } from '../lib/dashboardLayout'
 import { usePc } from '../lib/useMediaQuery'
 import { useDashboardLayout } from '../lib/useDashboardLayout'
 import { SortableList, SortableItem, DragHandle } from './Sortable'
@@ -19,7 +18,7 @@ export default function DashboardSettings() {
 
   return (
     <div>
-      <SortableList ids={ids} onMove={(from, to) => save(reorderCards(layout, moveItem(ids, from, to)))}>
+      <SortableList ids={ids} onMove={(from, to) => save(moveInList(layout, ids, from, to))}>
         <ul className="list-none m-0 p-0 divide-y divide-border">
           {ids.map((id) => {
             const card = dashboardCard(id)

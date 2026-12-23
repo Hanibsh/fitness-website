@@ -1,7 +1,7 @@
 // The PC dashboard's grid and saved layout. Run: node scripts/test-dashboard-grid.mjs
 import assert from 'node:assert/strict'
-import { DASHBOARD_CARDS, cardSize, defaultLayout, isDefaultLayout, layoutRows, normalizeLayout, reorderCards, resizeCard, shownCards, toggleCard } from '../src/lib/dashboardLayout.js'
-import { GRID_COLS, GRID_GAP, dropIndex, moveItem, packCards, settleCards } from '../src/lib/dashboardGrid.js'
+import { DASHBOARD_CARDS, cardSize, defaultLayout, isDefaultLayout, layoutRows, normalizeLayout, moveInList, placeCards, reorderCards, resizeCard, shownCards, toggleCard } from '../src/lib/dashboardLayout.js'
+import { GRID_COLS, GRID_GAP, dropCard, dropIndex, freeCards, moveItem, packCards, placesFrom, resizeFree, settleCards } from '../src/lib/dashboardGrid.js'
 
 let n = 0
 const test = (name, fn) => { fn(); n++; console.log(`ok  ${name}`) }
@@ -80,5 +80,77 @@ test('phone rows: the session card between two half cards never splits the pair'
   const ids = defaultLayout().order.filter((id) => !['session', 'goals', 'records'].includes(id))
   const l = normalizeLayout({ order: ['goals', 'session', 'records', ...ids], hidden: [] })
   assert.deepEqual(layoutRows(l, (id) => id !== 'session')[0], ['goals', 'records'])
+})
+
+// ---- Gaps ----------------------------------------------------------------------
+const xy = (spots) => Object.fromEntries([...spots].map(([id, c]) => [id, [c.col, c.y]]))
+// One column of three: a 0-200, b 224-724, c 748-848.
+const stack = () => packCards([{ id: 'a', w: 1, h: 200 }, { id: 'x', w: 2, h: 2000 }, { id: 'b', w: 1, h: 500 }, { id: 'c', w: 1, h: 100 }])
+
+test('300 random dashboards, 10 random moves and resizes each: never an overlap, and saving changes nothing', () => {
+  for (let i = 0; i < 300; i++) {
+    let items = randomItems()
+    let spots = packCards(items)
+    for (let k = 0; k < 10; k++) {
+      const { id } = items[rand(items.length)]
+      if (rand(4)) spots = dropCard(spots, id, { col: rand(5) - 1, y: rand(6000) - 200 })
+      else {
+        const w = 1 + rand(3)
+        items = items.map((it) => (it.id === id ? { ...it, w } : it))
+        spots = resizeFree(spots, id, w)
+      }
+      clean(spots)
+      assert.deepEqual(xy(freeCards(items, placesFrom(spots))), xy(spots))
+    }
+    clean(freeCards(items.map((it) => ({ ...it, h: 60 + rand(1200) })), placesFrom(spots)))
+  }
+})
+test('picked up and put back: nothing moves', () => {
+  for (let i = 0; i < 100; i++) {
+    const spots = packCards(randomItems())
+    for (const c of spots.values()) assert.deepEqual(xy(dropCard(spots, c.id, { col: c.col, y: c.y + rand(5) - 2 })), xy(spots))
+  }
+})
+test('dropped on empty space: it stays there, and so does the hole it left', () => {
+  const s = packCards([{ id: 'a', w: 1, h: 200 }, { id: 'b', w: 1, h: 200 }, { id: 'c', w: 1, h: 200 }, { id: 'd', w: 1, h: 200 }])
+  const next = xy(dropCard(s, 'a', { col: 2, y: 600 }))
+  assert.deepEqual(next, { ...xy(s), a: [2, 600] })
+})
+test('a gap keeps its size when the card above it grows', () => {
+  const items = [{ id: 'a', w: 1, h: 200 }, { id: 'b', w: 1, h: 100 }]
+  const s = dropCard(packCards(items), 'b', { col: 0, y: 408 })
+  assert.equal(s.get('b').y, 408)
+  const grown = freeCards([{ ...items[0], h: 500 }, items[1]], placesFrom(s))
+  assert.equal(grown.get('b').y - 500, 408 - 200)
+})
+test('nudged down in a full column: opens a gap above it and pushes the rest', () => {
+  assert.deepEqual(xy(dropCard(stack(), 'b', { col: 0, y: 324 })), { a: [0, 0], b: [0, 324], c: [0, 848], x: [1, 0] })
+})
+test('dragged past a neighbour, down or up: the two swap with no hole', () => {
+  assert.deepEqual(xy(dropCard(stack(), 'a', { col: 0, y: 450 })), { b: [0, 0], a: [0, 524], c: [0, 748], x: [1, 0] })
+  assert.deepEqual(xy(dropCard(stack(), 'b', { col: 0, y: 60 })), { b: [0, 0], a: [0, 524], c: [0, 748], x: [1, 0] })
+})
+test('close to lining up: it lines up', () => {
+  const s = packCards([{ id: 'a', w: 1, h: 200 }, { id: 'b', w: 1, h: 100 }, { id: 'c', w: 1, h: 100 }])
+  assert.equal(dropCard(s, 'c', { col: 1, y: 140 }).get('c').y, 124)
+})
+test('saved places: junk dropped, hidden cards keep theirs, one phone move at a time', () => {
+  const base = defaultLayout()
+  assert.equal(base.places, undefined)
+  const l = normalizeLayout({ ...base, places: [{ id: 'goals', col: 1, space: 96.4 }, { id: 'goals', col: 0, space: 0 }, { id: 'nope', col: 0 }, { id: 'today', col: 7 }, { id: 'month', col: 0, space: -5 }] })
+  assert.deepEqual(l.places, [{ id: 'goals', col: 1, space: 96 }, { id: 'month', col: 0, space: 0 }])
+  assert(!isDefaultLayout(l))
+  const next = placeCards(l, [{ id: 'month', col: 2, space: 0 }], { id: 'month', follows: 'today' })
+  assert.deepEqual(next.places.map((p) => p.id), ['goals', 'month'])
+  assert.deepEqual(next.order, ['today', 'month', ...base.order.filter((id) => id !== 'today' && id !== 'month')])
+  assert.deepEqual(placeCards(l, l.places).order, base.order)
+})
+test('a card moved in the profile list, or just switched on, lands beside the one it follows', () => {
+  const items = ['today', 'session', 'goals'].map((id) => ({ id, w: 1, h: 100 }))
+  const l = placeCards(defaultLayout(), placesFrom(dropCard(packCards(items), 'goals', { col: 2, y: 480 })))
+  const moved = moveInList(l, ['today', 'session', 'goals'], 2, 0)
+  assert.deepEqual(moved.places.map((p) => p.id), ['today', 'session'])
+  clean(freeCards([items[2], items[0], items[1]], moved.places))
+  clean(freeCards([...items, { id: 'cardio', w: 2, h: 300 }], l.places))
 })
 console.log(`\n${n} passed`)

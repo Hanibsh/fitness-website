@@ -5,6 +5,10 @@
 // `sizes` holds only the cards resized away from their own default. The
 // coaching banner isn't a card: it's fixed, and never in this list.
 //
+// `places` is there once you've moved a card on a PC: where each one sits on the
+// grid, gaps included (lib/dashboardGrid.js). Phones and tablets only use
+// `order`; without `places` the PC packs the cards in that order too.
+//
 // Stored on the device always, and on the account (profiles.dashboard_layout)
 // when signed in, so it follows you between devices.
 
@@ -86,7 +90,20 @@ export function normalizeLayout(saved) {
     const size = saved?.sizes?.[id]
     if (size !== defaultSize(id) && sizeChoices(id).includes(size)) sizes[id] = size
   }
-  return { order, hidden: order.filter((id) => hidden.has(id) && !CARD_BY_ID.get(id).locked), sizes }
+  const layout = { order, hidden: order.filter((id) => hidden.has(id) && !CARD_BY_ID.get(id).locked), sizes }
+  const places = cleanPlaces(saved?.places)
+  if (places.length) layout.places = places
+  return layout
+}
+
+const MAX_SPACE = 30000
+function cleanPlaces(saved) {
+  const places = []
+  for (const p of Array.isArray(saved) ? saved : []) {
+    if (!CARD_BY_ID.has(p?.id) || places.some((q) => q.id === p.id) || ![0, 1, 2].includes(p.col)) continue
+    places.push({ id: p.id, col: p.col, space: Math.min(Math.max(Math.round(p.space) || 0, 0), MAX_SPACE) })
+  }
+  return places
 }
 
 const ALL_SIZES = [1, 2, 3]
@@ -125,6 +142,33 @@ export function reorderCards(layout, ids) {
   const moving = new Set(ids)
   const next = [...ids]
   return normalizeLayout({ ...layout, order: layout.order.map((id) => (moving.has(id) ? next.shift() : id)) })
+}
+
+// A card dragged in the profile's list. On a PC it gives up its place on the grid
+// and goes beside the card it now follows.
+export function moveInList(layout, ids, from, to) {
+  const next = [...ids]
+  next.splice(to, 0, ...next.splice(from, 1))
+  return reorderCards({ ...layout, places: layout.places?.filter((p) => p.id !== ids[from]) }, next)
+}
+
+// New places for the cards on screen, after moving `id` on the grid so that it
+// now comes after `follows` (null: first). In the shared order, which phones use,
+// only that card moves; leave `id` out when nothing changed for them. Cards
+// switched off keep their place beside the one they used to follow.
+export function placeCards(layout, places, { id = null, follows = null } = {}) {
+  const next = [...places]
+  const old = layout.places || []
+  old.forEach((p, i) => {
+    if (next.some((q) => q.id === p.id)) return
+    next.splice(i ? next.findIndex((q) => q.id === old[i - 1].id) + 1 : 0, 0, p)
+  })
+  let { order } = layout
+  if (id) {
+    order = order.filter((o) => o !== id)
+    order.splice(follows ? order.indexOf(follows) + 1 : 0, 0, id)
+  }
+  return normalizeLayout({ ...layout, order, places: next })
 }
 
 // The cards switched on, in order. `present` drops the ones with nothing to
