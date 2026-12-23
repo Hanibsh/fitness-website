@@ -7,12 +7,17 @@ import { GRID_COLS, GRID_GAP, dropIndex, moveItem, packCards, settleCards } from
 import { reducedMotion } from '../lib/glide'
 
 // The dashboard on a PC: cards of one, two or three columns, packed so short
-// ones fill in beside tall ones (lib/dashboardGrid.js decides where). Point at
-// a card and a small bar shows on its top edge: hold the ⋮⋮ to drag it, or pick
-// S, M or L. Phones and tablets never load this layout (Dashboard.jsx).
+// ones fill in beside tall ones (lib/dashboardGrid.js decides where). Phones and
+// tablets never load this layout (Dashboard.jsx).
+//
+// `editing` (the Edit page button) works like an iPhone's home screen: the cards
+// shake, what's in them stops responding, and a card can be dragged from
+// anywhere on it. A small bar on its top edge has S, M and L, and a ⋮⋮ for
+// moving it by keyboard. Escape, or the page's Done button, ends it (`onDone`).
 //
 // Cards are placed with left/top, never a transform: some open pop-ups, and a
-// fixed pop-up inside a transformed box is trapped in it.
+// fixed pop-up inside a transformed box is trapped in it. The shake is a
+// transform, but nothing in a card can open while it runs.
 
 const GLIDE_MS = 220
 const SIZE_OPTIONS = {
@@ -23,7 +28,7 @@ const SIZE_OPTIONS = {
 const ARROWS = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }
 const clamp = (n, lo, hi) => Math.min(Math.max(n, lo), hi)
 
-export default function DashboardGrid({ ids, cards, layout, save }) {
+export default function DashboardGrid({ ids, cards, layout, save, editing, onDone }) {
   const box = useRef(null)
   const [width, setWidth] = useState(0)
   const [heights, setHeights] = useState({})
@@ -120,6 +125,18 @@ export default function DashboardGrid({ ids, cards, layout, save }) {
     save(resizeCard(reorderCards(layout, moveItem(ids, ids.indexOf(id), at)), id, size))
   }
 
+  // Escape while holding a card only puts it back. Caught on the way down, before
+  // the drag has seen the key and let go.
+  const holdingAny = !!drag
+  useEffect(() => {
+    if (!editing || holdingAny) return undefined
+    const onKey = (e) => {
+      if (e.key === 'Escape') onDone()
+    }
+    window.addEventListener('keydown', onKey, true)
+    return () => window.removeEventListener('keydown', onKey, true)
+  }, [editing, holdingAny, onDone])
+
   const touch = () => {
     touched.current = true
   }
@@ -142,7 +159,7 @@ export default function DashboardGrid({ ids, cards, layout, save }) {
           />
         )}
         {width > 0 &&
-          ids.map((id) => {
+          ids.map((id, i) => {
             const spot = shown.get(id)
             const w = spot.w * colStep - GRID_GAP
             const holding = drag?.id === id
@@ -151,6 +168,9 @@ export default function DashboardGrid({ ids, cards, layout, save }) {
                 key={id}
                 id={id}
                 size={spot.w}
+                height={spot.h}
+                turn={i}
+                editing={editing}
                 busy={!!drag}
                 glide={gliding && !holding}
                 // Held inside the grid, so a card can't stretch the page.
@@ -169,11 +189,22 @@ export default function DashboardGrid({ ids, cards, layout, save }) {
   )
 }
 
-function GridCard({ id, size, busy, glide, left, top, width, onHeight, onResize, children }) {
-  const { attributes, listeners, setNodeRef, setActivatorNodeRef, isDragging } = useDraggable({ id })
+// The shake moves a card's far edge about this many px, whatever its size: the
+// same angle on every card would swing a tall one wildly.
+const SHAKE_PX = 1.6
+const shake = (longest, turn) => ({
+  '--shake': `${Math.min(0.6, (SHAKE_PX * 2 * 180) / (Math.PI * Math.max(longest, 1))).toFixed(3)}deg`,
+  // Out of step with its neighbours.
+  animationDuration: `${140 + (turn % 3) * 14}ms`,
+  animationDelay: `-${(turn * 67) % 280}ms`,
+})
+
+function GridCard({ id, size, height, turn, editing, busy, glide, left, top, width, onHeight, onResize, children }) {
+  const { attributes, listeners, setNodeRef, setActivatorNodeRef, isDragging } = useDraggable({ id, disabled: !editing })
   const node = useRef(null)
   const { label } = dashboardCard(id)
   const choices = sizeChoices(id)
+  const shaking = editing && !isDragging
 
   useLayoutEffect(() => {
     const el = node.current
@@ -190,10 +221,11 @@ function GridCard({ id, size, busy, glide, left, top, width, onHeight, onResize,
         node.current = el
         setNodeRef(el)
       }}
+      {...(editing ? listeners : null)}
       // The card's own columns follow this, not the window (index.css card-s/card-m).
       data-card-size={size}
       data-dragging={isDragging ? '' : undefined}
-      className="absolute group/card"
+      className={`absolute ${editing ? (isDragging ? 'cursor-grabbing' : 'cursor-grab') : ''}`}
       style={{
         left,
         top,
@@ -202,23 +234,28 @@ function GridCard({ id, size, busy, glide, left, top, width, onHeight, onResize,
         transition: glide ? `left ${GLIDE_MS}ms ease, top ${GLIDE_MS}ms ease` : undefined,
       }}
     >
-      {children}
-      <div
-        className={`absolute top-0 left-1/2 -translate-x-1/2 -translate-y-1/2 z-10 flex items-center gap-1 bg-white border border-border-hover rounded-md pl-1 pr-0.5 py-0.5 transition-opacity ${
-          isDragging ? '' : busy ? 'opacity-0 pointer-events-none' : 'opacity-0 group-hover/card:opacity-100 focus-within:opacity-100'
-        }`}
-      >
-        <HandleContext.Provider value={{ attributes, listeners, setActivatorNodeRef, isDragging }}>
-          <DragHandle label={`Move ${label}`} />
-        </HandleContext.Provider>
-        <GlideSwitch
-          options={choices.map((s) => SIZE_OPTIONS[s])}
-          value={size}
-          onChange={onResize}
-          label={`${label} size`}
-          itemClass="px-2 py-0.5 text-[11px]"
-        />
+      <div inert={editing} className={shaking ? 'card-shake' : undefined} style={shaking ? shake(Math.max(width, height), turn) : undefined}>
+        {children}
       </div>
+      {editing && (
+        // Outside the shake, so the buttons hold still.
+        <div
+          className={`absolute top-0 left-1/2 -translate-x-1/2 -translate-y-1/2 z-10 flex items-center gap-1 bg-white border border-border-hover rounded-md pl-1 pr-0.5 py-0.5 ${
+            busy && !isDragging ? 'pointer-events-none' : ''
+          }`}
+        >
+          <HandleContext.Provider value={{ attributes, listeners, setActivatorNodeRef, isDragging }}>
+            <DragHandle label={`Move ${label}`} />
+          </HandleContext.Provider>
+          <GlideSwitch
+            options={choices.map((s) => SIZE_OPTIONS[s])}
+            value={size}
+            onChange={onResize}
+            label={`${label} size`}
+            itemClass="px-2 py-0.5 text-[11px]"
+          />
+        </div>
+      )}
     </div>
   )
 }

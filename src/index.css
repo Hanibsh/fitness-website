@@ -457,6 +457,19 @@ body {
   outline-offset: -1px;
 }
 
+/* The PC dashboard in edit mode (components/DashboardGrid.jsx): cards shake a
+   little, like an iPhone's home screen. --shake is set per card, by its size. */
+.card-shake {
+  animation: card-shake 150ms ease-in-out infinite alternate;
+}
+@keyframes card-shake {
+  from { transform: rotate(calc(var(--shake) * -1)); }
+  to { transform: rotate(var(--shake)); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .card-shake { animation: none; }
+}
+
 /* Anatomy map zones (components/InteractiveAnatomy.jsx). Zones sit on the muscle
    labels drawn into the art. The panel is deliberately dark in both themes, so
    these colors are hardcoded gold rather than theme tokens.
