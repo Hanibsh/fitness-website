@@ -6,6 +6,12 @@
    (lib/theme.js THEMES, tone 'dark'). */
 @custom-variant dark (&:where([data-theme='dark'], [data-theme='dark'] *, [data-theme='burgundy'], [data-theme='burgundy'] *, [data-theme='gold'], [data-theme='gold'] *));
 
+/* `card-s:` and `card-m:` — a dashboard card one or two columns wide on a PC
+   (components/DashboardGrid.jsx). `sm:`/`lg:` go by the window, which is wide
+   even when the card isn't. */
+@custom-variant card-s (&:is([data-card-size='1'] *));
+@custom-variant card-m (&:is([data-card-size='2'] *));
+
 @theme {
   --color-cream: #FAF9F6;
   --color-cream-dark: #F3F1EC;

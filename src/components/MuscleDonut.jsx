@@ -74,12 +74,12 @@ export default function MuscleDonut({ items, unitLabel = 'hard sets', compact = 
   const restValue = items.slice(legend.length).reduce((a, x) => a + x.value, 0)
 
   return (
-    <div className={compact ? 'flex items-center gap-3' : 'flex flex-col sm:flex-row sm:items-center gap-5'}>
+    <div className={compact ? 'flex items-center gap-3' : 'flex flex-col sm:flex-row sm:items-center gap-5 card-s:flex-col card-s:items-stretch'}>
       <svg
         viewBox="0 0 200 200"
         role="img"
         aria-label={`${total} ${unitLabel}: ${items.map((x) => `${x.label} ${pct(x.value)}%`).join(', ')}`}
-        className={compact ? 'w-20 h-20 shrink-0' : 'w-40 h-40 mx-auto sm:mx-0 shrink-0'}
+        className={compact ? 'w-20 h-20 shrink-0' : 'w-40 h-40 mx-auto sm:mx-0 card-s:mx-auto shrink-0'}
       >
         {items.length === 1 ? (
           // A single slice degenerates the 360° arc math — draw a plain ring.

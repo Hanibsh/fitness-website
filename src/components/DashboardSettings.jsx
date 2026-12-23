@@ -1,22 +1,27 @@
 import { Lock, RotateCcw } from 'lucide-react'
 import Toggle from './Toggle'
-import { dashboardCard, isDefaultLayout, moveCardTo, toggleCard } from '../lib/dashboardLayout'
+import { dashboardCard, isDefaultLayout, reorderCards, toggleCard } from '../lib/dashboardLayout'
+import { moveItem } from '../lib/dashboardGrid'
+import { usePc } from '../lib/useMediaQuery'
 import { useDashboardLayout } from '../lib/useDashboardLayout'
 import { SortableList, SortableItem, DragHandle } from './Sortable'
 
 // The profile page's "Dashboard" section: every card, a box to show it, and a
-// grip to drag it into place. Saves on every change. The coaching banner and
-// the session row aren't listed — they're fixed (lib/dashboardLayout.js). A
-// locked card (the calendar) shows a lock instead of a box: it moves, but stays.
+// grip to drag it into place. Saves on every change. The coaching banner isn't
+// listed — it's fixed (lib/dashboardLayout.js). A locked card (the calendar)
+// shows a lock instead of a box: it moves, but stays. The session card moves on
+// a PC only, so only a PC lists it.
 export default function DashboardSettings() {
   const { layout, save, reset } = useDashboardLayout()
+  const pc = usePc()
   const hidden = new Set(layout.hidden)
+  const ids = layout.order.filter((id) => pc || !dashboardCard(id).pcOnly)
 
   return (
     <div>
-      <SortableList ids={layout.order} onMove={(from, to) => save(moveCardTo(layout, from, to))}>
+      <SortableList ids={ids} onMove={(from, to) => save(reorderCards(layout, moveItem(ids, from, to)))}>
         <ul className="list-none m-0 p-0 divide-y divide-border">
-          {layout.order.map((id) => {
+          {ids.map((id) => {
             const card = dashboardCard(id)
             const on = !hidden.has(id)
             return (

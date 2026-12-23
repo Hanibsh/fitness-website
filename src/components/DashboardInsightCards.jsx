@@ -176,7 +176,7 @@ export function EffortCard({ sessions, now }) {
         empty('Log RIR on your sets to see this.')
       ) : (
         <>
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+          <div className="grid grid-cols-2 sm:grid-cols-4 card-s:grid-cols-2 gap-2.5">
             <MiniStat label="Avg RIR" value={e.avg} sub={e.prevAvg != null ? `was ${e.prevAvg}` : null} />
             <MiniStat label="To failure" value={`${e.failure}%`} sub="0 RIR" />
             <MiniStat label="Hard sets" value={`${e.hard}%`} sub="1–3 RIR" />
@@ -238,7 +238,7 @@ export function CardioCard({ sessions, program, unit, weightKg, now }) {
   return (
     <Card>
       <SectionHeading icon={HeartPulse} right={seeAll}>Cardio this week</SectionHeading>
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+      <div className="grid grid-cols-2 sm:grid-cols-4 card-s:grid-cols-2 gap-2.5">
         <MiniStat label="Sessions" value={done.days} sub={planned ? `of ${planned.sessions} planned` : null} />
         <MiniStat label="Minutes" value={fmt(done.minutes)} sub={planned?.minutes ? `of ${fmt(planned.minutes)} planned` : null} />
         <MiniStat label="Distance" value={done.distance ? `${done.distance} ${done.distanceUnit}` : '—'} />

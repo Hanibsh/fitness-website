@@ -1,10 +1,9 @@
 // Which dashboard cards show, and in what order — chosen on the profile page.
 //
-// A layout is { order, hidden }: `order` lists EVERY card id (shown or not), so
-// a card switched off keeps its place and comes back where it was. The coaching
-// banner, the session row and the coaching block at the bottom aren't cards:
-// they're fixed, and never in this list (the bottom block is gone since
-// 2026-10-03; only the banner remains).
+// A layout is { order, hidden, sizes }: `order` lists EVERY card id (shown or
+// not), so a card switched off keeps its place and comes back where it was.
+// `sizes` holds only the cards resized away from their own default. The
+// coaching banner isn't a card: it's fixed, and never in this list.
 //
 // Stored on the device always, and on the account (profiles.dashboard_layout)
 // when signed in, so it follows you between devices.
@@ -14,31 +13,37 @@
 // but never switch off (the calendar: its top-bar link is gone, 2026-10-06).
 // `splitFrom` marks a card carved out of another: a saved layout that
 // predates it takes on that card's on/off state.
+//
+// On a PC the cards sit on a three-column grid (components/DashboardGrid.jsx)
+// and `size` is how many columns one takes: 1 small, 2 medium, 3 wide. `sizes`
+// limits the choice where a card can't be read any smaller. `pcOnly` marks the
+// session card: a card you can move on a PC, a fixed row above them elsewhere.
 export const DASHBOARD_CARDS = [
-  { id: 'today', label: 'Today', sub: 'Streak, last workout, today and tomorrow' },
-  { id: 'progressSummary', label: 'Progress', sub: 'Strength, body fat and food over time' },
-  { id: 'calendar', label: 'Workout calendar', sub: 'Your training days, month by month', locked: true },
-  { id: 'month', label: 'This month', sub: 'Workouts, volume, PRs and muscle focus', splitFrom: 'calendar' },
+  { id: 'today', label: 'Today', sub: 'Streak, last workout, today and tomorrow', size: 2 },
+  { id: 'session', label: 'Today’s session', sub: 'Start, continue or log cardio', locked: true, pcOnly: true },
+  { id: 'progressSummary', label: 'Progress', sub: 'Strength, body fat and food over time', size: 2 },
+  { id: 'calendar', label: 'Workout calendar', sub: 'Your training days, month by month', locked: true, size: 2, sizes: [2, 3] },
+  { id: 'month', label: 'This month', sub: 'Workouts, volume, PRs and muscle focus', splitFrom: 'calendar', size: 2 },
   { id: 'adherence', label: 'Plan adherence', sub: 'Sessions done vs planned', defaultOn: false },
   { id: 'injuries', label: 'Injuries', sub: 'Pain trend from your check-ins', defaultOn: false },
-  { id: 'volume', label: 'Muscle volume', sub: 'Effective sets per muscle' },
+  { id: 'volume', label: 'Muscle volume', sub: 'Effective sets per muscle', size: 2 },
   { id: 'recovery', label: 'Recovery', sub: 'How fresh each muscle is' },
   { id: 'advisor', label: 'Advisor', sub: 'What to change this week' },
   { id: 'effort', label: 'Effort', sub: 'How close to failure you train', defaultOn: false },
   { id: 'rest', label: 'Rest times', sub: 'Your rest vs the recommended rest', defaultOn: false },
-  { id: 'block', label: 'Specialization block', sub: 'A muscle you’re bringing up' },
-  { id: 'progress', label: 'Exercise progress', sub: 'One lift over time' },
-  { id: 'stalled', label: 'Stalled lifts', sub: 'Which lifts are moving and which aren’t', defaultOn: false },
-  { id: 'strength', label: 'Strength level', sub: 'Your lifts, Beginner to Elite', defaultOn: false },
+  { id: 'block', label: 'Specialization block', sub: 'A muscle you’re bringing up', size: 2 },
+  { id: 'progress', label: 'Exercise progress', sub: 'One lift over time', size: 2, sizes: [2, 3] },
+  { id: 'stalled', label: 'Stalled lifts', sub: 'Which lifts are moving and which aren’t', defaultOn: false, size: 2 },
+  { id: 'strength', label: 'Strength level', sub: 'Your lifts, Beginner to Elite', defaultOn: false, size: 2 },
   { id: 'goals', label: 'Goals', sub: 'Your targets', half: true },
   { id: 'records', label: 'Personal records', sub: 'Your bests', half: true },
   { id: 'recentPrs', label: 'Recent PRs', sub: 'Your latest records' },
   { id: 'split', label: 'Split distribution', sub: 'Which sessions you do most' },
   { id: 'splitAge', label: 'Split progress', sub: 'Weeks on your current split', defaultOn: false },
-  { id: 'lifetime', label: 'Lifetime statistics', sub: 'Everything you’ve logged' },
+  { id: 'lifetime', label: 'Lifetime statistics', sub: 'Everything you’ve logged', size: 3 },
   { id: 'time', label: 'Training time', sub: 'Hours a week and session length', defaultOn: false },
   { id: 'cardio', label: 'Cardio', sub: 'This week vs your plan', defaultOn: false },
-  { id: 'activity', label: 'Previous workouts', sub: 'All your workouts, newest first' },
+  { id: 'activity', label: 'Previous workouts', sub: 'All your workouts, newest first', size: 2 },
   { id: 'throwback', label: 'This day in history', sub: 'What you trained a year ago' },
   { id: 'bodyweight', label: 'Weight & food', sub: 'Weigh-ins and weekly food' },
   { id: 'targets', label: 'Daily targets', sub: 'Calories and protein for your goal', defaultOn: false },
@@ -63,6 +68,11 @@ export function normalizeLayout(saved) {
   const hidden = new Set(Array.isArray(saved?.hidden) ? saved.hidden.filter((id) => CARD_BY_ID.has(id)) : [])
   DASHBOARD_CARDS.forEach((card, i) => {
     if (order.includes(card.id)) return
+    // Starting a workout stays at the top, even if Today was moved down.
+    if (card.id === 'session') {
+      order.splice(order[0] === 'today' ? 1 : 0, 0, card.id)
+      return
+    }
     const before = DASHBOARD_CARDS.slice(0, i).reverse().find((c) => order.includes(c.id))
     order.splice(before ? order.indexOf(before.id) + 1 : 0, 0, card.id)
     if (card.splitFrom && order.includes(card.splitFrom) && saved?.order) {
@@ -71,7 +81,28 @@ export function normalizeLayout(saved) {
       hidden.add(card.id)
     }
   })
-  return { order, hidden: order.filter((id) => hidden.has(id) && !CARD_BY_ID.get(id).locked) }
+  const sizes = {}
+  for (const id of order) {
+    const size = saved?.sizes?.[id]
+    if (size !== defaultSize(id) && sizeChoices(id).includes(size)) sizes[id] = size
+  }
+  return { order, hidden: order.filter((id) => hidden.has(id) && !CARD_BY_ID.get(id).locked), sizes }
+}
+
+const ALL_SIZES = [1, 2, 3]
+const defaultSize = (id) => CARD_BY_ID.get(id)?.size || 1
+
+// The sizes a card can be, and the one it is.
+export function sizeChoices(id) {
+  return CARD_BY_ID.get(id)?.sizes || ALL_SIZES
+}
+
+export function cardSize(layout, id) {
+  return layout.sizes?.[id] || defaultSize(id)
+}
+
+export function resizeCard(layout, id, size) {
+  return normalizeLayout({ ...layout, sizes: { ...layout.sizes, [id]: size } })
 }
 
 export function defaultLayout() {
@@ -85,25 +116,29 @@ export function isDefaultLayout(layout) {
 
 export function toggleCard(layout, id, on) {
   const hidden = layout.hidden.filter((h) => h !== id)
-  return normalizeLayout({ order: layout.order, hidden: on ? hidden : [...hidden, id] })
+  return normalizeLayout({ ...layout, hidden: on ? hidden : [...hidden, id] })
 }
 
-// Move the card at `from` to `to` among ALL cards, shown or not — the list on
-// the profile page shows every card, so that's the order it moves in.
-export function moveCardTo(layout, from, to) {
-  const order = [...layout.order]
-  if (from < 0 || from >= order.length || to < 0 || to >= order.length) return layout
-  const [id] = order.splice(from, 1)
-  order.splice(to, 0, id)
-  return normalizeLayout({ order, hidden: layout.hidden })
+// Put `ids` — the cards on screen, or the ones the profile page lists — in this
+// new order. Every card left out keeps its own place in the full list.
+export function reorderCards(layout, ids) {
+  const moving = new Set(ids)
+  const next = [...ids]
+  return normalizeLayout({ ...layout, order: layout.order.map((id) => (moving.has(id) ? next.shift() : id)) })
 }
 
-// The shown cards, grouped into rows: two `half` cards side by side become one
+// The cards switched on, in order. `present` drops the ones with nothing to
+// show right now.
+export function shownCards(layout, present = () => true) {
+  const hidden = new Set(layout.hidden)
+  return layout.order.filter((id) => !hidden.has(id) && present(id))
+}
+
+// Phone and tablet: the shown cards, grouped into rows: two `half` cards side by side become one
 // row, everything else is a row of its own. `present` filters out cards with
 // nothing to show right now, so a half card never pairs with an empty slot.
 export function layoutRows(layout, present = () => true) {
-  const hidden = new Set(layout.hidden)
-  const shown = layout.order.filter((id) => !hidden.has(id) && present(id))
+  const shown = shownCards(layout, present)
   const rows = []
   for (let i = 0; i < shown.length; i++) {
     const id = shown[i]

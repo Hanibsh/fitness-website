@@ -43,7 +43,9 @@ export function SortableList({ ids, onMove, children }) {
   )
 }
 
-const HandleContext = createContext(null)
+// Exported for the PC dashboard (DashboardGrid.jsx), which has its own idea of
+// where a dragged card lands but the same grip.
+export const HandleContext = createContext(null)
 
 // One movable item. `as` picks the wrapper element (li inside a list); any
 // other props (an onClick on a tappable row) pass through to it.

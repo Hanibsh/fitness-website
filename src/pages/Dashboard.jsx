@@ -18,8 +18,10 @@ import { liveDraft } from '../lib/draftState'
 import { shouldSuggestSplit } from '../lib/splitFromHistory'
 import { reasonLabel, annotationForDate } from '../lib/dayLog'
 import { activeBlock, sortedBlocks, blockWeek } from '../lib/blocks'
-import { layoutRows } from '../lib/dashboardLayout'
+import { layoutRows, shownCards } from '../lib/dashboardLayout'
 import { useDashboardLayout } from '../lib/useDashboardLayout'
+import { usePc } from '../lib/useMediaQuery'
+import DashboardGrid from '../components/DashboardGrid'
 import { usePlanPerson } from '../lib/profilePrefill'
 import {
   AdherenceCard, StalledLiftsCard, StrengthLevelCard, EffortCard, RestTimesCard, CardioCard, ProgressSummaryCard,
@@ -255,7 +257,7 @@ function SessionActions({ live, plannedDay, idle = null, firstTime, onStartNew, 
           </div>
           {/* Wraps to its own line on a narrow phone rather than squeezing the
               two buttons into unreadable slivers. */}
-          <div className="flex items-center gap-2 flex-wrap w-full sm:w-auto">
+          <div className="flex items-center gap-2 flex-wrap w-full sm:w-auto card-s:w-full">
             <Link
               to="/log"
               className="inline-flex items-center gap-1.5 bg-text-primary text-cream font-medium px-4 py-2 no-underline cursor-pointer text-[13px] hover:bg-accent-hover transition-colors"
@@ -304,7 +306,7 @@ function SessionActions({ live, plannedDay, idle = null, firstTime, onStartNew, 
             one way to start; otherwise it's the blank log, which carries no
             nav state at all — the logger pre-fills only from a
             startPlannedDay link. */}
-        <div className="flex items-center gap-2 flex-wrap w-full sm:w-auto">
+        <div className="flex items-center gap-2 flex-wrap w-full sm:w-auto card-s:w-full">
           {/* Rest day: cardio is the likely thing to log, so it leads. */}
           {restCardio && (
             <Link
@@ -492,8 +494,10 @@ export default function Dashboard() {
   const [newWorkoutOpen, setNewWorkoutOpen] = useState(false)
   const [dayPickerOpen, setDayPickerOpen] = useState(false)
   const [nudgeDismissed, setNudgeDismissed] = useState(() => !!getSplitNudgeDismissed())
-  // Which cards show and in what order — chosen on the profile page.
-  const { layout } = useDashboardLayout()
+  // Which cards show and in what order — chosen on the profile page, or right
+  // here on a PC, where they sit on a grid and have sizes too.
+  const { layout, save: saveLayout } = useDashboardLayout()
+  const pc = usePc()
   // Bodyweight for the strength and cardio cards: the profile's, else the latest weigh-in.
   const person = usePlanPerson()
   // Coached by Leon: his card (notes, targets, check-in) replaces the coaching ad.
@@ -905,11 +909,30 @@ export default function Dashboard() {
   const maxSplit = Math.max(1, ...split.map((s) => s.value))
   const nextMilestone = records.bestE1rm.value ? Math.ceil((records.bestE1rm.value + 1) / 5) * 5 : 0
 
+  // Start, continue or log cardio: a card on a PC, a fixed row above the cards
+  // everywhere else.
+  const sessionCard = (
+    <SessionActions
+      live={live}
+      plannedDay={plan.status === 'train' ? plan.day : null}
+      idle={idle}
+      onStartNew={() => setConfirmStartNew(true)}
+      onNewWorkout={canChooseWorkout ? () => setNewWorkoutOpen(true) : null}
+      onChangeDay={canChangeToday ? () => setDayPickerOpen(true) : null}
+      restCardio={
+        plan.status === 'rest' || restToday
+          ? { plannedDayId: plan.status === 'rest' && hasPlannedWork(plan.day) ? plan.day.id : null }
+          : null
+      }
+    />
+  )
+
   // Every card the layout can show, by id (lib/dashboardLayout.js). The page
   // renders the ones switched on, in the order chosen on the profile page.
   // The body map (components/MuscleBodyMap.jsx) sat after the calendar —
   // pulled from the page 2026-07-17 pending a design rework; see that file.
   const cards = {
+    session: pc ? sessionCard : null,
     // SECTION 1 — HERO
     today: (
       <motion.div initial={{ opacity: 0, y: 15 }} animate={{ opacity: 1, y: 0 }}>
@@ -952,8 +975,8 @@ export default function Dashboard() {
             </div>
           )}
 
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 sm:gap-6">
-            <div className="col-span-2 sm:col-span-1">
+          <div className="grid grid-cols-2 sm:grid-cols-4 card-s:grid-cols-2 gap-4 sm:gap-6">
+            <div className="col-span-2 sm:col-span-1 card-s:col-span-2">
               <p className="text-[10px] uppercase tracking-wider text-cream-50 mb-1">Weekly streak</p>
               <p className="font-heading text-2xl font-medium flex items-center gap-1.5">
                 <Flame className="w-5 h-5 text-orange-400" /> {hero.streak}
@@ -1042,7 +1065,7 @@ export default function Dashboard() {
     month: (
       <Card>
         <SectionHeading icon={CalendarRange}>This month</SectionHeading>
-        <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
+        <div className="grid grid-cols-2 sm:grid-cols-3 card-s:grid-cols-2 gap-2.5">
           <MiniStat label="Workouts" value={month.workouts} />
           <MiniStat
             label="Volume"
@@ -1324,7 +1347,7 @@ export default function Dashboard() {
               Week {blockWeek(active)} · {block.sessions} session{block.sessions !== 1 ? 's' : ''}
               {block.totalSets > 0 && ` · ${block.focusSets} of ${block.totalSets} hard sets on your focus`}
             </p>
-            <div className="grid sm:grid-cols-2 gap-x-6 gap-y-3">
+            <div className="grid sm:grid-cols-2 card-s:grid-cols-1 gap-x-6 gap-y-3">
               {block.perMuscle.filter((p) => p.sets > 0 || p.focus).map((p) => (
                 <div key={p.muscle}>
                   <div className="flex justify-between text-[12px] mb-1">
@@ -1480,7 +1503,7 @@ export default function Dashboard() {
     lifetime: (
       <Card>
         <SectionHeading icon={Trophy}>Lifetime statistics</SectionHeading>
-        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5">
+        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 card-s:grid-cols-2 card-m:grid-cols-3 gap-2.5">
           <MiniStat label="Workouts" value={fmtNum(lifetime.workouts)} />
           <MiniStat label="Exercises" value={fmtNum(lifetime.exercises)} />
           <MiniStat label="Sets" value={fmtNum(lifetime.sets)} />
@@ -1541,7 +1564,7 @@ export default function Dashboard() {
 
   return (
     <div className="pt-24 pb-24 px-4 sm:px-6" style={{ paddingBottom: 'max(6rem, env(safe-area-inset-bottom))' }}>
-      <div data-slide-page className="max-w-5xl mx-auto space-y-6">
+      <div data-slide-page className={`${pc ? 'max-w-7xl' : 'max-w-5xl'} mx-auto space-y-6`}>
         {splitSyncedNote}
         {/* SECTION 0 — COACHING BANNER (coaching-first: the point of the brand).
             Someone already coached gets their coach's card instead. */}
@@ -1561,19 +1584,7 @@ export default function Dashboard() {
 
         {/* Anything unfinished comes before the stats: "where was I?" is the
             question someone opening this mid-workout is actually asking. */}
-        <SessionActions
-          live={live}
-          plannedDay={plan.status === 'train' ? plan.day : null}
-          idle={idle}
-          onStartNew={() => setConfirmStartNew(true)}
-          onNewWorkout={canChooseWorkout ? () => setNewWorkoutOpen(true) : null}
-          onChangeDay={canChangeToday ? () => setDayPickerOpen(true) : null}
-          restCardio={
-            plan.status === 'rest' || restToday
-              ? { plannedDayId: plan.status === 'rest' && hasPlannedWork(plan.day) ? plan.day.id : null }
-              : null
-          }
-        />
+        {!pc && sessionCard}
         {dayPickerOpen && canChangeToday && (
           <ChangeTodayDay program={program} currentDayId={plan.day.id} onPick={changeTodayDay} onClose={() => setDayPickerOpen(false)} />
         )}
@@ -1589,16 +1600,21 @@ export default function Dashboard() {
           />
         )}
 
-        {/* The cards, in the order chosen on the profile page. Two half cards
-            next to each other share a row on a wide screen. */}
-        {layoutRows(layout, (id) => cards[id] != null).map((row) =>
-          row.length === 2 ? (
-            <div key={row.join('+')} className="grid lg:grid-cols-2 gap-6">
-              {cards[row[0]]}
-              {cards[row[1]]}
-            </div>
-          ) : (
-            <Fragment key={row[0]}>{cards[row[0]]}</Fragment>
+        {/* The cards, in the order chosen on the profile page. A PC gets the
+            grid; elsewhere it's one column, and two half cards next to each
+            other share a row on a wide screen. */}
+        {pc ? (
+          <DashboardGrid ids={shownCards(layout, (id) => cards[id] != null)} cards={cards} layout={layout} save={saveLayout} />
+        ) : (
+          layoutRows(layout, (id) => cards[id] != null).map((row) =>
+            row.length === 2 ? (
+              <div key={row.join('+')} className="grid lg:grid-cols-2 gap-6">
+                {cards[row[0]]}
+                {cards[row[1]]}
+              </div>
+            ) : (
+              <Fragment key={row[0]}>{cards[row[0]]}</Fragment>
+            )
           )
         )}
 
