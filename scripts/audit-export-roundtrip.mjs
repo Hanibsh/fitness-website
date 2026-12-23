@@ -42,15 +42,15 @@ const NOTE = 'record yourself (side view) - slow + controlled'
 const PREFS = { ...DEFAULT_EXPORT_PREFS, rest: true }
 
 // The cardio each scenario carries, in turn: every activity, minutes and
-// calories, a subset of days and all of them, lifting days, rest days, both.
-const half = (activity, params, by, value, days = null) => ({ on: true, activity, params, target: { by, value }, days })
-const OFF = { on: false, activity: 'walk', params: { speedKmh: 5.5, gradePct: 0 }, target: { by: 'minutes', value: 20 }, days: null }
+// calories, lifting days, rest days, both.
+const half = (activity, params, by, value) => ({ on: true, activity, params, target: { by, value } })
+const OFF = { on: false, activity: 'walk', params: { speedKmh: 5.5, gradePct: 0 }, target: { by: 'minutes', value: 20 } }
 const CARDIO_PLANS = [
   { lifting: half('walk', { speedKmh: 5, gradePct: 10 }, 'minutes', 20), rest: OFF },
-  { lifting: OFF, rest: half('stairs', { level: 8 }, 'kcal', 250, 1) },
-  { lifting: half('run', { speedKmh: 10, gradePct: 0, outdoors: true }, 'minutes', 25, 2), rest: half('swim', { stroke: 'breast', level: 1 }, 'kcal', 300) },
+  { lifting: OFF, rest: half('stairs', { level: 8 }, 'kcal', 250) },
+  { lifting: half('run', { speedKmh: 10, gradePct: 0, outdoors: true }, 'minutes', 25), rest: half('swim', { stroke: 'breast', level: 1 }, 'kcal', 300) },
   { lifting: half('bike', { watts: 120 }, 'minutes', 15), rest: half('elliptical', { level: 1 }, 'minutes', 40) },
-  { lifting: half('rope', { level: 2 }, 'minutes', 10, 1), rest: half('row', { watts: 150 }, 'kcal', 400) },
+  { lifting: half('rope', { level: 2 }, 'minutes', 10), rest: half('row', { watts: 150 }, 'kcal', 400) },
   { lifting: half('walk', { speedKmh: 6.5, gradePct: 0 }, 'minutes', 30), rest: half('swim', { stroke: 'fly', level: 0 }, 'minutes', 20) },
   { lifting: OFF, rest: half('walk', { speedKmh: 5.5, gradePct: 0 }, 'minutes', 45) },
 ]
@@ -129,18 +129,10 @@ for (const daysPerWeek of [2, 3, 4, 5, 6]) {
                 check(label, back.program?.settings?.volume === volume, `volume ${back.program?.settings?.volume}`)
                 check(label, back.program?.settings?.shape === program.settings.shape, `shape ${back.program?.settings?.shape} ≠ ${program.settings.shape}`)
 
-                // A day that comes round twice (3-version rotation) is written
-                // once, from the turn with cardio if only one has it, marked.
+                // A day that comes round twice (3-version rotation) is written once.
                 const twinSeen = new Set()
                 const once = (d) => !d.twin || d.kind === 'rest' || (!twinSeen.has(d.twin) && twinSeen.add(d.twin))
-                const cardioIn = (d) => d.exercises.filter((e) => e.kind === 'cardio').length
-                const asWritten = (d) => {
-                  const other = d.kind !== 'rest' && d.twin ? program.days.find((x) => x.twin === d.twin && x.id !== d.id) : null
-                  if (!other || cardioIn(other) === cardioIn(d)) return d
-                  const full = cardioIn(other) > cardioIn(d) ? other : d
-                  return { ...full, exercises: full.exercises.map((e) => (e.kind === 'cardio' ? { ...e, note: ['every other time', e.note].filter(Boolean).join(', ') } : e)) }
-                }
-                const want = program.schedule === 'weekly' ? program.days : program.days.filter((d) => d.kind !== 'rest' || d.exercises.length).filter(once).map(asWritten)
+                const want = program.schedule === 'weekly' ? program.days : program.days.filter((d) => d.kind !== 'rest' || d.exercises.length).filter(once)
                 const got = back.program?.days || []
                 check(label, got.length === want.length, `${got.length} days ≠ ${want.length}`)
                 want.forEach((d, i) => {

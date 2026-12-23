@@ -274,9 +274,6 @@ export function copyDay(day) {
 // by row, `row.twin`. They're one workout, so whatever changes on one copy is
 // made on the other: call this wherever a split is edited, with the split
 // before and after the edit.
-//
-// Cardio is the exception. It's planned per week (cardioPlan.js), so one turn
-// can have it and the other not; once they differ, each turn keeps its own.
 export function syncTwins(prev, next) {
   if (!next?.days?.some((d) => d.twin)) return next
   const before = new Map((prev?.days || []).map((d) => [d.id, d]))
@@ -291,20 +288,9 @@ export function syncTwins(prev, next) {
     ...next,
     days: next.days.map((d) => {
       const src = d.twin ? source.get(d.twin) : null
-      if (!src || src === d) return d
-      const ownCardio = !sameCardio(before.get(src.id), before.get(d.id))
-      return mirrorTwin(src, d, ownCardio)
+      return src && src !== d ? mirrorTwin(src, d) : d
     }),
   }
-}
-
-const twinKey = (e) => e.twin || e.id
-const isCardioRow = (e) => e.kind === 'cardio'
-
-// Whether two turns of a day hold the same cardio rows.
-export function sameCardio(a, b) {
-  const keys = (d) => (d?.exercises || []).filter(isCardioRow).map(twinKey).sort().join('|')
-  return !a || !b || keys(a) === keys(b)
 }
 
 // What two copies share: everything but their ids (and the superset ids,
@@ -319,13 +305,11 @@ function twinContent(day) {
 
 // `dst` made to match `src`, keeping dst's own day id and — matched by the
 // row's twin key — its row ids, so a session logged on dst still finds its rows.
-// With `ownCardio`, dst's cardio stays as it is and src's isn't copied.
-function mirrorTwin(src, dst, ownCardio = false) {
-  const key = twinKey
-  const rows = (src.exercises || []).filter((e) => !ownCardio || !isCardioRow(e))
+function mirrorTwin(src, dst) {
+  const key = (e) => e.twin || e.id
   const mine = new Map((dst.exercises || []).map((e) => [key(e), e]))
   const pairs = new Map()
-  for (const e of rows) {
+  for (const e of src.exercises || []) {
     const m = mine.get(key(e))
     if (e.supersetId && m?.supersetId && !pairs.has(e.supersetId)) pairs.set(e.supersetId, m.supersetId)
   }
@@ -334,23 +318,17 @@ function mirrorTwin(src, dst, ownCardio = false) {
     if (!pairs.has(id)) pairs.set(id, newSupersetId())
     return pairs.get(id)
   }
-  const exercises = rows.map((e) => ({
-    ...e,
-    id: mine.get(key(e))?.id || newId(),
-    twin: key(e),
-    supersetId: pair(e.supersetId),
-  }))
-  if (ownCardio) {
-    // Back where it was: after the weights if nothing but cardio followed it,
-    // otherwise at the same place in the list.
-    const old = dst.exercises || []
-    old.forEach((e, i) => {
-      if (!isCardioRow(e)) return
-      const last = old.slice(i).every(isCardioRow)
-      exercises.splice(last ? exercises.length : Math.min(i, exercises.length), 0, e)
-    })
+  return {
+    ...src,
+    id: dst.id,
+    twin: dst.twin,
+    exercises: (src.exercises || []).map((e) => ({
+      ...e,
+      id: mine.get(key(e))?.id || newId(),
+      twin: key(e),
+      supersetId: pair(e.supersetId),
+    })),
   }
-  return { ...src, id: dst.id, twin: dst.twin, exercises }
 }
 
 // The other copies of a day that comes round twice — what "Same workout as

@@ -6,7 +6,7 @@ import LockedDay from '../components/LockedDay'
 import MuscleShareBars from '../components/MuscleShareBars'
 import { muscleHref } from '../data/muscleInfo'
 import { dayStats } from '../lib/planStats'
-import { setDayName, setDayNote, splitSetCap, hasPlannedWork, otherTwins, sameCardio, DAY_NOTE_MAX } from '../lib/program'
+import { setDayName, setDayNote, splitSetCap, hasPlannedWork, otherTwins, DAY_NOTE_MAX } from '../lib/program'
 import { usePlanPerson } from '../lib/profilePrefill'
 import BackButton from '../components/BackButton'
 
@@ -93,11 +93,10 @@ export default function SplitDay() {
           )}
 
           {/* A day that comes round twice in a 3-version rotation: both turns
-              are one workout, kept the same (syncTwins in SplitLayout) — bar
-              the cardio, which can be on one turn only. */}
+              are one workout, kept the same (syncTwins in SplitLayout). */}
           {twins.length > 0 && (
             <p className="text-[12px] text-text-light mt-2">
-              Same {twins.every((t) => sameCardio(day, t)) ? 'workout' : 'lifting'} as Day {twins.map((t) => program.days.indexOf(t) + 1).join(' and ')}
+              Same workout as Day {twins.map((t) => program.days.indexOf(t) + 1).join(' and ')}
               {locked ? '.' : ' — edits here change both.'}
             </p>
           )}

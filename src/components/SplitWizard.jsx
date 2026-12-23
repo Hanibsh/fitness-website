@@ -10,20 +10,19 @@ import ExportModal from './ExportModal'
 import SlotSwapPanel from './SlotSwapPanel'
 import DayEditor from './DayEditor'
 import CardioFields from './CardioFields'
-import GlideSwitch from './GlideSwitch'
 import Toggle from './Toggle'
 import ToolSwitch from './ToolSwitch'
 import { SortableList, SortableItem, DragHandle } from './Sortable'
 import { generateProgram, swapProposedRow, summarizeProposal } from '../lib/generator'
 import { useInjuries } from '../lib/useInjuries'
-import { setProgramName, setDayName, isOpenSlot, rirLabel, warmupLabel, splitRefresh, withoutStaleFocus, syncTwins, sameCardio, moveDayTo } from '../lib/program'
+import { setProgramName, setDayName, isOpenSlot, rirLabel, warmupLabel, splitRefresh, withoutStaleFocus, syncTwins, moveDayTo } from '../lib/program'
 import { getHistory, saveExerciseNote, getExerciseNotesMap } from '../lib/workoutStore'
 import { fetchRemoteHistory, upsertRemoteExerciseNotes } from '../lib/workoutRemote'
 import { donutRows } from '../lib/planStats'
 import { readWizardDraft, saveWizardDraft, clearWizardDraft } from '../lib/wizardDraft'
 import { supersetLabels } from '../lib/workoutStats'
 import { usePlanPerson } from '../lib/profilePrefill'
-import { applyCardioPlan, cardioPlanFrom, cardioPlanOn, weeklyCardio, plannedDayCount, cardioDayCounts, cycleWeeks, DEFAULT_CARDIO_PLAN } from '../lib/cardioPlan'
+import { applyCardioPlan, cardioPlanFrom, cardioPlanOn, weeklyCardio, cycleWeeks, DEFAULT_CARDIO_PLAN } from '../lib/cardioPlan'
 import { cardioTargetText, cardioSettingsText, cardioCounterpartText } from '../lib/cardio'
 import {
   DAYS_PER_WEEK_OPTIONS, DEFAULT_DAYS_PER_WEEK, DEFAULT_WEEKDAYS,
@@ -806,37 +805,25 @@ function RefreshNote({ refresh }) {
 }
 
 // The Cardio question: two independent halves, after lifting and on rest days,
-// each with its own activity, settings, amount per session and number of days.
-// Both on is every day; either can have more than the other.
+// each with its own activity, settings and amount per session. On is every day
+// of that kind.
 const CARDIO_HALVES = [
   {
     kind: 'lifting',
     title: 'On lifting days',
-    hint: (some) =>
-      some
-        ? 'After the weights, on the days with the least leg work.'
-        : 'After the weights, every lifting day.',
+    hint: 'After the weights, every lifting day.',
   },
   {
     kind: 'rest',
     title: 'On rest days',
-    hint: () => 'Optional on the day — skip it and nothing moves.',
+    hint: 'Every rest day. Optional — skip it and nothing moves.',
   },
 ]
 
-// How a repeated day's cardio differs from its first turn's: ", plus Incline
-// Walk 20 min", ", without the cardio", or nothing when it's the same.
-function cardioDifference(first, again) {
-  if (sameCardio(first, again)) return ''
-  const own = (again.exercises || []).filter((e) => e.kind === 'cardio')
-  if (!own.length) return ', without the cardio'
-  return `, plus ${own.map((e) => [e.name, e.cardio && cardioTargetText(e.cardio.target)].filter(Boolean).join(' ')).join(' and ')}`
-}
-
 function CardioSection({ head, plan, onChange, program, person, client, signedIn }) {
-  // Everything here is per week, however many weeks the rotation takes — only
-  // one that isn't whole weeks long is asked about as a rotation.
-  const available = cardioDayCounts(program)
+  // Added up per week, however many weeks the rotation takes — or per rotation
+  // where it isn't whole weeks long.
+  const hasDays = { lifting: program.days.some((d) => d.kind !== 'rest'), rest: program.days.some((d) => d.kind === 'rest') }
   const cycle = weeklyCardio(program, person.weightKg)
   const weeks = cycleWeeks(program)
   const per = (n) => (n == null ? null : Math.round((n / (weeks || 1)) * 10) / 10)
@@ -857,16 +844,15 @@ function CardioSection({ head, plan, onChange, program, person, client, signedIn
       <div className="space-y-3">
         {CARDIO_HALVES.map(({ kind, title, hint }) => {
           const half = plan[kind]
-          const days = plannedDayCount(half, available[kind])
           return (
             <div key={kind} className="border border-border p-4">
               <div className="flex items-center justify-between gap-3">
                 <p className="text-[13px] font-medium text-text-primary">{title}</p>
-                {available[kind] > 0 && (
+                {hasDays[kind] && (
                   <label className="flex p-3 -m-3 cursor-pointer"><Toggle checked={half.on} onChange={(e) => onChange(kind, { on: e.target.checked })} aria-label={`Cardio ${title.toLowerCase()}`} /></label>
                 )}
               </div>
-              {available[kind] === 0 ? (
+              {!hasDays[kind] ? (
                 <p className="text-[12px] text-text-light mt-1">This week has no rest days.</p>
               ) : (
                 half.on && (
@@ -879,20 +865,7 @@ function CardioSection({ head, plan, onChange, program, person, client, signedIn
                       chooseActivity
                       label={title}
                     />
-                    <div>
-                      <p className="text-[10px] uppercase tracking-wider text-text-light mb-1.5">
-                        {kind === 'rest' ? 'Rest days' : 'Lifting days'} {weeks ? 'a week' : 'per rotation'}
-                      </p>
-                      <GlideSwitch
-                        options={Array.from({ length: available[kind] }, (_, i) => ({ value: i + 1, label: i + 1 }))}
-                        value={days}
-                        onChange={(n) => onChange(kind, { days: n === available[kind] ? null : n })}
-                        label={`Days, ${title.toLowerCase()}`}
-                        itemClass="w-10 min-w-0 px-0 py-1.5 text-[12px]"
-                        className="w-max max-w-full"
-                      />
-                    </div>
-                    <p className="text-[12px] text-text-light leading-relaxed">{hint(days < available[kind])}</p>
+                    <p className="text-[12px] text-text-light leading-relaxed">{hint}</p>
                   </div>
                 )
               )}
@@ -1045,9 +1018,9 @@ function Preview({ head, base, program, summary, history, edited, update, onSwap
                   <p className="text-[11px] text-text-light mt-0.5">{d.exercises.length ? 'Rest · optional cardio' : 'Rest'}</p>
                 )}
                 {/* A version's second turn (3 versions): the same workout as
-                    its first, bar the cardio — edit it there. */}
+                    its first, kept identical — edit it there. */}
                 {d.repeatOf != null ? (
-                  <p className="text-[11px] text-text-light mt-0.5">Same as Day {d.repeatOf + 1}{cardioDifference(program.days[d.repeatOf], program.days[i])}.</p>
+                  <p className="text-[11px] text-text-light mt-0.5">Same as Day {d.repeatOf + 1}.</p>
                 ) : (
                 <>
                   {/* What this day is FOR, at a glance. The exercise list below

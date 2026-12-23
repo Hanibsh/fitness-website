@@ -9,7 +9,7 @@ import ExportModal from '../components/ExportModal'
 import DayCard from '../components/DayCard'
 import ScheduleSwitch from '../components/ScheduleSwitch'
 import { SortableList, SortableItem, DragHandle } from '../components/Sortable'
-import { createDay, appendDay, removeDay, moveDayTo, setProgramName, setPointerToDay, splitSetCap, hasPlannedWork, otherTwins, sameCardio } from '../lib/program'
+import { createDay, appendDay, removeDay, moveDayTo, setProgramName, setPointerToDay, splitSetCap, hasPlannedWork, otherTwins } from '../lib/program'
 import { cardioOf, cardioTargetText } from '../lib/cardio'
 import { dayStats, donutRows, splitWeekMuscles } from '../lib/planStats'
 import MuscleDonut from '../components/MuscleDonut'
@@ -228,7 +228,7 @@ export default function SplitOverview() {
                       : stats.exercises === 0
                         ? 'No exercises yet — tap to add some.'
                         : otherTwins(program, day).length
-                          ? `Same ${otherTwins(program, day).every((t) => sameCardio(day, t)) ? 'workout' : 'lifting'} as Day ${otherTwins(program, day).map((t) => program.days.indexOf(t) + 1).join(' and ')}.`
+                          ? `Same workout as Day ${otherTwins(program, day).map((t) => program.days.indexOf(t) + 1).join(' and ')}.`
                           : null
                   }
                   header={

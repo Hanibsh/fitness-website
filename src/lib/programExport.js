@@ -27,7 +27,7 @@
 // layout here is a change to what it has to parse.
 
 import { GOALS, EXPERIENCE_LEVELS, EQUIPMENT_PRESETS, DIETS, cleanFocus } from './profileFields'
-import { rirLabel, isOpenSlot, scheduleMode, plannedWarmups, otherTwins } from './program'
+import { rirLabel, isOpenSlot, scheduleMode, plannedWarmups } from './program'
 import { exerciseBlocks, canonicalExerciseId, convertWeight } from './workoutStats'
 import { dayStats, bankIdFor } from './planStats'
 import { getFullExercise, fmtRest } from './exerciseBank'
@@ -222,9 +222,6 @@ function programLine(program, weekly) {
 //   coachNotes — free text under COACH_NOTES_HEADING.
 //   weightKg  — for cardio rows' estimates; the profile's bodyweight when left
 //               out, and none at all when that's blank.
-// Said of cardio that's on one turn of a day and not the other.
-export const EVERY_OTHER_TIME = 'every other time'
-
 export function buildExportModel({
   program,
   profile = null,
@@ -260,8 +257,7 @@ export function buildExportModel({
   })
 
   // Training days, and the rest days that hold cardio. A day that comes round
-  // twice in a long rotation (program.js syncTwins) is written once — from the
-  // turn that has cardio, marked, when only one of them does.
+  // twice in a long rotation (program.js syncTwins) is written once.
   const written = new Set()
   const days = program.days
     .map((day, i) => ({ day, i }))
@@ -272,24 +268,14 @@ export function buildExportModel({
       written.add(day.twin)
       return true
     })
-    .map(({ day, i }) => {
-      const turns = day.kind === 'rest' ? [day] : [day, ...otherTwins(program, day)]
-      const cardioRows = (d) => (d.exercises || []).filter((e) => e.kind === 'cardio').length
-      const fullest = turns.reduce((a, b) => (cardioRows(b) > cardioRows(a) ? b : a))
-      return { day: fullest, i, turns }
-    })
-    .map(({ day, i, turns }) => ({
+    .map(({ day, i }) => ({
       id: day.id,
       kind: day.kind === 'rest' ? 'rest' : 'train',
       name: day.kind === 'rest' ? REST_DAY_HEADING : (day.name || '').trim() || 'Training day',
       weekday: weekly ? WEEKDAY_NAMES[i] : null,
       rows: exerciseBlocks(day.exercises || []).map((block, b) => ({
         number: b + 1,
-        parts: block.map((pe) => {
-          const part = partFor(pe, { sessions, unit, noteFor, weightKg: bodyweightKg })
-          const everyTurn = pe.kind !== 'cardio' || turns.every((t) => t.exercises.some((e) => (e.twin || e.id) === (pe.twin || pe.id)))
-          return everyTurn ? part : { ...part, note: [EVERY_OTHER_TIME, part.note].filter(Boolean).join(', ') }
-        }),
+        parts: block.map((pe) => partFor(pe, { sessions, unit, noteFor, weightKg: bodyweightKg })),
       })),
     }))
 
