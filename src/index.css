@@ -66,6 +66,9 @@
   --color-tier-over: #d03b3b;
   /* The logged-sets ribbon on exercise cards; its text is always near-black. */
   --color-ribbon: #EFC65B;
+  /* The heart around a calendar day you did cardio on. Green in light and dark;
+     the coloured themes each use their own colour. */
+  --color-heart: #008300;
   --color-border: #E8E6E1;
   --color-border-hover: #D5D2CC;
   --color-text-primary: #1a1a1a;
@@ -218,6 +221,7 @@
   --color-tier-4: #49521f;
   --color-tier-5: #333a0e;
   --color-ribbon: #D8B65E;
+  --color-heart: #656f37;
   --color-border: #D8CEB6;
   --color-border-hover: #C6BA9E;
   --color-text-primary: #3A4628;
@@ -271,6 +275,7 @@
   --color-tier-4: #da9fa5;
   --color-tier-5: #edc6c9;
   --color-ribbon: #DDB56A;
+  --color-heart: #c37b83;
   --color-border: #3E1E24;
   --color-border-hover: #57303A;
   --color-text-primary: #EFE4D4;
@@ -324,6 +329,7 @@
   --color-tier-4: #d3b378;
   --color-tier-5: #ecd4ab;
   --color-ribbon: #C8AB6E;
+  --color-heart: #C8AB6E;
   --color-border: #353027;
   --color-border-hover: #4A4337;
   --color-text-primary: #C8AB6E;
@@ -377,6 +383,7 @@
   --color-tier-4: #80455d;
   --color-tier-5: #612a42;
   --color-ribbon: #DDBB7A;
+  --color-heart: #9f627a;
   --color-border: #DFC8C6;
   --color-border-hover: #CDB1B0;
   --color-text-primary: #6A2C40;
@@ -433,6 +440,7 @@
   --color-tier-4: #765328;
   --color-tier-5: #593808;
   --color-ribbon: #D8B65E;
+  --color-heart: #9B2C35;
   --color-border: #E0D5C2;
   --color-border-hover: #CFC1A9;
   --color-text-primary: #7B1E26;
@@ -490,6 +498,7 @@
   --color-tier-4: #88bc99;
   --color-tier-5: #b5ddc1;
   --color-ribbon: #D0B988;
+  --color-heart: #D0B988;
   --color-border: #24402F;
   --color-border-hover: #355642;
   --color-text-primary: #D0B988;
@@ -543,6 +552,7 @@
   --color-tier-4: #8db5e0;
   --color-tier-5: #b9d8f9;
   --color-ribbon: #D2B873;
+  --color-heart: #8db5e0;
   --color-border: #263750;
   --color-border-hover: #384B68;
   --color-text-primary: #D3DAE3;
