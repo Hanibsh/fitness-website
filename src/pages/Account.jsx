@@ -114,7 +114,7 @@ export default function Account() {
   // next to the unit picker and the theme, and works logged out.
   const [restTimerOn, setRestTimerOn] = useState(() => getRestTimer().enabled)
 
-  // The dashboard's and the Tools page's "Customize" links arrive with
+  // The dashboard's and the Tools page's links arrive with
   // #dashboard / #tools — both pickers live in the "Dashboard & tools" section.
   // The router doesn't scroll to a hash by itself, and the section only exists
   // once loading ends.
@@ -123,7 +123,7 @@ export default function Account() {
   const linkedSection = linkedAnchor ? 'customize' : null
 
   // Which sections are open (components/ProfileSection.jsx). All start closed;
-  // a Customize link opens its own.
+  // such a link opens its own.
   const [openSections, setOpenSections] = useState(() => new Set(linkedSection ? [linkedSection] : []))
   const openSection = (id) => setOpenSections((prev) => (prev.has(id) ? prev : new Set(prev).add(id)))
   const sec = (id) => ({
@@ -313,7 +313,7 @@ export default function Account() {
   const anchorStyle = { scrollMarginTop: 'calc(5rem + env(safe-area-inset-top, 0px))' }
 
   // Rendered in both branches below: signed out these live on this device only.
-  // The dashboard's and Tools page's "Customize" links land on #dashboard /
+  // The dashboard's and Tools page's links land on #dashboard /
   // #tools inside it.
   const customizeSection = (
     <ProfileSection id="customize" title="Dashboard & tools" {...sec('customize')}>

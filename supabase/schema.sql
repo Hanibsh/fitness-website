@@ -57,8 +57,7 @@ create table if not exists public.profiles (
   -- Which dashboard cards show and in what order: { order: [ids], hidden: [ids] }
   -- (lib/dashboardLayout.js). Unknown ids are dropped on read.
   dashboard_layout jsonb,
-  -- Which tools the Tools page shows and in what order, same shape
-  -- (lib/toolsLayout.js).
+  -- The order of the Tools page: { order: [ids] } (lib/toolsLayout.js).
   tools_layout jsonb,
   -- The site theme from Profile → Appearance (an id from lib/theme.js THEMES),
   -- so it follows you between devices. Unknown ids are ignored on read.

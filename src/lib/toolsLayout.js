@@ -1,9 +1,9 @@
-// Which tools the Tools page shows, and in what order — chosen on the profile
-// page, the same way as the dashboard (lib/dashboardLayout.js).
+// The order of the Tools page, chosen on the profile page. Order only: every
+// tool always shows. Tools could be switched off until 2026-12-23, so a layout
+// saved before then can still carry `hidden`; it's ignored, and those tools are
+// back where they were.
 //
-// A layout is { order, hidden }: `order` lists EVERY tool id (shown or not), so
-// a tool switched off keeps its place and comes back where it was. Everything
-// starts on, in TOOLS order.
+// A layout is { order }: every tool id, in TOOLS order to start with.
 //
 // Stored on the device always, and on the account (profiles.tools_layout) when
 // signed in, so it follows you between devices.
@@ -35,8 +35,8 @@ export function toolById(id) {
 }
 
 // Any stored value in, a complete layout out: unknown ids dropped, duplicates
-// removed, and tools it has never seen (new in an update) slotted in, switched
-// on, right after the tool they follow in TOOLS.
+// removed, and tools it has never seen (new in an update) slotted in right after
+// the tool they follow in TOOLS.
 export function normalizeToolsLayout(saved) {
   const order = []
   for (const id of Array.isArray(saved?.order) ? saved.order : []) {
@@ -47,8 +47,7 @@ export function normalizeToolsLayout(saved) {
     const before = TOOLS.slice(0, i).reverse().find((t) => order.includes(t.id))
     order.splice(before ? order.indexOf(before.id) + 1 : 0, 0, tool.id)
   })
-  const hidden = new Set(Array.isArray(saved?.hidden) ? saved.hidden : [])
-  return { order, hidden: order.filter((id) => hidden.has(id)) }
+  return { order }
 }
 
 export function defaultToolsLayout() {
@@ -59,24 +58,16 @@ export function isDefaultToolsLayout(layout) {
   return JSON.stringify(normalizeToolsLayout(layout)) === JSON.stringify(defaultToolsLayout())
 }
 
-export function toggleTool(layout, id, on) {
-  const hidden = layout.hidden.filter((h) => h !== id)
-  return normalizeToolsLayout({ order: layout.order, hidden: on ? hidden : [...hidden, id] })
-}
-
-// Among ALL tools, shown or not — the profile list shows every one.
 export function moveToolTo(layout, from, to) {
   const order = [...layout.order]
   if (from < 0 || from >= order.length || to < 0 || to >= order.length) return layout
   const [id] = order.splice(from, 1)
   order.splice(to, 0, id)
-  return normalizeToolsLayout({ order, hidden: layout.hidden })
+  return normalizeToolsLayout({ order })
 }
 
-// The tools to show, in order.
-export function shownTools(layout) {
-  const hidden = new Set(layout.hidden)
-  return layout.order.filter((id) => !hidden.has(id)).map(toolById)
+export function orderedTools(layout) {
+  return layout.order.map(toolById)
 }
 
 const LOCAL_KEY = 'leon_tools_layout'
