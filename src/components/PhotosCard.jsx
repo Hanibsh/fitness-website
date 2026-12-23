@@ -8,7 +8,7 @@ import { reducedMotion } from '../lib/glide'
 
 // The dashboard's Photos card: up to five of your own pictures, one at a time.
 // Swipe, or the arrows on a PC; it never moves on by itself. A tap on the
-// photo shows the pencil and the dots, another hides them. The pencil opens
+// photo shows the pencil and the dots for a few seconds; another hides them sooner. The pencil opens
 // PhotosModal. Small or medium only: small is a square on a PC and a phone, a
 // strip on a tablet (full width there, so a square would fill the screen).
 // `fill`: on a phone, beside the session card, it takes the shape of the box it's put in.
@@ -53,6 +53,13 @@ export default function PhotosCard({ size, pc, fill = false }) {
     const timer = setTimeout(() => setNote(''), 6000)
     return () => clearTimeout(timer)
   }, [note, open, filled, setNote])
+
+  // The pencil and dots go by themselves; a swipe to another photo starts the wait again.
+  useEffect(() => {
+    if (!controls) return undefined
+    const timer = setTimeout(() => setControls(false), 3000)
+    return () => clearTimeout(timer)
+  }, [controls, index])
 
   const go = (to) => {
     const el = strip.current
