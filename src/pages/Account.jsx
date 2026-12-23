@@ -2,7 +2,7 @@ import { useState, useEffect, useRef } from 'react'
 import Toggle from '../components/Toggle'
 import { motion } from 'framer-motion'
 import { Link, useLocation } from 'react-router-dom'
-import { LogOut, Users, FileInput } from 'lucide-react'
+import { LogOut } from 'lucide-react'
 import { useAuth } from '../lib/auth'
 import { fetchProfile, saveProfile } from '../lib/profile'
 import { validateNickname, NICKNAME_MAX } from '../lib/nickname'
@@ -384,25 +384,12 @@ export default function Account() {
             <p className="text-text-muted text-[13px] mt-6">Loading…</p>
           ) : (
             <>
-              <div className="flex items-center gap-2 flex-wrap mb-3">
+              <div className="flex items-center gap-2 flex-wrap mb-10">
                 <p className="text-text-muted text-[15px]">{user.email}</p>
                 {(coach || coachingStatus === 'client') && (
                   <span className="text-[11px] font-medium text-cream bg-text-primary px-2 py-0.5">Coaching client</span>
                 )}
               </div>
-              <div className="flex flex-wrap gap-x-5 gap-y-2 mb-10">
-                {/* A split sent as text can fill this page in too. */}
-                <Link to="/import" className="inline-flex items-center gap-1.5 text-[13px] font-medium text-text-secondary hover:text-text-primary no-underline transition-colors">
-                  <FileInput className="w-4 h-4" /> Import from a text file
-                </Link>
-                {/* The coach's own account only (profiles.is_coach). */}
-                {isCoach && (
-                  <Link to="/coach" className="inline-flex items-center gap-1.5 text-[13px] font-medium text-text-secondary hover:text-text-primary no-underline transition-colors">
-                    <Users className="w-4 h-4" /> Your clients
-                  </Link>
-                )}
-              </div>
-
               <div className="space-y-3">
                 {/* ---- Coach (linked clients only) ---------------------------------- */}
                 {coachSection}
