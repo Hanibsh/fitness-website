@@ -7,9 +7,7 @@
 //           by: 'minutes' | 'kcal' | 'distance' | 'sessions',
 //           value,
 //           unit: 'km' | 'mi',       distance only
-//           only: ['Incline Walk'],  just this cardio counts (absent: all)
-//           build: { add, to } }     goes up by `add` after each week it was
-//                                    reached, until `to`
+//           only: ['Incline Walk'] } just this cardio counts (absent: all)
 //
 // Changing a goal writes a step for this week, so every past week is judged by
 // the goal it had. A week is Monday to Sunday. Calories are the net ones
@@ -24,12 +22,12 @@ import { convertDistance } from './workoutStats'
 export const MAX_GOALS = 5
 export const CARD_GOALS = 2
 
-// `step`: what the wheel turns in and picks round to. `add`: the usual build-up.
+// `step`: what the wheel turns in and picks round to.
 export const GOAL_TYPES = {
-  minutes: { label: 'Minutes', unit: 'min', min: 5, max: 600, step: 5, add: 10 },
-  kcal: { label: 'Calories', unit: 'cal', min: 1, max: 99999, step: 10, add: 100 },
-  distance: { label: 'Distance', unit: 'km', min: 0.1, max: 999, step: 1, add: 1 },
-  sessions: { label: 'Sessions', unit: '', min: 1, max: 14, step: 1, add: 1 },
+  minutes: { label: 'Minutes', unit: 'min', min: 5, max: 600, step: 5 },
+  kcal: { label: 'Calories', unit: 'cal', min: 1, max: 99999, step: 10 },
+  distance: { label: 'Distance', unit: 'km', min: 0.1, max: 999, step: 1 },
+  sessions: { label: 'Sessions', unit: '', min: 1, max: 14, step: 1 },
 }
 export const GOAL_BYS = Object.keys(GOAL_TYPES)
 export const USUAL_MINUTES = 150 // the health guideline (WHO: 150–300 a week)
@@ -81,9 +79,6 @@ export function cleanStep(raw, now = Date.now()) {
     if (typeof n === 'string' && n.trim() && !only.some((o) => nameKey(o) === nameKey(n))) only.push(n.trim().slice(0, 80))
   }
   if (only.length) step.only = only.slice(0, 20)
-  const add = roundFor(by, Number(raw.build?.add))
-  const to = clampFor(by, raw.build?.to)
-  if (add > 0 && to > value) step.build = { add, to }
   return step
 }
 
@@ -148,28 +143,23 @@ const doneFor = (by, totals) => (by === 'sessions' ? totals.days : totals[by]) |
 // The step in your own distance unit.
 function inUnit(step, dist) {
   if (step.by !== 'distance' || step.unit === dist) return step
-  const conv = (n) => round1(convertDistance(n, step.unit, dist))
-  return { ...step, unit: dist, value: conv(step.value), ...(step.build && { build: { add: conv(step.build.add), to: conv(step.build.to) } }) }
+  return { ...step, unit: dist, value: round1(convertDistance(step.value, step.unit, dist)) }
 }
 
 const MOST_WEEKS = 520 // a broken date can't make this walk forever
 
 // Every week from the goal's first to this one, oldest first, with what was
-// asked and done: { start, by, unit, value, only, build, done, pct, left, reached }.
+// asked and done: { start, by, unit, value, only, done, pct, left, reached }.
 export function goalWeeks(goal, totals, { dist = 'km', now = Date.now() } = {}) {
   const thisWeek = weekStart(now)
   const steps = goal.steps.map((s) => ({ ...inUnit(s, dist), start: keyToTs(s.from) }))
   const out = []
   let i = -1
-  let value = 0
   let start = Math.max(steps[0].start, addWeeks(thisWeek, -MOST_WEEKS))
   while (start <= thisWeek) {
-    const from = i
     while (i + 1 < steps.length && steps[i + 1].start <= start) i++
     const step = steps[i]
-    const last = out[out.length - 1]
-    if (i !== from) value = step.value
-    else if (step.build && last.reached) value = Math.max(value, Math.min(step.build.to, roundFor(step.by, value + step.build.add)))
+    const { value } = step
     const done = doneFor(step.by, totals(start, dist, step.only))
     out.push({
       start,
@@ -177,7 +167,6 @@ export function goalWeeks(goal, totals, { dist = 'km', now = Date.now() } = {}) 
       unit: step.by === 'distance' ? dist : GOAL_TYPES[step.by].unit,
       value,
       only: step.only || null,
-      build: step.build && value < step.build.to ? step.build : null,
       done,
       pct: Math.min(100, Math.floor((done / value) * 100)),
       left: Math.max(0, roundFor(step.by, value - done)),
@@ -236,13 +225,6 @@ export function doneOn(sessions, now, only = null) {
   return cardioInWindow(sessions || [], 'kg', from, d.getTime(), only).days > 0
 }
 
-// "Next week 160 min" once reached, else where it's heading.
-export function buildText(week) {
-  if (!week.build) return ''
-  if (!week.reached) return `Building up to ${amountText(week.build.to, week)}`
-  return `Next week ${amountText(Math.min(week.build.to, roundFor(week.by, week.value + week.build.add)), week)}`
-}
-
 // The cardio a goal can be narrowed to: what you've logged, newest first, then
 // what the split plans.
 export function cardioNames(sessions, program = null) {
@@ -256,9 +238,10 @@ export function cardioNames(sessions, program = null) {
 // ---- Quick picks ----------------------------------------------------------------------
 
 // Numbers to tap instead of type: [{ label, value }], no number twice.
-//   plan   the split's planned week ({ sessions, minutes, kcal }) or null
+//   plan   the split's planned week ({ sessions, minutes, kcal }) or null; all
+//          its cardio, so not offered to a goal that counts only some (`only`)
 //   extra  more of them ([{ label, value }]), added at the end
-export function goalPicks(by, { sessions, dist = 'km', only = null, plan = null, extra = [], now = Date.now() }) {
+export function goalPicks(by, { only = null, plan = null, extra = [] } = {}) {
   const { step, min, max } = GOAL_TYPES[by]
   const picks = []
   const add = (label, n) => {
@@ -266,20 +249,7 @@ export function goalPicks(by, { sessions, dist = 'km', only = null, plan = null,
     const value = Math.min(max, Math.max(min, nearest(n, step)))
     if (!picks.some((p) => p.value === value)) picks.push({ label, value })
   }
-  // The last 4 full weeks, not counting any before your first cardio.
-  const totals = weekTotals(sessions)
-  const thisWeek = weekStart(now)
-  const filter = only?.length ? only : null
-  const first = (sessions || []).reduce((t, s) => (s.date < t && cardioInWindow([s], 'kg', s.date, s.date + 1, filter).days ? s.date : t), Infinity)
-  const done = []
-  for (let i = 1; i <= 4; i++) {
-    const start = addWeeks(thisWeek, -i)
-    if (addWeeks(start, 1) > first) done.push(doneFor(by, totals(start, dist, filter)))
-  }
-  const average = done.length ? done.reduce((a, b) => a + b, 0) / done.length : 0
-  add('Average', average)
-  if (average > 0) add('A bit more', Math.max(nearest(average, step) + step, average * 1.1))
-  if (!filter) add('Your plan', plan?.[by])
+  if (!only?.length) add('Your plan', plan?.[by])
   if (by === 'minutes') add('Guideline', USUAL_MINUTES)
   for (const e of extra) add(e.label, e.value)
   return picks

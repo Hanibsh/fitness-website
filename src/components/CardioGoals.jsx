@@ -4,14 +4,14 @@ import { Plus } from 'lucide-react'
 import CardioGoalModal from './CardioGoalModal'
 import GoalBar from './GoalBar'
 import { weekStart } from '../lib/dashboardInsights'
-import { MAX_GOALS, amountText, buildText, fmtAmount, goalLabel } from '../lib/cardioGoal'
+import { MAX_GOALS, amountText, fmtAmount, goalLabel } from '../lib/cardioGoal'
 
 const QUIET = 'text-[12px] text-text-muted hover:text-text-primary bg-transparent border-none font-normal cursor-pointer p-2 -my-2 ml-1 -mr-2 transition-colors'
 const BUTTON = 'inline-flex items-center gap-1.5 bg-white text-text-muted hover:text-text-primary text-[13px] px-4 py-2 border border-border hover:border-border-hover cursor-pointer transition-colors'
 
 // The weekly cardio goals. On the dashboard's Cardio card (`card`): the ones
 // picked for it, two at most. On the Cardio page: all of them for the week
-// shown, and under a bar only what it can't show: weeks in a row, building up.
+// shown, and under a bar only what it can't show: weeks in a row.
 //
 //   saved     useCardioGoals()
 //   views     goalViews() of its goals
@@ -79,7 +79,6 @@ export default function CardioGoals({ card = false, saved, views, sessions, prog
 
 function GoalRow({ view, entry, card, past, onEdit }) {
   const label = goalLabel(entry)
-  const more = card || past ? '' : [view.streak > 1 && `${view.streak} weeks in a row`, buildText(entry)].filter(Boolean).join(' · ')
   return (
     <li>
       <div className="flex flex-wrap items-baseline justify-between gap-x-3 mb-1.5">
@@ -90,7 +89,7 @@ function GoalRow({ view, entry, card, past, onEdit }) {
         </span>
       </div>
       <GoalBar label={label} pct={entry.pct} />
-      {more && <p className="text-[12px] text-text-muted mt-1.5">{more}</p>}
+      {!card && !past && view.streak > 1 && <p className="text-[12px] text-text-muted mt-1.5">{view.streak} weeks in a row</p>}
     </li>
   )
 }

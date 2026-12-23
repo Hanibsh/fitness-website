@@ -22,35 +22,22 @@ const BY_OPTIONS = GOAL_BYS.map((by) => ({ value: by, label: GOAL_TYPES[by].labe
 export default function CardioGoalModal({ view, saved, sessions, program, plan, dist, now, onClose }) {
   const current = view?.now
   const [by, setBy] = useState(current?.by || 'minutes')
-  // Each type keeps its own numbers, so looking at another one loses nothing.
+  // Each type keeps its own number, so looking at another one loses nothing.
   const [amounts, setAmounts] = useState(() => {
-    const blank = { value: '', add: '', to: '' }
-    const all = Object.fromEntries(GOAL_BYS.map((b) => [b, { ...blank, add: String(GOAL_TYPES[b].add) }]))
-    all.minutes.value = String(plan?.minutes > 0 ? cleanStep({ by: 'minutes', value: Math.round(plan.minutes / 5) * 5 })?.value ?? USUAL_MINUTES : USUAL_MINUTES)
-    all.sessions.value = String(plan?.sessions > 0 ? plan.sessions : 3)
-    if (current) {
-      all[current.by] = {
-        value: String(current.value),
-        add: String(current.build?.add ?? GOAL_TYPES[current.by].add),
-        to: String(current.build?.to ?? ''),
-      }
-    }
+    const all = Object.fromEntries(GOAL_BYS.map((b) => [b, '']))
+    all.minutes = String(plan?.minutes > 0 ? cleanStep({ by: 'minutes', value: Math.round(plan.minutes / 5) * 5 })?.value ?? USUAL_MINUTES : USUAL_MINUTES)
+    all.sessions = String(plan?.sessions > 0 ? plan.sessions : 3)
+    if (current) all[current.by] = String(current.value)
     return all
   })
   const [only, setOnly] = useState(current?.only || [])
-  const [building, setBuilding] = useState(!!current?.build)
   const others = saved.goals.filter((g) => g.id !== view?.goal.id && g.onCard).length
   const cardFull = others >= CARD_GOALS
   const [onCard, setOnCard] = useState(view ? view.goal.onCard : !cardFull)
-  const [more, setMore] = useState(!!(current?.only || current?.build))
+  const [more, setMore] = useState(!!current?.only)
 
-  const { value, add, to } = amounts[by]
-  const put = (patch) => setAmounts((a) => ({ ...a, [by]: { ...a[by], ...patch } }))
-  // Switched on, it starts with an end in sight: five rises from here.
-  function toggleBuild(on) {
-    setBuilding(on)
-    if (on && !to && Number(value) > 0) put({ to: String(cleanStep({ by, value: Number(value) + 5 * GOAL_TYPES[by].add }).value) })
-  }
+  const value = amounts[by]
+  const setValue = (v) => setAmounts((a) => ({ ...a, [by]: v }))
   const names = useMemo(() => {
     const known = cardioNames(sessions, program)
     return [...known, ...(current?.only || []).filter((n) => !known.some((k) => k.toLowerCase() === n.toLowerCase()))]
@@ -61,12 +48,11 @@ export default function CardioGoalModal({ view, saved, sessions, program, plan, 
   const { p: person, result } = useDailyTargets(sessions, now)
   const fatLoss = by === 'kcal' && person.goal === 'lose_fat' && result ? fatLossKcal(result.target) : null
   const picks = useMemo(
-    () => goalPicks(by, { sessions, dist, only, plan, now, extra: fatLoss ? [{ label: 'Fat loss', value: fatLoss }] : [] }),
-    [by, sessions, dist, only, plan, now, fatLoss]
+    () => goalPicks(by, { only, plan, extra: fatLoss ? [{ label: 'Fat loss', value: fatLoss }] : [] }),
+    [by, only, plan, fatLoss]
   )
 
-  const step = cleanStep({ by, value, unit: dist, only, build: building ? { add, to } : null })
-  const badBuild = building && !!step && !step.build // the end is missing or too low
+  const step = cleanStep({ by, value, unit: dist, only })
   const unit = by === 'distance' ? dist : GOAL_TYPES[by].unit
 
   return (
@@ -75,19 +61,19 @@ export default function CardioGoalModal({ view, saved, sessions, program, plan, 
         className="p-6 sm:p-7"
         onSubmit={(e) => {
           e.preventDefault()
-          if (!step || badBuild) return
+          if (!step) return
           saved.set({ ...step, id: view?.goal.id, onCard })
           onClose()
         }}
       >
         <h3 className="font-heading text-xl font-medium text-text-primary mb-5 pr-8">Weekly cardio goal</h3>
         <GlideSwitch options={BY_OPTIONS} value={by} onChange={setBy} label="Count" itemClass="flex-1 py-2 text-[12px] sm:text-[13px]" className="mb-4" />
-        <Amount by={by} unit={unit} value={value} onChange={(v) => put({ value: v })} label={`${GOAL_TYPES[by].label} a week`} />
+        <Amount by={by} unit={unit} value={value} onChange={setValue} label={`${GOAL_TYPES[by].label} a week`} />
 
         {picks.length > 0 && (
           <div className="flex flex-wrap gap-1.5 mt-2.5">
             {picks.map((p) => (
-              <button key={p.label} type="button" aria-pressed={Number(value) === p.value} onClick={() => put({ value: String(p.value) })} className={`${CHIP} ${Number(value) === p.value ? CHIP_ON : CHIP_OFF}`}>
+              <button key={p.label} type="button" aria-pressed={Number(value) === p.value} onClick={() => setValue(String(p.value))} className={`${CHIP} ${Number(value) === p.value ? CHIP_ON : CHIP_OFF}`}>
                 {p.label} {fmtAmount(p.value)}
               </button>
             ))}
@@ -122,28 +108,6 @@ export default function CardioGoalModal({ view, saved, sessions, program, plan, 
                 </div>
               </div>
             )}
-            <div>
-              <label className="flex items-center justify-between gap-3 cursor-pointer">
-                <span className="text-[13px] text-text-primary">
-                  Build up slowly
-                  <span className="block text-[12px] text-text-muted">Goes up after each week you reach it</span>
-                </span>
-                <Toggle checked={building} onChange={(e) => toggleBuild(e.target.checked)} />
-              </label>
-              {building && (
-                <div className="grid grid-cols-2 gap-3 mt-3">
-                  <div className="min-w-0">
-                    <span className={LABEL}>Add a week</span>
-                    <Amount by={by} unit={unit} small value={add} onChange={(v) => put({ add: v })} label="Add a week" />
-                  </div>
-                  <div className="min-w-0">
-                    <span className={LABEL}>Until</span>
-                    <Amount by={by} unit={unit} value={to} start={Number(value) || undefined} onChange={(v) => put({ to: v })} label="Until" />
-                  </div>
-                  {badBuild && <p className="col-span-2 text-[12px] text-text-muted">“Until” has to be higher than your goal.</p>}
-                </div>
-              )}
-            </div>
             <label className={`flex items-center justify-between gap-3 ${cardFull ? '' : 'cursor-pointer'}`}>
               <span className="text-[13px] text-text-primary">
                 Show on card
@@ -157,7 +121,7 @@ export default function CardioGoalModal({ view, saved, sessions, program, plan, 
         <div className="flex items-center gap-5 mt-5">
           <button
             type="submit"
-            disabled={!step || badBuild}
+            disabled={!step}
             className="bg-text-primary text-cream text-[13px] font-medium px-5 py-2.5 border border-text-primary cursor-pointer hover:bg-accent-hover transition-colors disabled:opacity-50 disabled:cursor-default"
           >
             Save
@@ -170,14 +134,13 @@ export default function CardioGoalModal({ view, saved, sessions, program, plan, 
 }
 
 // Minutes and sessions spin; calories and distance are typed, like everywhere.
-// `small`: an amount to add, not a whole week's.
-function Amount({ by, unit, value, onChange, label, small = false, start }) {
+function Amount({ by, unit, value, onChange, label }) {
   const t = GOAL_TYPES[by]
   if (by === 'minutes' || by === 'sessions') {
     return (
       <NumberWheel
-        min={t.min} max={small ? (by === 'minutes' ? 60 : 3) : t.max} step={t.step} clearable={false}
-        value={value} start={start} onValueChange={onChange}
+        min={t.min} max={t.max} step={t.step} clearable={false}
+        value={value} onValueChange={onChange}
         format={(n) => (by === 'minutes' ? `${n} min` : String(n))}
         placeholder=""
         title={label} aria-label={label}

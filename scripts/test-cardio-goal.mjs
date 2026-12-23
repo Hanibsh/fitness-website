@@ -64,8 +64,9 @@ check('at most 5 goals, 2 on the card, no id twice', () => {
 check('steps are made safe', () => {
   assert.equal(G.cleanStep({ by: 'minutes', value: 5000 }, NOW).value, 600)
   assert.equal(G.cleanStep({ by: 'sessions', value: 2.6 }, NOW).value, 3)
-  assert.deepEqual(G.cleanStep({ by: 'distance', value: '12.34', unit: 'x', only: [' Run ', 'run', '', 4], build: { add: 0.5, to: 20 } }, NOW), { from: '2026-12-21', by: 'distance', value: 12.3, unit: 'km', only: ['Run'], build: { add: 0.5, to: 20 } })
-  assert.equal(G.cleanStep({ by: 'minutes', value: 100, build: { add: 10, to: 100 } }, NOW).build, undefined)
+  assert.deepEqual(G.cleanStep({ by: 'distance', value: '12.34', unit: 'x', only: [' Run ', 'run', '', 4] }, NOW), { from: '2026-12-21', by: 'distance', value: 12.3, unit: 'km', only: ['Run'] })
+  // Building up was an option for a day: a goal saved with it keeps its number.
+  assert.deepEqual(G.cleanStep({ by: 'minutes', value: 100, build: { add: 10, to: 150 } }, NOW), { from: '2026-12-21', by: 'minutes', value: 100 })
   assert.equal(G.cleanStep({ by: 'minutes', value: 100, from: '2026-12-24' }, NOW).from, '2026-12-21')
   assert.equal(G.cleanStep({ by: 'minutes', value: 100, from: '2026-99-99x' }, NOW).from, '2026-12-21')
 })
@@ -87,8 +88,8 @@ check('only the chosen cardio counts, whatever the capitals', () => {
   assert.equal(G.countsAll([v], 'minutes'), false)
 })
 check('a km goal reads in miles, and the other way', () => {
-  const v = view(goal({ from: '2026-12-21', by: 'distance', value: 20, unit: 'km', build: { add: 2, to: 30 } }), week, { dist: 'mi' })
-  assert.deepEqual([v.now.value, v.now.done, v.now.unit, v.now.build], [12.4, 7.5, 'mi', { add: 1.2, to: 18.6 }])
+  const v = view(goal({ from: '2026-12-21', by: 'distance', value: 20, unit: 'km' }), week, { dist: 'mi' })
+  assert.deepEqual([v.now.value, v.now.done, v.now.unit], [12.4, 7.5, 'mi'])
   assert.equal(view(goal({ from: '2026-12-21', by: 'distance', value: 10, unit: 'mi' }), week).now.value, 16.1)
 })
 check('never full before it’s reached', () => {
@@ -116,24 +117,6 @@ check('adding and removing', () => {
 })
 check('no goal in weeks before it was set', () => {
   assert.equal(view(goal(minutes('2026-12-14', 100)), [cardio(at(2026, 12, 1), 200)]).weeks.length, 2)
-})
-check('build-up waits for a week you reached, repeats a missed one, stops at the end', () => {
-  const g = goal(minutes('2026-11-16', 100, { build: { add: 20, to: 130 } }))
-  const done = [cardio(at(2026, 11, 17), 100), cardio(at(2026, 11, 24), 90), cardio(at(2026, 12, 1), 125), cardio(at(2026, 12, 8), 130), cardio(at(2026, 12, 15), 200)]
-  const v = view(g, done)
-  assert.deepEqual(v.weeks.map((w) => w.value), [100, 120, 120, 130, 130, 130])
-  assert.equal(v.weeks[0].build.to, 130)
-  assert.equal(v.now.build, null)
-})
-check('changing a building goal starts from the new number', () => {
-  const g = goal(minutes('2026-12-07', 100, { build: { add: 20, to: 200 } }), minutes('2026-12-14', 60, { build: { add: 10, to: 200 } }))
-  assert.deepEqual(view(g, [cardio(at(2026, 12, 8), 100), cardio(at(2026, 12, 15), 60)]).weeks.map((w) => w.value), [100, 60, 70])
-})
-check('what comes next week', () => {
-  const g = goal(minutes('2026-12-21', 80, { build: { add: 10, to: 85 } }))
-  assert.equal(G.buildText(view(g, week).now), 'Next week 85 min')
-  assert.equal(G.buildText(view(g, []).now), 'Building up to 85 min')
-  assert.equal(G.buildText(view(goal(minutes('2026-12-21', 80)), week).now), '')
 })
 check('weeks in a row: this week adds once reached, and doesn’t break it before', () => {
   const g = goal(minutes('2026-11-30', 60))
@@ -164,7 +147,7 @@ check('today counts as done only for cardio the goal counts', () => {
   assert.equal(G.doneOn(week, NOW), false)
 })
 
-const pick = (by, sessions, o = {}) => G.goalPicks(by, { sessions, now: NOW, ...o }).map((p) => `${p.label} ${p.value}`)
+const pick = (by, o) => G.goalPicks(by, o).map((p) => `${p.label} ${p.value}`)
 
 // ---- Fat loss ----
 const C = await server.ssrLoadModule('/src/lib/calorieTargets.js')
@@ -176,25 +159,18 @@ check('a fat loss goal uses the calculator’s numbers', () => {
   assert.equal(C.fatLossKcal(floored), 1750)
   const more = C.calorieTargets({ tdee: 1600, weightKg: 80, sex: 'male' })['lose-moderate']
   assert.equal(C.fatLossKcal(more), 7 * more.moveKcal)
-  assert.deepEqual(pick('kcal', [], { extra: [{ label: 'Fat loss', value: 1750 }] }), ['Fat loss 1750'])
+  assert.deepEqual(pick('kcal', { extra: [{ label: 'Fat loss', value: 1750 }] }), ['Fat loss 1750'])
 })
 
 // ---- Quick picks ----
-check('picks: average of the last 4 full weeks, a bit more, plan, guideline', () => {
-  const past = [cardio(at(2026, 11, 24), 120), cardio(at(2026, 12, 1), 100), cardio(at(2026, 12, 8), 140), cardio(at(2026, 12, 15), 120), ...week]
-  assert.deepEqual(pick('minutes', past, { plan: { minutes: 90 } }), ['Average 120', 'A bit more 130', 'Your plan 90', 'Guideline 150'])
-  assert.deepEqual(pick('sessions', past), ['Average 1', 'A bit more 2'])
+check('picks: your plan and the guideline, no number twice', () => {
+  assert.deepEqual(pick('minutes', { plan: { minutes: 90 } }), ['Your plan 90', 'Guideline 150'])
+  assert.deepEqual(pick('minutes', { plan: { minutes: 150 } }), ['Your plan 150'])
+  assert.deepEqual(pick('sessions', { plan: { sessions: 2 } }), ['Your plan 2'])
+  assert.deepEqual(pick('distance'), [])
 })
-check('weeks before your first cardio don’t drag the average down; empty ones since do', () => {
-  assert.deepEqual(pick('minutes', [cardio(at(2026, 12, 8), 100)]), ['Average 50', 'A bit more 55', 'Guideline 150'])
-})
-check('no history, no average; no number twice', () => {
-  assert.deepEqual(pick('minutes', week, { plan: { minutes: 150 } }), ['Your plan 150'])
-  assert.deepEqual(pick('distance', []), [])
-})
-check('picks follow the chosen cardio, without the plan', () => {
-  const past = [cardio(at(2026, 12, 15), 60), cardio(at(2026, 12, 16), 40, { name: 'Running' })]
-  assert.deepEqual(pick('minutes', past, { only: ['Running'], plan: { minutes: 90 } }), ['Average 40', 'A bit more 45', 'Guideline 150'])
+check('no plan for a goal that counts only some cardio', () => {
+  assert.deepEqual(pick('minutes', { only: ['Running'], plan: { minutes: 90 } }), ['Guideline 150'])
 })
 check('cardio to choose from: logged first, then planned, once each', () => {
   const program = { days: [{ exercises: [{ kind: 'cardio', name: 'Rowing' }, { kind: 'cardio', name: 'running' }, { name: 'Squat' }] }] }
