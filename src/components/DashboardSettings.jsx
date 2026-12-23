@@ -2,7 +2,7 @@ import { Link } from 'react-router-dom'
 import { LayoutGrid, Lock, RotateCcw } from 'lucide-react'
 import Toggle from './Toggle'
 import GlideSwitch from './GlideSwitch'
-import { cardSize, dashboardCard, isDefaultLayout, moveInList, photosBesideToday, resizeCard, sizeOptions, toggleCard } from '../lib/dashboardLayout'
+import { cardSize, dashboardCard, isDefaultLayout, moveInList, photosBesideSession, resizeCard, sizeOptions, toggleCard } from '../lib/dashboardLayout'
 import { usePc, usePhone } from '../lib/useMediaQuery'
 import { useDashboardLayout } from '../lib/useDashboardLayout'
 import { SortableList, SortableItem, DragHandle } from './Sortable'
@@ -54,7 +54,7 @@ export default function DashboardSettings() {
                       {card.label}
                     </span>
                     <span className="block text-[11px] text-text-light break-words">
-                      {id === 'photos' && phone && photosBesideToday(layout) ? 'Next to Today' : card.sub}
+                      {id === 'photos' && phone && photosBesideSession(layout) ? 'Next to today’s session' : card.sub}
                     </span>
                   </span>
                 </label>

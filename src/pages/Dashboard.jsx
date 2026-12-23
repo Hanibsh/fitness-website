@@ -18,11 +18,12 @@ import { liveDraft } from '../lib/draftState'
 import { shouldSuggestSplit } from '../lib/splitFromHistory'
 import { reasonLabel, annotationForDate } from '../lib/dayLog'
 import { activeBlock, sortedBlocks, blockWeek } from '../lib/blocks'
-import { cardSize, layoutRows, phoneRows, photosBesideToday, shownCards } from '../lib/dashboardLayout'
+import { cardSize, layoutRows, photosBesideSession, shownCards } from '../lib/dashboardLayout'
 import { useDashboardLayout } from '../lib/useDashboardLayout'
 import { usePc, usePhone } from '../lib/useMediaQuery'
 import DashboardGrid from '../components/DashboardGrid'
 import PhotosCard from '../components/PhotosCard'
+import SmallSession from '../components/SmallSession'
 import { usePlanPerson } from '../lib/profilePrefill'
 import {
   AdherenceCard, StalledLiftsCard, StrengthLevelCard, EffortCard, RestTimesCard, CardioCard, ProgressSummaryCard,
@@ -916,9 +917,11 @@ export default function Dashboard() {
   const nextMilestone = records.bestE1rm.value ? Math.ceil((records.bestE1rm.value + 1) / 5) * 5 : 0
 
   // Start, continue or log cardio: a card on a PC, a fixed row above the cards
-  // everywhere else.
+  // everywhere else. On a phone, small photos share that row with it: two squares.
+  const besidePhotos = phone && !pc && photosBesideSession(layout)
+  const Session = besidePhotos ? SmallSession : SessionActions
   const sessionCard = (
-    <SessionActions
+    <Session
       live={live}
       plannedDay={plan.status === 'train' ? plan.day : null}
       idle={idle}
@@ -931,46 +934,6 @@ export default function Dashboard() {
           : null
       }
     />
-  )
-
-  // Today at half width, beside small photos on a phone: today, tomorrow and the
-  // streak. The session row above starts the workout and counts its exercises.
-  // Always a square, like the photo: long names are cut.
-  const todayPair = phone && photosBesideToday(layout)
-  const smallToday = todayPair && (
-    <div className="absolute inset-0 overflow-hidden bg-text-primary text-cream p-3 min-[360px]:p-3.5 flex flex-col gap-2">
-      <button
-        type="button"
-        onClick={() => goToDay(new Date(), todaySessions)}
-        aria-label={`See today's exercises${upToday.label ? `: ${upToday.label}` : ''}`}
-        className="block w-full text-left cursor-pointer bg-transparent border-none p-0 text-cream"
-      >
-        <p className="text-[10px] uppercase tracking-wider text-cream-50 mb-0.5">{doneToday ? 'Today ✓' : program ? 'Today' : 'Up next'}</p>
-        <p className="font-heading text-[15px] leading-snug font-medium break-words line-clamp-1 min-[360px]:line-clamp-2">{doneToday ? hero.last.name : upToday.label}</p>
-        {(upToday.off || upToday.rest) && upToday.sub && <p className="text-[11px] text-cream-50 truncate">{upToday.sub}</p>}
-      </button>
-      {upTomorrow && (
-        <button
-          type="button"
-          onClick={() => goToDay(tomorrowDate, tomorrowSessions)}
-          aria-label={`See tomorrow's exercises: ${upTomorrow.label}`}
-          className="block w-full text-left cursor-pointer bg-transparent border-none p-0 text-cream"
-        >
-          <p className="text-[10px] uppercase tracking-wider text-cream-50 mb-0.5">Tomorrow</p>
-          <p className="text-[13px] leading-snug font-medium truncate">{upTomorrow.label}</p>
-        </button>
-      )}
-      <div className="mt-auto flex items-center gap-3 whitespace-nowrap text-[11px] text-cream-70">
-        <span className="inline-flex items-center gap-1">
-          <Flame className="w-3.5 h-3.5 text-orange-400" /> {hero.streak}-week streak
-        </span>
-        {openInjuryList.length > 0 && (
-          <Link to="/injuries" aria-label={`${openInjuryList.length} open ${openInjuryList.length === 1 ? 'injury' : 'injuries'}`} className="inline-flex items-center gap-1 text-cream-70 no-underline">
-            <Bandage className="w-3.5 h-3.5" /> {openInjuryList.length}
-          </Link>
-        )}
-      </div>
-    </div>
   )
 
   // Every card the layout can show, by id (lib/dashboardLayout.js). The page
@@ -1606,7 +1569,7 @@ export default function Dashboard() {
     targets: <DailyTargetsCard sessions={sessions} now={nowTs} />,
     time: <TrainingTimeCard sessions={sessions} now={nowTs} />,
     splitAge: <SplitProgressCard program={program} now={nowTs} />,
-    photos: <PhotosCard size={cardSize(layout, 'photos')} pc={pc} fill={todayPair} />,
+    photos: <PhotosCard size={cardSize(layout, 'photos')} pc={pc} fill={besidePhotos} />,
   }
 
   return (
@@ -1631,7 +1594,14 @@ export default function Dashboard() {
 
         {/* Anything unfinished comes before the stats: "where was I?" is the
             question someone opening this mid-workout is actually asking. */}
-        {!pc && sessionCard}
+        {besidePhotos ? (
+          <div className="grid grid-cols-2 gap-3">
+            <div className="relative aspect-square min-w-0">{sessionCard}</div>
+            <div className="relative aspect-square min-w-0">{cards.photos}</div>
+          </div>
+        ) : (
+          !pc && sessionCard
+        )}
         {dayPickerOpen && canChangeToday && (
           <ChangeTodayDay program={program} currentDayId={plan.day.id} onPick={changeTodayDay} onClose={() => setDayPickerOpen(false)} />
         )}
@@ -1649,19 +1619,13 @@ export default function Dashboard() {
 
         {/* The cards, in the order chosen on the profile page. A PC gets the
             grid; elsewhere it's one column, and two half cards next to each
-            other share a row on a wide screen. On a phone, small photos and a
-            smaller Today are two squares side by side. */}
+            other share a row on a wide screen. Small photos on a phone are up
+            beside the session card instead. */}
         {pc ? (
           <DashboardGrid ids={shownCards(layout, (id) => cards[id] != null)} cards={cards} layout={layout} save={saveLayout} reset={resetLayout} editing={editingPage} onDone={doneEditing} />
         ) : (
-          (phone ? phoneRows : layoutRows)(layout, (id) => cards[id] != null).map((row) =>
-            row.includes('today') && row.length === 2 ? (
-              <div key="today" className="grid grid-cols-2 gap-3">
-                {row.map((id) => (
-                  <div key={id} className="relative aspect-square min-w-0">{id === 'today' ? smallToday : cards[id]}</div>
-                ))}
-              </div>
-            ) : row.length === 2 ? (
+          layoutRows(layout, (id) => cards[id] != null && !(besidePhotos && id === 'photos')).map((row) =>
+            row.length === 2 ? (
               <div key={row.join('+')} className="grid lg:grid-cols-2 gap-6">
                 {cards[row[0]]}
                 {cards[row[1]]}

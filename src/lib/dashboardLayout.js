@@ -217,17 +217,11 @@ export function layoutRows(layout, present = () => true) {
   return rows
 }
 
-// On a phone, small photos share a row with Today, wherever Today is; the list's
-// order only says which of the two is on the left. (Two squares: a small card
-// alone would be as wide as a medium one.)
-export function photosBesideToday(layout) {
-  return cardSize(layout, 'photos') === 1 && !layout.hidden.includes('photos') && !layout.hidden.includes('today')
-}
-
-export function phoneRows(layout, present = () => true) {
-  if (!photosBesideToday(layout)) return layoutRows(layout, present)
-  const pair = layout.order.filter((id) => id === 'today' || id === 'photos')
-  return layoutRows(layout, (id) => id !== 'photos' && present(id)).map((row) => (row[0] === 'today' ? pair : row))
+// On a phone, small photos sit beside the session card, which is a square there
+// too, and leave the list of cards below. (Alone, a small card would be as wide
+// as a medium one.)
+export function photosBesideSession(layout) {
+  return cardSize(layout, 'photos') === 1 && !layout.hidden.includes('photos')
 }
 
 const LOCAL_KEY = 'leon_dashboard_layout'

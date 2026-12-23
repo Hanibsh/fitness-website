@@ -10,7 +10,7 @@ import { reducedMotion } from '../lib/glide'
 // Swipe, or the arrows on a PC; it never moves on by itself. The pencil opens
 // PhotosModal. Small or medium only: small is a square on a PC and a phone, a
 // strip on a tablet (full width there, so a square would fill the screen).
-// `fill`: on a phone, beside Today, it takes the shape of the box it's put in.
+// `fill`: on a phone, beside the session card, it takes the shape of the box it's put in.
 //
 // Everything on top of a photo has fixed colours: a photo doesn't follow the theme.
 const SHAPES = {
