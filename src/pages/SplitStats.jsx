@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react'
-import { Link, useOutletContext } from 'react-router-dom'
-import { ArrowLeft, CalendarCheck, TrendingUp, BarChart3, Timer, ArrowLeftRight, Star } from 'lucide-react'
+import { useOutletContext } from 'react-router-dom'
+import { CalendarCheck, TrendingUp, BarChart3, Timer, ArrowLeftRight, Star } from 'lucide-react'
 import Card from '../components/Card'
 import SectionHeading from '../components/SectionHeading'
 import MiniStat from '../components/MiniStat'
@@ -9,6 +9,7 @@ import SeeAllLink from '../components/SeeAllLink'
 import { splitStats, previousSplit, spanLabel, setSplitReview } from '../lib/splitStats'
 import { formatRest } from '../lib/workoutStats'
 import { getUnit } from '../lib/workoutStore'
+import BackButton from '../components/BackButton'
 
 // /split/:id/stats — how a split went, in full. The split page's "How it went"
 // card opens it (SeeAllLink). Numbers come from splitStats.js.
@@ -19,7 +20,7 @@ const signed = (n) => (n > 0 ? `+${n}` : `${n}`)
 const weeksText = (n) => `${n} week${n === 1 ? '' : 's'}`
 
 export default function SplitStats() {
-  const { program, isActive, update, basePath = `/split/${program.id}`, splitHistory, locked = false } = useOutletContext()
+  const { program, isActive, update, splitHistory, locked = false } = useOutletContext()
   const unit = getUnit()
   const [allLifts, setAllLifts] = useState(false)
   const { sessions = [], bySplit = new Map(), weighIns = [], programs = [], loading } = splitHistory || {}
@@ -36,9 +37,7 @@ export default function SplitStats() {
 
   const header = (
     <>
-      <Link to={basePath} className="inline-flex items-center gap-1.5 text-text-muted hover:text-text-primary no-underline text-[13px] mb-6 transition-colors max-w-full">
-        <ArrowLeft className="w-3.5 h-3.5 shrink-0" /> <span className="truncate">{program.name || 'Split'}</span>
-      </Link>
+      <BackButton />
       <h1 className="font-heading text-3xl sm:text-4xl font-medium text-text-primary mb-1">How it went</h1>
       <p className="text-[13px] text-text-muted mb-6">{stats ? spanLabel(stats) : '\u00a0'}</p>
     </>

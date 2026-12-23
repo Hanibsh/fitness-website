@@ -28,7 +28,7 @@ import MuscleShareBars from './MuscleShareBars'
 // "16 / 16 sets + 3 abs". Cardio is neither an exercise in that count nor a
 // set: a day says "+ cardio" after its lifting, and a day with nothing else (a
 // rest day's walk) says "Cardio".
-export default function DayCard({ header, stats, chips = [], to, linkState, linkLabel, onOpen, note, cta = 'Open day', highlight = false, compact = false, footer, setCap = null }) {
+export default function DayCard({ header, stats, chips = [], to, linkLabel, onOpen, note, cta = 'Open day', highlight = false, compact = false, footer, setCap = null }) {
   const capped = setCap != null
   const sets = stats ? stats.sets - (capped ? stats.coreSets || 0 : 0) : 0
   const overCap = capped && sets > setCap
@@ -110,7 +110,7 @@ export default function DayCard({ header, stats, chips = [], to, linkState, link
           {body}
         </button>
       ) : to ? (
-        <Link to={to} state={linkState} aria-label={linkLabel || cta} className="block px-4 py-3 no-underline">
+        <Link to={to} aria-label={linkLabel || cta} className="block px-4 py-3 no-underline">
           {body}
         </Link>
       ) : (

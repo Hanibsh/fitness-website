@@ -1,12 +1,12 @@
 import { useEffect, useMemo, useState } from 'react'
 import { motion } from 'framer-motion'
 import { Link, useOutletContext } from 'react-router-dom'
-import { ArrowLeft, ChevronRight, MessagesSquare } from 'lucide-react'
+import { ChevronRight, MessagesSquare } from 'lucide-react'
 import { linkForCard } from '../lib/coach'
 import { fetchCoachInbox, DEV_COACH_ID } from '../lib/messages'
 import { cardLabel } from '../lib/chatCards'
-import { useReturnLink } from '../lib/returnPath'
 import { useInboxTick } from '../lib/useChat'
+import BackButton from '../components/BackButton'
 
 // The coach's chats in one list — /coach/messages, opened from the messenger
 // icon in the top bar. Newest first; tapping one opens that chat.
@@ -16,7 +16,6 @@ export default function CoachInbox() {
   const coachId = user?.id || DEV_COACH_ID
   const [latest, setLatest] = useState(null)
   // The icon is in the top bar on every page, so "back" is where you were.
-  const back = useReturnLink('coach', { to: '/coach', label: 'All clients' })
 
   // Only clients whose account is linked can be messaged.
   const chats = useMemo(() => clients.flatMap((c) => {
@@ -42,9 +41,7 @@ export default function CoachInbox() {
 
   return (
     <>
-      <Link to={back.to} state={back.state} className="inline-flex items-center gap-1.5 text-text-muted hover:text-text-primary no-underline text-[13px] mb-10 transition-colors">
-        <ArrowLeft className="w-3.5 h-3.5" /> {back.label}
-      </Link>
+      <BackButton />
 
       <motion.div initial={{ opacity: 0, y: 15 }} animate={{ opacity: 1, y: 0 }}>
         <h1 className="font-heading text-4xl font-medium text-text-primary mb-8">Messages</h1>
@@ -68,7 +65,6 @@ export default function CoachInbox() {
                 <Link
                   key={client.id}
                   to={`/coach/${client.id}/messages`}
-                  state={{ inbox: true }}
                   className="flex items-center gap-3 px-4 py-3.5 no-underline hover:bg-cream transition-colors"
                 >
                   <div className="min-w-0 flex-1">

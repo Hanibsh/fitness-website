@@ -1,6 +1,5 @@
 import { useState, useEffect, useRef } from 'react'
-import { Link, Outlet, useLocation, useNavigate, useParams } from 'react-router-dom'
-import { ArrowLeft } from 'lucide-react'
+import { Outlet, useNavigate, useParams } from 'react-router-dom'
 import { useProgramsState } from '../lib/useProgramsState'
 import { emptyProgram, scheduleMode, effectiveRotation, syncTwins } from '../lib/program'
 import { getDayAnnotations } from '../lib/workoutStore'
@@ -8,6 +7,7 @@ import { isLockedProgram } from '../lib/coachSync'
 import { useSplitHistory } from '../lib/useSplitHistory'
 import RateSplitModal from '../components/RateSplitModal'
 import { shouldAskReview } from '../lib/splitStats'
+import BackButton from '../components/BackButton'
 
 // Shell for ONE training split. Owns the split's data and hands it to whichever
 // level is showing: the overview (a card per day) at /split/:id, or one day's
@@ -23,7 +23,6 @@ import { shouldAskReview } from '../lib/splitStats'
 export default function SplitLayout() {
   const { id } = useParams()
   const navigate = useNavigate()
-  const { pathname } = useLocation()
   const { user, programsState, loading, saveProgram, addRoutine, duplicateRoutine, setActiveRoutine, deleteRoutine } = useProgramsState()
   const isNew = id === 'new'
   const creatingRef = useRef(false)
@@ -42,12 +41,6 @@ export default function SplitLayout() {
       navigate(`/split/${program.id}`, { replace: true })
     }
   }, [isNew, loading, addRoutine, navigate])
-
-  // No ScrollRestoration in this app, so moving between levels would otherwise
-  // keep the offset — tapping day 5 landed you halfway down the day page.
-  useEffect(() => {
-    window.scrollTo(0, 0)
-  }, [pathname])
 
   const program = programsState.programs.find((p) => p.id === id) || null
   const isActive = !!program && program.id === programsState.activeId
@@ -84,11 +77,7 @@ export default function SplitLayout() {
   const pointerIndex = program && program.days.length ? effectiveRotation(program, { annotations: dayAnnotations }).index : -1
   const highlightIndex = isWeekly ? todayWeekdayIndex : pointerIndex
 
-  const backLink = (
-    <Link to="/programs" className="inline-flex items-center gap-1.5 text-text-muted hover:text-text-primary no-underline text-[13px] mb-10 transition-colors">
-      <ArrowLeft className="w-3.5 h-3.5" /> Back to programs
-    </Link>
-  )
+  const backLink = <BackButton />
 
   // Still loading, or on /split/new mid-create (the effect above is swapping the
   // URL to the real split) — show a spinner rather than a false "not found".

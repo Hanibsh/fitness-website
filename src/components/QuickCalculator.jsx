@@ -4,6 +4,7 @@ import { motion, AnimatePresence } from 'framer-motion'
 import { Calculator, X, Delete, ChevronDown } from 'lucide-react'
 import { OPEN_EVENT, TOGGLE_EVENT } from '../lib/calculator'
 import GlideSwitch from './GlideSwitch'
+import { useSlideCloses } from '../lib/swipeLayers'
 
 // A four-function calculator with a unit converter (a pair picker + toggle). Mounted once for
 // the whole app (App.jsx): on the log it sits as a bubble in the corner, for
@@ -204,6 +205,8 @@ export default function QuickCalculator({ bubble = false }) {
     document.addEventListener('keydown', onKey)
     return () => document.removeEventListener('keydown', onKey)
   }, [open, digit, dot, operator, equals, back, clear, close])
+
+  useSlideCloses(close, open)
 
   // Focus follows the toggle in both directions. On close it has to happen in
   // an effect, not in the handler: the bubble only mounts once `open` is false,

@@ -7,6 +7,7 @@ import ProgressView from './ProgressView'
 import { SplitDays } from './ChatCard'
 import { todayPlan } from '../lib/program'
 import { CHECKIN_QUESTIONS } from '../lib/checkins'
+import { useSlideCloses } from '../lib/swipeLayers'
 
 const TABS = [
   { value: 'progress', label: 'Progress' },
@@ -153,6 +154,7 @@ function MediaTab({ media, onOpen }) {
 export default function ChatProfile({ name, about, media, onClose }) {
   const [tab, setTab] = useState('progress')
   const [viewing, setViewing] = useState(null)
+  useSlideCloses(() => setViewing(null), !!viewing)
   const { sessions = [], bodyweight = [], weekly = [], annotations = [], checkins = [] } = about
 
   return (

@@ -2,7 +2,7 @@ import { useState, useEffect, useRef } from 'react'
 import Toggle from '../components/Toggle'
 import { motion } from 'framer-motion'
 import { Link, useLocation } from 'react-router-dom'
-import { ArrowLeft, LogOut, Users, FileInput } from 'lucide-react'
+import { LogOut, Users, FileInput } from 'lucide-react'
 import { useAuth } from '../lib/auth'
 import { fetchProfile, saveProfile } from '../lib/profile'
 import { validateNickname, NICKNAME_MAX } from '../lib/nickname'
@@ -33,7 +33,8 @@ import AuthModal from '../components/AuthModal'
 import CoachSection from '../components/CoachSection'
 import SaveButton from '../components/SaveButton'
 import HoldToDelete from '../components/HoldToDelete'
-import { useReturnLink } from '../lib/returnPath'
+import { useBlockSlide } from '../lib/swipeLayers'
+import BackButton from '../components/BackButton'
 
 const NOW_YEAR = new Date().getFullYear()
 const MIN_BIRTH_YEAR = NOW_YEAR - AGE_BOUNDS.max
@@ -61,11 +62,13 @@ export default function Account() {
   }
   // The coach this account is linked to, if any (null for nearly everyone).
   const { coach, stopCoaching } = useMyCoach()
-  const back = useReturnLink('account', { to: '/log', label: 'Back to workout log' })
   const [loading, setLoading] = useState(true)
   const [authOpen, setAuthOpen] = useState(false)
   const [saving, setSaving] = useState(false)
   const [saved, setSaved] = useState(false)
+  // Changed since it was loaded or saved: the slide back is off until it's saved.
+  const [unsaved, setUnsaved] = useState(false)
+  useBlockSlide(unsaved)
   const [error, setError] = useState('')
   // Whether the profile row failed to load. Saving is blocked while it's true:
   // this form posts every field at once, so saving from a form that fell back to
@@ -184,7 +187,10 @@ export default function Account() {
     return () => { cancelled = true }
   }, [user, reloadKey])
 
-  function edited() { if (saved) setSaved(false) }
+  function edited() {
+    if (saved) setSaved(false)
+    setUnsaved(true)
+  }
 
   // Every number on this page is stored in the system the unit implies (kg + cm,
   // or lbs + inches), so switching unit converts them rather than relabelling
@@ -264,6 +270,7 @@ export default function Account() {
       setNickname(nick.value)
       setAuthNickname(nick.value)
       setSaved(true)
+      setUnsaved(false)
       // A changed body fat is this week's measurement too — it joins the
       // Progress charts (lib/useWeeklyLog.js).
       const fat = bodyFat === '' ? null : Number(bodyFat)
@@ -350,10 +357,7 @@ export default function Account() {
   return (
     <div className="pt-28 pb-24 px-6">
       <div className="max-w-2xl mx-auto">
-        {/* Your name in the top bar opens this from any page — back goes there. */}
-        <Link to={back.to} state={back.state} className="inline-flex items-center gap-1.5 text-text-muted hover:text-text-primary no-underline text-[13px] mb-10 transition-colors">
-          <ArrowLeft className="w-3.5 h-3.5" /> {back.label}
-        </Link>
+        <BackButton />
 
         <motion.div initial={{ opacity: 0, y: 15 }} animate={{ opacity: 1, y: 0 }}>
           <h1 className="font-heading text-4xl font-medium text-text-primary mb-3">Your profile</h1>

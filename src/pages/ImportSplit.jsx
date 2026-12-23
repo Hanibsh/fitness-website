@@ -1,13 +1,12 @@
 import { useState } from 'react'
 import Toggle from '../components/Toggle'
 import { motion } from 'framer-motion'
-import { Link, useNavigate } from 'react-router-dom'
-import { ArrowLeft } from 'lucide-react'
+import { useNavigate } from 'react-router-dom'
 import ImportReview from '../components/ImportReview'
 import { useAuth } from '../lib/auth'
 import { useProgramsState } from '../lib/useProgramsState'
 import { saveProfile } from '../lib/profile'
-import { useReturnLink } from '../lib/returnPath'
+import BackButton from '../components/BackButton'
 
 // Bring an exported split back in — /import. The text someone was sent (or
 // exported themselves) becomes a split in their list, and, if they want, fills
@@ -18,8 +17,6 @@ export default function ImportSplit() {
   const { addRoutine, loading } = useProgramsState()
   const [makeActive, setMakeActive] = useState(true)
   const [error, setError] = useState('')
-  // Linked from Programs and the profile — back goes to whichever.
-  const back = useReturnLink('import', { to: '/programs', label: 'Back to programs' })
 
   async function importIt({ program, profile: patch }) {
     setError('')
@@ -44,9 +41,7 @@ export default function ImportSplit() {
   return (
     <div className="pt-28 pb-24 px-6">
       <div className="max-w-2xl mx-auto">
-        <Link to={back.to} state={back.state} className="inline-flex items-center gap-1.5 text-text-muted hover:text-text-primary no-underline text-[13px] mb-10 transition-colors">
-          <ArrowLeft className="w-3.5 h-3.5" /> {back.label}
-        </Link>
+        <BackButton />
 
         <motion.div initial={{ opacity: 0, y: 15 }} animate={{ opacity: 1, y: 0 }}>
           <h1 className="font-heading text-4xl font-medium text-text-primary mb-3">Import a split</h1>

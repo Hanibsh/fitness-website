@@ -1,5 +1,4 @@
-import { Link, useLocation, useOutletContext, useParams } from 'react-router-dom'
-import { ArrowLeft } from 'lucide-react'
+import { useOutletContext, useParams } from 'react-router-dom'
 import Chat from '../components/Chat'
 import { linkForCard } from '../lib/coach'
 import { withProgram } from '../lib/clients'
@@ -9,6 +8,7 @@ import { useLinkedClient } from '../lib/useClientData'
 import { useClientCheckins, useClientTargets } from '../lib/useCoachNotes'
 import { pickTargets } from '../lib/useDailyTargets'
 import { compareStoreKey } from '../lib/progress'
+import BackButton from '../components/BackButton'
 
 // The coach's chat with one linked client — /coach/:clientId/messages. The
 // programs written for them are there to share; a split they share can be
@@ -23,8 +23,6 @@ export default function ClientMessages() {
   const checkins = useClientCheckins(state === 'linked' ? link.client_id : null)
   const { targets } = useClientTargets(state === 'linked' ? link.client_id : null)
   const name = client?.name || 'Client'
-  // Opened from the inbox: back goes to the inbox.
-  const fromInbox = !!useLocation().state?.inbox
   // Signed out, only the dev sample gets here (CoachLayout's gate).
   const coachId = user?.id || DEV_COACH_ID
 
@@ -59,12 +57,7 @@ export default function ClientMessages() {
 
   return (
     <>
-      <Link
-        to={fromInbox ? '/coach/messages' : client ? `/coach/${client.id}` : '/coach'}
-        className="inline-flex items-center gap-1.5 text-text-muted hover:text-text-primary no-underline text-[13px] mb-6 transition-colors"
-      >
-        <ArrowLeft className="w-3.5 h-3.5" /> {fromInbox ? 'All messages' : client ? `Back to ${name}` : 'All clients'}
-      </Link>
+      <BackButton />
       {state === 'linked' ? (
         // -mb-24 cancels the coach frame's bottom padding, so the composer
         // sits on the bottom edge rather than floating above a gap.

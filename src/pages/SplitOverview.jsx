@@ -2,7 +2,7 @@ import { useState, useMemo } from 'react'
 import GlideSwitch from '../components/GlideSwitch'
 import { motion } from 'framer-motion'
 import { Link, useNavigate, useOutletContext } from 'react-router-dom'
-import { ArrowLeft, Plus, X, Dumbbell, Moon, Trash2, Locate, FileOutput, Copy, TrendingUp } from 'lucide-react'
+import { Plus, X, Dumbbell, Moon, Trash2, Locate, FileOutput, Copy, TrendingUp } from 'lucide-react'
 import SlideClosed from '../components/SlideClosed'
 import ConfirmModal from '../components/ConfirmModal'
 import ExportModal from '../components/ExportModal'
@@ -19,6 +19,7 @@ import MiniStat from '../components/MiniStat'
 import SeeAllLink from '../components/SeeAllLink'
 import { splitStats, spanLabel } from '../lib/splitStats'
 import { getUnit } from '../lib/workoutStore'
+import BackButton from '../components/BackButton'
 
 const WEEKDAY_NAMES = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday']
 
@@ -105,7 +106,7 @@ function HowItWentCard({ program, isActive, splitHistory, to }) {
 export default function SplitOverview() {
   const {
     program, update, isActive, setActiveRoutine, deleteRoutine, isWeekly, todayWeekdayIndex, pointerIndex, highlightIndex,
-    mode = 'own', client = null, basePath = `/split/${program.id}`, listPath = '/programs', listLabel = 'Back to programs',
+    mode = 'own', client = null, basePath = `/split/${program.id}`, listPath = '/programs',
     locked = false, duplicateRoutine = null, liveOnAccount = false, splitHistory = null,
   } = useOutletContext()
   const own = mode !== 'client'
@@ -125,7 +126,7 @@ export default function SplitOverview() {
 
   function handleDelete() {
     deleteRoutine(program.id)
-    navigate(listPath)
+    navigate(listPath, { replace: true })
   }
 
   function makeOwnCopy() {
@@ -135,9 +136,7 @@ export default function SplitOverview() {
 
   return (
     <>
-      <Link to={listPath} className="inline-flex items-center gap-1.5 text-text-muted hover:text-text-primary no-underline text-[13px] mb-10 transition-colors">
-        <ArrowLeft className="w-3.5 h-3.5" /> {listLabel}
-      </Link>
+      <BackButton />
 
       <motion.div initial={{ opacity: 0, y: 15 }} animate={{ opacity: 1, y: 0 }}>
         {/* Split header */}

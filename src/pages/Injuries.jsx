@@ -1,4 +1,4 @@
-import { useState, useMemo } from 'react'
+import { useState, useMemo, useEffect } from 'react'
 import { motion } from 'framer-motion'
 import { Link, useParams, useNavigate, useLocation } from 'react-router-dom'
 import { Bandage, Plus, Pencil, Trash2, Check, X, TrendingDown, TrendingUp, Minus, HeartPulse } from 'lucide-react'
@@ -24,6 +24,8 @@ import InjuryForm from '../components/InjuryForm'
 import SlideClosed from '../components/SlideClosed'
 import ConfirmModal from '../components/ConfirmModal'
 import SearchField from '../components/SearchField'
+import BackButton from '../components/BackButton'
+import { markGone } from '../lib/back'
 
 const POOL = exercisesDb.exercises
 
@@ -562,7 +564,7 @@ function InjuryDetail({ injury, save, remove, checkin, logRehab, unlogRehab }) {
           title="Delete this injury?"
           message="Its check-ins, rehab log and the movements you've judged go with it. This can't be undone."
           confirmLabel="Delete"
-          onConfirm={async () => { await remove(injury.id); navigate('/injuries') }}
+          onConfirm={async () => { await remove(injury.id); markGone(`/injuries/${injury.id}`); navigate('/injuries', { replace: true }) }}
           onClose={() => setConfirmDelete(false)}
         />
       )}
@@ -575,27 +577,24 @@ function InjuryDetail({ injury, save, remove, checkin, logRehab, unlogRehab }) {
 export default function Injuries() {
   const { id } = useParams()
   const location = useLocation()
+  const navigate = useNavigate()
   const { injuries, loading, save, remove, checkin, logRehab, unlogRehab } = useInjuries()
   // The logger sends people here with the form already open when they pick
   // "something new" while ending a session — they've just told us they're hurt,
   // so making them find the button again would be asking twice.
   const [creating, setCreating] = useState(!!location.state?.newInjury)
+  // Once: coming back here later mustn't open the form again.
+  useEffect(() => {
+    if (location.state?.newInjury) navigate(location.pathname, { replace: true })
+  }, [location, navigate])
 
   const injury = id ? injuries.find((i) => i.id === id) : null
 
   return (
     <div className="pt-28 pb-24 px-4 sm:px-6">
       <div data-slide-page className="max-w-3xl mx-auto">
+        <BackButton />
         <LogTabs active="/injuries" />
-
-        {id && (
-          <Link
-            to="/injuries"
-            className="inline-flex items-center gap-1.5 text-[13px] text-text-muted hover:text-text-primary no-underline mb-6"
-          >
-            ← All injuries
-          </Link>
-        )}
 
         {!id && (
           <>
@@ -613,7 +612,7 @@ export default function Injuries() {
           ) : id && !injury ? (
             <Card>
               <p className="text-[13px] text-text-muted">
-                That injury isn’t here any more. <Link to="/injuries" className="text-text-primary">Back to the list</Link>.
+                That injury isn’t here any more.
               </p>
             </Card>
           ) : injury ? (

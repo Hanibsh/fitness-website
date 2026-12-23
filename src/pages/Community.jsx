@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
-import { ArrowLeft, Plus, X, Loader2 } from 'lucide-react'
+import { Plus, X, Loader2 } from 'lucide-react'
 import PostCard from '../components/PostCard'
 import SlideClosed from '../components/SlideClosed'
 import SharePickers, { ShareMenu, cardMenuItems } from '../components/SharePickers'
@@ -12,6 +12,7 @@ import { cardLabel, copyOfSharedSplit } from '../lib/chatCards'
 import { saveProfile } from '../lib/profile'
 import { getHistory, getUnit } from '../lib/workoutStore'
 import { fetchRemoteHistory } from '../lib/workoutRemote'
+import BackButton from '../components/BackButton'
 
 // The name others see, asked for before a first post or comment — the feed
 // never shows an email.
@@ -256,29 +257,19 @@ export default function Community() {
   const location = useLocation()
   const navigate = useNavigate()
   const access = useCommunityAccess()
-  const back = location.state?.backTo ? location.state : null
   // Kept once, then cleared from the history entry so a reload doesn't attach
   // it again.
   const [attach] = useState(() => location.state?.attach || null)
   useEffect(() => {
     if (location.state?.attach) {
-      const { attach: _sent, ...rest } = location.state
-      navigate(location.pathname, { replace: true, state: rest })
+      navigate(location.pathname, { replace: true })
     }
   }, [location, navigate])
 
   return (
     <div className="pt-24 pb-20 px-6">
       <div data-slide-page className="max-w-2xl mx-auto">
-        {back && (
-          <Link
-            to={back.backTo}
-            state={back.backState}
-            className="inline-flex items-center gap-1.5 text-text-muted hover:text-text-primary no-underline text-[13px] mb-6 transition-colors"
-          >
-            <ArrowLeft className="w-3.5 h-3.5" /> {back.backLabel}
-          </Link>
-        )}
+        <BackButton />
         <h1 className="font-heading text-3xl font-medium text-text-primary mb-1">Community</h1>
         {access.devBoth && (
           <p className="text-[12px] text-text-light mb-1">

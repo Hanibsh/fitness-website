@@ -105,7 +105,7 @@ export default function Exercises() {
                 <p className="text-text-light text-[12px] mb-4">
                   {list.length} {list.length === 1 ? 'exercise' : 'exercises'}
                 </p>
-                <ExerciseGrid rows={list} mine={mine} backLabel="Exercise bank" />
+                <ExerciseGrid rows={list} mine={mine} />
               </>
             ) : (
               <p className="text-text-muted text-[14px] text-center py-10">
@@ -123,7 +123,7 @@ export default function Exercises() {
                 <h2 className="font-heading text-lg font-medium text-text-primary mb-4">
                   {category} <span className="text-text-light text-sm font-normal">· {rows.length}</span>
                 </h2>
-                <ExerciseGrid rows={rows} mine={mine} backLabel="Exercise bank" />
+                <ExerciseGrid rows={rows} mine={mine} />
               </section>
             ))
           ) : (

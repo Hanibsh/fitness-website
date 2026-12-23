@@ -2,7 +2,7 @@ import { useState, useEffect, useMemo } from 'react'
 import GlideSwitch from '../components/GlideSwitch'
 import { motion } from 'framer-motion'
 import { Link, useNavigate } from 'react-router-dom'
-import { ArrowLeft, CalendarDays, X, BatteryCharging, Pencil, Trash2, Bandage } from 'lucide-react'
+import { CalendarDays, X, BatteryCharging, Pencil, Trash2, Bandage } from 'lucide-react'
 import { useAuth } from '../lib/auth'
 import { useSessionComments } from '../lib/useCoachNotes'
 import {
@@ -24,6 +24,7 @@ import SessionSummary from '../components/SessionSummary'
 import SendToCoachButton from '../components/SendToCoachButton'
 import ShareToCommunityButton from '../components/ShareToCommunityButton'
 import { workoutCard } from '../lib/chatCards'
+import BackButton from '../components/BackButton'
 
 const SUMMARY_RANGES = [
   { days: 7, label: 'Week' },
@@ -207,6 +208,7 @@ export default function CalendarPage() {
     return (
       <div className="pt-28 pb-24 px-6">
         <div className="max-w-3xl mx-auto">
+          <BackButton />
           <p className="text-[13px] text-text-muted">Loading…</p>
         </div>
       </div>
@@ -216,9 +218,7 @@ export default function CalendarPage() {
   return (
     <div className="pt-28 pb-24 px-6">
       <div className="max-w-3xl mx-auto">
-        <Link to="/dashboard" className="inline-flex items-center gap-1.5 text-text-muted hover:text-text-primary no-underline text-[13px] mb-6 transition-colors">
-          <ArrowLeft className="w-3.5 h-3.5" /> Back to dashboard
-        </Link>
+        <BackButton />
 
         {/* A break now counts skipped days too, not just marked-off ones, so hold
             the banner back until it's actually a layoff — a day or two away from
@@ -268,8 +268,6 @@ export default function CalendarPage() {
                   onCheckin={(injury, pain) => checkin(injury, pain, { date: noonOf(selectedDay.date.getTime()) })}
                   dateFormat={fullDate}
                   onOpenSummary={setSummarySession}
-                  backTo="/calendar"
-                  backLabel="Calendar"
                 />
 
                 {/* annotation editor — independent of the workout(s) above */}
@@ -384,11 +382,9 @@ export default function CalendarPage() {
                   makeCard={() => workoutCard(summarySession, sessions, summarySession.unit || 'kg')}
                   coachId={sessionComments.coachId}
                   coachName={sessionComments.coachName}
-                  backLabel="Calendar"
                 />
                 <ShareToCommunityButton
                   makeCard={() => workoutCard(summarySession, sessions, summarySession.unit || 'kg')}
-                  backLabel="Calendar"
                 />
                 <button
                   onClick={() => editDaySession(summarySession)}

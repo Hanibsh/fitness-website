@@ -43,7 +43,6 @@ export default function ExerciseCardBack({ exercise, onBack }) {
         </button>
         <Link
           to={`/exercises/${exercise.id}`}
-          state={{ backTo: '/log', backLabel: 'Back to log' }}
           className="inline-flex items-center gap-1 min-h-[44px] -my-2 text-[12px] text-text-primary no-underline hover:text-accent-hover"
         >
           Full page <ArrowRight className="w-3.5 h-3.5" />

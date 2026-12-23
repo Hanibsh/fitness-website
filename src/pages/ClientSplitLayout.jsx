@@ -1,10 +1,11 @@
 import { useEffect, useRef } from 'react'
-import { Link, Outlet, useOutletContext, useParams } from 'react-router-dom'
-import { ArrowLeft } from 'lucide-react'
+import { Outlet, useOutletContext, useParams } from 'react-router-dom'
 import { scheduleMode, syncTwins } from '../lib/program'
 import { withProgram, withoutProgram } from '../lib/clients'
 import { InjuryScope } from '../lib/useInjuries'
 import { useLinkedClient } from '../lib/useClientData'
+import BackButton from '../components/BackButton'
+import { markGone } from '../lib/back'
 
 // One of a client's programs, in the SAME editor as your own splits
 // (SplitOverview + SplitDay). This layout is SplitLayout's twin: it hands those
@@ -33,9 +34,7 @@ export default function ClientSplitLayout() {
   if (!client || !program) {
     return (
       <>
-        <Link to={client ? `/coach/${client.id}` : '/coach'} className="inline-flex items-center gap-1.5 text-text-muted hover:text-text-primary no-underline text-[13px] mb-10 transition-colors">
-          <ArrowLeft className="w-3.5 h-3.5" /> {client ? `Back to ${client.name}` : 'All clients'}
-        </Link>
+        <BackButton />
         <p className="text-[13px] text-text-muted">That program couldn’t be found — it may have been deleted.</p>
       </>
     )
@@ -64,6 +63,7 @@ export default function ClientSplitLayout() {
           deleteRoutine: (programId) => {
             if (sent[programId]) unsend(programId).catch(() => {})
             updateClient(client.id, (c) => withoutProgram(c, programId), { now: true })
+            markGone(`/coach/${client.id}/split/${programId}`)
           },
           isWeekly: scheduleMode(program) === 'weekly',
           // Nothing is "today" on someone else's plan.
@@ -75,7 +75,6 @@ export default function ClientSplitLayout() {
           liveOnAccount: !!sent[program.id],
           basePath: `/coach/${client.id}/split/${program.id}`,
           listPath: `/coach/${client.id}`,
-          listLabel: `Back to ${client.name || 'client'}`,
         }}
       />
     </InjuryScope.Provider>

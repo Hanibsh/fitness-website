@@ -4,6 +4,7 @@ import { motion, AnimatePresence } from 'framer-motion'
 import { Timer, X, RotateCcw } from 'lucide-react'
 import { formatRest, REST_STALE_SEC } from '../lib/workoutStats'
 import { formatDuration } from '../lib/dashboard'
+import { useSlideCloses } from '../lib/swipeLayers'
 
 // The rest clock, as a bubble in the corner of the log.
 //
@@ -108,6 +109,8 @@ export default function RestTimer({
     document.addEventListener('keydown', onKey)
     return () => document.removeEventListener('keydown', onKey)
   }, [open, close])
+
+  useSlideCloses(close, open)
 
   // Focus follows the toggle both ways. On close it has to happen in an effect:
   // the bubble only mounts once `open` is false, so the ref is still null while

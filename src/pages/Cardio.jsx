@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { ArrowLeft, ChevronLeft, ChevronRight, ChevronDown, HeartPulse, BarChart3, Activity, List } from 'lucide-react'
+import { ChevronLeft, ChevronRight, ChevronDown, HeartPulse, BarChart3, Activity, List } from 'lucide-react'
 import Card from '../components/Card'
 import GlideSwitch from '../components/GlideSwitch'
 import SectionHeading from '../components/SectionHeading'
@@ -18,6 +18,7 @@ import { W, niceScale, useChartAxis, labelWidth } from '../lib/chartAxis'
 import { weeklyCardio } from '../lib/cardioPlan'
 import { scheduleMode } from '../lib/program'
 import { formatDuration } from '../lib/cardio'
+import BackButton from '../components/BackButton'
 
 // Your cardio in full — /cardio, opened from the dashboard's Cardio card:
 // any week's totals, bars over a chosen range, each activity's share, and
@@ -269,9 +270,7 @@ function Shell({ children }) {
   return (
     <div className="pt-24 pb-24 px-6">
       <div className="max-w-2xl mx-auto">
-        <Link to="/" className="inline-flex items-center gap-1.5 text-text-muted hover:text-text-primary no-underline text-[13px] mb-6 transition-colors">
-          <ArrowLeft className="w-3.5 h-3.5" /> Dashboard
-        </Link>
+        <BackButton />
         <h1 className="font-heading text-3xl sm:text-4xl font-medium text-text-primary mb-6">Cardio</h1>
         {children}
       </div>

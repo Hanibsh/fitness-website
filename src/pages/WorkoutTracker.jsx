@@ -108,6 +108,8 @@ import SplitSyncModal from '../components/SplitSyncModal'
 import ChangeTodayDay, { SwapDayButton } from '../components/ChangeTodayDay'
 import { formatDuration } from '../lib/dashboard'
 import { adviseTraining } from '../lib/advisor'
+import BackButton from '../components/BackButton'
+import { useSlideCloses } from '../lib/swipeLayers'
 
 // Columns: set no. (its menu: type, L/R split, remove) · weight · reps · RIR ·
 // done tick. Remove and the L/R toggle used to be two more 18px columns beside
@@ -544,6 +546,7 @@ export default function WorkoutTracker() {
   const [unit, setUnit] = useState(() => getUnit())
   const [openSession, setOpenSession] = useState(null)
   const [supersetMenuFor, setSupersetMenuFor] = useState(null)
+  useSlideCloses(() => setSupersetMenuFor(null), supersetMenuFor !== null)
   const [noteOpenFor, setNoteOpenFor] = useState(() => new Set())
   const [substituteFor, setSubstituteFor] = useState(null)
   // Cards showing their back (the exercise library summary) instead of sets.
@@ -3358,6 +3361,7 @@ export default function WorkoutTracker() {
   return (
     <div className="pt-28 pb-24 px-4 sm:px-6">
       <div data-slide-page className="max-w-2xl mx-auto">
+        <BackButton />
         <LogTabs active="/log" />
 
         <motion.div initial={{ opacity: 0, y: 15 }} animate={{ opacity: 1, y: 0 }}>
@@ -3964,11 +3968,9 @@ export default function WorkoutTracker() {
                                   makeCard={() => workoutCard(session, sortedHistory, unit)}
                                   coachId={sessionComments.coachId}
                                   coachName={sessionComments.coachName}
-                                  backLabel="Log"
                                 />
                                 <ShareToCommunityButton
                                   makeCard={() => workoutCard(session, sortedHistory, unit)}
-                                  backLabel="Log"
                                 />
                                 <button
                                   onClick={() => editSession(session)}

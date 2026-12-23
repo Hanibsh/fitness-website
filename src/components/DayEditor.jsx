@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react'
 import Toggle from './Toggle'
-import { Link, useLocation } from 'react-router-dom'
+import { Link } from 'react-router-dom'
 import { X, StickyNote, Repeat, Link2, BookOpen, Route, Pin, PinOff, Plus, Activity } from 'lucide-react'
 import ExercisePicker from './ExercisePicker'
 import SlotSwapPanel from './SlotSwapPanel'
@@ -73,7 +73,6 @@ export default function DayEditor({
   weightKg = null,
   cardioOnly = false,
 }) {
-  const { pathname, state } = useLocation()
   const sharedNotes = notes === 'shared'
   const [noteOpenFor, setNoteOpenFor] = useState(() => new Set())
   const [swapOpenFor, setSwapOpenFor] = useState(null)
@@ -367,16 +366,11 @@ export default function DayEditor({
                     <span className="text-[10px] leading-none whitespace-nowrap">{limbWords(isLowerBody(ex), !!ex.unilateral)}</span>
                   </button>
                 )}
-                {/* Straight into the bank entry for this movement. `state` tells
-                    that page to come back HERE rather than to the bank's index —
-                    and carries THIS page's own back target along for the return
-                    trip, so a detour through the bank doesn't strand you in the
-                    split. Omitted for custom movements and cardio, which have no
-                    entry to open. */}
+                {/* Straight into the bank entry for this movement. Omitted for
+                    custom movements and cardio, which have none to open. */}
                 {learnMore && bankId && !openSlot && (
                   <Link
                     to={`/exercises/${bankId}`}
-                    state={{ backTo: pathname, backLabel: day.name || 'this day', backState: state }}
                     aria-label={`Learn more about ${ex.name}`}
                     title="Learn more"
                     className="ml-auto inline-flex items-center gap-1 text-[11px] text-text-muted hover:text-text-primary no-underline px-1 py-1 transition-colors"

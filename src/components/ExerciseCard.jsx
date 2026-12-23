@@ -24,8 +24,8 @@ function SetsRibbon({ sets }) {
 
 // Compact card for one exercise in the bank (browse landing, hubs, search).
 // `logged`: this exercise's entry from lib/loggedExercises.js, if it was ever
-// done. `state`: where its page's back link returns to.
-function ExerciseCard({ e, logged = null, favourite = false, onFavourite, state }) {
+// done.
+function ExerciseCard({ e, logged = null, favourite = false, onFavourite }) {
   const tags = badges(e)
   const line = loggedLine(logged)
   const sets = logged?.sets || 0
@@ -33,7 +33,6 @@ function ExerciseCard({ e, logged = null, favourite = false, onFavourite, state 
     <div className="relative">
       <Link
         to={`/exercises/${e.id}`}
-        state={state}
         className="relative block h-full bg-white border border-border rounded-xl p-4 no-underline hover:border-border-hover transition-all group"
       >
         <h3 className={`font-heading text-[14px] font-medium text-text-primary group-hover:text-accent-hover transition-colors leading-snug ${sets ? 'pr-[72px]' : 'pr-7'}`}>

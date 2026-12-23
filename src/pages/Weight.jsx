@@ -1,6 +1,4 @@
 import { useEffect, useMemo, useState } from 'react'
-import { Link } from 'react-router-dom'
-import { ArrowLeft } from 'lucide-react'
 import BodyweightTracker from '../components/BodyweightTracker'
 import { useAuth } from '../lib/auth'
 import { getHistory, getUnit } from '../lib/workoutStore'
@@ -10,6 +8,7 @@ import { useWeeklyLog } from '../lib/useWeeklyLog'
 import { useDailyTargets, pickTargets } from '../lib/useDailyTargets'
 import { useMyCoach } from '../lib/useMyCoach'
 import { useFromCoach } from '../lib/useCoachNotes'
+import BackButton from '../components/BackButton'
 
 // Weight & food in full — /weight, opened from the dashboard's weight card.
 // A real page (it was a pop-up) so swiping back returns to the dashboard.
@@ -36,9 +35,7 @@ export default function Weight() {
   return (
     <div className="pt-24 pb-24 px-6">
       <div data-slide-page className="max-w-2xl mx-auto">
-        <Link to="/" className="inline-flex items-center gap-1.5 text-text-muted hover:text-text-primary no-underline text-[13px] mb-6 transition-colors">
-          <ArrowLeft className="w-3.5 h-3.5" /> Dashboard
-        </Link>
+        <BackButton />
         <h1 className="font-heading text-3xl sm:text-4xl font-medium text-text-primary mb-6">
           {weekly.enabled ? 'Weight & food' : 'Bodyweight'}
         </h1>

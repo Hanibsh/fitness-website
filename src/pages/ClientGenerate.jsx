@@ -1,10 +1,10 @@
-import { Link, useNavigate, useOutletContext, useParams } from 'react-router-dom'
-import { ArrowLeft } from 'lucide-react'
+import { useNavigate, useOutletContext, useParams } from 'react-router-dom'
 import { motion } from 'framer-motion'
 import SplitWizard from '../components/SplitWizard'
 import { withProgram } from '../lib/clients'
 import { InjuryScope } from '../lib/useInjuries'
 import { useLinkedClient } from '../lib/useClientData'
+import BackButton from '../components/BackButton'
 
 // The split generator, writing for a client — /coach/:clientId/generate. Same
 // wizard as the Programs page's; the client's profile seeds it, and the program it
@@ -23,9 +23,7 @@ export default function ClientGenerate() {
   if (!client) {
     return (
       <>
-        <Link to="/coach" className="inline-flex items-center gap-1.5 text-text-muted hover:text-text-primary no-underline text-[13px] mb-10 transition-colors">
-          <ArrowLeft className="w-3.5 h-3.5" /> All clients
-        </Link>
+        <BackButton />
         <p className="text-[13px] text-text-muted">That client couldn’t be found — they may have been deleted.</p>
       </>
     )
@@ -42,9 +40,7 @@ export default function ClientGenerate() {
 
   return (
     <>
-      <Link to={`/coach/${client.id}`} className="inline-flex items-center gap-1.5 text-text-muted hover:text-text-primary no-underline text-[13px] mb-10 transition-colors">
-        <ArrowLeft className="w-3.5 h-3.5" /> Back to {client.name || 'client'}
-      </Link>
+      <BackButton />
       <motion.div initial={{ opacity: 0, y: 15 }} animate={{ opacity: 1, y: 0 }}>
         <h1 className="font-heading text-4xl font-medium text-text-primary mb-3 break-words">
           A program for {client.name || 'this client'}

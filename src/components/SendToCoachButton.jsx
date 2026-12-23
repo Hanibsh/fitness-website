@@ -1,4 +1,4 @@
-import { useNavigate, useLocation } from 'react-router-dom'
+import { useNavigate } from 'react-router-dom'
 import { Send } from 'lucide-react'
 
 // "Send to Leon": opens the chat with this thing (a lib/chatCards.js card)
@@ -6,15 +6,13 @@ import { Send } from 'lucide-react'
 // account — nothing renders without `coachId`.
 //
 // `makeCard` instead of `card` when building it costs something (a workout's
-// PRs), so it only runs on tap. The chat's back link returns here; `backState`
-// is this page's own router state, handed back on return.
-export default function SendToCoachButton({ card, makeCard, coachId, coachName = 'Leon', backLabel = 'Back', backState, variant = 'link' }) {
+// PRs), so it only runs on tap.
+export default function SendToCoachButton({ card, makeCard, coachId, coachName = 'Leon', variant = 'link' }) {
   const navigate = useNavigate()
-  const { pathname } = useLocation()
   if (!coachId) return null
 
   function open() {
-    navigate('/messages', { state: { attach: makeCard ? makeCard() : card, backTo: pathname, backLabel, backState } })
+    navigate('/messages', { state: { attach: makeCard ? makeCard() : card } })
   }
 
   if (variant === 'button') {

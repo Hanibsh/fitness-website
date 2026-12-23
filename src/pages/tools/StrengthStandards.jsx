@@ -1,6 +1,5 @@
 import { useState } from 'react'
 import { motion } from 'framer-motion'
-import { ArrowLeft } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import UnitHelp from '../../components/UnitHelp'
 import { SexSwitch, UnitSwitch } from '../../components/ToolSwitch'
@@ -11,6 +10,7 @@ import { convertMassText } from '../../lib/units'
 import { lifts, CATEGORY_ORDER, zoneColors5, zoneColors6, matchTier } from '../../lib/strengthStandards'
 import NumberWheel from '../../components/NumberWheel'
 import BodyweightWheel from '../../components/BodyweightWheel'
+import BackButton from '../../components/BackButton'
 
 const inputBounds = {
   bodyweight: { metric: { min: 20, max: 300 }, imperial: { min: 44, max: 660 } },
@@ -103,9 +103,7 @@ export default function StrengthStandards() {
   return (
     <div className="pt-28 pb-24 px-6">
       <div className="max-w-2xl mx-auto">
-        <Link to="/tools" className="inline-flex items-center gap-1.5 text-text-muted hover:text-text-primary no-underline text-[13px] mb-10 transition-colors">
-          <ArrowLeft className="w-3.5 h-3.5" /> Back to tools
-        </Link>
+        <BackButton />
 
         <motion.div initial={{ opacity: 0, y: 15 }} animate={{ opacity: 1, y: 0 }}>
           <h1 className="font-heading text-4xl font-medium text-text-primary mb-3">Strength standards</h1>

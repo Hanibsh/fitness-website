@@ -27,6 +27,7 @@ const NO_SELECT = { WebkitUserSelect: 'none', userSelect: 'none', WebkitTouchCal
 const TONE = { plain: 'bg-text-primary text-cream', destructive: 'bg-red-700 text-[#fff]' }
 
 let openRow = null // the one row that's open: its `stay`
+export const rowIsOpen = () => openRow !== null
 
 export default function SwipeRow({ actions = [], full = false, hold = '', className = '', bodyClass = '', children }) {
   const outer = useRef(null)

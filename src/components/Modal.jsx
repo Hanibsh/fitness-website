@@ -1,8 +1,10 @@
 import { useEffect } from 'react'
 import { createPortal } from 'react-dom'
 import { X } from 'lucide-react'
+import { useSlideCloses } from '../lib/swipeLayers'
 
 export default function Modal({ onClose, children, maxWidth = 'max-w-lg' }) {
+  useSlideCloses(onClose)
   useEffect(() => {
     const onKey = (e) => { if (e.key === 'Escape') onClose() }
     document.addEventListener('keydown', onKey)

@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { useLocation } from 'react-router-dom'
 import { useFavourites } from '../lib/useFavourites'
 import { useLoggedExercises } from '../lib/useLoggedExercises'
 import { sortMine } from '../lib/loggedExercises'
@@ -37,15 +36,12 @@ export function useMyExercises(view = '') {
   return { favourites, starred, logged, ready, order, onFavourite }
 }
 
-// Exercise cards in a grid. `mine`: useMyExercises. `backLabel`: what an
-// exercise's page calls the way back here, search and filters included.
-export default function ExerciseGrid({ rows, mine, backLabel }) {
-  const { pathname, search } = useLocation()
-  const state = useMemo(() => ({ backTo: pathname + search, backLabel }), [pathname, search, backLabel])
+// Exercise cards in a grid. `mine`: useMyExercises.
+export default function ExerciseGrid({ rows, mine }) {
   return (
     <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-3">
       {rows.map((e) => (
-        <ExerciseCard key={e.id} e={e} logged={mine.logged.get(e.id)} favourite={mine.favourites.has(e.id)} onFavourite={mine.onFavourite} state={state} />
+        <ExerciseCard key={e.id} e={e} logged={mine.logged.get(e.id)} favourite={mine.favourites.has(e.id)} onFavourite={mine.onFavourite} />
       ))}
     </div>
   )

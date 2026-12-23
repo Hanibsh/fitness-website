@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { motion } from 'framer-motion'
 import { Link, useNavigate } from 'react-router-dom'
-import { ArrowLeft, Play, CalendarPlus, Check, Sparkles } from 'lucide-react'
+import { Play, CalendarPlus, Check, Sparkles } from 'lucide-react'
 import { useAuth } from '../lib/auth'
 import { fetchProfile } from '../lib/profile'
 import { getHistory, getUnit } from '../lib/workoutStore'
@@ -15,6 +15,7 @@ import { appendDay, copyDay, emptyProgram, placeDay, scheduleMode } from '../lib
 import { dayStats, donutRows } from '../lib/planStats'
 import DayEditor from '../components/DayEditor'
 import MuscleDonut from '../components/MuscleDonut'
+import BackButton from '../components/BackButton'
 
 // Generate a session: the split generator's questions, for one workout. Picks
 // a kind of session (or lets the week pick — recommendSession), builds it with
@@ -125,9 +126,7 @@ export default function SessionGenerator() {
   return (
     <div className="pt-24 pb-24 px-4 sm:px-6">
       <div data-slide-page className="max-w-2xl mx-auto">
-        <Link to="/" className="inline-flex items-center gap-1.5 text-text-muted hover:text-text-primary no-underline text-[13px] mb-8 transition-colors">
-          <ArrowLeft className="w-3.5 h-3.5" /> Dashboard
-        </Link>
+        <BackButton />
         <motion.div initial={{ opacity: 0, y: 15 }} animate={{ opacity: 1, y: 0 }}>
           <h1 className="font-heading text-3xl sm:text-4xl font-medium text-text-primary mb-2 tracking-tight">Generate a session</h1>
           <p className="text-text-muted text-[14px] mb-8">One workout, built around your week.</p>

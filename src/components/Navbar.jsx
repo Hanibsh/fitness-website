@@ -13,6 +13,7 @@ import AuthModal from './AuthModal'
 import NavPill from './NavPill'
 import SwitchAccountModal from './SwitchAccountModal'
 import VersionBadge from './VersionBadge'
+import { useSlideCloses } from '../lib/swipeLayers'
 
 // `match` is every path a link stands for, so it stays lit across its whole
 // section: Programs over your splits, their days and Import — not only on its
@@ -46,6 +47,7 @@ function linkLabel(link, user, nickname) {
 
 export default function Navbar() {
   const [isOpen, setIsOpen] = useState(false)
+  useSlideCloses(() => setIsOpen(false), isOpen)
   const [authOpen, setAuthOpen] = useState(false)
   const [switchOpen, setSwitchOpen] = useState(false)
   const location = useLocation()

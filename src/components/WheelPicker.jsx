@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
+import { useSlideCloses } from '../lib/swipeLayers'
 
 // A box that opens a wheel picker: the phone-alarm kind, a column of numbers
 // you spin until the one you want sits in the middle band.
@@ -141,6 +142,7 @@ function WheelPopup({ anchor, title, columns, onDone, onCancel, onClear }) {
   // each time. Read them through a ref so the listeners bind once.
   const cb = useRef({})
   cb.current = { onDone, onCancel }
+  useSlideCloses(() => onDone(picks.current)) // same as a tap outside
 
   useEffect(() => {
     const onKey = (e) => {

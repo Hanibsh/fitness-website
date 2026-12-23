@@ -107,12 +107,7 @@ function InjuryRow({ injury, date, onCheckin }) {
 // and one way in. Editing and deleting used to sit here as icon buttons next to
 // a card body that ALSO went to the editor; both now live on the summary card,
 // so this panel says what the day was and the card is where you act on it.
-//
-// `backTo`/`backLabel` are where the split's day page should send you when you
-// open one from here. Without them it offers its own parent — the split
-// overview — which on the dashboard means one tap in and four taps back out.
-// The day page falls back to that parent, so a hard reload still has an exit.
-export default function CalendarDayPanel({ selectedDay, program, annotations = [], sessions = [], injuries = [], onCheckin, dateFormat, onOpenSummary, backTo, backLabel }) {
+export default function CalendarDayPanel({ selectedDay, program, annotations = [], sessions = [], injuries = [], onCheckin, dateFormat, onOpenSummary }) {
   if (!selectedDay) return null
 
   const { date } = selectedDay
@@ -122,7 +117,6 @@ export default function CalendarDayPanel({ selectedDay, program, annotations = [
   const dayInjuries = injuriesOnDay(injuries, date.getTime())
   const state = dayStatusForDate(program, date.getTime(), { sessions, annotations })
   const dayHref = program && state.day ? `/split/${program.id}/day/${state.day.id}` : null
-  const backState = backTo ? { backTo, backLabel } : undefined
 
   // Straight into the logger with this day's plan already loaded. Today starts
   // now; a day you missed is logged against the date it was missed on, so the
@@ -179,7 +173,7 @@ export default function CalendarDayPanel({ selectedDay, program, annotations = [
                     {/* Only when the session could be traced back to a split day
                         — dayForSession answers null rather than guessing. */}
                     {dayHref && (
-                      <Link to={dayHref} state={backState} className="text-text-muted hover:text-text-primary no-underline">
+                      <Link to={dayHref} className="text-text-muted hover:text-text-primary no-underline">
                         View this day in your split →
                       </Link>
                     )}
@@ -203,7 +197,6 @@ export default function CalendarDayPanel({ selectedDay, program, annotations = [
         <DayCard
           stats={state.day && hasPlannedWork(state.day) ? dayStats(state.day) : null}
           to={state.status === 'rest' && !restWithCardio ? undefined : dayHref || undefined}
-          linkState={backState}
           linkLabel={`Open ${state.day?.name || 'this day'} in your split`}
           footer={
             startState ? (

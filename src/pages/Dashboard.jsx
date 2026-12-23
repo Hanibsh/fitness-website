@@ -754,8 +754,6 @@ export default function Dashboard() {
         injuries={injuries}
         onCheckin={(injury, pain) => checkinInjury(injury, pain, { date: selectedDay.date.getTime() })}
         onOpenSummary={setSummarySession}
-        backTo="/"
-        backLabel="Dashboard"
       />
     </Card>
     </div>
@@ -1674,11 +1672,9 @@ export default function Dashboard() {
                 makeCard={() => workoutCard(summarySession, sessions, unit)}
                 coachId={coach?.coach_id}
                 coachName={coach?.coach_name}
-                backLabel="Dashboard"
               />
               <ShareToCommunityButton
                 makeCard={() => workoutCard(summarySession, sessions, unit)}
-                backLabel="Dashboard"
               />
               <button
                 onClick={() => editDaySession(summarySession)}

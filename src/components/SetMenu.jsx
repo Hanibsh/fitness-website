@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { Check } from 'lucide-react'
+import { useSlideCloses } from '../lib/swipeLayers'
 
 // A set's number is its menu: set type, the left/right split, and Remove.
 // Remove used to be an 18px X beside the done tick — the button you hit
@@ -14,6 +15,7 @@ export default function SetMenu({ label, ariaLabel, items, className = '', butto
   const [open, setOpen] = useState(false)
   const buttonRef = useRef(null)
   const menuRef = useRef(null)
+  useSlideCloses(() => setOpen(false), open)
 
   useEffect(() => {
     if (!open) return

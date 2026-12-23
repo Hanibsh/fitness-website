@@ -1,13 +1,13 @@
 import { useEffect, useMemo, useState } from 'react'
 import { motion } from 'framer-motion'
 import { Link, useNavigate, useOutletContext } from 'react-router-dom'
-import { ArrowLeft, Plus, ChevronRight, Users, TrendingUp, TrendingDown, Minus } from 'lucide-react'
+import { Plus, ChevronRight, Users, TrendingUp, TrendingDown, Minus } from 'lucide-react'
 import StatusChip from '../components/StatusChip'
 import JoinLinkCard from '../components/JoinLinkCard'
 import { createClient, CLIENT_NAME_MAX, CLIENT_STATUSES, clientStatus } from '../lib/clients'
 import { linkForCard, fetchClientSummaries, SUMMARY_DAYS } from '../lib/coach'
 import { lastWorkoutLabel, noTrainingFlag, weightTrend } from '../lib/coachStats'
-import { useReturnLink } from '../lib/returnPath'
+import BackButton from '../components/BackButton'
 
 const TREND_ICON = { up: TrendingUp, down: TrendingDown, flat: Minus }
 // Active clients first, then paused, then ended; the list's own order within.
@@ -33,7 +33,6 @@ export default function Clients() {
   }
 
   // In the top bar on every page, so "back" is wherever you opened it from.
-  const back = useReturnLink('coach', { to: '/', label: 'Back to dashboard' })
 
   const linkedIds = useMemo(() => {
     const map = {}
@@ -89,9 +88,7 @@ export default function Clients() {
 
   return (
     <>
-      <Link to={back.to} state={back.state} className="inline-flex items-center gap-1.5 text-text-muted hover:text-text-primary no-underline text-[13px] mb-10 transition-colors">
-        <ArrowLeft className="w-3.5 h-3.5" /> {back.label}
-      </Link>
+      <BackButton />
 
       <motion.div initial={{ opacity: 0, y: 15 }} animate={{ opacity: 1, y: 0 }}>
         <h1 className="font-heading text-4xl font-medium text-text-primary mb-3">Clients</h1>

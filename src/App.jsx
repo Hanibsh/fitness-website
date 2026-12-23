@@ -2,11 +2,12 @@ import { lazy, Suspense, useEffect, useLayoutEffect } from 'react'
 import { Routes, Route, Navigate, useParams, useNavigate, useLocation, useNavigationType } from 'react-router-dom'
 import Navbar from './components/Navbar'
 import PullToRefresh from './components/PullToRefresh'
+import SwipeBack from './components/SwipeBack'
 import Home from './pages/Home'
 import InstallPrompt from './components/InstallPrompt'
 import QuickCalculator from './components/QuickCalculator'
 import { useAuth } from './lib/auth'
-import { useTrackReturnPaths } from './lib/returnPath'
+import { isChat, useTrackTrail } from './lib/back'
 import { pendingInvite, forgetInvite } from './lib/pendingInvite'
 
 // Every page except the landing page is lazy-loaded so first paint doesn't
@@ -78,24 +79,22 @@ function useResumeInvite(user) {
 
 // Every page you open starts at the top (2026-12-20) — without this the
 // browser kept the last page's offset, so "See all" from low on the dashboard
-// opened Cardio near its bottom. Back/forward (POP) is left to the browser so
-// you return to where you were. Chats open at the newest message, and a link
+// opened Cardio near its bottom. Back/forward (POP) returns you to where you
+// were (lib/back.js). Chats open at the newest message, and a link
 // to a section (/account#dashboard) jumps there, so both are left alone.
-const CHAT = /^\/messages$|^\/coach\/[^/]+\/messages$/
 function useScrollTopOnNavigate() {
   const { pathname, hash } = useLocation()
   const type = useNavigationType()
   useLayoutEffect(() => {
-    if (type === 'POP' || hash || CHAT.test(pathname)) return
+    if (type === 'POP' || hash || isChat(pathname)) return
     window.scrollTo(0, 0)
   }, [pathname]) // eslint-disable-line react-hooks/exhaustive-deps
 }
 
 function App() {
   const { user, loading } = useAuth()
-  // Remembers where you were before opening a page that's a tap away from
-  // everywhere (Clients, your profile, Import), so its back link returns there.
-  useTrackReturnPaths()
+  // Which page each step of the history was, so Back knows where to go.
+  useTrackTrail(user?.id ?? null)
   useResumeInvite(user)
   useScrollTopOnNavigate()
   const { pathname } = useLocation()
@@ -175,6 +174,7 @@ function App() {
       </Suspense>
       <InstallPrompt />
       <PullToRefresh />
+      <SwipeBack />
       {/* One calculator for the whole app: a corner bubble on the log, the
           navbar icon and the Tools card everywhere (lib/calculator.js). */}
       <QuickCalculator bubble={pathname === '/log'} />

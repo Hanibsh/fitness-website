@@ -1,6 +1,6 @@
 import { motion } from 'framer-motion'
-import { Link, useLocation, useOutletContext, useParams } from 'react-router-dom'
-import { ArrowLeft, Play } from 'lucide-react'
+import { Link, useOutletContext, useParams } from 'react-router-dom'
+import { Play } from 'lucide-react'
 import DayEditor from '../components/DayEditor'
 import LockedDay from '../components/LockedDay'
 import MuscleShareBars from '../components/MuscleShareBars'
@@ -8,6 +8,7 @@ import { muscleHref } from '../data/muscleInfo'
 import { dayStats } from '../lib/planStats'
 import { setDayName, setDayNote, splitSetCap, hasPlannedWork, otherTwins, DAY_NOTE_MAX } from '../lib/program'
 import { usePlanPerson } from '../lib/profilePrefill'
+import BackButton from '../components/BackButton'
 
 const WEEKDAY_NAMES = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday']
 
@@ -21,8 +22,7 @@ const WEEKDAY_NAMES = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', '
 // the same editor the split generator's preview opens before a split is saved.
 export default function SplitDay() {
   const { dayId } = useParams()
-  const { state } = useLocation()
-  const { user, program, update, isActive, isWeekly, todayWeekdayIndex, pointerIndex, mode = 'own', client = null, basePath = `/split/${program.id}`, locked = false } = useOutletContext()
+  const { user, program, update, isActive, isWeekly, todayWeekdayIndex, pointerIndex, mode = 'own', client = null, locked = false } = useOutletContext()
   // A client's split (ClientSplitLayout) keeps its notes on its own rows and
   // never reads your log: the shared per-movement notes and your history are
   // yours, and neither belongs on — or should steer — someone else's plan.
@@ -35,18 +35,7 @@ export default function SplitDay() {
   const day = dayIndex === -1 ? null : program.days[dayIndex]
   const setCap = splitSetCap(program)
 
-  // Back goes wherever you actually came FROM. Arriving through the split you
-  // came from its overview, and that's the fallback; arriving from the dashboard
-  // or the calendar, that page hands over its own address, because otherwise the
-  // one tap in cost four taps back out through Splits → Log → Tools. A URL
-  // opened cold carries no state — hence the fallback.
-  const backTo = state?.backTo || basePath
-  const backLabel = state?.backLabel || program.name
-  const backLink = (
-    <Link to={backTo} className="inline-flex items-center gap-1.5 text-text-muted hover:text-text-primary no-underline text-[13px] mb-8 transition-colors">
-      <ArrowLeft className="w-3.5 h-3.5" /> {backLabel}
-    </Link>
-  )
+  const backLink = <BackButton />
 
   if (!day) {
     return (

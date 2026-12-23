@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useRef } from 'react'
 import { createPortal } from 'react-dom'
 import { reducedMotion } from '../lib/glide'
+import { useSlideCloses } from '../lib/swipeLayers'
 
 const GAP = 14 // px between the finger and the bubble's tip
 const MARGIN = 12 // px it keeps from the sides of the screen
@@ -17,6 +18,7 @@ export default function HoldBubble({ at, label, actions, onClose }) {
   const tip = useRef(null)
   const pressed = useRef(false)
   const shut = useRef(onClose)
+  useSlideCloses(onClose)
   useLayoutEffect(() => { shut.current = onClose })
 
   useLayoutEffect(() => {

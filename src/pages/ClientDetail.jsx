@@ -1,7 +1,7 @@
 import { useState, useEffect, useMemo } from 'react'
 import { motion } from 'framer-motion'
 import { Link, useNavigate, useOutletContext, useParams } from 'react-router-dom'
-import { ArrowLeft, Plus, Sparkles, FileOutput, Trash2, X, FileInput, Send } from 'lucide-react'
+import { Plus, Sparkles, FileOutput, Trash2, X, FileInput, Send } from 'lucide-react'
 import NumberWheel from '../components/NumberWheel'
 import BodyweightWheel from '../components/BodyweightWheel'
 import HeightField from '../components/HeightField'
@@ -26,6 +26,8 @@ import { convertMassText, convertLengthText } from '../lib/units'
 import { sendMessage, DEV_COACH_ID } from '../lib/messages'
 import { splitCard } from '../lib/chatCards'
 import { scheduleMode } from '../lib/program'
+import BackButton from '../components/BackButton'
+import { markGone } from '../lib/back'
 
 // One client: the programs written for them, and everything about them the
 // generator and the export read. Every field is optional except the name, and
@@ -57,7 +59,7 @@ export default function ClientDetail() {
   if (!client) {
     return (
       <>
-        <BackLink to="/coach" label="All clients" />
+        <BackButton />
         <p className="text-[13px] text-text-muted">That client couldn’t be found — they may have been deleted.</p>
       </>
     )
@@ -196,7 +198,7 @@ export default function ClientDetail() {
 
   return (
     <>
-      <BackLink to="/coach" label="All clients" />
+      <BackButton />
 
       <motion.div initial={{ opacity: 0, y: 15 }} animate={{ opacity: 1, y: 0 }} className="space-y-6">
         {/* What you check every visit first, the set-once setup last. */}
@@ -464,7 +466,8 @@ export default function ClientDetail() {
             stopSending(client.programs.map((p) => p.id))
             if (linked) unlink(link.id).catch(() => {})
             deleteClient(client.id)
-            navigate('/coach')
+            markGone(`/coach/${client.id}`)
+            navigate('/coach', { replace: true })
           }}
           onClose={() => setConfirm(null)}
         />
@@ -476,18 +479,11 @@ export default function ClientDetail() {
           onConfirm={() => {
             stopSending([confirm.program.id])
             updateClient(client.id, (c) => withoutProgram(c, confirm.program.id), { now: true })
+            markGone(`/coach/${client.id}/split/${confirm.program.id}`)
           }}
           onClose={() => setConfirm(null)}
         />
       )}
     </>
-  )
-}
-
-function BackLink({ to, label }) {
-  return (
-    <Link to={to} className="inline-flex items-center gap-1.5 text-text-muted hover:text-text-primary no-underline text-[13px] mb-10 transition-colors">
-      <ArrowLeft className="w-3.5 h-3.5" /> {label}
-    </Link>
   )
 }

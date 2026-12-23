@@ -3,6 +3,7 @@ import Modal from './Modal'
 import ExercisePicker from './ExercisePicker'
 import { exerciseCard, splitCard, workoutCard, splitShape } from '../lib/chatCards'
 import { sessionStats } from '../lib/workoutStore'
+import { useSlideCloses } from '../lib/swipeLayers'
 
 // Picking something from the app to share — the chat's + button and the
 // community's post box. Each pick hands back a lib/chatCards.js card.
@@ -39,6 +40,7 @@ export function PickerList({ title, empty, items, onClose }) {
 // The + button's menu, opening upward (`up`) or down from the button it sits
 // beside. `items`: [{ key, label, icon, run }].
 export function ShareMenu({ items, onClose, up = true }) {
+  useSlideCloses(onClose)
   return (
     <>
       <div className="fixed inset-0 z-10" onClick={onClose} aria-hidden="true" />

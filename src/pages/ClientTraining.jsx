@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import GlideSwitch from '../components/GlideSwitch'
-import { Link, useOutletContext, useParams, useSearchParams } from 'react-router-dom'
-import { ArrowLeft, BarChart3, BatteryCharging, TrendingUp, Bandage, ChevronRight, History, MessageCircle } from 'lucide-react'
+import { useOutletContext, useParams, useSearchParams } from 'react-router-dom'
+import { BarChart3, BatteryCharging, TrendingUp, Bandage, ChevronRight, History, MessageCircle } from 'lucide-react'
 import Card from '../components/Card'
 import SectionHeading from '../components/SectionHeading'
 import BodyweightTracker from '../components/BodyweightTracker'
@@ -24,6 +24,7 @@ import { loggedExerciseNames, convertWeight } from '../lib/workoutStats'
 import { sessionStats } from '../lib/workoutStore'
 import { annotationForDate } from '../lib/dayLog'
 import { openInjuries, injuryTitle, injuryDuration, INJURY_STATUSES } from '../lib/injuries'
+import BackButton from '../components/BackButton'
 
 // A linked client's training, read-only: the overview (how they're doing),
 // their progress over time (the same view as their own Progress page) and
@@ -38,14 +39,7 @@ export default function ClientTraining() {
   const { targets } = useClientTargets(linked ? link.client_id : null)
   const name = client?.name || 'Client'
 
-  const back = (
-    <Link
-      to={client ? `/coach/${client.id}` : '/coach'}
-      className="inline-flex items-center gap-1.5 text-text-muted hover:text-text-primary no-underline text-[13px] mb-10 transition-colors"
-    >
-      <ArrowLeft className="w-3.5 h-3.5" /> {client ? `Back to ${name}` : 'All clients'}
-    </Link>
-  )
+  const back = <BackButton />
 
   if (!client || !linked) {
     return (

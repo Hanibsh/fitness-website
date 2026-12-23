@@ -10,6 +10,7 @@ import { emptyProgram, moveInArray, moveItem } from './program'
 import { stampSplitEdit } from './rotationSync'
 import { clearUnsentActive, dropUnsent, insertSplit, queueUnsent } from './unsentSplits'
 import { markDeleted, withoutSplits } from './deletedSplits'
+import { markGone } from './back'
 
 const EMPTY_STATE = { programs: [], activeId: null }
 
@@ -193,6 +194,7 @@ export function useProgramsState() {
       dropUnsent(user.id, [id])
       markDeleted(user.id, id)
     }
+    markGone(`/split/${id}`)
     const next = deleteProgramById(id) // local: filters + reassigns active + persists, returns new state
     for (const set of openLists) if (set !== setProgramsState) set((prev) => withoutSplits(prev, [id]))
     setProgramsState(next)

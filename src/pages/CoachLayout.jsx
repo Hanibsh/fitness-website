@@ -45,12 +45,6 @@ function CoachArea() {
     if (fresh.length) addClient(fresh)
   }, [links, clients, loading, addClient])
 
-  // No ScrollRestoration in this app — without this, opening a client from
-  // halfway down the list lands halfway down their page.
-  useEffect(() => {
-    window.scrollTo(0, 0)
-  }, [pathname])
-
   return (
     <Frame>
       {state.loading ? <p className="text-[13px] text-text-muted">Loading…</p> : <Outlet context={state} />}

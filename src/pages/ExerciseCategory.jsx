@@ -1,6 +1,5 @@
 import { motion } from 'framer-motion'
 import { Link, useLocation, useParams } from 'react-router-dom'
-import { ArrowLeft } from 'lucide-react'
 import { categoryExercises, subcategoryExercises, subcategoryTiles, EXERCISE_COUNT } from '../lib/exerciseBank'
 import { searchExercises } from '../lib/exerciseLibrary'
 import { loggedNames } from '../lib/loggedExercises'
@@ -11,14 +10,13 @@ import BankFilters from '../components/BankFilters'
 import ExerciseGrid, { useMyExercises } from '../components/ExerciseGrid'
 import MuscleGuide from '../components/MuscleGuide'
 import SearchField from '../components/SearchField'
+import BackButton from '../components/BackButton'
 
 function NotFound() {
   return (
     <div className="pt-24 pb-16 px-6 max-w-2xl mx-auto text-center">
-      <p className="text-text-muted text-[15px] mb-4">Muscle group not found.</p>
-      <Link to="/exercises" className="text-[13px] text-text-primary no-underline hover:text-accent-hover">
-        ← Back to the exercise bank
-      </Link>
+      <BackButton />
+      <p className="text-text-muted text-[15px]">Muscle group not found.</p>
     </div>
   )
 }
@@ -40,11 +38,11 @@ function SubTile({ parentSlug, sub }) {
 }
 
 // The hub's exercises, yours first.
-function Exercises({ rows, mine, backLabel }) {
+function Exercises({ rows, mine }) {
   if (!rows.length) {
     return <p className="text-text-muted text-[14px] py-10 text-center">No exercises here yet.</p>
   }
-  return <ExerciseGrid rows={mine.order(rows)} mine={mine} backLabel={backLabel} />
+  return <ExerciseGrid rows={mine.order(rows)} mine={mine} />
 }
 
 // Search box for a hub's exercises. It sits under the title rather than over
@@ -92,7 +90,7 @@ function Results({ name, rows, query, filters, mine }) {
         {hits.length} of {rows.length} {rows.length === 1 ? 'exercise' : 'exercises'}
       </p>
       {hits.length ? (
-        <ExerciseGrid rows={hits} mine={mine} backLabel={name} />
+        <ExerciseGrid rows={hits} mine={mine} />
       ) : (
         <div className="text-center py-10">
           <p className="text-text-muted text-[14px] mb-2">{empty}</p>
@@ -128,13 +126,7 @@ export default function ExerciseCategory() {
     return (
       <div className="pt-24 pb-16 px-6">
         <div className="max-w-5xl mx-auto">
-          <Link
-            to={`/exercises/group/${cat}`}
-            className="inline-flex items-center gap-1.5 text-[12px] text-text-muted no-underline hover:text-text-primary mb-6"
-          >
-            <ArrowLeft className="w-3.5 h-3.5" /> {category.name}
-          </Link>
-          {/* No eyebrow: the back link right above already names the group. */}
+          <BackButton />
           <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }}>
             <h1 className="font-heading text-3xl md:text-4xl font-medium text-text-primary tracking-tight">
               {subDef.name}
@@ -149,7 +141,7 @@ export default function ExerciseCategory() {
                 <p className="text-text-light text-[12px] mb-4">
                   {rows.length} {rows.length === 1 ? 'exercise' : 'exercises'}
                 </p>
-                <Exercises rows={rows} mine={mine} backLabel={subDef.name} />
+                <Exercises rows={rows} mine={mine} />
               </>
             )}
           </motion.div>
@@ -164,12 +156,7 @@ export default function ExerciseCategory() {
   return (
     <div className="pt-24 pb-16 px-6">
       <div className="max-w-5xl mx-auto">
-        <Link
-          to="/exercises"
-          className="inline-flex items-center gap-1.5 text-[12px] text-text-muted no-underline hover:text-text-primary mb-6"
-        >
-          <ArrowLeft className="w-3.5 h-3.5" /> Exercise bank
-        </Link>
+        <BackButton />
         <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }}>
           <p className="text-[11px] uppercase tracking-[3px] text-text-light mb-2">Muscle group</p>
           <h1 className="font-heading text-3xl md:text-4xl font-medium text-text-primary tracking-tight">
@@ -196,7 +183,7 @@ export default function ExerciseCategory() {
               <p className="text-text-light text-[12px] mb-4">
                 {tiles ? `All ${rows.length} exercises` : `${rows.length} ${rows.length === 1 ? 'exercise' : 'exercises'}`}
               </p>
-              <Exercises rows={rows} mine={mine} backLabel={category.name} />
+              <Exercises rows={rows} mine={mine} />
             </>
           )}
         </motion.div>

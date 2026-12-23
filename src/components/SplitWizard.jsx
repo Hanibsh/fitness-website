@@ -31,6 +31,7 @@ import {
   VOLUME_PREFERENCES, DEFAULT_VOLUME_PREFERENCE, volumePreference,
   CORE_PLACEMENTS, DEFAULT_CORE_PLACEMENT, corePlacement, rotationVersionsApply } from '../lib/generatorConfig'
 import { EXPERIENCE_LEVELS, EQUIPMENT_PRESETS, cleanFocus } from '../lib/profileFields'
+import { useBlockSlide } from '../lib/swipeLayers'
 
 // The split generator's questions and its preview, with no page around them.
 //
@@ -352,6 +353,7 @@ function Wizard({ client = null, onCreate = null, onStartOver }) {
   const [edits, setEdits] = useState({})
   const draft = edits[answersKey]
   const edited = !!built && draft?.base === built
+  useBlockSlide(edited) // a stray slide back would lose them
   const proposedProgram = useMemo(() => (built ? applyCardioPlan(built.program, cardio) : null), [built, cardio])
   const program = useMemo(
     () => (edited ? (draft.cardio === cardio ? draft.program : applyCardioPlan(draft.program, cardio)) : proposedProgram),
