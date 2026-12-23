@@ -384,13 +384,10 @@ export default function Account() {
             <p className="text-text-muted text-[13px] mt-6">Loading…</p>
           ) : (
             <>
-              <div className="flex items-center gap-2 flex-wrap mb-10">
-                <p className="text-text-muted text-[15px]">{user.email}</p>
-                {(coach || coachingStatus === 'client') && (
-                  <span className="text-[11px] font-medium text-cream bg-text-primary px-2 py-0.5">Coaching client</span>
-                )}
-              </div>
-              <div className="space-y-3">
+              {(coach || coachingStatus === 'client') && (
+                <span className="inline-block text-[11px] font-medium text-cream bg-text-primary px-2 py-0.5">Coaching client</span>
+              )}
+              <div className="space-y-3 mt-5">
                 {/* ---- Coach (linked clients only) ---------------------------------- */}
                 {coachSection}
 
@@ -588,6 +585,8 @@ export default function Account() {
                 {/* ---- Privacy ----------------------------------------------------- */}
                 <ProfileSection id="privacy" title="Privacy & account" {...sec('privacy')}>
                   <div>
+                    <p className={labelCls}>Email</p>
+                    <p className="text-[14px] text-text-primary break-words mb-6">{user.email}</p>
                     {/* Who sees what — a linked coach reads everything, the community only what's posted. */}
                     <ul className="space-y-1.5 m-0 p-0 list-none mb-5 text-[13px] text-text-secondary leading-relaxed">
                       <li>
