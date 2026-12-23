@@ -71,12 +71,14 @@ export default function Navbar() {
   const chatTo = !coached || (friendsCount && !unreadMessages) ? '/friends' : newPosts && !unreadMessages ? '/community' : messagesTo
   const chatCount = unreadMessages + friendsCount
   const chatName = coached ? 'Messages and friends' : 'Friends'
+  // Left to right as Hani set it: friends, community, coach, clients. A client's
+  // messages are all with their coach, so that's what the tab is called.
   const chatTabs = [
-    ...(coached ? [
-      { id: 'messages', to: messagesTo, label: 'Messages', Icon: MessagesSquare, count: unreadMessages },
-      { id: 'community', to: '/community', label: 'Community', Icon: UsersRound, dot: newPosts },
-    ] : []),
     ...(friendsNews.ready ? [{ id: 'friends', to: '/friends', label: 'Friends', Icon: Contact, count: friendsCount }] : []),
+    ...(coached ? [
+      { id: 'community', to: '/community', label: 'Community', Icon: UsersRound, dot: newPosts },
+      { id: 'messages', to: messagesTo, label: isCoach ? 'Messages' : 'Coach', Icon: MessagesSquare, count: unreadMessages },
+    ] : []),
     ...(isCoach ? [{ id: 'clients', to: '/coach', label: 'Clients', Icon: ClipboardList }] : []),
   ]
 

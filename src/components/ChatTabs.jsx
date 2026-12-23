@@ -3,7 +3,7 @@ import { createPortal } from 'react-dom'
 import { Link, useLocation } from 'react-router-dom'
 import { GLIDE_EASE, GLIDE_MS } from '../lib/glide'
 
-// The pill at the bottom of Messages, Community, Friends and (the coach's)
+// The pill at the bottom of Friends, Community, Messages and (the coach's)
 // Clients: one place in the top bar, several pages behind it. The open tab shows its name, the
 // others are icons. Mounted by the Navbar, outside the pages, so it stays put
 // and glides while they change underneath.
