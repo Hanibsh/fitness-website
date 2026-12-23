@@ -1,10 +1,15 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { DndContext, KeyboardSensor, MouseSensor, useDraggable, useSensor, useSensors } from '@dnd-kit/core'
+import { Minus } from 'lucide-react'
+import DashboardEditBar from './DashboardEditBar'
 import GlideSwitch from './GlideSwitch'
 import { DragHandle, HandleContext } from './Sortable'
-import { cardSize, dashboardCard, normalizeLayout, placeCards, reorderCards, resizeCard, sizeChoices } from '../lib/dashboardLayout'
 import {
-  GRID_COLS, GRID_GAP, dropCard, dropIndex, freeCards, moveItem, packCards, placesFrom, readingOrder, resizeFree, settleCards,
+  addCard, cardSize, dashboardCard, normalizeLayout, placeCards, reorderCards, resizeCard, sizeChoices, toggleCard,
+} from '../lib/dashboardLayout'
+import {
+  GRID_COLS, GRID_GAP, dropCard, dropIndex, freeCards, moveItem, packCards, placeAtEnd, placesFrom, readingOrder, resizeFree,
+  settleCards,
 } from '../lib/dashboardGrid'
 import { reducedMotion } from '../lib/glide'
 
@@ -14,8 +19,10 @@ import { reducedMotion } from '../lib/glide'
 //
 // `editing` (the Edit page button) works like an iPhone's home screen: the cards
 // shake, what's in them stops responding, and a card can be dragged from
-// anywhere on it to anywhere on the grid, empty space around it included. A small bar on its top edge has S, M and L, and a ⋮⋮ for
-// moving it by keyboard. Escape, or the page's Done button, ends it (`onDone`).
+// anywhere on it to anywhere on the grid, empty space around it included. A
+// small bar on its top edge has S, M and L, and a ⋮⋮ for moving it by keyboard; a
+// − in its corner takes it off the page. The floating bar (DashboardEditBar.jsx)
+// adds cards, resets, and ends it (`onDone`), as does Escape.
 //
 // Cards are placed with left/top, never a transform: some open pop-ups, and a
 // fixed pop-up inside a transformed box is trapped in it. The shake is a
@@ -31,7 +38,7 @@ const SIZE_OPTIONS = {
 const ARROWS = { ArrowRight: [1, 0], ArrowLeft: [-1, 0], ArrowDown: [0, 48], ArrowUp: [0, -48] }
 const clamp = (n, lo, hi) => Math.min(Math.max(n, lo), hi)
 
-export default function DashboardGrid({ ids, cards, layout, save, editing, onDone }) {
+export default function DashboardGrid({ ids, cards, layout, save, reset, editing, onDone }) {
   const box = useRef(null)
   const [width, setWidth] = useState(0)
   const [heights, setHeights] = useState({})
@@ -139,17 +146,47 @@ export default function DashboardGrid({ ids, cards, layout, save, editing, onDon
     return resizeCard(reorderCards(was, moveItem(order, order.indexOf(id), to)), id, size)
   }
 
-  // Escape while holding a card only puts it back. Caught on the way down, before
-  // the drag has seen the key and let go.
+  // What the floating bar has open: 'add', 'reset' or null.
+  const [panel, setPanel] = useState(null)
+  const addButton = useRef(null)
+  function remove(id) {
+    glide()
+    save(toggleCard(layout, id, false))
+    // Its − is gone: the keyboard goes on from where the card went.
+    addButton.current?.focus({ preventScroll: true })
+  }
+
+  // A card just added is brought into view, once it's drawn and has a height.
+  const [added, setAdded] = useState(null)
+  function add(id) {
+    save(addCard(layout, id, layout.places && [...placesFrom(spots), placeAtEnd(spots, id, cardSize(layout, id))]))
+    if (cards[id] == null) return
+    setPanel(null)
+    setAdded(id)
+  }
+  const addedReady = !!added && !!heights[added] && spots.has(added)
+  useEffect(() => {
+    if (!addedReady) return
+    const el = box.current.querySelector(`[data-card="${added}"]`)
+    const tall = el.offsetHeight > window.innerHeight * 0.6
+    el.scrollIntoView({ block: tall ? 'start' : 'center', behavior: reducedMotion() ? 'auto' : 'smooth' })
+    el.querySelector('[data-card-bar] button')?.focus({ preventScroll: true })
+    setAdded(null)
+  }, [addedReady, added])
+
+  // Escape while holding a card only puts it back, and with something open only
+  // closes that. Caught on the way down, before the drag has seen the key and let go.
   const holdingAny = !!drag
   useEffect(() => {
     if (!editing || holdingAny) return undefined
     const onKey = (e) => {
-      if (e.key === 'Escape') onDone()
+      if (e.key !== 'Escape' || panel === 'reset') return // its own pop-up closes itself
+      if (panel) setPanel(null)
+      else onDone()
     }
     window.addEventListener('keydown', onKey, true)
     return () => window.removeEventListener('keydown', onKey, true)
-  }, [editing, holdingAny, onDone])
+  }, [editing, holdingAny, onDone, panel])
 
   const touch = () => {
     touched.current = true
@@ -193,12 +230,29 @@ export default function DashboardGrid({ ids, cards, layout, save, editing, onDon
                 width={w}
                 onHeight={setHeight}
                 onResize={(size) => resize(id, size)}
+                onRemove={dashboardCard(id).locked ? null : () => remove(id)}
               >
                 {cards[id]}
               </GridCard>
             )
           })}
       </div>
+      {editing && (
+        <DashboardEditBar
+          layout={layout}
+          isEmpty={(id) => cards[id] == null}
+          open={panel}
+          setOpen={setPanel}
+          onAdd={add}
+          onRemove={remove}
+          onReset={() => {
+            glide()
+            reset()
+          }}
+          onDone={onDone}
+          addRef={addButton}
+        />
+      )}
     </DndContext>
   )
 }
@@ -215,7 +269,7 @@ const shake = (longest, turn) => ({
   animationDelay: `-${(turn * 67) % 280}ms`,
 })
 
-function GridCard({ id, size, height, turn, editing, busy, glide, left, top, width, onHeight, onResize, children }) {
+function GridCard({ id, size, height, turn, editing, busy, glide, left, top, width, onHeight, onResize, onRemove, children }) {
   const { attributes, listeners, setNodeRef, setActivatorNodeRef, isDragging } = useDraggable({ id, disabled: !editing })
   const node = useRef(null)
   const { label } = dashboardCard(id)
@@ -239,9 +293,10 @@ function GridCard({ id, size, height, turn, editing, busy, glide, left, top, wid
       }}
       {...(editing ? listeners : null)}
       // The card's own columns follow this, not the window (index.css card-s/card-m).
+      data-card={id}
       data-card-size={size}
       data-dragging={isDragging ? '' : undefined}
-      className={`absolute ${editing ? (isDragging ? 'cursor-grabbing' : 'cursor-grab') : ''}`}
+      className={`absolute scroll-mt-28 ${editing ? (isDragging ? 'cursor-grabbing' : 'cursor-grab') : ''}`}
       style={{
         left,
         top,
@@ -256,6 +311,7 @@ function GridCard({ id, size, height, turn, editing, busy, glide, left, top, wid
       {editing && (
         // Outside the shake, so the buttons hold still.
         <div
+          data-card-bar=""
           className={`absolute top-0 left-1/2 -translate-x-1/2 -translate-y-1/2 z-10 flex items-center gap-1 bg-white border border-border-hover rounded-md pl-1 pr-0.5 py-0.5 ${
             busy && !isDragging ? 'pointer-events-none' : ''
           }`}
@@ -271,6 +327,17 @@ function GridCard({ id, size, height, turn, editing, busy, glide, left, top, wid
             itemClass="px-2 py-0.5 text-[11px]"
           />
         </div>
+      )}
+      {editing && onRemove && !isDragging && (
+        <button
+          type="button"
+          onClick={onRemove}
+          aria-label={`Remove ${label}`}
+          title="Remove"
+          className="absolute -top-3 -left-3 z-10 w-7 h-7 flex items-center justify-center rounded-full bg-white text-text-primary border border-border-hover hover:bg-text-primary hover:text-cream cursor-pointer p-0 transition-colors"
+        >
+          <Minus className="w-4 h-4" />
+        </button>
       )}
     </div>
   )

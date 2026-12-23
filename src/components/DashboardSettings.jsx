@@ -1,20 +1,35 @@
-import { Lock, RotateCcw } from 'lucide-react'
+import { Link } from 'react-router-dom'
+import { LayoutGrid, Lock, RotateCcw } from 'lucide-react'
 import Toggle from './Toggle'
 import { dashboardCard, isDefaultLayout, moveInList, toggleCard } from '../lib/dashboardLayout'
 import { usePc } from '../lib/useMediaQuery'
 import { useDashboardLayout } from '../lib/useDashboardLayout'
 import { SortableList, SortableItem, DragHandle } from './Sortable'
 
-// The profile page's "Dashboard" section: every card, a box to show it, and a
+// The profile page's "Dashboard" section. On a PC, a button to the dashboard
+// itself, where the cards are arranged on the grid (DashboardGrid.jsx): a list
+// says nothing about where they sit. Elsewhere: every card, a box to show it, and a
 // grip to drag it into place. Saves on every change. The coaching banner isn't
 // listed — it's fixed (lib/dashboardLayout.js). A locked card (the calendar)
 // shows a lock instead of a box: it moves, but stays. The session card moves on
-// a PC only, so only a PC lists it.
+// a PC only, so it isn't listed.
 export default function DashboardSettings() {
   const { layout, save, reset } = useDashboardLayout()
   const pc = usePc()
   const hidden = new Set(layout.hidden)
-  const ids = layout.order.filter((id) => pc || !dashboardCard(id).pcOnly)
+  const ids = layout.order.filter((id) => !dashboardCard(id).pcOnly)
+
+  if (pc) {
+    return (
+      <Link
+        to="/dashboard"
+        state={{ editPage: true }}
+        className="inline-flex items-center gap-1.5 text-[13px] font-medium text-text-muted hover:text-text-primary bg-white border border-border hover:border-border-hover px-4 py-2 no-underline transition-colors"
+      >
+        <LayoutGrid className="w-3.5 h-3.5" /> Edit dashboard
+      </Link>
+    )
+  }
 
   return (
     <div>

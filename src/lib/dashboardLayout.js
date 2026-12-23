@@ -136,6 +136,15 @@ export function toggleCard(layout, id, on) {
   return normalizeLayout({ ...layout, hidden: on ? hidden : [...hidden, id] })
 }
 
+// Switched on from a PC's Add cards: last in the shared order, and last on the
+// grid too once cards have places (`places`: the ones on screen, it included).
+export function addCard(layout, id, places) {
+  const on = toggleCard(layout, id, true)
+  const others = on.order.filter((o) => o !== id)
+  if (!layout.places) return normalizeLayout({ ...on, order: [...others, id] })
+  return placeCards(on, places, { id, follows: others[others.length - 1] })
+}
+
 // Put `ids` — the cards on screen, or the ones the profile page lists — in this
 // new order. Every card left out keeps its own place in the full list.
 export function reorderCards(layout, ids) {

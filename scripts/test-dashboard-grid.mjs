@@ -1,7 +1,7 @@
 // The PC dashboard's grid and saved layout. Run: node scripts/test-dashboard-grid.mjs
 import assert from 'node:assert/strict'
-import { DASHBOARD_CARDS, cardSize, defaultLayout, isDefaultLayout, layoutRows, normalizeLayout, moveInList, placeCards, reorderCards, resizeCard, shownCards, toggleCard } from '../src/lib/dashboardLayout.js'
-import { GRID_COLS, GRID_GAP, dropCard, dropIndex, freeCards, moveItem, packCards, placesFrom, resizeFree, settleCards } from '../src/lib/dashboardGrid.js'
+import { DASHBOARD_CARDS, cardSize, defaultLayout, isDefaultLayout, layoutRows, normalizeLayout, addCard, moveInList, placeCards, reorderCards, resizeCard, shownCards, toggleCard } from '../src/lib/dashboardLayout.js'
+import { GRID_COLS, GRID_GAP, dropCard, dropIndex, freeCards, moveItem, packCards, placeAtEnd, placesFrom, resizeFree, settleCards } from '../src/lib/dashboardGrid.js'
 
 let n = 0
 const test = (name, fn) => { fn(); n++; console.log(`ok  ${name}`) }
@@ -152,5 +152,24 @@ test('a card moved in the profile list, or just switched on, lands beside the on
   assert.deepEqual(moved.places.map((p) => p.id), ['today', 'session'])
   clean(freeCards([items[2], items[0], items[1]], moved.places))
   clean(freeCards([...items, { id: 'cardio', w: 2, h: 300 }], l.places))
+})
+test('Add cards: 200 random dashboards, the new card goes last and pushes nothing', () => {
+  for (let i = 0; i < 200; i++) {
+    const items = randomItems()
+    const spots = dropCard(packCards(items), items[0].id, { col: rand(3), y: rand(4000) })
+    const it = { id: 'new', w: 1 + rand(3), h: 60 + rand(900) }
+    const next = freeCards([...items, it], [...placesFrom(spots), placeAtEnd(spots, it.id, it.w)])
+    clean(next)
+    const { new: at, ...rest } = xy(next)
+    assert(at)
+    assert.deepEqual(rest, xy(spots))
+  }
+  const packed = addCard(defaultLayout(), 'cardio')
+  assert.equal(packed.order.at(-1), 'cardio')
+  assert(!packed.hidden.includes('cardio') && !packed.places)
+  const l = placeCards(defaultLayout(), [{ id: 'today', col: 0, space: 0 }, { id: 'goals', col: 1, space: 50 }])
+  const free = addCard(l, 'cardio', [...l.places, { id: 'cardio', col: 2, space: 0 }])
+  assert.equal(free.order.at(-1), 'cardio')
+  assert.deepEqual(free.places.at(-1), { id: 'cardio', col: 2, space: 0 })
 })
 console.log(`\n${n} passed`)

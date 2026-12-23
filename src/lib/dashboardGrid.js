@@ -172,6 +172,15 @@ export function dropCard(spots, id, { col: wantCol, y: wantY }) {
   return makeRoom({ ...old, col, y: at }, base, above)
 }
 
+// Where a card just switched on goes: under everything in the columns that end
+// highest, so it never pushes another card.
+export function placeAtEnd(spots, id, w) {
+  const all = [...spots.values()]
+  let col = 0
+  for (let c = 1; c + w <= GRID_COLS; c++) if (clearBelow(all, c, w) < clearBelow(all, col, w)) col = c
+  return { id, col, space: 0 }
+}
+
 // A new size where it stands; whatever it now covers moves down.
 export function resizeFree(spots, id, w) {
   const old = spots.get(id)

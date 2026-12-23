@@ -6,7 +6,7 @@ import {
   Flame, TrendingUp, Trophy, Target, Activity, History,
   ChevronRight, Award, CalendarDays, Plus, Pencil, MessageCircle, ArrowRight, Crosshair,
   BatteryCharging, Lightbulb, CalendarRange, HelpCircle, Trash2, PlayCircle, Wand2, X, Sparkles, Bandage,
-  SlidersHorizontal, ArrowLeftRight, Info, LayoutGrid, Check,
+  SlidersHorizontal, ArrowLeftRight, Info, LayoutGrid,
 } from 'lucide-react'
 import { useAuth } from '../lib/auth'
 import { readSnapshot, hasDashboardSnapshot } from '../lib/snapshot'
@@ -448,7 +448,7 @@ export default function Dashboard() {
   const [splitSynced, setSplitSynced] = useState(() => location.state?.splitSynced || null)
   // Taken out of history once read, so a reload or Back doesn't offer it again.
   useEffect(() => {
-    if (location.state?.splitSynced) navigate(location.pathname, { replace: true, state: {} })
+    if (location.state?.splitSynced || location.state?.editPage) navigate(location.pathname, { replace: true, state: {} })
   }, []) // eslint-disable-line react-hooks/exhaustive-deps
   function undoSplitSynced() {
     if (!splitSynced?.snapshot) return
@@ -494,12 +494,13 @@ export default function Dashboard() {
   const [newWorkoutOpen, setNewWorkoutOpen] = useState(false)
   const [dayPickerOpen, setDayPickerOpen] = useState(false)
   const [nudgeDismissed, setNudgeDismissed] = useState(() => !!getSplitNudgeDismissed())
-  // Which cards show and in what order — chosen on the profile page, or right
-  // here on a PC, where they sit on a grid and have sizes too.
-  const { layout, save: saveLayout } = useDashboardLayout()
+  // Which cards show and in what order: chosen on the profile page, or on a PC
+  // right here, where they sit on a grid and have sizes too.
+  const { layout, save: saveLayout, reset: resetLayout } = useDashboardLayout()
   const pc = usePc()
-  // PC only: the cards shake and can be moved and resized until Done.
-  const [editingPage, setEditingPage] = useState(false)
+  // PC only: the cards shake and can be added, removed, moved and resized until
+  // Done. The profile's Edit dashboard button arrives with it already on.
+  const [editingPage, setEditingPage] = useState(() => !!location.state?.editPage)
   const doneEditing = useCallback(() => setEditingPage(false), [])
   // Bodyweight for the strength and cardio cards: the profile's, else the latest weigh-in.
   const person = usePlanPerson()
@@ -1607,7 +1608,7 @@ export default function Dashboard() {
             grid; elsewhere it's one column, and two half cards next to each
             other share a row on a wide screen. */}
         {pc ? (
-          <DashboardGrid ids={shownCards(layout, (id) => cards[id] != null)} cards={cards} layout={layout} save={saveLayout} editing={editingPage} onDone={doneEditing} />
+          <DashboardGrid ids={shownCards(layout, (id) => cards[id] != null)} cards={cards} layout={layout} save={saveLayout} reset={resetLayout} editing={editingPage} onDone={doneEditing} />
         ) : (
           layoutRows(layout, (id) => cards[id] != null).map((row) =>
             row.length === 2 ? (
@@ -1621,36 +1622,23 @@ export default function Dashboard() {
           )
         )}
 
-        <div className="flex flex-wrap items-center justify-center gap-x-6 gap-y-3">
-          {pc && !editingPage && (
-            <button
-              type="button"
-              onClick={() => setEditingPage(true)}
-              className={SECONDARY_BTN}
+        {/* Editing leaves room under the last card for the floating bar. */}
+        <div className={`flex justify-center ${pc && editingPage ? 'h-20' : ''}`}>
+          {!pc ? (
+            <Link
+              to="/account#dashboard"
+              className="inline-flex items-center gap-1.5 text-[12px] text-text-muted hover:text-text-primary no-underline transition-colors"
             >
+              <SlidersHorizontal className="w-3.5 h-3.5" /> Customize dashboard
+            </Link>
+          ) : !editingPage && (
+            <button type="button" onClick={() => setEditingPage(true)} className={SECONDARY_BTN}>
               <LayoutGrid className="w-3.5 h-3.5" /> Edit page
             </button>
           )}
-          <Link
-            to="/account#dashboard"
-            className="inline-flex items-center gap-1.5 text-[12px] text-text-muted hover:text-text-primary no-underline transition-colors"
-          >
-            <SlidersHorizontal className="w-3.5 h-3.5" /> Customize dashboard
-          </Link>
         </div>
 
       </div>
-
-      {/* Floats, so it's in reach however far down the page you're editing. */}
-      {pc && editingPage && (
-        <button
-          type="button"
-          onClick={doneEditing}
-          className="fixed bottom-6 left-1/2 -translate-x-1/2 z-40 inline-flex items-center gap-1.5 bg-text-primary text-cream text-[14px] font-medium px-6 py-3 border border-cream cursor-pointer hover:bg-accent-hover transition-colors"
-        >
-          <Check className="w-4 h-4" /> Done
-        </button>
-      )}
 
       {editingGoals && (
         <GoalsModal
