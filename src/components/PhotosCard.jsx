@@ -8,13 +8,13 @@ import { reducedMotion } from '../lib/glide'
 
 // The dashboard's Photos card: up to five of your own pictures, one at a time.
 // Swipe, or the arrows on a PC; it never moves on by itself. The pencil opens
-// PhotosModal. Small or medium only: on a PC a square or two columns, elsewhere
-// (always full width) a strip or a tall one.
+// PhotosModal. Small or medium only: small is a square on a PC and a phone, a
+// strip on a tablet (full width there, so a square would fill the screen).
 //
 // Everything on top of a photo has fixed colours: a photo doesn't follow the theme.
 const SHAPES = {
   pc: { 1: 'aspect-square', 2: 'aspect-[16/10]' },
-  touch: { 1: 'aspect-[2/1] sm:aspect-[3/1]', 2: 'aspect-[4/5] sm:aspect-[3/2]' },
+  touch: { 1: 'aspect-square sm:aspect-[3/1]', 2: 'aspect-[4/5] sm:aspect-[3/2]' },
 }
 const ON_PHOTO = 'flex items-center justify-center rounded-full bg-[rgba(0,0,0,0.5)] text-[#fff]'
 const PHOTO_BTN = `absolute z-10 ${ON_PHOTO} border-none p-0 cursor-pointer hover:bg-[rgba(0,0,0,0.7)] transition-colors`
