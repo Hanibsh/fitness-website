@@ -15,7 +15,7 @@ import ToolSwitch from './ToolSwitch'
 import { SortableList, SortableItem, DragHandle } from './Sortable'
 import { generateProgram, swapProposedRow, summarizeProposal } from '../lib/generator'
 import { useInjuries } from '../lib/useInjuries'
-import { setProgramName, setDayName, isOpenSlot, rirLabel, warmupLabel, splitRefresh, withoutStaleFocus, syncTwins, moveDayTo } from '../lib/program'
+import { setProgramName, setDayName, isOpenSlot, rirLabel, warmupLabel, splitRefresh, withoutStaleFocus, syncTwins, moveDayTo, shownDays } from '../lib/program'
 import { getHistory, saveExerciseNote, getExerciseNotesMap } from '../lib/workoutStore'
 import { fetchRemoteHistory, upsertRemoteExerciseNotes } from '../lib/workoutRemote'
 import { donutRows } from '../lib/planStats'
@@ -811,12 +811,10 @@ const CARDIO_HALVES = [
   {
     kind: 'lifting',
     title: 'On lifting days',
-    hint: 'After the weights, every lifting day.',
   },
   {
     kind: 'rest',
     title: 'On rest days',
-    hint: 'Every rest day. Optional — skip it and nothing moves.',
   },
 ]
 
@@ -842,7 +840,7 @@ function CardioSection({ head, plan, onChange, program, person, client, signedIn
         Optional. Walking and cycling cost your lifting the least.
       </p>
       <div className="space-y-3">
-        {CARDIO_HALVES.map(({ kind, title, hint }) => {
+        {CARDIO_HALVES.map(({ kind, title }) => {
           const half = plan[kind]
           return (
             <div key={kind} className="border border-border p-4">
@@ -865,7 +863,6 @@ function CardioSection({ head, plan, onChange, program, person, client, signedIn
                       chooseActivity
                       label={title}
                     />
-                    <p className="text-[12px] text-text-light leading-relaxed">{hint}</p>
                   </div>
                 )
               )}
@@ -973,6 +970,8 @@ function Preview({ head, base, program, summary, history, edited, update, onSwap
   const unavailable = summary.volume.filter((v) => v.target != null && v.sets === 0 && !v.available)
   const squeezed = summary.volume.filter((v) => v.target != null && v.sets === 0 && v.available)
   // Each day's superset labels (A1/A2), by day id.
+  // Each workout once: a second turn isn't listed (lib/program.js shownDays).
+  const listed = summary.days.slice(0, shownDays(program).length)
   const pairs = new Map(summary.days.map((d) => [d.id, supersetLabels(d.exercises)]))
 
   return (
@@ -980,7 +979,7 @@ function Preview({ head, base, program, summary, history, edited, update, onSwap
       <h2 {...head}>{client?.name ? `${client.name}'s split` : 'Your split'}</h2>
       <p className="text-[12px] text-text-light mb-6">
         {summary.shape ? `${summary.shape.name} · ` : ''}
-        {summary.versions ? `${summary.versions} versions · ` : ''}
+        {summary.versions && !summary.repeats ? `${summary.versions} versions · ` : ''}
         {summary.shapeLabel}
         {summary.focus.length ? ` · ${summary.focus.join(' + ')} focus` : ''}
         {summary.fromHistory
@@ -992,8 +991,8 @@ function Preview({ head, base, program, summary, history, edited, update, onSwap
           Sortable.jsx), as on the split page. On a fixed week the weekday
           follows the slot. */}
       <div className="border border-border divide-y divide-border mb-7">
-        <SortableList ids={summary.days.map((d) => d.id)} onMove={(from, to) => update((p) => moveDayTo(p, from, to))}>
-        {summary.days.map((d, i) => (
+        <SortableList ids={listed.map((d) => d.id)} onMove={(from, to) => update((p) => moveDayTo(p, from, to))}>
+        {listed.map((d, i) => (
           <SortableItem key={d.id} id={d.id} className="px-3 py-3 bg-white">
             <div className="flex items-start gap-3">
               {d.kind === 'rest' ? (
@@ -1017,12 +1016,6 @@ function Preview({ head, base, program, summary, history, edited, update, onSwap
                 {d.kind === 'rest' && (
                   <p className="text-[11px] text-text-light mt-0.5">{d.exercises.length ? 'Rest · optional cardio' : 'Rest'}</p>
                 )}
-                {/* A version's second turn (3 versions): the same workout as
-                    its first, kept identical — edit it there. */}
-                {d.repeatOf != null ? (
-                  <p className="text-[11px] text-text-light mt-0.5">Same as Day {d.repeatOf + 1}.</p>
-                ) : (
-                <>
                   {/* What this day is FOR, at a glance. The exercise list below
                       says what you will do; this says what it adds up to — which
                       is the question a day name like "Lower A" only half
@@ -1143,8 +1136,6 @@ function Preview({ head, base, program, summary, history, edited, update, onSwap
                   </button>
                   </>
                   )}
-                </>
-                )}
               </div>
             </div>
             {/* In the row's corner rather than a column of its own: on a phone
@@ -1225,7 +1216,7 @@ function Preview({ head, base, program, summary, history, edited, update, onSwap
       {weekDonut.length > 0 && (
         <>
           <p className="text-[11px] uppercase tracking-wider text-text-light mb-3">
-            {summary.schedule === 'weekly' ? 'Every week' : `Average week · ${summary.cycleLength}-day rotation`}
+            {summary.schedule === 'weekly' ? 'Every week' : summary.repeats ? 'Average week' : `Average week · ${summary.cycleLength}-day rotation`}
           </p>
           <div className="mb-7">
             <MuscleDonut items={weekDonut} unitLabel="sets per week" />

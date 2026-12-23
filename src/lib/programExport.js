@@ -27,7 +27,7 @@
 // layout here is a change to what it has to parse.
 
 import { GOALS, EXPERIENCE_LEVELS, EQUIPMENT_PRESETS, DIETS, cleanFocus } from './profileFields'
-import { rirLabel, isOpenSlot, scheduleMode, plannedWarmups } from './program'
+import { rirLabel, isOpenSlot, scheduleMode, plannedWarmups, shownDays, hasRepeats, splitShapeLabel } from './program'
 import { exerciseBlocks, canonicalExerciseId, convertWeight } from './workoutStats'
 import { dayStats, bankIdFor } from './planStats'
 import { getFullExercise, fmtRest } from './exerciseBank'
@@ -203,7 +203,7 @@ function programLine(program, weekly) {
   const parts = []
   const shape = shapeById(settings.shape)
   if (shape) parts.push(shape.name)
-  parts.push(weekly ? `${train} day${train === 1 ? '' : 's'} a week` : `${train} training day${train === 1 ? '' : 's'}, ${program.days.length}-day rotation`)
+  parts.push(hasRepeats(program) ? splitShapeLabel(program).replace(' · ', ', ') : weekly ? `${train} day${train === 1 ? '' : 's'} a week` : `${train} training day${train === 1 ? '' : 's'}, ${program.days.length}-day rotation`)
   if (settings.volume) parts.push(`${volumePreference(settings.volume).label} volume`)
   return parts.join(' · ')
 }
@@ -257,17 +257,10 @@ export function buildExportModel({
   })
 
   // Training days, and the rest days that hold cardio. A day that comes round
-  // twice in a long rotation (program.js syncTwins) is written once.
-  const written = new Set()
-  const days = program.days
+  // twice in a long rotation is written once (program.js shownDays).
+  const days = shownDays(program)
     .map((day, i) => ({ day, i }))
     .filter(({ day }) => day.kind !== 'rest' || (day.exercises || []).length)
-    .filter(({ day }) => {
-      if (day.kind === 'rest' || !day.twin) return true
-      if (written.has(day.twin)) return false
-      written.add(day.twin)
-      return true
-    })
     .map(({ day, i }) => ({
       id: day.id,
       kind: day.kind === 'rest' ? 'rest' : 'train',

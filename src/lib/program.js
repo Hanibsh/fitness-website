@@ -274,8 +274,134 @@ export function copyDay(day) {
 // by row, `row.twin`. They're one workout, so whatever changes on one copy is
 // made on the other: call this wherever a split is edited, with the split
 // before and after the edit.
+//
+// The second turns are never listed: once the days are over you start again, so
+// every list shows each workout once (shownDays). They're there so the rests
+// keep their rhythm, 4 workouts to 3 rests every week.
+
+// Where the second turns start, or -1 for a split without them. A workout of its
+// own past that point means the list can't stop there, so it counts as without.
+function repeatStart(days) {
+  const seen = new Set()
+  const at = (days || []).findIndex((d) => {
+    if (d.kind === 'rest' || !d.twin) return false
+    if (seen.has(d.twin)) return true
+    seen.add(d.twin)
+    return false
+  })
+  return at !== -1 && days.slice(at).every((d) => d.kind === 'rest' || seen.has(d.twin)) ? at : -1
+}
+
+export const hasRepeats = (program) => repeatStart(program?.days) !== -1
+
+// The days a list of this split shows, each workout once. Always the first days
+// of `program.days`, so a position in this list is a position in the split.
+export function shownDays(program) {
+  const days = program?.days || []
+  const at = repeatStart(days)
+  return at === -1 ? days : days.slice(0, at)
+}
+
+// The listed day that stands for `day`: itself, or the first turn of a repeat.
+// Later rests stand in turn for the listed ones.
+export function shownDay(program, day) {
+  if (!day) return null
+  const shown = shownDays(program)
+  if (shown.length === program.days.length || shown.some((d) => d.id === day.id)) return day
+  if (day.kind !== 'rest') return shown.find((d) => d.twin === day.twin) || day
+  const rests = shown.filter((d) => d.kind === 'rest')
+  const nth = program.days.filter((d) => d.kind === 'rest').findIndex((d) => d.id === day.id)
+  return rests.length ? rests[nth % rests.length] : day
+}
+
+// "Fixed week · 4 training days", "5-day rotation · 3 training days", or
+// "6 workouts · 4 days a week" where they take turns over more than a week.
+export function splitShapeLabel(program) {
+  const total = program.days.length
+  if (!total) return 'Empty — add days'
+  const train = program.days.filter((d) => d.kind !== 'rest').length
+  if (hasRepeats(program)) {
+    const workouts = shownDays(program).filter((d) => d.kind !== 'rest').length
+    return `${workouts} workouts · ${Math.round((train * 7) / total)} days a week`
+  }
+  const days = `${train} training day${train !== 1 ? 's' : ''}`
+  return scheduleMode(program) === 'weekly' ? `Fixed week · ${days}` : `${total}-day rotation · ${days}`
+}
+
 export function syncTwins(prev, next) {
   if (!next?.days?.some((d) => d.twin)) return next
+  return syncRepeats(prev, syncContent(prev, next))
+}
+
+// What was edited on the listed days, carried to the second turns:
+//   a rest day's cardio     → the later rests it stands for
+//   two workouts swapped    → the second turns run in the new order too
+//   anything else (a rest moved, a day added or removed) → the second turns go,
+//     and the rotation is exactly the days on the list
+function syncRepeats(prev, next) {
+  const at = repeatStart(prev?.days)
+  if (at === -1 || prev.days === next.days) return next
+  const before = prev.days.slice(0, at)
+  const repeats = new Set(prev.days.slice(at).map((d) => d.id))
+  const list = next.days.filter((d) => !repeats.has(d.id))
+  const later = next.days.filter((d) => repeats.has(d.id))
+
+  const ids = new Set(before.map((d) => d.id))
+  const sameSlots =
+    later.length === repeats.size &&
+    list.length === before.length &&
+    list.every((d, i) => ids.has(d.id) && d.kind === before[i].kind)
+  if (!sameSlots) return withoutRepeats(prev, next, list)
+
+  let days = [...list, ...later]
+  if (list.some((d, i) => d.id !== before[i].id)) {
+    const order = list.filter((d) => d.kind !== 'rest').map((d) => later.find((x) => x.twin === d.twin))
+    let k = 0
+    const reordered = later.map((d) => (d.kind === 'rest' ? d : order[k++ % order.length]))
+    if (reordered.some((d) => !d)) return withoutRepeats(prev, next, list)
+    days = [...list, ...reordered]
+  }
+
+  const old = new Map(prev.days.map((d) => [d.id, d]))
+  const rests = days.filter((d) => d.kind === 'rest')
+  const n = list.filter((d) => d.kind === 'rest').length
+  const source = new Map() // position among the listed rests → the one that changed
+  rests.forEach((d, i) => {
+    const was = old.get(d.id)
+    if (was && was !== d && !source.has(i % n) && twinContent(was) !== twinContent(d)) source.set(i % n, d)
+  })
+  if (source.size) {
+    const place = new Map(rests.map((d, i) => [d.id, i % n]))
+    days = days.map((d) => {
+      const src = source.get(place.get(d.id))
+      if (!src || src === d) return d
+      return { ...src, id: d.id, exercises: (src.exercises || []).map((e, i) => ({ ...e, id: d.exercises?.[i]?.id || newId() })) }
+    })
+  }
+  return { ...next, days }
+}
+
+// `next` as just the days in `list`: no second turns, nothing marked as having
+// one. Its place in the rotation, and the days it has been through, move to the
+// listed day that stood for each.
+function withoutRepeats(prev, next, list) {
+  const standIn = new Map(prev.days.map((d) => [d.id, shownDay(prev, d).id]))
+  // The day that was up, wherever it is now; if it's the one that was removed,
+  // whatever took its place.
+  const up = standIn.get(prev.days[safeIndex(prev)]?.id)
+  const at = list.findIndex((d) => d.id === up)
+  const pointer = at !== -1 ? at : Math.max(0, prev.days.findIndex((d) => d.id === up)) % Math.max(1, list.length)
+  const plain = ({ twin: _twin, ...x }) => x
+  return {
+    ...next,
+    days: list.map((d) => ({ ...plain(d), exercises: (d.exercises || []).map(plain) })),
+    pointer,
+    ...(next.advances ? { advances: next.advances.map((a) => ({ ...a, dayId: standIn.get(a.dayId) || a.dayId })) } : {}),
+  }
+}
+
+// The two turns of each workout, made the same again.
+function syncContent(prev, next) {
   const before = new Map((prev?.days || []).map((d) => [d.id, d]))
   const source = new Map() // twin → the copy that changed
   for (const d of next.days) {
@@ -329,13 +455,6 @@ function mirrorTwin(src, dst) {
       supersetId: pair(e.supersetId),
     })),
   }
-}
-
-// The other copies of a day that comes round twice — what "Same workout as
-// Day N" names.
-export function otherTwins(program, day) {
-  if (!day?.twin) return []
-  return program.days.filter((d) => d.twin === day.twin && d.id !== day.id)
 }
 
 // Put `day` in slot `index`, replacing what's there — how a day lands on one
@@ -623,12 +742,13 @@ export function brokenFixedWeek(program) {
 // Returns { program, droppedCardio }: how many rest days holding cardio found
 // no gap. Null when the counts don't match.
 export function toFixedWeek(program, weekdays) {
-  const training = program.days.filter((d) => d.kind !== 'rest')
+  const list = shownDays(program)
+  const training = list.filter((d) => d.kind !== 'rest')
   const picked = [...new Set(weekdays)].filter((w) => w >= 0 && w <= 6).sort((a, b) => a - b)
   if (picked.length !== training.length) return null
   // The rotation's rest days, in order from its first training day.
-  const start = Math.max(0, program.days.findIndex((d) => d.kind !== 'rest'))
-  const rests = [...program.days.slice(start), ...program.days.slice(0, start)].filter((d) => d.kind === 'rest')
+  const start = Math.max(0, list.findIndex((d) => d.kind !== 'rest'))
+  const rests = [...list.slice(start), ...list.slice(0, start)].filter((d) => d.kind === 'rest')
   // Rest days with cardio first, so they're the ones that find a gap.
   const pool = [...rests.filter((d) => d.exercises?.length), ...rests.filter((d) => !d.exercises?.length)]
   const gapDays = [0, 1, 2, 3, 4, 5, 6]

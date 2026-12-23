@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { CalendarRange, Plus, ChevronRight, Sparkles } from 'lucide-react'
 import Modal from './Modal'
-import { hasPlannedWork } from '../lib/program'
+import { hasPlannedWork, shownDays, shownDay } from '../lib/program'
 
 // "New workout" from the dashboard: the ways to start one, side by side, like
 // the three ways to start a split on Programs.
@@ -17,7 +17,9 @@ import { hasPlannedWork } from '../lib/program'
 // `program` is the active split (or null), `todayId` the day it plans today.
 export default function NewWorkoutModal({ program, todayId = null, onClose }) {
   const navigate = useNavigate()
-  const days = (program?.days || []).filter((d) => d.kind !== 'rest' && hasPlannedWork(d))
+  const days = shownDays(program).filter((d) => d.kind !== 'rest' && hasPlannedWork(d))
+  // Today's plan can be a workout's second turn (lib/program.js): start that one.
+  const listedToday = todayId ? shownDay(program, program?.days.find((d) => d.id === todayId))?.id : null
   const [pickingDay, setPickingDay] = useState(false)
 
   const go = (to, state) => {
@@ -63,12 +65,12 @@ export default function NewWorkoutModal({ program, todayId = null, onClose }) {
                     <li key={d.id}>
                       <button
                         type="button"
-                        onClick={() => go('/log', { startPlannedDay: d.id })}
+                        onClick={() => go('/log', { startPlannedDay: d.id === listedToday ? todayId : d.id })}
                         className="w-full flex items-center justify-between gap-3 px-4 py-3 text-left bg-cream border-none cursor-pointer hover:bg-cream-dark transition-colors"
                       >
                         <span className="min-w-0 text-[13px] font-medium text-text-primary break-words">{d.name}</span>
                         <span className="shrink-0 flex items-center gap-2">
-                          {d.id === todayId && (
+                          {d.id === listedToday && (
                             <span className="text-[9px] font-semibold uppercase tracking-wider text-cream bg-text-primary px-1.5 py-0.5">Today</span>
                           )}
                           <span className="text-[11px] text-text-light">

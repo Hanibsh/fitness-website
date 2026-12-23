@@ -9,7 +9,7 @@ import ExportModal from '../components/ExportModal'
 import DayCard from '../components/DayCard'
 import ScheduleSwitch from '../components/ScheduleSwitch'
 import { SortableList, SortableItem, DragHandle } from '../components/Sortable'
-import { createDay, appendDay, removeDay, moveDayTo, setProgramName, setPointerToDay, splitSetCap, hasPlannedWork, otherTwins } from '../lib/program'
+import { createDay, appendDay, removeDay, moveDayTo, setProgramName, setPointerToDay, splitSetCap, hasPlannedWork, shownDays, shownDay, hasRepeats, splitShapeLabel } from '../lib/program'
 import { cardioOf, cardioTargetText } from '../lib/cardio'
 import { dayStats, donutRows, splitWeekMuscles } from '../lib/planStats'
 import MuscleDonut from '../components/MuscleDonut'
@@ -43,7 +43,7 @@ function SplitVolumeDonut({ program, isWeekly }) {
     <div className="bg-white border border-border p-5 sm:p-6 mt-6">
       <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 mb-4">
         <p className="text-[11px] uppercase tracking-wider text-text-light">
-          {isWeekly ? `Every ${span}` : `Average ${span} · ${program.days.length}-day rotation`}
+          {isWeekly ? `Every ${span}` : hasRepeats(program) ? `Average ${span}` : `Average ${span} · ${program.days.length}-day rotation`}
         </p>
         <GlideSwitch
           options={[{ value: 'week', label: 'Week' }, { value: 'month', label: 'Month' }]}
@@ -114,7 +114,12 @@ export default function SplitOverview() {
   const [confirmDelete, setConfirmDelete] = useState(false)
   const [exporting, setExporting] = useState(false)
 
-  const trainingDays = program.days.filter((d) => d.kind === 'train').length
+  // Each workout once, and Up next on the one it's a turn of (lib/program.js).
+  const days = shownDays(program)
+  const shownIndex = (i) => days.indexOf(shownDay(program, program.days[i]))
+  const upNextIndex = shownIndex(pointerIndex)
+  const markedIndex = shownIndex(highlightIndex)
+  const trainingDays = days.filter((d) => d.kind === 'train').length
 
   // A fresh day is empty and the next thing you want is the exercise picker, so
   // go straight into it rather than back to a card with nothing on it.
@@ -181,7 +186,7 @@ export default function SplitOverview() {
             </div>
           )}
           <p className="text-[12px] text-text-muted mt-3">
-            {trainingDays} training day{trainingDays !== 1 ? 's' : ''}
+            {hasRepeats(program) ? splitShapeLabel(program) : `${trainingDays} training day${trainingDays !== 1 ? 's' : ''}`}
             {isWeekly ? ' · day 1 is Monday, day 7 is Sunday' : ''}
           </p>
           {program.days.length > 0 && <ScheduleSwitch program={program} locked={locked} onSwitch={(next) => update(() => next)} />}
@@ -198,9 +203,9 @@ export default function SplitOverview() {
         {own && splitHistory && <HowItWentCard program={program} isActive={isActive} splitHistory={splitHistory} to={`${basePath}/stats`} />}
 
         {/* Day cards — drag the ⋮⋮ grip to reorder (components/Sortable.jsx). */}
-        <SlideClosed ids={program.days.map((d) => d.id)} scope={program.id} />
-        <SortableList ids={program.days.map((d) => d.id)} onMove={(from, to) => update((p) => moveDayTo(p, from, to))}>
-          {program.days.map((day, dayIndex) => {
+        <SlideClosed ids={days.map((d) => d.id)} scope={program.id} />
+        <SortableList ids={days.map((d) => d.id)} onMove={(from, to) => update((p) => moveDayTo(p, from, to))}>
+          {days.map((day, dayIndex) => {
             const rest = day.kind === 'rest'
             const stats = hasPlannedWork(day) ? dayStats(day) : null
             const dayHref = `${basePath}/day/${day.id}`
@@ -208,7 +213,7 @@ export default function SplitOverview() {
               <SortableItem key={day.id} id={day.id} data-slide-item={day.id} className="mb-3">
               <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }}>
                 <DayCard
-                  highlight={dayIndex === highlightIndex}
+                  highlight={dayIndex === markedIndex}
                   to={dayHref}
                   linkLabel={`Open ${day.name || 'this day'}`}
                   stats={stats}
@@ -227,9 +232,7 @@ export default function SplitOverview() {
                           : `${isWeekly ? 'A rest day' : 'A rest slot in the rotation'} — tap to add optional cardio.`
                       : stats.exercises === 0
                         ? 'No exercises yet — tap to add some.'
-                        : otherTwins(program, day).length
-                          ? `Same workout as Day ${otherTwins(program, day).map((t) => program.days.indexOf(t) + 1).join(' and ')}.`
-                          : null
+                        : null
                   }
                   header={
                     <>
@@ -250,7 +253,7 @@ export default function SplitOverview() {
                         dayIndex === todayWeekdayIndex && (
                           <span className="shrink-0 text-[9px] font-semibold uppercase tracking-wider text-cream bg-text-primary px-1.5 py-0.5">Today</span>
                         )
-                      ) : dayIndex === pointerIndex ? (
+                      ) : dayIndex === upNextIndex ? (
                         <span className="shrink-0 text-[9px] font-semibold uppercase tracking-wider text-cream bg-text-primary px-1.5 py-0.5">Up next</span>
                       ) : !own ? null : (
                         <button

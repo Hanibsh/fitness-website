@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import GlideSwitch from './GlideSwitch'
 import Modal from './Modal'
-import { scheduleMode, brokenFixedWeek, toFixedWeek, toRotation } from '../lib/program'
+import { shownDays, scheduleMode, brokenFixedWeek, toFixedWeek, toRotation } from '../lib/program'
 import { DEFAULT_WEEKDAYS } from '../lib/generatorConfig'
 
 const WEEKDAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']
@@ -19,7 +19,7 @@ const cancelBtn =
 
 // Rotation → fixed week: which weekdays the training days land on.
 function FixedWeekDialog({ program, onSwitch, onClose }) {
-  const training = program.days.filter((d) => d.kind !== 'rest')
+  const training = shownDays(program).filter((d) => d.kind !== 'rest')
   const n = training.length
   const [picked, setPicked] = useState(() => [...(DEFAULT_WEEKDAYS[n] || (n === 7 ? [0, 1, 2, 3, 4, 5, 6] : n === 1 ? [0] : []))])
   const result = picked.length === n ? toFixedWeek(program, picked) : null

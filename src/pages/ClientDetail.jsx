@@ -25,7 +25,7 @@ import { GOALS, EXPERIENCE_LEVELS, EQUIPMENT_PRESETS, DIETS, HEIGHT_BOUNDS, WRIS
 import { convertMassText, convertLengthText } from '../lib/units'
 import { sendMessage, DEV_COACH_ID } from '../lib/messages'
 import { splitCard } from '../lib/chatCards'
-import { scheduleMode } from '../lib/program'
+import { splitShapeLabel } from '../lib/program'
 import BackButton from '../components/BackButton'
 import { markGone } from '../lib/back'
 
@@ -189,12 +189,6 @@ export default function ClientDetail() {
     [client.injuries?.trim() && 'Injuries', lines && `${lines} line${lines !== 1 ? 's' : ''}`, client.notes?.trim() && 'Notes']
       .filter(Boolean)
       .join(' · ') || 'Nothing added'
-  const shapeLabel = (prog) => {
-    const train = prog.days.filter((d) => d.kind !== 'rest').length
-    if (!prog.days.length) return 'Empty — add days'
-    const days = `${train} training day${train !== 1 ? 's' : ''}`
-    return scheduleMode(prog) === 'weekly' ? `Fixed week · ${days}` : `${prog.days.length}-day rotation · ${days}`
-  }
 
   return (
     <>
@@ -227,7 +221,7 @@ export default function ClientDetail() {
                     <span className="block text-[13px] font-medium text-text-primary break-words group-hover:text-accent-hover transition-colors">{prog.name}</span>
                     <span className="block text-[11px] text-text-light mt-0.5 truncate">
                       {isSent(prog) && <span className="text-green-600 font-medium">Live · </span>}
-                      {shapeLabel(prog)}
+                      {splitShapeLabel(prog)}
                     </span>
                   </Link>
                   {linked && (

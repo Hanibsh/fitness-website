@@ -81,7 +81,7 @@ check('planning again replaces its own rows and leaves cardio you added', () => 
 check('a repeated day is the same on both turns, and stays so when edited', () => {
   const all = C.applyCardioPlan(abc, plan(true, false))
   const a = all.days.find((d) => d.kind !== 'rest' && d.twin)
-  const [b] = P.otherTwins(all, a)
+  const b = all.days.find((d) => d.twin === a.twin && d.id !== a.id)
   assert.deepEqual(a.exercises.at(-1).cardio, b.exercises.at(-1).cardio)
   const next = P.syncTwins(all, { ...all, days: all.days.map((d) => (d.id === a.id ? { ...d, exercises: d.exercises.filter((e) => e.kind !== 'cardio') } : d)) })
   assert.equal(cardioRows(next.days.find((d) => d.id === b.id)).length, 0)

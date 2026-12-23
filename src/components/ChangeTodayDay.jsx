@@ -1,22 +1,23 @@
 import { Moon, Dumbbell, Check, ArrowLeftRight } from 'lucide-react'
 import Modal from './Modal'
+import { shownDays, shownDay } from '../lib/program'
 
 // "Missed a day? Pick today's." — the quick version of the split page's Set as
 // today, opened from the today cards on the log and the dashboard. Rotation
 // splits only (the caller decides): a fixed week is the weekday's, nothing to
 // change. The caller applies the pick (setPointerToDay) so each page keeps its
-// own write path. Numbered because a 3-version rotation holds each day twice by
-// name.
+// own write path.
 export default function ChangeTodayDay({ program, currentDayId, onPick, onClose }) {
   if (!program?.days?.length) return null
+  const today = shownDay(program, program.days.find((d) => d.id === currentDayId))?.id
   return (
     <Modal onClose={onClose} maxWidth="max-w-sm">
       <div className="p-6">
         <h3 className="font-heading text-xl font-medium text-text-primary mb-1 pr-8">Which day is today?</h3>
         <p className="text-[12px] text-text-light mb-4">Your split carries on from the day you pick.</p>
         <div className="flex flex-col gap-1.5">
-          {program.days.map((day, i) => {
-            const current = day.id === currentDayId
+          {shownDays(program).map((day, i) => {
+            const current = day.id === today
             const Icon = day.kind === 'rest' ? Moon : Dumbbell
             return (
               <button

@@ -29,6 +29,7 @@ const { shapesFor, VOLUME_PREFERENCES } = await server.ssrLoadModule('/src/lib/g
 const { buildExportModel, exportText, DEFAULT_EXPORT_PREFS } = await server.ssrLoadModule('/src/lib/programExport.js')
 const { parseExportText } = await server.ssrLoadModule('/src/lib/programImport.js')
 const { canonicalExerciseId } = await server.ssrLoadModule('/src/lib/workoutStats.js')
+const { shownDays } = await server.ssrLoadModule('/src/lib/program.js')
 const { applyCardioPlan } = await server.ssrLoadModule('/src/lib/cardioPlan.js')
 
 const PROFILE = {
@@ -130,9 +131,7 @@ for (const daysPerWeek of [2, 3, 4, 5, 6]) {
                 check(label, back.program?.settings?.shape === program.settings.shape, `shape ${back.program?.settings?.shape} ≠ ${program.settings.shape}`)
 
                 // A day that comes round twice (3-version rotation) is written once.
-                const twinSeen = new Set()
-                const once = (d) => !d.twin || d.kind === 'rest' || (!twinSeen.has(d.twin) && twinSeen.add(d.twin))
-                const want = program.schedule === 'weekly' ? program.days : program.days.filter((d) => d.kind !== 'rest' || d.exercises.length).filter(once)
+                const want = program.schedule === 'weekly' ? program.days : shownDays(program).filter((d) => d.kind !== 'rest' || d.exercises.length)
                 const got = back.program?.days || []
                 check(label, got.length === want.length, `${got.length} days ≠ ${want.length}`)
                 want.forEach((d, i) => {

@@ -12,7 +12,7 @@
 // A session logged without starting it from a split has neither, and counts
 // for no split.
 
-import { dayForPlannedExercise, scheduleMode } from './program'
+import { dayForPlannedExercise, scheduleMode, shownDays, shownDay } from './program'
 import { sessionStats, mainMuscleGroup } from './planStats'
 import {
   buildSeries, metricById, sessionPRs, sessionAvgRest, convertWeight,
@@ -87,7 +87,8 @@ export function sessionDayId(program, session) {
   }
   let best = null
   for (const [id, n] of votes) if (!best || n > best[1]) best = [id, n]
-  return best?.[0] || null
+  // Both turns of a workout that comes round twice are the one day.
+  return best ? shownDay(program, program.days.find((d) => d.id === best[0])).id : null
 }
 
 // ---- Its lifts, for Compare ---------------------------------------------------
@@ -111,7 +112,7 @@ export function splitLifts(program, sessions = [], { dayId = null, muscle = null
   const lifting = sessions.filter((s) => (s.exercises || []).some(hasLoadedSet))
   for (const s of lifting) dayOf.set(s, sessionDayId(program, s))
   const trained = new Set(dayOf.values())
-  const days = (program?.days || []).filter((d) => trained.has(d.id)).map((d) => ({ id: d.id, name: d.name || 'Day' }))
+  const days = shownDays(program).filter((d) => trained.has(d.id)).map((d) => ({ id: d.id, name: d.name || 'Day' }))
   const day = days.some((d) => d.id === dayId) ? dayId : null
   const used = day ? lifting.filter((s) => dayOf.get(s) === day) : lifting
 
@@ -238,12 +239,14 @@ export function splitStats(program, sessions = [], { allSessions = sessions, wei
     if (id) doneByDay.set(id, (doneByDay.get(id) || 0) + 1)
   }
   const weekly = scheduleMode(program) === 'weekly'
-  const expectedEach = weeksExact * (weekly ? 1 : 7 / Math.max(1, program.days.length))
+  const listed = shownDays(program).filter((d) => d.kind !== 'rest')
+  // How often each one comes round in a cycle: twice for a workout with a second turn.
+  const turns = listed.length ? program.days.filter((d) => d.kind !== 'rest').length / listed.length : 1
+  const expectedEach = weeksExact * (weekly ? 1 : (7 * turns) / Math.max(1, program.days.length))
   let mostSkipped = null
   // Needs 2+ training days to have one that lags the rest.
-  if (expectedEach >= 2 && program.days.filter((d) => d.kind !== 'rest').length >= 2) {
-    for (const d of program.days) {
-      if (d.kind === 'rest') continue
+  if (expectedEach >= 2 && listed.length >= 2) {
+    for (const d of listed) {
       const done = doneByDay.get(d.id) || 0
       const expected = Math.round(expectedEach)
       const ratio = done / expectedEach

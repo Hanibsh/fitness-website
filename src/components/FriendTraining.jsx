@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { ChevronDown } from 'lucide-react'
 import GlideSwitch from './GlideSwitch'
+import { shownDays, shownDay } from '../lib/program'
 import {
   WORKOUTS_PAGE, dayText, fetchFriendRecords, fetchFriendSplit, fetchFriendWorkouts,
   friendName, plannedText, recordText, workoutRows,
@@ -153,17 +154,23 @@ function Split({ friend }) {
   if (wait) return wait
   const s = got.data
   if (s.hidden) return <Note>No split to show.</Note>
+  // Each workout once, as on your own splits (lib/program.js shownDays). The
+  // server doesn't say which days repeat, so the same name and rows is a repeat.
+  const split = {
+    days: s.days.map((d, i) => ({ ...d, id: i, kind: d.rest ? 'rest' : 'train', twin: d.rest ? null : JSON.stringify([d.name, d.exercises]) })),
+  }
+  const next = shownDay(split, split.days[s.next?.index])?.id
   return (
     <div className="bg-white border border-border">
       <p className="px-4 pt-4 pb-3 text-[14px] font-medium text-text-primary break-words">{s.name || 'Split'}</p>
       <div className="divide-y divide-border border-t border-border">
-        {s.days.map((d, i) => (
+        {shownDays(split).map((d, i) => (
           <div key={i} className="px-4 py-3">
             <div className="flex items-baseline justify-between gap-3">
               <p className={`text-[13px] font-medium break-words min-w-0 ${d.rest ? 'text-text-light' : 'text-text-primary'}`}>
                 {d.name || (d.rest ? 'Rest' : 'Training day')}
               </p>
-              {i === s.next?.index && <p className="shrink-0 text-[12px] text-text-primary">Up next</p>}
+              {i === next && <p className="shrink-0 text-[12px] text-text-primary">Up next</p>}
             </div>
             {d.exercises.map((e, n) => (
               <div key={n} className="flex items-baseline justify-between gap-3 mt-1">

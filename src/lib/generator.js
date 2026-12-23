@@ -25,7 +25,7 @@
 
 import exercisesDb from '../data/exercises.json'
 import { withAliases } from '../data/exerciseAliases'
-import { createDay, createPlannedExercise, emptyProgram, substituteExercise, copyDay } from './program'
+import { createDay, createPlannedExercise, emptyProgram, substituteExercise, copyDay, hasRepeats, splitShapeLabel } from './program'
 import { dayStats, ENGINE_MUSCLE_TO_COARSE, plannedExerciseDbId, donutRows, isCoreMovement } from './planStats'
 import { newSupersetId } from './workoutStats'
 import { cardioOf } from './cardio'
@@ -1407,7 +1407,8 @@ function suggestName({ focus, daysPerWeek, everyOther }) {
 export function summarize(program, { targets, schedule, cycle, inputs, shape = null }) {
   const weekly = {}
   const days = []
-  const perWeek = 7 / cycle.length
+  // The days as they stand: an edit can shorten the cycle (program.js syncRepeats).
+  const perWeek = 7 / (program.days.length || cycle.length)
 
   // One row as the preview lists it. A cardio row carries its prescription
   // instead of a rep target.
@@ -1427,12 +1428,13 @@ export function summarize(program, { targets, schedule, cycle, inputs, shape = n
   })
 
   // A version's second turn in the cycle (buildProgram's twins) says which day
-  // it repeats, so the preview can show it as one line.
+  // it repeats. The preview doesn't list it (program.js shownDays).
   const firstOfTwin = new Map()
   program.days.forEach((day, i) => {
     if (day.twin && !firstOfTwin.has(day.twin)) firstOfTwin.set(day.twin, i)
   })
-  const twinned = firstOfTwin.size > 0
+  // An Upper/Lower rotation counts sessions a week, whatever its cycle comes to.
+  const byWeek = firstOfTwin.size > 0 || !!program.settings?.versions
 
   program.days.forEach((day, i) => {
     if (day.kind === 'rest') {
@@ -1487,7 +1489,7 @@ export function summarize(program, { targets, schedule, cycle, inputs, shape = n
       focus: focus.has(muscle),
       // Days in the cycle — or, where versions come round twice in a long
       // rotation, sessions a week (a 21-day cycle holds every upper day twice).
-      sessions: twinned
+      sessions: byWeek
         ? Math.round(program.days.filter((d) => d.kind !== 'rest' && dayHits(d, muscle)).length * perWeek)
         : program.days.filter((d) => d.kind !== 'rest' && dayHits(d, muscle)).length,
       // Whether the library holds anything at all for this muscle at this
@@ -1540,19 +1542,16 @@ export function summarize(program, { targets, schedule, cycle, inputs, shape = n
       reason: inputs.daysPerWeek < FOCUS_TARGET_FREQUENCY ? 'days' : 'shape',
     }))
 
-  const training = program.days.filter((d) => d.kind !== 'rest').length
   return {
     schedule,
-    shapeLabel:
-      schedule === 'weekly'
-        ? `Fixed week · ${training} training day${training !== 1 ? 's' : ''}`
-        : `${program.days.length}-day rotation · ${training} training day${training !== 1 ? 's' : ''}`,
+    shapeLabel: splitShapeLabel(program),
     shape: shape ? { id: shape.id, name: shape.name, note: shape.note } : null,
     // A rotation whose cycle is not 7 days long reports an AVERAGE week, and the
     // preview has to say so — every landmark in engineConfig is weekly, so this
     // is the only form that can be graded, but an averaged number must never be
     // mistaken for a literal one.
-    cycleLength: cycle.length,
+    cycleLength: program.days.length,
+    repeats: hasRepeats(program),
     perWeek,
     // Versions of each day an Upper/Lower rotation takes turns through.
     versions: inputs.versions || null,
@@ -2221,7 +2220,7 @@ function focusTrade(program, summary, baseline, focus, sessionCap) {
   const after = new Map(summary.volume.map((v) => [v.muscle, v]))
   // A rotation whose versions come round twice (21 days) is counted a week at
   // a time, like its summary; any other split as its days.
-  const weekOf = (p, n) => (p.days.some((d) => d.twin) ? Math.round((n * 7) / p.days.length) : n)
+  const weekOf = (p, n) => (p.days.some((d) => d.twin) || p.settings?.versions ? Math.round((n * 7) / p.days.length) : n)
   const realSessions = (p, m) =>
     weekOf(p, p.days.filter((d) => d.kind !== 'rest' && (dayStats(d).muscles.find((r) => r.muscle === m)?.sets || 0) >= 1).length)
   return {

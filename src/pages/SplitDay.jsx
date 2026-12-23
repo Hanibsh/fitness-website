@@ -6,7 +6,7 @@ import LockedDay from '../components/LockedDay'
 import MuscleShareBars from '../components/MuscleShareBars'
 import { muscleHref } from '../data/muscleInfo'
 import { dayStats } from '../lib/planStats'
-import { setDayName, setDayNote, splitSetCap, hasPlannedWork, otherTwins, DAY_NOTE_MAX } from '../lib/program'
+import { setDayName, setDayNote, splitSetCap, hasPlannedWork, shownDay, DAY_NOTE_MAX } from '../lib/program'
 import { usePlanPerson } from '../lib/profilePrefill'
 import BackButton from '../components/BackButton'
 
@@ -50,14 +50,15 @@ export default function SplitDay() {
   // What the day spends of the split's set cap: ab sets don't count toward it
   // (CORE_CATEGORY), so they're shown beside it instead.
   const cappedSets = stats.sets - (setCap != null ? stats.coreSets : 0)
-  const isToday = isWeekly ? dayIndex === todayWeekdayIndex : dayIndex === pointerIndex
+  // Up next can be this workout's second turn (lib/program.js): same workout.
+  const upNext = program.days[pointerIndex]
+  const isToday = isWeekly ? dayIndex === todayWeekdayIndex : !!upNext && shownDay(program, upNext).id === shownDay(program, day).id
   // The day the badge above calls Today (or Up next) is the one you can start
   // from here, and the logger resolves it against your ACTIVE split — so a day
   // belonging to a split you aren't running gets no button rather than a dead
   // one. A rest day can be started once it holds cardio.
   const canStart = isToday && isActive && hasPlannedWork(day)
   const rest = day.kind === 'rest'
-  const twins = otherTwins(program, day)
 
   return (
     <>
@@ -90,15 +91,6 @@ export default function SplitDay() {
               aria-label="Day name"
               className="w-full bg-cream border border-border px-3 py-2.5 text-text-primary text-[15px] font-heading font-medium outline-none focus:border-text-primary transition-colors"
             />
-          )}
-
-          {/* A day that comes round twice in a 3-version rotation: both turns
-              are one workout, kept the same (syncTwins in SplitLayout). */}
-          {twins.length > 0 && (
-            <p className="text-[12px] text-text-light mt-2">
-              Same workout as Day {twins.map((t) => program.days.indexOf(t) + 1).join(' and ')}
-              {locked ? '.' : ' — edits here change both.'}
-            </p>
           )}
 
           {rest ? (
@@ -168,7 +160,7 @@ export default function SplitDay() {
             <Link
               data-slide-item="day-start"
               to="/log"
-              state={{ startPlannedDay: day.id }}
+              state={{ startPlannedDay: isWeekly ? day.id : upNext.id }}
               className="inline-flex items-center gap-1.5 bg-text-primary text-cream font-medium px-4 py-2.5 mt-4 text-[13px] no-underline hover:bg-accent-hover transition-colors"
             >
               <Play className="w-3.5 h-3.5" />

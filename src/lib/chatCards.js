@@ -13,7 +13,7 @@
 //              null. Cards sent before 2026-12-22 have no carbs or fat.
 import { sessionPRs } from './workoutStats'
 import { INTAKE_BOUNDS } from './weeklyLog'
-import { emptyProgram } from './program'
+import { emptyProgram, shownDays } from './program'
 
 export const CARD_TYPES = ['exercise', 'split', 'workout', 'checkin']
 
@@ -67,7 +67,7 @@ export function cardLabel(card) {
 // How many training days a shared split has, and how long its cycle is.
 export function splitShape(program) {
   const days = program?.days || []
-  return { train: days.filter((d) => d.kind !== 'rest').length, total: days.length }
+  return { train: shownDays(program).filter((d) => d.kind !== 'rest').length, total: days.length }
 }
 
 // A shared split kept by the reader: a new split of their own, same days —

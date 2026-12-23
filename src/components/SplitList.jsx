@@ -5,7 +5,7 @@ import ConfirmModal from './ConfirmModal'
 import { SortableList, SortableItem, DragHandle } from './Sortable'
 import { useCoachAccess } from '../lib/useClientsState'
 import { isLockedProgram } from '../lib/coachSync'
-import { scheduleMode } from '../lib/program'
+import { splitShapeLabel } from '../lib/program'
 import { useSplitHistory } from '../lib/useSplitHistory'
 import SlideClosed from './SlideClosed'
 import SwipeRow from './SwipeRow'
@@ -62,15 +62,6 @@ export default function SplitList({ programs }) {
     moveRoutineTo(all.indexOf(shown[from]), all.indexOf(shown[to]))
   }
 
-  // "Fixed week · 4 training days" / "5-day rotation · 3 training days" —
-  // scheduleMode in lib/program.js decides which.
-  function shapeLabel(p) {
-    if (!p.days.length) return 'Empty — add days'
-    const train = p.days.filter((d) => d.kind !== 'rest').length
-    const days = `${train} training day${train !== 1 ? 's' : ''}`
-    return scheduleMode(p) === 'weekly' ? `Fixed week · ${days}` : `${p.days.length}-day rotation · ${days}`
-  }
-
   // What sliding a split left, or holding it, shows. Your coach's split can't
   // be deleted, it comes back on the next load: it goes when they stop sending
   // it or you unlink.
@@ -118,7 +109,7 @@ export default function SplitList({ programs }) {
                       <span className="shrink-0 text-[9px] font-semibold uppercase tracking-wider text-text-muted border border-border px-1.5 py-0.5">From Leon</span>
                     )}
                   </div>
-                  <p className="text-[11px] text-text-light mt-0.5 truncate">{shapeLabel(p)}</p>
+                  <p className="text-[11px] text-text-light mt-0.5 truncate">{splitShapeLabel(p)}</p>
                   {summary(p) && <p className="text-[11px] text-text-muted mt-0.5 break-words">{summary(p)}</p>}
                 </div>
                 <div className="flex items-center gap-1 shrink-0 ml-auto">
@@ -168,7 +159,7 @@ export default function SplitList({ programs }) {
                     <SwipeRow hold={p.name} actions={slideActions(p)} bodyClass={ROW}>
                     <div className="min-w-[6rem] flex-1">
                       <span className="text-[13px] font-medium text-text-muted break-words">{p.name}</span>
-                      <p className="text-[11px] text-text-light mt-0.5 truncate">{shapeLabel(p)}</p>
+                      <p className="text-[11px] text-text-light mt-0.5 truncate">{splitShapeLabel(p)}</p>
                       {summary(p) && <p className="text-[11px] text-text-muted mt-0.5 break-words">{summary(p)}</p>}
                     </div>
                     </SwipeRow>
