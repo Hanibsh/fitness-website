@@ -37,7 +37,7 @@ const WEEKDAYS = ['S', 'M', 'T', 'W', 'T', 'F', 'S']
 //   rest/off — nothing
 // Split colours are only ever the underline, never the text: several of them
 // (the yellow especially) are far too light to read as text on cream.
-// Cardio you did is the heart around the number (CardioHeart, both sizes);
+// Cardio you did is the heart behind the number (CardioHeart, both sizes);
 // cardio still planned is only a small grey outline next to the word.
 function splitStyleOf(name) {
   const n = (name || '').toLowerCase()
@@ -48,25 +48,24 @@ function PlannedCardioMark() {
   return <Heart aria-hidden="true" className="w-2.5 h-2.5 shrink-0 text-text-light" />
 }
 
-// The heart around the number of a day you did cardio on: sized in em off the
-// number, so it covers two digits with about 5% to spare at every screen size.
-// It sits a touch low because a heart is widest above its middle. The viewBox is
-// cropped to lucide's heart so the width here is the heart's real width.
+// The heart behind the number of a day you did cardio on: a flat tint, no
+// outline (Hani, 2026-12-23). Sized in em off the number, and never wider than
+// the day's box, so hearts on neighbouring days don't touch on a small phone.
+// The number sits in its wide upper half: on the full calendar `top` is the
+// number's middle, with the split's word below the heart's point (DayWords). The
+// viewBox is cropped to lucide's heart so the width here is its real width.
 // The tint is SVG fill-opacity, not a /opacity class (iOS 15.8 floor).
-function CardioHeart() {
+function CardioHeart({ lg }) {
   return (
     <svg
       aria-hidden="true"
-      viewBox="1.4 3.4 21.2 18.2"
-      className="absolute left-1/2 top-[calc(50%+0.08em)] -translate-x-1/2 -translate-y-1/2 w-[2.05em] max-w-none pointer-events-none text-heart"
+      viewBox="2 4 20 16.9"
+      className={`absolute left-1/2 -translate-x-1/2 w-[3.7em] max-w-full pointer-events-none text-heart ${lg ? 'top-5 md:top-6 -translate-y-[44%]' : 'top-1/2 -translate-y-1/2'}`}
     >
       <path
         d="M2 9.5a5.5 5.5 0 0 1 9.591-3.676.56.56 0 0 0 .818 0A5.49 5.49 0 0 1 22 9.5c0 2.29-1.5 4-3 5.5l-5.492 5.313a2 2 0 0 1-3 .019L5 15c-1.5-1.5-3-3.2-3-5.5"
         fill="currentColor"
         fillOpacity="0.2"
-        stroke="currentColor"
-        strokeWidth="1.3"
-        vectorEffect="non-scaling-stroke"
       />
     </svg>
   )
@@ -110,7 +109,7 @@ function DayWords({ sessions, plannedTrain, skippedDay, annotation, underHeart =
   }
 
   return (
-    <span className={`relative flex flex-col items-center gap-0.5 w-full min-h-[14px] text-[10px] sm:text-[11px] font-normal ${underHeart ? 'mt-1' : ''}`}>
+    <span className={`relative flex flex-col items-center gap-0.5 w-full min-h-[14px] text-[10px] sm:text-[11px] font-normal ${underHeart ? 'mt-[min(48%-12px,11px)]' : ''}`}>
       {word && <span className="flex flex-wrap items-center justify-center gap-0.5 max-w-full">{word}</span>}
       {annotation && (
         <span className="truncate max-w-full leading-tight text-text-muted">
@@ -261,10 +260,8 @@ export default function WorkoutCalendar({ sessions, onSelectDay, selectedDate, p
                     : 'border-transparent hover:border-border'
               } ${hasWorkout ? 'text-text-primary font-medium' : 'text-text-muted'}`}
             >
-              <span className="relative">
-                {didCardio && <CardioHeart />}
-                <span className="relative">{day}</span>
-              </span>
+              {didCardio && <CardioHeart lg={lg} />}
+              <span className="relative">{day}</span>
               {lg ? (
                 <DayWords
                   sessions={daySessions}
@@ -274,7 +271,7 @@ export default function WorkoutCalendar({ sessions, onSelectDay, selectedDate, p
                   underHeart={didCardio}
                 />
               ) : (
-                <span className={`relative flex items-center gap-0.5 h-1.5 ${didCardio ? 'top-0.5' : ''}`}>
+                <span className={`relative flex items-center gap-0.5 h-1.5 ${didCardio ? '-top-0.5' : ''}`}>
                   {/* Lifting only: cardio is the heart, never a dot. */}
                   {lifts.slice(0, 3).map((s, j) => (
                     <span key={j} className={`rounded-full w-1.5 h-1.5 ${splitColor(s.name)}`} />
