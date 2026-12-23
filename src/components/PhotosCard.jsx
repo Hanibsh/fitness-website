@@ -2,13 +2,13 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { ChevronLeft, ChevronRight, Loader2, Pencil } from 'lucide-react'
 import AuthModal from './AuthModal'
 import PhotosModal from './PhotosModal'
-import { cropStyle, lastPhotoIndex, rememberPhoto } from '../lib/dashboardPhotos'
+import { cropStyle, shownPath } from '../lib/dashboardPhotos'
 import { useDashboardPhotos, usePhotoUrls } from '../lib/useDashboardPhotos'
 import { reducedMotion } from '../lib/glide'
 
 // The dashboard's Photos card: up to five of your own pictures, one at a time.
 // Swipe, or the arrows on a PC, round and round; it never moves on by itself, and
-// opens on the photo you left it on. A tap on the
+// opens on the photo you left it on, on any device. A tap on the
 // photo shows the pencil and the dots for a few seconds; another hides them sooner. The pencil opens
 // PhotosModal. Small or medium only: small is a square on a PC and a phone, a
 // strip on a tablet (full width there, so a square would fill the screen).
@@ -25,20 +25,46 @@ const PHOTO_BTN = `absolute z-10 ${ON_PHOTO} border-none p-0 cursor-pointer hove
 
 export default function PhotosCard({ size, pc, fill = false }) {
   const album = useDashboardPhotos()
-  const { signedIn, loading, photos, busy, note, setNote } = album
+  const { signedIn, loading, photos, busy, note, setNote, keep, keeping, refresh } = album
   const urls = usePhotoUrls(photos)
   const box = useRef(null)
   const strip = useRef(null)
   const picker = useRef(null)
-  const [at, setAt] = useState(null) // null until the photos are here
   const [open, setOpen] = useState(null) // the pop-up: { ratio } of the card when it opened
   const [controls, setControls] = useState(false) // pencil and dots
   const [login, setLogin] = useState(false)
   const filled = photos.length > 0
-  if (filled && at === null) setAt(lastPhotoIndex(photos))
-  const index = Math.min(at || 0, Math.max(0, photos.length - 1))
-  const current = photos[index]?.path
-  useEffect(() => { if (current) rememberPhoto(current) }, [current])
+
+  // The photo in view, by its path, so a reorder doesn't matter. When the account's
+  // changes (another device swiped), the card goes there, unless you just swiped.
+  const saved = shownPath(photos)
+  const [at, setAt] = useState(saved)
+  const [known, setKnown] = useState(saved)
+  const [moved, setMoved] = useState(0)
+  if (saved !== known) {
+    setKnown(saved)
+    if (!keeping && saved !== at) {
+      setAt(saved)
+      setMoved(moved + 1)
+    }
+  }
+  const index = Math.max(0, photos.findIndex((p) => p.path === at))
+  const order = photos.map((p) => p.path).join()
+
+  // Coming back to the card or the app: another device may have moved on.
+  const look = useRef(refresh)
+  useEffect(() => { look.current = refresh })
+  useEffect(() => {
+    if (!signedIn) return undefined
+    const back = () => { if (document.visibilityState === 'visible') look.current() }
+    back()
+    document.addEventListener('visibilitychange', back)
+    window.addEventListener('focus', back)
+    return () => {
+      document.removeEventListener('visibilitychange', back)
+      window.removeEventListener('focus', back)
+    }
+  }, [signedIn])
 
   // The loop: a copy of the last photo sits before the first, and one of the first
   // after the last. Once a swipe comes to rest on a copy, the strip jumps to the
@@ -82,7 +108,7 @@ export default function PhotosCard({ size, pc, fill = false }) {
     const watch = new ResizeObserver(settle)
     watch.observe(el)
     return () => watch.disconnect()
-  }, [filled, photos.length])
+  }, [filled, order, moved])
 
   // What went wrong shows on the card for a while; in the pop-up it stays.
   useEffect(() => {
@@ -121,7 +147,11 @@ export default function PhotosCard({ size, pc, fill = false }) {
             onScroll={(e) => {
               const el = e.currentTarget
               const slot = Math.round(el.scrollLeft / slideWidth(el))
-              setAt((slot - lead + photos.length) % photos.length)
+              const { path } = photos[(slot - lead + photos.length) % photos.length]
+              if (path !== photos[index].path) {
+                setAt(path)
+                keep(path)
+              }
               if (loops) whenAtRest(el)
             }}
             onTouchStart={loops ? touch : undefined}

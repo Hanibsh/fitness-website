@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useAuth } from './auth'
-import { PHOTO_LIMIT, PhotoError, changePhotos, cleanPhotos, deleteFiles, photoUrl, savePhoto, sweepFiles, tidyDevicePhotos } from './dashboardPhotos'
+import { PHOTO_LIMIT, PhotoError, changePhotos, cleanPhotos, deleteFiles, photoUrl, readPhotos, savePhoto, shownPath, sweepFiles, tidyDevicePhotos, withShown } from './dashboardPhotos'
 
 const SAVE_FAILED = 'Couldn’t save. Check your connection and try again.'
 
@@ -49,7 +49,7 @@ export function useDashboardPhotos() {
     setBusy(true)
     setNote('')
     try {
-      show(await savePhoto(userId, file, (list, photo) => list.map((p) => (p.path === path ? photo : p))))
+      show(await savePhoto(userId, file, (list, photo) => list.map((p) => (p.path === path ? { ...photo, shown: p.shown } : p))))
       deleteFiles([path])
     } catch (e) {
       setNote(e instanceof PhotoError ? e.message : SAVE_FAILED)
@@ -88,7 +88,55 @@ export function useDashboardPhotos() {
     if (await change((list) => list.filter((p) => p.path !== path))) deleteFiles([path])
   }
 
-  return { signedIn: !!user, loading: !!user && !profile && profileLoading, photos, busy, note, setNote, add, replace, move, crop, remove }
+  // The photo the card is on, saved to the account shortly after the last swipe,
+  // or at once when the card or the app is left. `keeping` is one not saved yet.
+  const [keeping, setKeeping] = useState(null)
+  const waiting = useRef(null) // { path, timer }
+  const latest = useRef(null)
+  useEffect(() => { latest.current = { photos, keepNow } })
+
+  function keep(path) {
+    clearTimeout(waiting.current?.timer)
+    setKeeping(path)
+    waiting.current = { path, timer: setTimeout(() => latest.current.keepNow(), 800) }
+  }
+  async function keepNow() {
+    if (!waiting.current) return
+    const { path, timer } = waiting.current
+    clearTimeout(timer)
+    waiting.current = null
+    if (userId && path !== shownPath(latest.current.photos)) {
+      show(withShown(latest.current.photos, path))
+      pending.current++
+      try {
+        const next = await changePhotos(userId, (list) => withShown(list, path))
+        if (pending.current === 1) show(next)
+      } catch {
+        // No signal: this device still has it, and the next swipe tries again.
+      } finally {
+        pending.current--
+      }
+    }
+    setKeeping((k) => (k === path ? null : k))
+  }
+  useEffect(() => {
+    const leave = () => { if (document.visibilityState === 'hidden') latest.current.keepNow() }
+    document.addEventListener('visibilitychange', leave)
+    return () => {
+      document.removeEventListener('visibilitychange', leave)
+      latest.current.keepNow()
+    }
+  }, [])
+
+  // What another device changed since. Not over a change of this one's own.
+  async function refresh() {
+    if (!userId || pending.current || waiting.current) return
+    const next = await readPhotos(userId).catch(() => null)
+    if (!next || pending.current || waiting.current) return
+    if (JSON.stringify(next) !== JSON.stringify(latest.current.photos)) show(next)
+  }
+
+  return { keep, keeping: keeping !== null, refresh, signedIn: !!user, loading: !!user && !profile && profileLoading, photos, busy, note, setNote, add, replace, move, crop, remove }
 }
 
 // An address for each photo's <img>: undefined while it loads, null if it can't.

@@ -11,7 +11,7 @@ import { dirname, join } from 'node:path'
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..')
 const server = await createServer({ root: ROOT, server: { middlewareMode: true }, appType: 'custom', logLevel: 'error' })
-const { cleanPhotos, cropStyle, panCrop, shrinkSteps, zoomCrop, PHOTO_LIMIT, ZOOM_MAX } = await server.ssrLoadModule('/src/lib/dashboardPhotos.js')
+const { cleanPhotos, cropStyle, panCrop, shownPath, shrinkSteps, withShown, zoomCrop, PHOTO_LIMIT, ZOOM_MAX } = await server.ssrLoadModule('/src/lib/dashboardPhotos.js')
 
 let n = 0
 const test = (name, fn) => { fn(); n++; console.log(`ok  ${name}`) }
@@ -73,6 +73,15 @@ try {
     assert.deepEqual(steps[2], { width: 2000, height: 1500, quality: 0.7 })
     assert.equal(steps[3].width, 1600)
     assert.deepEqual([...shrinkSteps(800, 600)][0], { width: 800, height: 600, quality: 0.85 })
+  })
+  test('the photo the card is on: one at most, the first when none is', () => {
+    const p = (path, more) => ({ path, ...more })
+    const list = cleanPhotos([p('a/1.jpg'), p('a/2.jpg', { shown: true }), p('a/3.jpg', { shown: true })], 'a')
+    assert.deepEqual(list.map((q) => q.shown), [undefined, true, undefined])
+    assert.equal(shownPath(list), 'a/2.jpg')
+    assert.equal(shownPath(cleanPhotos(withShown(list, 'a/3.jpg'), 'a')), 'a/3.jpg')
+    assert.equal(shownPath(cleanPhotos(withShown(list, 'a/gone.jpg'), 'a')), 'a/1.jpg')
+    assert.equal(shownPath([]), undefined)
   })
   console.log(`\n${n} passed`)
 } finally {

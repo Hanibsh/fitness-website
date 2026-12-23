@@ -27,10 +27,15 @@ export function cleanPhotos(saved, userId) {
   for (const p of Array.isArray(saved) ? saved : []) {
     if (!userId || typeof p?.path !== 'string' || !p.path.startsWith(`${userId}/`)) continue
     if (photos.length === PHOTO_LIMIT || photos.some((q) => q.path === p.path)) continue
-    photos.push({ path: p.path, ...cleanCrop(p) })
+    const shown = p.shown === true && !photos.some((q) => q.shown)
+    photos.push({ path: p.path, ...cleanCrop(p), ...(shown && { shown }) })
   }
   return photos
 }
+
+// The photo the card is on: `shown` in the list, so it's the same on every device.
+export const shownPath = (photos) => (photos.find((p) => p.shown) || photos[0])?.path
+export const withShown = (photos, path) => photos.map((p) => ({ ...p, shown: p.path === path }))
 
 // ---- Crop ------------------------------------------------------------------------
 
@@ -221,6 +226,15 @@ export function changePhotos(userId, change) {
   return run
 }
 
+// The account's list as it is now, after any change still on its way.
+export function readPhotos(userId) {
+  return queue.then(async () => {
+    const { data, error } = await supabase.from('profiles').select('dashboard_photos').eq('id', userId).maybeSingle()
+    if (error) throw error
+    return cleanPhotos(data?.dashboard_photos, userId)
+  })
+}
+
 // Shrinks and uploads a picked file, then puts it in the list with `place`, which
 // gets (photos, photo). Returns the new list. If it doesn't end up in there, the
 // file goes again.
@@ -281,18 +295,4 @@ export async function deleteAllPhotos(userId) {
 function newId() {
   if (typeof crypto !== 'undefined' && crypto.randomUUID) return crypto.randomUUID()
   return `${Date.now()}-${Math.random().toString(36).slice(2)}`
-}
-
-// The photo the card was last on, on this device. Kept by its path, so it's found
-// again after a reorder; paths start with the account, so each has its own.
-const lastKey = (path) => `leon_photo_at_${path.split('/')[0]}`
-export function rememberPhoto(path) {
-  try { localStorage.setItem(lastKey(path), path) } catch { /* no storage */ }
-}
-export function lastPhotoIndex(photos) {
-  try {
-    return Math.max(0, photos.findIndex((p) => p.path === localStorage.getItem(lastKey(p.path))))
-  } catch {
-    return 0
-  }
 }

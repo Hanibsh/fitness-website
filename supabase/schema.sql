@@ -62,8 +62,9 @@ create table if not exists public.profiles (
   -- The weekly cardio goals: { goals: [...] } (lib/cardioGoal.js). The first
   -- version kept a single { by, value }.
   cardio_goal jsonb,
-  -- The Photos card (section 2l): [{ path, x, y, zoom }], in order. x/y/zoom are
-  -- the crop; the files themselves are never cropped.
+  -- The Photos card (section 2l): [{ path, x, y, zoom, shown }], in order.
+  -- x/y/zoom are the crop; the files themselves are never cropped. `shown` marks
+  -- the one the card is on, so every device opens on it.
   dashboard_photos jsonb,
   -- The site theme from Profile → Appearance (an id from lib/theme.js THEMES),
   -- so it follows you between devices. Unknown ids are ignored on read.
