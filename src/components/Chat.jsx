@@ -75,12 +75,22 @@ export default function Chat({ coachId, clientId, meId, otherName, title = other
 
   // Tracks the composer's height (an attachment preview or a long message
   // makes it taller) so the last message never hides behind it.
-  useEffect(() => {
+  useLayoutEffect(() => {
     const el = composerRef.current
-    if (!el || typeof ResizeObserver === 'undefined') return
-    const ro = new ResizeObserver(() => setComposerH(el.offsetHeight))
-    ro.observe(el)
-    return () => ro.disconnect()
+    if (!el) return
+    // Also where the pill at the bottom of the page sits: above it (ChatTabs).
+    const root = document.documentElement.style
+    const measure = () => {
+      setComposerH(el.offsetHeight)
+      root.setProperty('--composer-h', `${el.offsetHeight}px`)
+    }
+    measure()
+    const ro = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(measure)
+    ro?.observe(el)
+    return () => {
+      ro?.disconnect()
+      root.removeProperty('--composer-h')
+    }
   }, [])
 
   // Arrived with something attached: ready for the question that goes with it.
@@ -361,7 +371,7 @@ export default function Chat({ coachId, clientId, meId, otherName, title = other
 
       {/* Room for the composer, which is fixed to the bottom of the screen —
           sticky would leave it mid-screen under a short chat. */}
-      <div style={{ height: composerH }} aria-hidden="true" />
+      <div style={{ height: `calc(${composerH}px + var(--tabs-room, 0px))` }} aria-hidden="true" />
       <form
         ref={composerRef}
         onSubmit={submit}

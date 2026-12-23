@@ -81,6 +81,7 @@ export function parentOf(url) {
     case 'import': return '/programs'
     case 'injuries': return b ? '/injuries' : '/'
     case 'coach':
+      if (b === 'messages') return '/'
       if (c === 'split' && e) return `/coach/${b}/split/${d}`
       if (c === 'generate' && d) return `/coach/${b}/generate`
       if (c) return `/coach/${b}`

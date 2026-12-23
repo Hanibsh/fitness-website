@@ -13,7 +13,8 @@ const TREND_ICON = { up: TrendingUp, down: TrendingDown, flat: Minus }
 // Active clients first, then paused, then ended; the list's own order within.
 const STATUS_ORDER = Object.fromEntries(CLIENT_STATUSES.map((s, i) => [s.id, i]))
 
-// The coach's client list — /coach. Only the coach's account reaches it
+// The coach's client list — /coach, a tab of the pill at the bottom
+// (ChatTabs). Only the coach's account reaches it
 // (CoachLayout). Each client is a person with a profile and the programs
 // written for them; tapping one opens all of that. A client whose account is
 // linked also shows how they're doing at a glance.
@@ -31,8 +32,6 @@ export default function Clients() {
     setName('')
     navigate(`/coach/${client.id}`)
   }
-
-  // In the top bar on every page, so "back" is wherever you opened it from.
 
   const linkedIds = useMemo(() => {
     const map = {}

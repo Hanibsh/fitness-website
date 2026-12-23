@@ -8,14 +8,13 @@ import { cardLabel } from '../lib/chatCards'
 import { useInboxTick } from '../lib/useChat'
 import BackButton from '../components/BackButton'
 
-// The coach's chats in one list — /coach/messages, opened from the messenger
-// icon in the top bar. Newest first; tapping one opens that chat.
+// The coach's chats in one list — /coach/messages, opened from the chat icon
+// in the top bar. Newest first; tapping one opens that chat.
 export default function CoachInbox() {
   const { user, clients, links, unread = {} } = useOutletContext()
   // Signed out, only the dev sample gets here (CoachLayout's gate).
   const coachId = user?.id || DEV_COACH_ID
   const [latest, setLatest] = useState(null)
-  // The icon is in the top bar on every page, so "back" is where you were.
 
   // Only clients whose account is linked can be messaged.
   const chats = useMemo(() => clients.flatMap((c) => {

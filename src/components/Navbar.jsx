@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import { motion, AnimatePresence } from 'framer-motion'
-import { Menu, X, LogOut, Users, MessagesSquare, UsersRound, ArrowLeftRight, Calculator, RefreshCw } from 'lucide-react'
+import { Menu, X, MessagesSquare, UsersRound, ClipboardList, Calculator, RefreshCw } from 'lucide-react'
 import { toggleCalculator } from '../lib/calculator'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../lib/auth'
@@ -9,9 +9,10 @@ import { useCoachAccess } from '../lib/useClientsState'
 import { useMyCoach } from '../lib/useMyCoach'
 import { useCoachUnread, useMyUnreadMessages } from '../lib/useChat'
 import { useCommunityNew } from '../lib/useCommunity'
+import { DEV_CLIENT_ID, DEV_COACH_ID } from '../lib/messages'
 import AuthModal from './AuthModal'
 import NavPill from './NavPill'
-import SwitchAccountModal from './SwitchAccountModal'
+import ChatTabs from './ChatTabs'
 import VersionBadge from './VersionBadge'
 import { useSlideCloses } from '../lib/swipeLayers'
 
@@ -49,34 +50,38 @@ export default function Navbar() {
   const [isOpen, setIsOpen] = useState(false)
   useSlideCloses(() => setIsOpen(false), isOpen)
   const [authOpen, setAuthOpen] = useState(false)
-  const [switchOpen, setSwitchOpen] = useState(false)
   const location = useLocation()
-  const { user, nickname, signOut } = useAuth()
-  // The coach's own account gets its client list beside its name — the one
-  // page only it can reach, and the one it opens most.
+  const { user, nickname } = useAuth()
   const { isCoach } = useCoachAccess()
   // Chat sits in the bar itself, at every width, so an unread message shows
-  // without opening the menu: a coached client's one chat, or the coach's
-  // inbox with every client's unread added up.
+  // without opening the menu. One icon for everything between Leon and his
+  // clients: messages, the community and, for the coach, the client list. The
+  // pill at the bottom of those pages (ChatTabs) switches between them. Only a
+  // coached client or the coach has it; signed out, that's the dev samples.
   const { coach } = useMyCoach()
-  const showChat = !!user && (isCoach || !!coach)
-  const chatTo = isCoach ? '/coach/messages' : '/messages'
-  const myUnread = useMyUnreadMessages(user?.id, showChat && !isCoach, location.pathname)
-  const coachUnread = useCoachUnread(user?.id, showChat && isCoach, location.pathname)
+  const showChat = isCoach || !!coach
+  const me = user?.id || (isCoach ? DEV_COACH_ID : DEV_CLIENT_ID)
+  const messagesTo = isCoach ? '/coach/messages' : '/messages'
+  const myUnread = useMyUnreadMessages(me, showChat && !isCoach, location.pathname)
+  const coachUnread = useCoachUnread(me, showChat && isCoach, location.pathname)
   const unreadMessages = isCoach ? Object.values(coachUnread).reduce((a, n) => a + n, 0) : myUnread
-  const onChat = location.pathname === chatTo || (isCoach && /^\/coach\/[^/]+\/messages$/.test(location.pathname))
-  const onCoach = location.pathname.startsWith('/coach') && !onChat
-  // The community: the same people as the chat (the coach and his clients),
-  // with a dot when someone posted since this device last looked.
+  // A dot when someone posted since this device last looked.
   const onCommunity = location.pathname === '/community'
-  const communityCoach = isCoach ? user?.id : coach?.coach_id
-  const newPosts = useCommunityNew(communityCoach, user?.id, showChat && !onCommunity, location.pathname)
+  const newPosts = useCommunityNew(isCoach ? me : coach?.coach_id, me, showChat && !onCommunity, location.pathname)
+  const onChat = onCommunity || location.pathname === '/messages' || location.pathname === '/coach' || location.pathname.startsWith('/coach/')
+  // Opens on messages, unless the only news is in the community.
+  const chatTo = newPosts && !unreadMessages ? '/community' : messagesTo
+  const chatTabs = [
+    { id: 'messages', to: messagesTo, label: 'Messages', Icon: MessagesSquare, count: unreadMessages },
+    { id: 'community', to: '/community', label: 'Community', Icon: UsersRound, dot: newPosts },
+    ...(isCoach ? [{ id: 'clients', to: '/coach', label: 'Clients', Icon: ClipboardList }] : []),
+  ]
 
   // The item the pill sits on. A page that still has to load only becomes the
   // location once it has, so a tap moves the pill right away; the tap stops
   // counting as soon as the location changes.
   const [tapped, setTapped] = useState(null)
-  const here = onCommunity ? 'community' : onChat ? 'chat' : onCoach ? '/coach' : navLinks.find((l) => isCurrent(l, location.pathname))?.to
+  const here = onChat ? 'chat' : navLinks.find((l) => isCurrent(l, location.pathname))?.to
   const lit = tapped?.from === location.key ? tapped.to : here
   const tap = (to) => (e) => {
     // A new tab or window leaves this page where it is.
@@ -112,36 +117,21 @@ export default function Navbar() {
           <NavPill active={lit} />
           {showChat && (
             <Link
-              to="/community"
-              data-nav="community"
-              onClick={tap('community')}
-              aria-label={newPosts ? 'Community, new posts' : 'Community'}
-              title="Community"
-              className={`relative mr-4 lg:mr-6 inline-flex items-center no-underline transition-colors ${
-                lit === 'community' ? 'text-text-primary' : 'text-text-muted hover:text-text-primary'
-              }`}
-            >
-              <UsersRound className="w-[18px] h-[18px]" />
-              {newPosts && <span className="absolute -top-0.5 -right-1 w-2 h-2 rounded-full bg-text-primary" />}
-            </Link>
-          )}
-          {showChat && (
-            <Link
               to={chatTo}
               data-nav="chat"
               onClick={tap('chat')}
-              aria-label={unreadMessages ? `Messages, ${unreadMessages} unread` : 'Messages'}
-              title="Messages"
-              className={`relative mr-4 lg:mr-6 inline-flex items-center no-underline transition-colors ${
+              aria-label={unreadMessages ? `Messages and community, ${unreadMessages} unread` : newPosts ? 'Messages and community, new posts' : 'Messages and community'}
+              title="Messages and community"
+              className={`tap-44 mr-4 lg:mr-6 inline-flex items-center no-underline transition-colors ${
                 lit === 'chat' ? 'text-text-primary' : 'text-text-muted hover:text-text-primary'
               }`}
             >
               <MessagesSquare className="w-[18px] h-[18px]" />
-              {unreadMessages > 0 && (
+              {unreadMessages > 0 ? (
                 <span className="absolute -top-1.5 -right-2 min-w-[16px] h-4 px-1 rounded-full bg-text-primary text-cream text-[9px] font-semibold flex items-center justify-center">
                   {unreadMessages > 9 ? '9+' : unreadMessages}
                 </span>
-              )}
+              ) : newPosts && <span className="absolute -top-0.5 -right-1 w-2 h-2 rounded-full bg-text-primary" />}
             </Link>
           )}
 
@@ -179,52 +169,13 @@ export default function Navbar() {
             </Link>
           ))}
 
-          {/* Icon only until xl: at 1024px the row is full once you're
-              signed in, and the word would push it over. */}
-          {user && isCoach && (
-            <Link
-              to="/coach"
-              data-nav="/coach"
-              onClick={tap('/coach')}
-              aria-label="Clients"
-              title="Clients"
-              className={`inline-flex items-center gap-1.5 text-[13px] tracking-wide no-underline transition-colors ${
-                lit === '/coach' ? 'text-text-primary font-medium' : 'text-text-muted hover:text-text-primary'
-              }`}
+          {supabase && !user && (
+            <button
+              onClick={() => setAuthOpen(true)}
+              className="text-[13px] font-medium text-text-primary bg-transparent border border-border px-3.5 py-1.5 cursor-pointer hover:border-border-hover transition-colors"
             >
-              <Users className="w-4 h-4 xl:w-3.5 xl:h-3.5" />
-              <span className="hidden xl:inline">Clients</span>
-            </Link>
-          )}
-
-          {supabase && (
-            user ? (
-              <span className="inline-flex items-center gap-4">
-                <button
-                  onClick={() => setSwitchOpen(true)}
-                  aria-label="Switch account"
-                  title="Switch account"
-                  className="text-text-muted hover:text-text-primary bg-transparent border-none cursor-pointer"
-                >
-                  <ArrowLeftRight className="w-4 h-4" />
-                </button>
-                <button
-                  onClick={signOut}
-                  aria-label="Log out"
-                  title="Log out"
-                  className="text-text-muted hover:text-text-primary bg-transparent border-none cursor-pointer"
-                >
-                  <LogOut className="w-4 h-4" />
-                </button>
-              </span>
-            ) : (
-              <button
-                onClick={() => setAuthOpen(true)}
-                className="text-[13px] font-medium text-text-primary bg-transparent border border-border px-3.5 py-1.5 cursor-pointer hover:border-border-hover transition-colors"
-              >
-                Log in
-              </button>
-            )
+              Log in
+            </button>
           )}
         </div>
 
@@ -263,42 +214,14 @@ export default function Navbar() {
                 </Link>
               ))}
 
-              {user && isCoach && (
-                <Link
-                  to="/coach"
-                  onClick={() => setIsOpen(false)}
-                  aria-current={onCoach ? 'page' : undefined}
-                  className={`inline-flex items-center gap-1.5 text-sm no-underline ${onCoach ? 'text-text-primary font-medium' : 'text-text-muted'}`}
-                >
-                  <Users className="w-3.5 h-3.5" /> Clients
-                </Link>
-              )}
-
-              {supabase && (
+              {supabase && !user && (
                 <div className="pt-3 border-t border-border">
-                  {user ? (
-                    <div className="flex flex-col items-start gap-4">
-                      <button
-                        onClick={() => { setSwitchOpen(true); setIsOpen(false) }}
-                        className="text-[13px] text-text-primary bg-transparent border-none cursor-pointer inline-flex items-center gap-1.5"
-                      >
-                        <ArrowLeftRight className="w-4 h-4" /> Switch account
-                      </button>
-                      <button
-                        onClick={() => { signOut(); setIsOpen(false) }}
-                        className="text-[13px] text-text-primary bg-transparent border-none cursor-pointer inline-flex items-center gap-1.5"
-                      >
-                        <LogOut className="w-4 h-4" /> Log out
-                      </button>
-                    </div>
-                  ) : (
-                    <button
-                      onClick={() => { setAuthOpen(true); setIsOpen(false) }}
-                      className="text-sm font-medium text-text-primary bg-transparent border-none cursor-pointer"
-                    >
-                      Log in
-                    </button>
-                  )}
+                  <button
+                    onClick={() => { setAuthOpen(true); setIsOpen(false) }}
+                    className="text-sm font-medium text-text-primary bg-transparent border-none cursor-pointer"
+                  >
+                    Log in
+                  </button>
                 </div>
               )}
             </div>
@@ -307,12 +230,7 @@ export default function Navbar() {
       </AnimatePresence>
 
       {authOpen && <AuthModal onClose={() => setAuthOpen(false)} />}
-      {switchOpen && (
-        <SwitchAccountModal
-          onClose={() => setSwitchOpen(false)}
-          onAdd={() => { setSwitchOpen(false); setAuthOpen(true) }}
-        />
-      )}
+      {showChat && <ChatTabs tabs={chatTabs} />}
     </nav>
   )
 }

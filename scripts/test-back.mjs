@@ -83,6 +83,7 @@ const lost = routes.filter((r) => {
 })
 check(`all ${routes.length} pages lead home${lost.length ? ` (not: ${lost.join(', ')})` : ''}`, routes.length > 40 && !lost.length)
 check('a split day in the coach area goes up to its split', parentOf('/coach/c/split/p/day/d') === '/coach/c/split/p')
+check('the coach’s inbox goes home, as Messages does', parentOf('/coach/messages') === '/')
 check('and that to the client', parentOf('/coach/c/split/p') === '/coach/c')
 
 await server.close()

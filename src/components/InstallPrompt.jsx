@@ -64,7 +64,7 @@ export default function InstallPrompt() {
   if (!show) return null
 
   return (
-    <div className="fixed bottom-4 left-4 right-4 z-[90] mx-auto max-w-md bg-white border border-border shadow-lg p-4 flex items-center gap-3">
+    <div className="fixed bottom-[calc(1rem_+_var(--tabs-room,0px))] left-4 right-4 z-[90] mx-auto max-w-md bg-white border border-border shadow-lg p-4 flex items-center gap-3">
       <img src={asset('pwa-192x192.png')} alt="" className="w-10 h-10 shrink-0 rounded-[9px] border border-border" />
       <div className="flex-1 min-w-0">
         <p className="text-[13px] font-medium text-text-primary">Add Leon to your home screen</p>

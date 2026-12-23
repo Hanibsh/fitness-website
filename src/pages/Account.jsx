@@ -2,7 +2,7 @@ import { useState, useEffect, useRef } from 'react'
 import Toggle from '../components/Toggle'
 import { motion } from 'framer-motion'
 import { Link, useLocation } from 'react-router-dom'
-import { LogOut } from 'lucide-react'
+import { ArrowLeftRight, LogOut } from 'lucide-react'
 import { useAuth } from '../lib/auth'
 import { fetchProfile, saveProfile } from '../lib/profile'
 import { validateNickname, NICKNAME_MAX } from '../lib/nickname'
@@ -30,6 +30,7 @@ import HeightField from '../components/HeightField'
 import { useCoachAccess } from '../lib/useClientsState'
 import { useMyCoach } from '../lib/useMyCoach'
 import AuthModal from '../components/AuthModal'
+import SwitchAccountModal from '../components/SwitchAccountModal'
 import CoachSection from '../components/CoachSection'
 import SaveButton from '../components/SaveButton'
 import HoldToDelete from '../components/HoldToDelete'
@@ -64,6 +65,7 @@ export default function Account() {
   const { coach, stopCoaching } = useMyCoach()
   const [loading, setLoading] = useState(true)
   const [authOpen, setAuthOpen] = useState(false)
+  const [switchOpen, setSwitchOpen] = useState(false)
   const [saving, setSaving] = useState(false)
   const [saved, setSaved] = useState(false)
   // Changed since it was loaded or saved: the slide back is off until it's saved.
@@ -640,20 +642,34 @@ export default function Account() {
 
               {error && <p className="text-[13px] text-red-600 mt-6">{error}</p>}
 
-              <div className="flex items-center gap-3 mt-8">
+              <div className="flex flex-wrap items-center gap-3 mt-8">
                 <SaveButton onClick={save} saving={saving} saved={saved} disabled={loadFailed} />
-                <button
-                  onClick={signOut}
-                  className="inline-flex items-center gap-1.5 text-text-muted hover:text-text-primary bg-white border border-border hover:border-border-hover px-5 py-3 cursor-pointer text-[13px] transition-colors"
-                >
-                  <LogOut className="w-4 h-4" /> Log out
-                </button>
+                <div className="flex gap-3">
+                  <button
+                    onClick={() => setSwitchOpen(true)}
+                    className="inline-flex items-center gap-1.5 text-text-muted hover:text-text-primary bg-white border border-border hover:border-border-hover px-4 py-3 cursor-pointer text-[13px] transition-colors"
+                  >
+                    <ArrowLeftRight className="w-4 h-4" /> Switch account
+                  </button>
+                  <button
+                    onClick={signOut}
+                    className="inline-flex items-center gap-1.5 text-text-muted hover:text-text-primary bg-white border border-border hover:border-border-hover px-4 py-3 cursor-pointer text-[13px] transition-colors"
+                  >
+                    <LogOut className="w-4 h-4" /> Log out
+                  </button>
+                </div>
               </div>
             </>
           )}
         </motion.div>
       </div>
       {authOpen && <AuthModal onClose={() => setAuthOpen(false)} />}
+      {switchOpen && (
+        <SwitchAccountModal
+          onClose={() => setSwitchOpen(false)}
+          onAdd={() => { setSwitchOpen(false); setAuthOpen(true) }}
+        />
+      )}
     </div>
   )
 }

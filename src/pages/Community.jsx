@@ -267,7 +267,7 @@ export default function Community() {
   }, [location, navigate])
 
   return (
-    <div className="pt-24 pb-20 px-6">
+    <div className="pt-24 pb-28 px-6">
       <div data-slide-page className="max-w-2xl mx-auto">
         <BackButton />
         <h1 className="font-heading text-3xl font-medium text-text-primary mb-1">Community</h1>

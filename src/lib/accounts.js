@@ -1,4 +1,4 @@
-// Every account signed in on this device, so the navbar can switch between
+// Every account signed in on this device, so the profile can switch between
 // them without a log out / log in round trip. Each entry keeps that account's
 // latest Supabase tokens — the same pair supabase-js already keeps in this
 // browser's storage for the active account.
