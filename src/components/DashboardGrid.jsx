@@ -5,7 +5,7 @@ import DashboardEditBar from './DashboardEditBar'
 import GlideSwitch from './GlideSwitch'
 import { DragHandle, HandleContext } from './Sortable'
 import {
-  addCard, cardSize, dashboardCard, normalizeLayout, placeCards, reorderCards, resizeCard, sizeChoices, toggleCard,
+  addCard, cardSize, dashboardCard, normalizeLayout, placeCards, reorderCards, resizeCard, sizeOptions, toggleCard,
 } from '../lib/dashboardLayout'
 import {
   GRID_COLS, GRID_GAP, dropCard, dropIndex, freeCards, moveItem, packCards, placeAtEnd, placesFrom, readingOrder, resizeFree,
@@ -29,11 +29,6 @@ import { reducedMotion } from '../lib/glide'
 // transform, but nothing in a card can open while it runs.
 
 const GLIDE_MS = 220
-const SIZE_OPTIONS = {
-  1: { value: 1, label: 'S', words: 'Small' },
-  2: { value: 2, label: 'M', words: 'Medium' },
-  3: { value: 3, label: 'L', words: 'Wide' },
-}
 // Moving by keyboard: [columns, px] an arrow key goes.
 const ARROWS = { ArrowRight: [1, 0], ArrowLeft: [-1, 0], ArrowDown: [0, 48], ArrowUp: [0, -48] }
 const clamp = (n, lo, hi) => Math.min(Math.max(n, lo), hi)
@@ -273,7 +268,6 @@ function GridCard({ id, size, height, turn, editing, busy, glide, left, top, wid
   const { attributes, listeners, setNodeRef, setActivatorNodeRef, isDragging } = useDraggable({ id, disabled: !editing })
   const node = useRef(null)
   const { label } = dashboardCard(id)
-  const choices = sizeChoices(id)
   const shaking = editing && !isDragging
 
   useLayoutEffect(() => {
@@ -320,7 +314,7 @@ function GridCard({ id, size, height, turn, editing, busy, glide, left, top, wid
             <DragHandle label={`Move ${label}`} />
           </HandleContext.Provider>
           <GlideSwitch
-            options={choices.map((s) => SIZE_OPTIONS[s])}
+            options={sizeOptions(id)}
             value={size}
             onChange={onResize}
             label={`${label} size`}

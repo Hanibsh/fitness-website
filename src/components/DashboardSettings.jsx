@@ -1,7 +1,8 @@
 import { Link } from 'react-router-dom'
 import { LayoutGrid, Lock, RotateCcw } from 'lucide-react'
 import Toggle from './Toggle'
-import { dashboardCard, isDefaultLayout, moveInList, toggleCard } from '../lib/dashboardLayout'
+import GlideSwitch from './GlideSwitch'
+import { cardSize, dashboardCard, isDefaultLayout, moveInList, resizeCard, sizeOptions, toggleCard } from '../lib/dashboardLayout'
 import { usePc } from '../lib/useMediaQuery'
 import { useDashboardLayout } from '../lib/useDashboardLayout'
 import { SortableList, SortableItem, DragHandle } from './Sortable'
@@ -12,7 +13,8 @@ import { SortableList, SortableItem, DragHandle } from './Sortable'
 // grip to drag it into place. Saves on every change. The coaching banner isn't
 // listed — it's fixed (lib/dashboardLayout.js). A locked card (the calendar)
 // shows a lock instead of a box: it moves, but stays. The session card moves on
-// a PC only, so it isn't listed.
+// a PC only, so it isn't listed. Cards are full width here, so only one that
+// changes shape (Photos) has a size to pick.
 export default function DashboardSettings() {
   const { layout, save, reset } = useDashboardLayout()
   const pc = usePc()
@@ -53,6 +55,16 @@ export default function DashboardSettings() {
                     <span className="block text-[11px] text-text-light break-words">{card.sub}</span>
                   </span>
                 </label>
+                {card.phoneSizes && on && (
+                  <GlideSwitch
+                    options={sizeOptions(id)}
+                    value={cardSize(layout, id)}
+                    onChange={(size) => save(resizeCard(layout, id, size))}
+                    label={`${card.label} size`}
+                    className="shrink-0"
+                    itemClass="px-3 py-1.5 text-[12px]"
+                  />
+                )}
                 <DragHandle label={`Reorder ${card.label}`} className="w-8 h-8" />
               </SortableItem>
             )

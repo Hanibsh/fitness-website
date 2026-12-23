@@ -59,6 +59,9 @@ create table if not exists public.profiles (
   dashboard_layout jsonb,
   -- The order of the Tools page: { order: [ids] } (lib/toolsLayout.js).
   tools_layout jsonb,
+  -- The Photos card (section 2l): [{ path, x, y, zoom }], in order. x/y/zoom are
+  -- the crop; the files themselves are never cropped.
+  dashboard_photos jsonb,
   -- The site theme from Profile → Appearance (an id from lib/theme.js THEMES),
   -- so it follows you between devices. Unknown ids are ignored on read.
   theme text,
@@ -92,6 +95,8 @@ alter table public.profiles add column if not exists diet text;
 alter table public.profiles add column if not exists training_start_year int;
 alter table public.profiles add column if not exists dashboard_layout jsonb;
 alter table public.profiles add column if not exists tools_layout jsonb;
+-- The dashboard's Photos card (added 2026-12-23).
+alter table public.profiles add column if not exists dashboard_photos jsonb;
 -- Starred exercises, by id (added 2026-12-22).
 alter table public.profiles add column if not exists favorite_exercises text[];
 alter table public.profiles add column if not exists theme text;
@@ -1213,6 +1218,49 @@ end;
 $$;
 
 -- ---------------------------------------------------------------------------
+-- 2l) DASHBOARD-PHOTOS — the pictures on someone's Photos card. Private to their
+--     owner, a coach included. Path: <user_id>/<file>. The app shrinks every
+--     photo under 1 MB first; the bucket turns away anything bigger. Which ones
+--     show, their order and crop: profiles.dashboard_photos.
+--     The card holds 5. The server's cap is 10 files, which leaves room for a
+--     swap in progress and a delete that failed (the app clears those up).
+-- ---------------------------------------------------------------------------
+insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+values ('dashboard-photos', 'dashboard-photos', false, 1048576, array['image/jpeg'])
+on conflict (id) do update set
+  public = excluded.public,
+  file_size_limit = excluded.file_size_limit,
+  allowed_mime_types = excluded.allowed_mime_types;
+
+-- Security definer, because a policy on storage.objects can't count the rows
+-- of storage.objects itself (Postgres calls that infinite recursion).
+create or replace function public.can_add_dashboard_photo(p_folder text)
+returns boolean language sql stable security definer set search_path = public as $$
+  select auth.uid() is not null
+    and auth.uid()::text = p_folder
+    and (
+      select count(*) from storage.objects
+      where bucket_id = 'dashboard-photos' and (storage.foldername(name))[1] = p_folder
+    ) < 10;
+$$;
+
+drop policy if exists "Users can view their dashboard photos" on storage.objects;
+create policy "Users can view their dashboard photos"
+  on storage.objects for select using (
+    bucket_id = 'dashboard-photos' and (storage.foldername(name))[1] = auth.uid()::text
+  );
+drop policy if exists "Users can add dashboard photos" on storage.objects;
+create policy "Users can add dashboard photos"
+  on storage.objects for insert with check (
+    bucket_id = 'dashboard-photos' and public.can_add_dashboard_photo((storage.foldername(name))[1])
+  );
+drop policy if exists "Users can delete their dashboard photos" on storage.objects;
+create policy "Users can delete their dashboard photos"
+  on storage.objects for delete using (
+    bucket_id = 'dashboard-photos' and (storage.foldername(name))[1] = auth.uid()::text
+  );
+
+-- ---------------------------------------------------------------------------
 -- 3) SHARED_LIFTS — anonymized data for analysis. NO user identity is stored.
 --    Signed-in users may contribute (insert), but the app can't read it back
 --    (no select policy) — only the Supabase dashboard can, for your analysis.
@@ -1257,7 +1305,7 @@ create index if not exists submission_log_ip_time_idx on public.submission_log (
 --    (Profile → Privacy, added 2026-12-17). Deleting the auth.users row takes
 --    everything else with it: every table above references auth.users with
 --    "on delete cascade". The app removes the user's chat photos/videos
---    through the Storage API first (Supabase blocks deleting storage files
+--    and dashboard photos through the Storage API first (Supabase blocks deleting storage files
 --    from SQL). The coach account can't delete itself here — that would cut
 --    off every client.
 -- ---------------------------------------------------------------------------

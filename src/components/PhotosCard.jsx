@@ -1,0 +1,149 @@
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { ChevronLeft, ChevronRight, Loader2, Pencil } from 'lucide-react'
+import AuthModal from './AuthModal'
+import PhotosModal from './PhotosModal'
+import { cropStyle } from '../lib/dashboardPhotos'
+import { useDashboardPhotos, usePhotoUrls } from '../lib/useDashboardPhotos'
+import { reducedMotion } from '../lib/glide'
+
+// The dashboard's Photos card: up to five of your own pictures, one at a time.
+// Swipe, or the arrows on a PC; it never moves on by itself. The pencil opens
+// PhotosModal. Small or medium only: on a PC a square or two columns, elsewhere
+// (always full width) a strip or a tall one.
+//
+// Everything on top of a photo has fixed colours: a photo doesn't follow the theme.
+const SHAPES = {
+  pc: { 1: 'aspect-square', 2: 'aspect-[16/10]' },
+  touch: { 1: 'aspect-[2/1] sm:aspect-[3/1]', 2: 'aspect-[4/5] sm:aspect-[3/2]' },
+}
+const ON_PHOTO = 'flex items-center justify-center rounded-full bg-[rgba(0,0,0,0.5)] text-[#fff]'
+const PHOTO_BTN = `absolute z-10 ${ON_PHOTO} border-none p-0 cursor-pointer hover:bg-[rgba(0,0,0,0.7)] transition-colors`
+
+export default function PhotosCard({ size, pc }) {
+  const album = useDashboardPhotos()
+  const { signedIn, loading, photos, busy, note, setNote } = album
+  const urls = usePhotoUrls(photos)
+  const box = useRef(null)
+  const strip = useRef(null)
+  const picker = useRef(null)
+  const [at, setAt] = useState(0)
+  const [open, setOpen] = useState(null) // the pop-up: { ratio } of the card when it opened
+  const [login, setLogin] = useState(false)
+  const index = Math.min(at, Math.max(0, photos.length - 1))
+
+  // A wider or narrower card keeps the same photo in view.
+  const shown = useRef(0)
+  useLayoutEffect(() => { shown.current = index })
+  const filled = photos.length > 0
+  useEffect(() => {
+    const el = strip.current
+    if (!el) return undefined
+    const watch = new ResizeObserver(() => el.scrollTo({ left: shown.current * el.clientWidth, behavior: 'instant' }))
+    watch.observe(el)
+    return () => watch.disconnect()
+  }, [filled])
+
+  // What went wrong shows on the card for a while; in the pop-up it stays.
+  useEffect(() => {
+    if (!note || open || !filled) return undefined
+    const timer = setTimeout(() => setNote(''), 6000)
+    return () => clearTimeout(timer)
+  }, [note, open, filled, setNote])
+
+  const go = (to) => {
+    const el = strip.current
+    el.scrollTo({ left: to * el.clientWidth, behavior: reducedMotion() ? 'auto' : 'smooth' })
+  }
+
+  return (
+    <div
+      ref={box}
+      role="group"
+      aria-label="Photos"
+      className={`group relative overflow-hidden bg-white border border-border ${SHAPES[pc ? 'pc' : 'touch'][size]}`}
+    >
+      {filled ? (
+        <>
+          <div
+            ref={strip}
+            data-no-slide=""
+            tabIndex={photos.length > 1 ? 0 : undefined}
+            aria-label={photos.length > 1 ? `Photo ${index + 1} of ${photos.length}` : undefined}
+            onScroll={(e) => setAt(Math.round(e.currentTarget.scrollLeft / e.currentTarget.clientWidth))}
+            className="absolute inset-0 flex overflow-x-auto overflow-y-hidden snap-x snap-mandatory overscroll-x-contain [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+          >
+            {photos.map((p, i) => (
+              <div key={p.path} className="relative w-full h-full shrink-0 snap-center snap-always overflow-hidden bg-cream">
+                {urls[p.path] && (
+                  <img src={urls[p.path]} alt={`Photo ${i + 1}`} draggable={false} className="absolute inset-0 w-full h-full" style={cropStyle(p)} />
+                )}
+                {urls[p.path] === null && (
+                  <p className="absolute inset-0 flex items-center justify-center text-[13px] text-text-muted">Couldn’t load this photo.</p>
+                )}
+              </div>
+            ))}
+          </div>
+          <button
+            type="button"
+            onClick={() => setOpen({ ratio: box.current.clientWidth / box.current.clientHeight })}
+            aria-label="Edit photos"
+            className={`${PHOTO_BTN} top-2 right-2 ${pc ? 'w-8 h-8' : 'w-10 h-10'}`}
+          >
+            <Pencil className="w-4 h-4" />
+          </button>
+          {photos.length > 1 && (
+            <>
+              {pc && index > 0 && (
+                <button type="button" onClick={() => go(index - 1)} aria-label="Previous photo" className={`${PHOTO_BTN} left-2 top-1/2 -translate-y-1/2 w-8 h-8 opacity-0 group-hover:opacity-100 focus-visible:opacity-100`}>
+                  <ChevronLeft className="w-5 h-5" />
+                </button>
+              )}
+              {pc && index < photos.length - 1 && (
+                <button type="button" onClick={() => go(index + 1)} aria-label="Next photo" className={`${PHOTO_BTN} right-2 top-1/2 -translate-y-1/2 w-8 h-8 opacity-0 group-hover:opacity-100 focus-visible:opacity-100`}>
+                  <ChevronRight className="w-5 h-5" />
+                </button>
+              )}
+              <div aria-hidden="true" className={`absolute z-10 bottom-2 left-1/2 -translate-x-1/2 gap-1.5 px-2 py-1.5 pointer-events-none ${ON_PHOTO}`}>
+                {photos.map((p, i) => (
+                  <span key={p.path} className={`w-1.5 h-1.5 rounded-full ${i === index ? 'bg-[#fff]' : 'bg-[rgba(255,255,255,0.45)]'}`} />
+                ))}
+              </div>
+            </>
+          )}
+          {(busy || note) && !open && (
+            <p role="status" className={`absolute z-10 top-2 left-2 right-14 w-fit min-h-8 gap-2 px-3 py-1.5 text-[12px] ${ON_PHOTO}`}>
+              {busy && <Loader2 className="w-3.5 h-3.5 shrink-0 animate-spin" />}
+              {busy ? 'Adding photo…' : note}
+            </p>
+          )}
+        </>
+      ) : !loading && (
+        <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 px-4 text-center">
+          <button
+            type="button"
+            disabled={busy}
+            onClick={() => (signedIn ? picker.current.click() : setLogin(true))}
+            className="inline-flex items-center gap-2 text-[13px] font-medium text-text-primary bg-white border border-border hover:border-border-hover px-5 py-2.5 cursor-pointer disabled:cursor-default transition-colors"
+          >
+            {busy && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
+            {busy ? 'Adding photo…' : signedIn ? 'Add photos' : 'Log in to add photos'}
+          </button>
+          <p role="status" className={`text-[12px] ${note ? 'text-red-600' : 'text-text-light'}`}>{note || 'Up to 5'}</p>
+          <input
+            ref={picker}
+            type="file"
+            accept="image/*"
+            multiple
+            className="hidden"
+            onChange={(e) => {
+              album.add(e.target.files)
+              e.target.value = ''
+            }}
+          />
+        </div>
+      )}
+      {open && <PhotosModal album={album} urls={urls} ratio={open.ratio} onClose={() => setOpen(null)} />}
+      {login && <AuthModal onClose={() => setLogin(false)} />}
+    </div>
+  )
+}

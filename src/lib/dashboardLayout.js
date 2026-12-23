@@ -22,6 +22,8 @@
 // and `size` is how many columns one takes: 1 small, 2 medium, 3 wide. `sizes`
 // limits the choice where a card can't be read any smaller. `pcOnly` marks the
 // session card: a card you can move on a PC, a fixed row above them elsewhere.
+// `phoneSizes` cards also change with their size on phones and tablets, so the
+// profile's list offers it there.
 export const DASHBOARD_CARDS = [
   { id: 'today', label: 'Today', sub: 'Streak, last workout, today and tomorrow', size: 2 },
   { id: 'session', label: 'Today’s session', sub: 'Start, continue or log cardio', locked: true, pcOnly: true },
@@ -51,6 +53,7 @@ export const DASHBOARD_CARDS = [
   { id: 'throwback', label: 'This day in history', sub: 'What you trained a year ago' },
   { id: 'bodyweight', label: 'Weight & food', sub: 'Weigh-ins and weekly food' },
   { id: 'targets', label: 'Daily targets', sub: 'Calories and protein for your goal', defaultOn: false },
+  { id: 'photos', label: 'Photos', sub: 'Up to 5 pictures', defaultOn: false, sizes: [1, 2], phoneSizes: true },
 ]
 
 const CARD_BY_ID = new Map(DASHBOARD_CARDS.map((c) => [c.id, c]))
@@ -113,6 +116,14 @@ const defaultSize = (id) => CARD_BY_ID.get(id)?.size || 1
 export function sizeChoices(id) {
   return CARD_BY_ID.get(id)?.sizes || ALL_SIZES
 }
+
+// The same, for a switch (components/GlideSwitch.jsx).
+const SIZE_OPTIONS = {
+  1: { value: 1, label: 'S', words: 'Small' },
+  2: { value: 2, label: 'M', words: 'Medium' },
+  3: { value: 3, label: 'L', words: 'Wide' },
+}
+export const sizeOptions = (id) => sizeChoices(id).map((s) => SIZE_OPTIONS[s])
 
 export function cardSize(layout, id) {
   return layout.sizes?.[id] || defaultSize(id)

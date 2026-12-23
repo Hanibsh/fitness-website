@@ -1,6 +1,6 @@
 // The PC dashboard's grid and saved layout. Run: node scripts/test-dashboard-grid.mjs
 import assert from 'node:assert/strict'
-import { DASHBOARD_CARDS, cardSize, defaultLayout, isDefaultLayout, layoutRows, normalizeLayout, addCard, moveInList, placeCards, reorderCards, resizeCard, shownCards, toggleCard } from '../src/lib/dashboardLayout.js'
+import { DASHBOARD_CARDS, cardSize, defaultLayout, isDefaultLayout, layoutRows, normalizeLayout, addCard, moveInList, placeCards, reorderCards, resizeCard, shownCards, sizeOptions, toggleCard } from '../src/lib/dashboardLayout.js'
 import { GRID_COLS, GRID_GAP, dropCard, dropIndex, freeCards, moveItem, packCards, placeAtEnd, placesFrom, resizeFree, settleCards } from '../src/lib/dashboardGrid.js'
 
 let n = 0
@@ -68,6 +68,14 @@ test('sizes: saved, dropped when back to default, refused when too small, kept b
   assert.equal(cardSize(normalizeLayout({ ...l, sizes: { recovery: 9, nope: 1, goals: '2' } }), 'recovery'), 1)
   l = resizeCard(l, 'recovery', 1)
   assert(isDefaultLayout(l))
+})
+test('the Photos card: off until added, small or medium, never wide', () => {
+  const l = defaultLayout()
+  assert(l.hidden.includes('photos'))
+  assert.equal(cardSize(l, 'photos'), 1)
+  assert.equal(cardSize(resizeCard(l, 'photos', 2), 'photos'), 2)
+  assert.equal(cardSize(resizeCard(l, 'photos', 3), 'photos'), 1)
+  assert.deepEqual(sizeOptions('photos').map((o) => o.label), ['S', 'M'])
 })
 test('moving a card leaves the switched-off ones in place', () => {
   const l = defaultLayout()

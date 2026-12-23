@@ -8,6 +8,7 @@ import { forgetAccount, listAccounts, rememberSession, setAccountName } from './
 import { unsentSplitsKey } from './unsentSplits'
 import { deletedSplitsKey } from './deletedSplits'
 import { dropSnapshot, readSnapshot, saveSnapshotPart } from './snapshot'
+import { deleteAllPhotos, dropDevicePhotos } from './dashboardPhotos'
 
 // Tracks the signed-in user across the app. If Supabase isn't configured
 // (no env vars), it stays "signed out" and everything runs anonymously.
@@ -143,7 +144,10 @@ export function AuthProvider({ children }) {
       }
       // Signed out by the server (the session ended elsewhere): this device
       // forgets that account's copy of its data too, as signOut does.
-      if (event === 'SIGNED_OUT' && knownId) dropSnapshot(knownId)
+      if (event === 'SIGNED_OUT' && knownId) {
+        dropSnapshot(knownId)
+        dropDevicePhotos(knownId)
+      }
       lastId = id
       if (id) knownId = id
       // Supabase announces the session again every time the app comes back
@@ -255,12 +259,13 @@ export function AuthProvider({ children }) {
     if (user) {
       forgetAccount(user.id)
       dropSnapshot(user.id)
+      await dropDevicePhotos(user.id)
     }
     await supabase.auth.signOut()
   }
 
   // Deletes the signed-in account for good (Profile → Privacy). Chat files the
-  // user sent go first — Supabase won't delete storage files from SQL — then
+  // user sent and their dashboard photos go first — Supabase won't delete storage files from SQL — then
   // delete_my_account() removes the login, and every table follows it
   // (supabase/schema.sql §5). Last, this device forgets the account and its
   // copy of the data, and the page reloads on the home page, signed out.
@@ -271,6 +276,7 @@ export function AuthProvider({ children }) {
       .eq('sender_id', user.id).not('media_path', 'is', null)
     const paths = (sent || []).map((m) => m.media_path).filter((p) => p && !p.startsWith('data:'))
     if (paths.length) await supabase.storage.from('chat-media').remove(paths).catch(() => {})
+    await deleteAllPhotos(user.id)
 
     const { error } = await supabase.rpc('delete_my_account')
     if (error) throw error

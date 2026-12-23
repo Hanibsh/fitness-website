@@ -18,10 +18,11 @@ import { liveDraft } from '../lib/draftState'
 import { shouldSuggestSplit } from '../lib/splitFromHistory'
 import { reasonLabel, annotationForDate } from '../lib/dayLog'
 import { activeBlock, sortedBlocks, blockWeek } from '../lib/blocks'
-import { layoutRows, shownCards } from '../lib/dashboardLayout'
+import { cardSize, layoutRows, shownCards } from '../lib/dashboardLayout'
 import { useDashboardLayout } from '../lib/useDashboardLayout'
 import { usePc } from '../lib/useMediaQuery'
 import DashboardGrid from '../components/DashboardGrid'
+import PhotosCard from '../components/PhotosCard'
 import { usePlanPerson } from '../lib/profilePrefill'
 import {
   AdherenceCard, StalledLiftsCard, StrengthLevelCard, EffortCard, RestTimesCard, CardioCard, ProgressSummaryCard,
@@ -1564,6 +1565,7 @@ export default function Dashboard() {
     targets: <DailyTargetsCard sessions={sessions} now={nowTs} />,
     time: <TrainingTimeCard sessions={sessions} now={nowTs} />,
     splitAge: <SplitProgressCard program={program} now={nowTs} />,
+    photos: <PhotosCard size={cardSize(layout, 'photos')} pc={pc} />,
   }
 
   return (
