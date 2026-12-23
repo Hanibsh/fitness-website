@@ -33,7 +33,7 @@ function check(name, fn) {
 const built = G.generateProgram({ answers: { equipment: 'gym', experience: 'intermediate', daysPerWeek: 4, shape: 'upper-lower', schedule: 'rotation', versions: 3 } })
 const on = (k) => ({ ...C.DEFAULT_CARDIO_PLAN[k], on: true })
 const abc = C.applyCardioPlan(built.program, { lifting: on('lifting'), rest: on('rest') })
-const short = (days) => days.map((d) => (d.kind === 'rest' ? 'r' : d.name.match(/^(\w)\w+ (\d)/).slice(1).join(''))).join(' ')
+const short = (days) => days.map((d) => (d.kind === 'rest' ? 'r' : d.name.match(/^(\w)\w+ ([ABC])/).slice(1).join(''))).join(' ')
 const edit = (p, fn) => P.syncTwins(p, fn(p))
 const cardioIn = (d) => d.exercises.filter((e) => e.kind === 'cardio')
 const uniqueRows = (p) => {
@@ -41,10 +41,10 @@ const uniqueRows = (p) => {
   assert.equal(new Set(ids).size, ids.length, 'two rows share an id')
 }
 
-const FULL = 'U1 L1 r U2 L2 r r U3 L3 r U1 L1 r r U2 L2 r U3 L3 r r'
+const FULL = 'UA LA r UB LB r r UC LC r UA LA r r UB LB r UC LC r r'
 check('each workout is listed once, over the same three weeks', () => {
   assert.equal(short(abc.days), FULL)
-  assert.equal(short(P.shownDays(abc)), 'U1 L1 r U2 L2 r r U3 L3 r')
+  assert.equal(short(P.shownDays(abc)), 'UA LA r UB LB r r UC LC r')
   assert.equal(P.splitShapeLabel(abc), '6 workouts · 4 days a week')
   assert.deepEqual(splitShape(abc), { train: 6, total: 21 })
   assert.equal(built.summary.shapeLabel, '6 workouts · 4 days a week')
@@ -91,14 +91,14 @@ check("cardio added on a later rest shows on the list, each row its own", () => 
 })
 check('two workouts swapped: the second turns follow, the rests hold', () => {
   const next = edit(abc, (p) => P.moveDayTo(p, 0, 1))
-  assert.equal(short(next.days), 'L1 U1 r U2 L2 r r U3 L3 r L1 U1 r r U2 L2 r U3 L3 r r')
+  assert.equal(short(next.days), 'LA UA r UB LB r r UC LC r LA UA r r UB LB r UC LC r r')
   uniqueRows(next)
 })
 for (const [name, fn, want] of [
-  ['a rest moved', (p) => P.moveDayTo(p, 2, 1), 'U1 r L1 U2 L2 r r U3 L3 r'],
-  ['a rest removed', (p) => P.removeDay(p, p.days[9].id), 'U1 L1 r U2 L2 r r U3 L3'],
-  ['a workout removed', (p) => P.removeDay(p, p.days[7].id), 'U1 L1 r U2 L2 r r L3 r'],
-  ['a day added', (p) => P.appendDay(p, P.createDay('rest')), 'U1 L1 r U2 L2 r r U3 L3 r r'],
+  ['a rest moved', (p) => P.moveDayTo(p, 2, 1), 'UA r LA UB LB r r UC LC r'],
+  ['a rest removed', (p) => P.removeDay(p, p.days[9].id), 'UA LA r UB LB r r UC LC'],
+  ['a workout removed', (p) => P.removeDay(p, p.days[7].id), 'UA LA r UB LB r r LC r'],
+  ['a day added', (p) => P.appendDay(p, P.createDay('rest')), 'UA LA r UB LB r r UC LC r r'],
 ]) {
   check(`${name}: the rotation is exactly the list`, () => {
     const next = edit(abc, fn)
@@ -115,17 +115,17 @@ check('your place in the rotation and its history survive that', () => {
   assert.equal(next.days[next.pointer].name, abc.days[14].name)
   assert.equal(next.advances[0].dayId, abc.days[1].id)
   const gone = edit(at, (p) => P.removeDay(p, p.days[3].id)) // the very workout that's up
-  assert.match(gone.days[gone.pointer].name, /^Lower 2/) // what took its place
+  assert.match(gone.days[gone.pointer].name, /^Lower B/) // what took its place
 })
 check('picking a listed day carries on through the list', () => {
   let p = P.setPointerToDay(abc, P.shownDays(abc)[7].id)
   p = P.advanceProgram(p, p.days[p.pointer].id)
-  assert.match(p.days[p.pointer].name, /^Lower 3/)
+  assert.match(p.days[p.pointer].name, /^Lower C/)
 })
 check('a fixed week takes the six workouts', () => {
   const { program } = P.toFixedWeek(abc, [0, 1, 2, 3, 4, 5])
   const week = P.syncTwins(abc, program)
-  assert.equal(short(week.days), 'U1 L1 U2 L2 U3 L3 r')
+  assert.equal(short(week.days), 'UA LA UB LB UC LC r')
   assert.equal(P.scheduleMode(week), 'weekly')
   assert.ok(!week.days.some((d) => d.twin))
 })

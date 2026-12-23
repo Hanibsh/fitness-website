@@ -174,7 +174,10 @@ function Split({ friend }) {
             </div>
             {d.exercises.map((e, n) => (
               <div key={n} className="flex items-baseline justify-between gap-3 mt-1">
-                <span className="min-w-0 text-[13px] text-text-muted break-words">{e.name}</span>
+                <span className="min-w-0 text-[13px] text-text-muted break-words">
+                  {!d.rest && <span className="text-text-light tabular-nums">{n + 1}. </span>}
+                  {e.name}
+                </span>
                 <span className="shrink-0 text-[12px] text-text-light tabular-nums">{plannedText(e)}</span>
               </div>
             ))}

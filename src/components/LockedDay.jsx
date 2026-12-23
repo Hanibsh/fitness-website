@@ -1,12 +1,13 @@
 import { rirLabel, warmupLabel } from '../lib/program'
 import { cardioOf, cardioLabel } from '../lib/cardio'
-import { supersetLabels } from '../lib/workoutStats'
+import { supersetLabels, exerciseNumbers } from '../lib/workoutStats'
 
 // One day of a split your coach sent: what to do, read-only. The editable
 // version is DayEditor; this one only says it — movement, sets × reps, how hard,
 // and the coach's note on the row.
 export default function LockedDay({ day, unit = 'kg', weightKg = null }) {
   const groups = supersetLabels(day.exercises.filter((e) => e.kind !== 'cardio'))
+  const numbers = exerciseNumbers(day.exercises)
   if (day.exercises.length === 0) {
     return (
       <div className="bg-white border border-border p-5 sm:p-6">
@@ -29,7 +30,10 @@ export default function LockedDay({ day, unit = 'kg', weightKg = null }) {
                   {badge}
                 </span>
               )}
-              <p className="text-[14px] font-medium text-text-primary min-w-0 break-words">{ex.name}</p>
+              <p className="text-[14px] font-medium text-text-primary min-w-0 break-words">
+                {numbers.has(ex.id) && <span className="font-normal text-text-light tabular-nums">{numbers.get(ex.id)}. </span>}
+                {ex.name}
+              </p>
             </div>
             <p className="text-[12px] text-text-muted mt-0.5">
               {cardio ? cardioLabel(cardio, unit, weightKg) : [warmupLabel(ex), `${ex.sets} × ${reps || '—'}`, effort].filter(Boolean).join(' · ')}

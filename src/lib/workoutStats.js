@@ -124,6 +124,15 @@ export function exerciseBlocks(exercises) {
   return blocks
 }
 
+// Each exercise's number in its day's list, by row id. A superset is one number,
+// on its first movement, as in the exported text. A rest day's cardio is no
+// list, so it gets none.
+export function exerciseNumbers(exercises) {
+  const list = exercises || []
+  if (!list.some((e) => e.kind !== 'cardio')) return new Map()
+  return new Map(exerciseBlocks(list).map((block, i) => [block[0].id, i + 1]))
+}
+
 // A React key per block that survives losing any one member, so what's left of a
 // superset isn't drawn from scratch.
 export function blockKeys(blocks) {

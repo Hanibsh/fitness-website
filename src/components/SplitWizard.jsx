@@ -20,7 +20,7 @@ import { getHistory, saveExerciseNote, getExerciseNotesMap } from '../lib/workou
 import { fetchRemoteHistory, upsertRemoteExerciseNotes } from '../lib/workoutRemote'
 import { donutRows } from '../lib/planStats'
 import { readWizardDraft, saveWizardDraft, clearWizardDraft } from '../lib/wizardDraft'
-import { supersetLabels } from '../lib/workoutStats'
+import { supersetLabels, exerciseNumbers } from '../lib/workoutStats'
 import { usePlanPerson } from '../lib/profilePrefill'
 import { applyCardioPlan, cardioPlanFrom, cardioPlanOn, DEFAULT_CARDIO_PLAN } from '../lib/cardioPlan'
 import { cardioTargetText, cardioSettingsText, cardioCounterpartText } from '../lib/cardio'
@@ -88,7 +88,7 @@ const SCHEDULE_OPTIONS = [
 const VERSION_OPTIONS = [
   { value: null, label: 'Pick for me', sub: 'From the muscles' },
   { value: 2, label: '2', sub: 'A and B' },
-  { value: 3, label: '3', sub: '1, 2 and 3' },
+  { value: 3, label: '3', sub: 'A, B and C' },
 ]
 const SLOT_OPTIONS = [
   { value: false, label: 'Pick for me', sub: 'A movement in every slot' },
@@ -923,6 +923,7 @@ function Preview({ head, base, program, summary, history, edited, update, onSwap
   // Each workout once: a second turn isn't listed (lib/program.js shownDays).
   const listed = summary.days.slice(0, shownDays(program).length)
   const pairs = new Map(summary.days.map((d) => [d.id, supersetLabels(d.exercises)]))
+  const numbers = new Map(summary.days.map((d) => [d.id, exerciseNumbers(d.exercises)]))
 
   return (
     <section className={cardCls}>
@@ -995,6 +996,12 @@ function Preview({ head, base, program, summary, history, edited, update, onSwap
                       return (
                         <li key={e.id} className="text-[12px]">
                           <div className="flex items-baseline gap-2">
+                            {/* In the day's icon column, so the names keep their width. */}
+                            {numbers.get(d.id).size > 0 && (
+                              <span className="shrink-0 w-4 -ml-6 text-text-light tabular-nums">
+                                {numbers.get(d.id).has(e.id) && `${numbers.get(d.id).get(e.id)}.`}
+                              </span>
+                            )}
                             {/* A1/A2: the abs paired with the day's lightest
                                 movement — the same badge the split page shows. */}
                             {pairs.get(d.id)?.get(e.id) && (

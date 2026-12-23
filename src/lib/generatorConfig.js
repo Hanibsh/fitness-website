@@ -254,22 +254,22 @@ export const TEMPLATES = {
       id: 'upper-lower',
       name: 'Upper / Lower',
       days: [
-        { name: 'Upper · Chest & back', muscles: UPPER, emphasis: ['Chest', 'Lats', 'Upper Back'] },
-        { name: 'Lower · Quads', ...QUAD_DAY },
-        { name: 'Upper · Shoulders & arms', muscles: UPPER_B, sizedAs: UPPER, emphasis: ['Side Delts', 'Biceps', 'Triceps'] },
-        { name: 'Lower · Glutes & hams', ...GLUTE_DAY },
+        { name: 'Upper A · Chest & back', muscles: UPPER, emphasis: ['Chest', 'Lats', 'Upper Back'] },
+        { name: 'Lower A · Quads', ...QUAD_DAY },
+        { name: 'Upper B · Shoulders & arms', muscles: UPPER_B, sizedAs: UPPER, emphasis: ['Side Delts', 'Biceps', 'Triceps'] },
+        { name: 'Lower B · Glutes & hams', ...GLUTE_DAY },
       ],
       // On a rotation (see ROTATION_RHYTHM): the same days two on, one off,
       // two on, two off — or three versions of each taking turns over that
       // rhythm, the third pair balanced (Hani, 2026-10-06).
       rotation: {
         threeVersions: [
-          { name: 'Upper 1 · Chest & back', muscles: UPPER, emphasis: ['Chest', 'Lats', 'Upper Back'] },
-          { name: 'Lower 1 · Quads', ...QUAD_DAY },
-          { name: 'Upper 2 · Shoulders & arms', muscles: UPPER_B, sizedAs: UPPER, emphasis: ['Side Delts', 'Biceps', 'Triceps'] },
-          { name: 'Lower 2 · Glutes & hams', ...GLUTE_DAY },
-          { name: 'Upper 3', muscles: UPPER },
-          { name: 'Lower 3', muscles: LOWER },
+          { name: 'Upper A · Chest & back', muscles: UPPER, emphasis: ['Chest', 'Lats', 'Upper Back'] },
+          { name: 'Lower A · Quads', ...QUAD_DAY },
+          { name: 'Upper B · Shoulders & arms', muscles: UPPER_B, sizedAs: UPPER, emphasis: ['Side Delts', 'Biceps', 'Triceps'] },
+          { name: 'Lower B · Glutes & hams', ...GLUTE_DAY },
+          { name: 'Upper C', muscles: UPPER },
+          { name: 'Lower C', muscles: LOWER },
         ],
       },
     },

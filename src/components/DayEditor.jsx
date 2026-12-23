@@ -7,7 +7,7 @@ import SlotSwapPanel from './SlotSwapPanel'
 import NumberWheel from './NumberWheel'
 import SlideClosed from './SlideClosed'
 import CardioFields from './CardioFields'
-import { supersetLabels, exerciseBlocks, blockKeys } from '../lib/workoutStats'
+import { supersetLabels, exerciseNumbers, exerciseBlocks, blockKeys } from '../lib/workoutStats'
 import { SortableList, SortableItem, DragHandle } from './Sortable'
 import { noteForRow, getExerciseNotesMap, getHistory } from '../lib/workoutStore'
 import { upsertRemoteExerciseNotes, fetchRemoteHistory } from '../lib/workoutRemote'
@@ -128,6 +128,7 @@ export default function DayEditor({
   // every member's grip drags the group.
   const groups = supersetLabels(day.exercises)
   const blocks = exerciseBlocks(day.exercises)
+  const numbers = exerciseNumbers(day.exercises)
   const keys = blockKeys(blocks)
   const strengthCount = day.exercises.filter((e) => e.kind !== 'cardio').length
 
@@ -159,6 +160,7 @@ export default function DayEditor({
           const bankId = bankIdFor(ex)
           const openSlot = isOpenSlot(ex)
           const mismatch = setsMismatch(ex)
+          const number = numbers.has(ex.id) && <span className="text-text-light tabular-nums">{numbers.get(ex.id)}. </span>
           return (
             <div key={ex.id} data-slide-item={ex.id} className="bg-white border border-border px-3 py-3">
               {/* The name gets the whole width — nothing else shares its line
@@ -197,12 +199,12 @@ export default function DayEditor({
                       >
                         <span className="flex items-center gap-1 text-[14px] text-text-primary break-words underline decoration-dotted underline-offset-4">
                           <Route className="w-3.5 h-3.5 shrink-0" />
-                          <span className="break-words">{ex.name}</span>
+                          <span className="break-words">{number}{ex.name}</span>
                         </span>
                         <span className="block text-[11px] text-text-light mt-0.5">Pick a movement now, or leave it for the gym.</span>
                       </button>
                     ) : (
-                      <span className="block text-[14px] text-text-primary break-words">{ex.name}</span>
+                      <span className="block text-[14px] text-text-primary break-words">{number}{ex.name}</span>
                     )}
                   </div>
                 </div>
