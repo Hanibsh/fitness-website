@@ -21,7 +21,8 @@ import ThemePicker from '../components/ThemePicker'
 import ProfileSection from '../components/ProfileSection'
 import UnitHelp from '../components/UnitHelp'
 import ToolSwitch, { SexSwitch } from '../components/ToolSwitch'
-import { getRestTimer, saveRestTimer } from '../lib/workoutStore'
+import { REST_TIMER_ON } from '../lib/choices'
+import { useStoredState } from '../lib/useStoredState'
 import { logBodyFatThisWeek } from '../lib/useWeeklyLog'
 import NumberWheel from '../components/NumberWheel'
 import BodyweightWheel from '../components/BodyweightWheel'
@@ -112,7 +113,7 @@ export default function Account() {
   // this page, which waits for Save. Whether you time your rests is a property
   // of how you train rather than of your account, so it lives on the device
   // next to the unit picker and the theme, and works logged out.
-  const [restTimerOn, setRestTimerOn] = useState(() => getRestTimer().enabled)
+  const [restTimerOn, setRestTimerOn] = useStoredState(REST_TIMER_ON, true)
 
   // The dashboard's and the Tools page's links arrive with
   // #dashboard / #tools — both pickers live in the "Dashboard & tools" section.
@@ -142,11 +143,6 @@ export default function Account() {
     // The picker renders on the next paint, once its section is open.
     requestAnimationFrame(() => document.getElementById(linkedAnchor)?.scrollIntoView({ block: 'start' }))
   }, [linkedSection, linkedAnchor, loading, user])
-
-  function toggleRestTimer(enabled) {
-    setRestTimerOn(enabled)
-    saveRestTimer({ ...getRestTimer(), enabled })
-  }
 
   useEffect(() => {
     let cancelled = false
@@ -330,8 +326,8 @@ export default function Account() {
     </ProfileSection>
   )
 
-  // Theme + rest timer. Both work signed out, so both branches. The rest timer
-  // is always device-only; the theme follows the account when signed in.
+  // Theme + rest timer. Both work signed out, so both branches, and follow the
+  // account when signed in.
   const settingsSection = (
     <ProfileSection id="settings" title="Settings" {...sec('settings')}>
       <div className="space-y-8">
@@ -342,7 +338,7 @@ export default function Account() {
         <div className="border-t border-border pt-8">
           <h3 className={`${subHeadCls} mb-4`}>Rest timer</h3>
           <label className="flex items-start gap-3 cursor-pointer">
-            <Toggle checked={restTimerOn} onChange={(e) => toggleRestTimer(e.target.checked)} />
+            <Toggle checked={restTimerOn} onChange={(e) => setRestTimerOn(e.target.checked)} />
             <span className="text-[13px] text-text-secondary leading-relaxed">
               <span className="font-medium text-text-primary">Show the rest timer while I log.</span>{' '}
               Counts the time since your last set.

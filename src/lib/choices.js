@@ -1,5 +1,6 @@
-// The small view choices on cards: a chart's range, a sort, a tab, the lifts
-// being tracked. Kept on this device in one place, { key: { v, t } }, where `t`
+// The small view choices on cards (a chart's range, a sort, a tab, the lifts
+// being tracked), and three settings: goals, the rep range per exercise and the
+// rest timer switch (read and written in workoutStore.js). Kept on this device in one place, { key: { v, t } }, where `t`
 // is when it was picked, so two devices can be brought together choice by
 // choice, the newest winning. lib/choicesSync.js does that through the account;
 // components read and write through lib/useStoredState.js.
@@ -60,10 +61,45 @@ function save(next) {
   } catch { /* storage full or off: kept for this visit */ }
 }
 
+export const GOALS = 'leon_goals'
+export const REST_TIMER_ON = 'leon_rest_timer_on'
+export const TARGET_PREFIX = 'leon_target:' // + exercise name: one entry each, so two devices add up
+
+const OLD_TARGETS = 'leon_exercise_targets'
+const OLD_REST_TIMER = 'leon_rest_timer' // stays, for the running rest; only its switch moves
+
+const parse = (k) => {
+  try { return JSON.parse(localStorage.getItem(k)) } catch { return null }
+}
+
+// The three settings from when each had a place of its own on the device.
+function moveOldSettings() {
+  const next = { ...load() }
+  const goals = parse(GOALS)
+  // Targets were plain numbers in whatever unit this device logs in.
+  if (goals && !next[GOALS]) next[GOALS] = { v: { ...goals, unit: goals.unit || parse('leon_workout_unit') || 'kg' }, t: 0 }
+  const targets = parse(OLD_TARGETS)
+  for (const [name, v] of Object.entries(targets || {})) {
+    if (!next[TARGET_PREFIX + name]) next[TARGET_PREFIX + name] = { v, t: 0 }
+  }
+  const timer = parse(OLD_REST_TIMER)
+  const hasSwitch = !!timer && 'enabled' in timer
+  // On is the default, so only "off" was ever a choice.
+  if (hasSwitch && timer.enabled === false && !next[REST_TIMER_ON]) next[REST_TIMER_ON] = { v: false, t: 0 }
+  if (!goals && !targets && !hasSwitch) return
+  save(next)
+  if (raw !== JSON.stringify(next)) return // not stored: leave the old ones be
+  localStorage.removeItem(GOALS)
+  localStorage.removeItem(OLD_TARGETS)
+  if (hasSwitch) localStorage.setItem(OLD_REST_TIMER, JSON.stringify({ ...timer, enabled: undefined }))
+}
+
 // The old keys move in once. Their time is unknown (0), so anything the account
-// already has wins over them.
-function moveOldKeys() {
+// already has wins over them. Asked again when another account's data comes back
+// on this device, which may have been put away before the move.
+export function moveOldKeys() {
   try {
+    moveOldSettings()
     const old = Object.keys(localStorage).filter((k) => OLD_KEYS.test(k))
     if (!old.length) return
     const next = { ...load() }

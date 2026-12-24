@@ -50,6 +50,8 @@ import {
   makeDayAnnotation,
   saveDayAnnotation,
 } from '../lib/workoutStore'
+import { REST_TIMER_ON } from '../lib/choices'
+import { useStoredState } from '../lib/useStoredState'
 import { fetchRemoteHistory, insertRemoteSession, insertRemoteSessions, deleteRemoteSession, updateRemoteSessionDate, updateRemoteSessionTimes, updateRemoteSession, insertSharedLifts, submitGuestLifts, fetchRemoteProgram, pushRemoteProgram, remoteSessionExists, fetchRemoteDayAnnotations, upsertRemoteDayAnnotation, upsertRemoteExerciseNotes } from '../lib/workoutRemote'
 import { moveItem, todayPlan, advanceProgram, draftFromDay, scheduleMode, nextTrainingDate, nextDayLabel, dayForSession, dayForPlannedExercise, slotRowIds, plannedRowFor, plannedLaterality, plannedWarmups, reasonConsumesSlot, rirLabel, hasPlannedWork, syncTwins, setPointerToDay, restsSkippedTo, withKindFields } from '../lib/program'
 import { markSplitEdited } from '../lib/rotationSync'
@@ -580,6 +582,7 @@ export default function WorkoutTracker() {
   // until my next set"). All three live in localStorage rather than React
   // state, so reloading mid-rest doesn't silently throw them away.
   const [restTimer, setRestTimer] = useState(() => getRestTimer())
+  const [restTimerOn] = useStoredState(REST_TIMER_ON, true)
   // The cardio picker under the list, opened from "Add cardio".
   const [cardioPickerOpen, setCardioPickerOpen] = useState(false)
   // Which set the caret is in, so the hint bar knows whose suggestion to offer.
@@ -700,7 +703,7 @@ export default function WorkoutTracker() {
   const restCardAside =
     !doneToday && (todayDay?.kind === 'rest' || restMovedHere) &&
     (cardioPickerOpen || !!location.state?.logCardio || (liveSession && sessionUnderway))
-  const showRestTimer = restTimer.enabled && liveSession && sessionUnderway
+  const showRestTimer = restTimerOn && liveSession && sessionUnderway
 
   // No target after a warm-up. The DB's rest figure is what to take between
   // working sets, and offering three minutes after a set of the empty bar would

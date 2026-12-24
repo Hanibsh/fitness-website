@@ -9,6 +9,7 @@ import { convertWeight, canonicalExerciseId, REST_STALE_SEC } from './workoutSta
 import { getExercise, exerciseIdForName, currentExerciseName } from './exerciseLibrary'
 import { lateralityFor, usesBodyweight } from './movements'
 import { LOGGED_SETTING_FIELDS as CARDIO_SETTING_FIELDS, cardioOf, loggedActivity } from './cardio'
+import { GOALS, REST_TIMER_ON, TARGET_PREFIX, cleanChoices, mergeChoices, moveOldKeys, readChoice, readChoices, writeChoice } from './choices'
 
 const DRAFT_KEY = 'leon_workout_draft'
 const HISTORY_KEY = 'leon_workout_history'
@@ -387,24 +388,26 @@ export function saveGuestShare(value) {
 }
 
 // ---- Training goals --------------------------------------------------------
-// Stored on the device (not synced to the account yet). `monthlyWorkouts` is a
+// Follow the account (lib/choices.js). `monthlyWorkouts` is a
 // target count; `lifts` is a list of { id, exercise, metric, target } goals —
 // `metric` ('weight' | 'e1rm' | 'reps', defaulting to 'weight' for goals saved
 // before metric existed) picks which stat of the exercise is being chased;
-// `target` is in the user's chosen unit for weight/e1rm, or a rep count.
-const GOALS_KEY = 'leon_goals'
-
-export function getGoals() {
-  const g = read(GOALS_KEY, null)
-  if (!g) return { monthlyWorkouts: 12, lifts: [] }
+// `target` is a rep count, or a weight in the unit saved with the goals: kg or
+// lbs is set per device, so reading converts to the one in use here.
+export function getGoals(unit = getUnit()) {
+  const g = readChoice(GOALS)
+  if (!g || typeof g !== 'object') return { monthlyWorkouts: 12, lifts: [] }
+  const here = (l) => (l.metric === 'reps' || !g.unit || g.unit === unit
+    ? l
+    : { ...l, target: Math.round(convertWeight(Number(l.target), g.unit, unit) * 10) / 10 })
   return {
     monthlyWorkouts: Number(g.monthlyWorkouts) > 0 ? Number(g.monthlyWorkouts) : 12,
-    lifts: Array.isArray(g.lifts) ? g.lifts : [],
+    lifts: Array.isArray(g.lifts) ? g.lifts.filter((l) => l && typeof l.exercise === 'string').map(here) : [],
   }
 }
 
-export function saveGoals(goals) {
-  write(GOALS_KEY, goals)
+export function saveGoals(goals, unit = getUnit()) {
+  writeChoice(GOALS, { ...goals, unit })
 }
 
 export function newGoalId() {
@@ -571,29 +574,25 @@ export function saveCachedNickname(userId, nickname) {
 }
 
 // ---- Rest timer (preference + live anchor) ---------------------------------
-// Device-local, like the unit picker and the theme: whether you time your rests
-// is a property of how you train, not of your account, and plenty of people
-// never measure them at all.
+// The on/off switch follows the account (lib/choices.js REST_TIMER_ON); the
+// running rest belongs to the workout on this device.
 //
 // `anchor` is a manual "rest starts now" tap and `dismissedAt` a "hide it until
 // my next set" tap. Both live here rather than in React state so a reload
 // mid-rest doesn't silently discard them. An anchor older than the stale
 // window is ignored on read, so yesterday's never resurfaces.
-const REST_TIMER_DEFAULT = { enabled: true, anchor: null, dismissedAt: null }
-
 export function getRestTimer() {
-  const stored = read(REST_TIMER_KEY, null)
-  if (!stored || typeof stored !== 'object') return { ...REST_TIMER_DEFAULT }
+  const stored = read(REST_TIMER_KEY, null) || {}
   const fresh = (ts) => (ts && Date.now() - ts <= REST_STALE_SEC * 1000 ? ts : null)
   return {
-    enabled: stored.enabled !== false, // default on for anyone who's never touched it
+    enabled: readChoice(REST_TIMER_ON) !== false, // on for anyone who's never touched it
     anchor: fresh(stored.anchor),
     dismissedAt: fresh(stored.dismissedAt),
   }
 }
 
 export function saveRestTimer(state) {
-  write(REST_TIMER_KEY, state)
+  write(REST_TIMER_KEY, { anchor: state.anchor, dismissedAt: state.dismissedAt })
   return state
 }
 
@@ -664,6 +663,7 @@ export function parkedWorkoutKey(userId) {
 // workout slots these are maps, so a guest's carry into the account by
 // merging (the guest's typed-just-now note wins) rather than by replacing.
 const ACCOUNT_PARKED_PREFIX = 'leon_account_parked_'
+// Rep targets live in lib/choices.js now; the key stays for sets put away before.
 const ACCOUNT_MAP_KEYS = ['leon_exercise_notes', 'leon_exercise_targets']
 
 export function parkedAccountKey(userId) {
@@ -745,6 +745,12 @@ function handOverAccountData(owner, next) {
     for (const [k, raw] of Object.entries(parked)) {
       if (!ACCOUNT_DATA_KEYS.includes(k)) continue
       try {
+        if (!owner && k === 'leon_choices' && localStorage.getItem(k) != null) {
+          // Goals and rep ranges are in here: bring the two together.
+          localStorage.setItem(k, JSON.stringify(mergeChoices(readChoices(), cleanChoices(JSON.parse(raw))).merged))
+          changed = true
+          continue
+        }
         // From a guest, what's already on the device wins.
         if (!owner && localStorage.getItem(k) != null) continue
         localStorage.setItem(k, raw)
@@ -803,6 +809,7 @@ export function claimWorkoutSlots(userId) {
   }
   handOverAccountMaps(owner || '', next)
   if (handOverAccountData(owner || '', next)) moved = true
+  moveOldKeys()
   try {
     if (next) localStorage.setItem(OWNER_KEY, next)
     else localStorage.removeItem(OWNER_KEY)
@@ -1174,24 +1181,22 @@ export function sessionStats(session) {
 }
 
 // ---- Per-exercise rep-range targets (double progression) -------------------
-// Remembered on the device, keyed by exercise name, so re-adding an exercise
-// prefills the range you last trained it in.
-const EX_TARGETS_KEY = 'leon_exercise_targets' // handed over per account: see ACCOUNT_MAP_KEYS
+// Follow the account (lib/choices.js), one entry per exercise name, so
+// re-adding an exercise prefills the range you last trained it in.
+const targetKey = (name) => TARGET_PREFIX + name.trim().toLowerCase()
 
 export function getExerciseTarget(name) {
-  const map = read(EX_TARGETS_KEY, {})
-  if (map[name.trim().toLowerCase()]) return map[name.trim().toLowerCase()]
+  const saved = readChoice(targetKey(name))
+  if (saved) return saved
   // Saved under the name the exercise had before a rename.
   const now = currentExerciseName(name)
-  const old = Object.keys(map).find((k) => currentExerciseName(k) === now)
-  return old ? map[old] : null
+  const old = Object.keys(readChoices()).find((k) => k.startsWith(TARGET_PREFIX) && currentExerciseName(k.slice(TARGET_PREFIX.length)) === now)
+  return old ? readChoice(old) : null
 }
 
 export function saveExerciseTarget(name, repRange) {
   if (!name || !repRange || !(repRange.low > 0) || !(repRange.high >= repRange.low)) return
-  const map = read(EX_TARGETS_KEY, {})
-  map[name.trim().toLowerCase()] = { low: repRange.low, high: repRange.high }
-  write(EX_TARGETS_KEY, map)
+  writeChoice(targetKey(name), { low: repRange.low, high: repRange.high })
 }
 
 // ---- Per-MOVEMENT notes -----------------------------------------------------

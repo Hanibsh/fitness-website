@@ -73,6 +73,7 @@ import BodyweightTracker from '../components/BodyweightTracker'
 import SeeAllLink from '../components/SeeAllLink'
 import RecordRow from '../components/RecordRow'
 import { useStoredState } from '../lib/useStoredState'
+import { GOALS } from '../lib/choices'
 import { currentExerciseName } from '../lib/exerciseLibrary'
 import GoalsModal from '../components/GoalsModal'
 import NicknameModal from '../components/NicknameModal'
@@ -444,7 +445,8 @@ export default function Dashboard() {
   const [selectedDay, setSelectedDay] = useState(null) // { date, sessions }
   const [summarySession, setSummarySession] = useState(null) // the open summary card
   const calendarSectionRef = useRef(null)
-  const [goals, setGoals] = useState(() => getGoals())
+  const [savedGoals] = useStoredState(GOALS, null) // redraws when another device changed them
+  const goals = useMemo(() => getGoals(unit), [savedGoals, unit]) // eslint-disable-line react-hooks/exhaustive-deps
   const [editingGoals, setEditingGoals] = useState(false)
   const [blockModal, setBlockModal] = useState(null) // { block } | null; block null = new
   const [expandedMuscle, setExpandedMuscle] = useState(null) // weekly-volume drill-down
@@ -1519,7 +1521,7 @@ export default function Dashboard() {
           goals={goals}
           exerciseNames={exerciseNames}
           unit={unit}
-          onSave={(g) => { saveGoals(g); setGoals(g); setEditingGoals(false) }}
+          onSave={(g) => { saveGoals(g, unit); setEditingGoals(false) }}
           onClose={() => setEditingGoals(false)}
         />
       )}

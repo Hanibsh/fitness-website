@@ -17,6 +17,13 @@ const shelf = {
   'leon_progress_compare:lift': 'Pec Deck', // was plain text
   leon_exercise_notes: '{"a":"keep"}', // not a choice
   leon_workout_owner: 'anna',
+  leon_workout_unit: '"lbs"',
+  leon_goals: '{"monthlyWorkouts":16,"lifts":[{"id":"g1","exercise":"Leg Press","metric":"weight","target":220},{"id":"g2","exercise":"Pull Up","metric":"reps","target":12}]}',
+  leon_exercise_targets: '{"leg press":{"low":8,"high":12},"pec deck":{"low":10,"high":15}}',
+  leon_rest_timer: '{"enabled":false,"anchor":null,"dismissedAt":null}',
+  // Put away for ben before goals and rep ranges moved.
+  leon_data_parked_ben: JSON.stringify({ leon_goals: '{"monthlyWorkouts":20,"lifts":[]}' }),
+  leon_account_parked_ben: '{"leon_exercise_targets":{"leg curl":{"low":6,"high":8}}}',
 }
 const storage = { getItem: (k) => (k in shelf ? shelf[k] : null), setItem: (k, v) => { shelf[k] = String(v) }, removeItem: (k) => { delete shelf[k] } }
 globalThis.localStorage = new Proxy(storage, { ownKeys: () => Object.keys(shelf), getOwnPropertyDescriptor: (_, k) => ({ value: shelf[k], enumerable: true, configurable: true }), has: (_, k) => k in shelf })
@@ -30,7 +37,7 @@ const test = (name, fn) => { fn(); n++; console.log(`ok  ${name}`) }
 try {
   const { applyChoices, cleanChoices, mergeChoices, onChoice, readChoice, readChoices, writeChoice } = await server.ssrLoadModule('/src/lib/choices.js')
   const { trackedLifts } = await server.ssrLoadModule('/src/lib/progress.js')
-  const { claimWorkoutSlots } = await server.ssrLoadModule('/src/lib/workoutStore.js')
+  const { claimWorkoutSlots, getExerciseTarget, getGoals, getRestTimer, saveExerciseTarget, saveGoals, saveRestTimer, saveUnit } = await server.ssrLoadModule('/src/lib/workoutStore.js')
 
   test('choices saved by an older version move in, and nothing else does', () => {
     assert.equal(readChoice('leon_range_volume'), 30)
@@ -39,6 +46,39 @@ try {
     assert.equal(readChoice('leon_progress_compare:lift'), 'Pec Deck')
     assert.equal(shelf.leon_range_volume, undefined)
     assert.equal(shelf.leon_exercise_notes, '{"a":"keep"}')
+  })
+
+  test('goals, rep ranges and the timer switch move in, nothing lost', () => {
+    assert.equal(getGoals().monthlyWorkouts, 16)
+    assert.deepEqual(getGoals().lifts.map((l) => l.target), [220, 12])
+    assert.deepEqual(getExerciseTarget('Pec Deck'), { low: 10, high: 15 })
+    assert.equal(getRestTimer().enabled, false)
+    assert.deepEqual([shelf.leon_goals, shelf.leon_exercise_targets], [undefined, undefined])
+  })
+
+  test('a weight goal reads in this device’s unit, reps stay reps', () => {
+    saveUnit('kg')
+    assert.deepEqual(getGoals().lifts.map((l) => l.target), [99.8, 12])
+    saveGoals({ monthlyWorkouts: 16, lifts: [{ id: 'g1', exercise: 'Leg Press', metric: 'weight', target: 100 }] })
+    saveUnit('lbs')
+    assert.equal(getGoals().lifts[0].target, 220.5)
+    saveUnit('kg')
+    assert.equal(getGoals().lifts[0].target, 100)
+  })
+
+  test('rep ranges set on two devices add up', () => {
+    saveExerciseTarget('Leg Press', { low: 5, high: 8 })
+    const other = { 'leon_target:leg press': { v: { low: 9, high: 9 }, t: 3 }, 'leon_target:hack squat': { v: { low: 6, high: 10 }, t: 3 } }
+    const { merged } = mergeChoices(readChoices(), other)
+    assert.deepEqual([merged['leon_target:leg press'].v.low, merged['leon_target:hack squat'].v.low, merged['leon_target:pec deck'].v.low], [5, 6, 10])
+  })
+
+  test('a running rest stays here and never touches the switch', () => {
+    const before = JSON.stringify(readChoices())
+    const anchor = Date.now()
+    saveRestTimer({ enabled: true, anchor, dismissedAt: null })
+    assert.deepEqual(getRestTimer(), { enabled: false, anchor, dismissedAt: null })
+    assert.equal(JSON.stringify(readChoices()), before)
   })
 
   test('an old choice gives way to the account’s, a new one doesn’t', () => {
@@ -109,6 +149,25 @@ try {
     assert.equal(readChoice('leon_range_volume'), undefined)
     claimWorkoutSlots('ben')
     assert.equal(readChoice('leon_range_volume'), 90)
+  })
+
+  test('goals and rep ranges follow their account, also ones put away long ago', () => {
+    assert.equal(getGoals().monthlyWorkouts, 20)
+    assert.deepEqual(getExerciseTarget('Leg Curl'), { low: 6, high: 8 })
+    assert.equal(getExerciseTarget('Pec Deck'), null)
+    claimWorkoutSlots('anna')
+    assert.equal(getGoals().monthlyWorkouts, 16)
+    assert.deepEqual(getExerciseTarget('Pec Deck'), { low: 10, high: 15 })
+  })
+
+  test('signing in after a tap signed out keeps the account’s goals', () => {
+    claimWorkoutSlots(null)
+    writeChoice('leon_range_volume', 14)
+    saveExerciseTarget('Calf Raise', { low: 12, high: 15 })
+    claimWorkoutSlots('anna')
+    assert.equal(getGoals().monthlyWorkouts, 16)
+    assert.equal(readChoice('leon_range_volume'), 14)
+    assert.deepEqual([getExerciseTarget('Calf Raise').low, getExerciseTarget('Pec Deck').low], [12, 10])
   })
 
   test('tracked lifts: three at most, none twice, only logged ones', () => {
