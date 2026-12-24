@@ -106,13 +106,15 @@ export function bankCategories() {
   return CATEGORIES.map((c) => ({ slug: c.slug, name: c.name, count: categoryCount(c.slug) }))
 }
 
-// Subcategory tiles for a split category, each with its display count.
+// A split category's muscles, each with its display count. `short` is the name
+// where the group is already clear (Upper, on the Chest page).
 export function subcategoryTiles(catSlug) {
   const cat = categoryBySlug(catSlug)
   if (!cat?.subs) return []
   return cat.subs.map((slug) => ({
     slug,
     name: SUBCATEGORIES[slug].name,
+    short: SUBCATEGORIES[slug].short || SUBCATEGORIES[slug].name,
     count: subcategoryExercises(slug).length,
   }))
 }

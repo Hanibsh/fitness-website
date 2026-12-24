@@ -40,15 +40,15 @@ export const CATEGORIES = [
 //     atoms is among its PRIMARY (highest-weight) movers. Used where the data
 //     carries no explicit subCategory (delt heads, chest regions, back muscles).
 export const SUBCATEGORIES = {
-  'upper-chest': { name: 'Upper Chest', parent: 'chest', atoms: ['Upper Chest'] },
-  'middle-chest': { name: 'Middle Chest', parent: 'chest', atoms: ['Middle Chest'] },
-  'lower-chest': { name: 'Lower Chest', parent: 'chest', atoms: ['Lower Chest'] },
+  'upper-chest': { name: 'Upper Chest', short: 'Upper', parent: 'chest', atoms: ['Upper Chest'] },
+  'middle-chest': { name: 'Middle Chest', short: 'Middle', parent: 'chest', atoms: ['Middle Chest'] },
+  'lower-chest': { name: 'Lower Chest', short: 'Lower', parent: 'chest', atoms: ['Lower Chest'] },
   lats: { name: 'Lats', parent: 'back', atoms: ['Lats'] },
   'mid-back': { name: 'Mid Back', parent: 'back', atoms: ['Mid Back', 'Rhomboids', 'Teres Major'] },
   'spinal-erectors': { name: 'Spinal Erectors', parent: 'back', atoms: ['Spinal Erectors'] },
-  'front-delts': { name: 'Front Delts', parent: 'shoulders', atoms: ['Front Delts'] },
-  'side-delts': { name: 'Side Delts', parent: 'shoulders', atoms: ['Side Delts'] },
-  'rear-delts': { name: 'Rear Delts', parent: 'shoulders', atoms: ['Rear Delts', 'Rotator Cuff'] },
+  'front-delts': { name: 'Front Delts', short: 'Front', parent: 'shoulders', atoms: ['Front Delts'] },
+  'side-delts': { name: 'Side Delts', short: 'Side', parent: 'shoulders', atoms: ['Side Delts'] },
+  'rear-delts': { name: 'Rear Delts', short: 'Rear', parent: 'shoulders', atoms: ['Rear Delts', 'Rotator Cuff'] },
   biceps: { name: 'Biceps', parent: 'arms', value: 'Biceps' },
   triceps: { name: 'Triceps', parent: 'arms', value: 'Triceps' },
   forearms: { name: 'Forearms', parent: 'arms', value: 'Forearms' },

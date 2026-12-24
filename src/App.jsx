@@ -88,12 +88,13 @@ function useResumeInvite(user) {
 // browser kept the last page's offset, so "See all" from low on the dashboard
 // opened Cardio near its bottom. Back/forward (POP) returns you to where you
 // were (lib/back.js). Chats open at the newest message, and a link
-// to a section (/account#dashboard) jumps there, so both are left alone.
+// to a section (/account#dashboard) jumps there, so both are left alone. So is a
+// switch that changes the page under it (state.keepScroll).
 function useScrollTopOnNavigate() {
-  const { pathname, hash } = useLocation()
+  const { pathname, hash, state } = useLocation()
   const type = useNavigationType()
   useLayoutEffect(() => {
-    if (type === 'POP' || hash || isChat(pathname)) return
+    if (type === 'POP' || hash || state?.keepScroll || isChat(pathname)) return
     window.scrollTo(0, 0)
   }, [pathname]) // eslint-disable-line react-hooks/exhaustive-deps
 }
