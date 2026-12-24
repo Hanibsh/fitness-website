@@ -27,7 +27,7 @@ import PhotosCard from '../components/PhotosCard'
 import SmallSession from '../components/SmallSession'
 import { usePlanPerson } from '../lib/profilePrefill'
 import {
-  AdherenceCard, StalledLiftsCard, StrengthLevelCard, EffortCard, RestTimesCard, CardioCard, ProgressSummaryCard,
+  AdherenceCard, StalledLiftsCard, StrengthLevelCard, EffortCard, CardioCard, ProgressSummaryCard,
   InjuriesCard, DailyTargetsCard, TrainingTimeCard,
 } from '../components/DashboardInsightCards'
 import BlockModal from '../components/BlockModal'
@@ -36,7 +36,7 @@ import { saveProfile } from '../lib/profile'
 import { loggedExerciseNames } from '../lib/workoutStats'
 import {
   heroSummary, monthStats, lifetimeStats, personalRecords, recentPRs,
-  thisDayInHistory, formatDuration, daysAgoLabel,
+  formatDuration, daysAgoLabel,
   exerciseBests, blockSummary, monthMuscleSets,
 } from '../lib/dashboard'
 import MuscleDonut from '../components/MuscleDonut'
@@ -657,7 +657,6 @@ export default function Dashboard() {
       lifetime: lifetimeStats(sessions, unit),
       records: personalRecords(sessions, unit),
       prs: recentPRs(sessions, unit, 3),
-      throwback: thisDayInHistory(sessions, unit),
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [sessions, unit, !!program])
@@ -811,7 +810,7 @@ export default function Dashboard() {
     )
   }
 
-  const { hero, month, prevMonthVolume, monthMuscles, lifetime, records, prs, throwback } = stats
+  const { hero, month, prevMonthVolume, monthMuscles, lifetime, records, prs } = stats
   // "+12% vs last month" under the Volume tile — only when both months have
   // volume, so a first month or an empty one doesn't show a misleading ±100%.
   const volumeDelta = prevMonthVolume > 0 && month.volume > 0 ? Math.round(((month.volume - prevMonthVolume) / prevMonthVolume) * 100) : null
@@ -1469,27 +1468,7 @@ export default function Dashboard() {
         )}
       </Card>
     ),
-    // SECTION 13 — THIS DAY IN HISTORY
-    throwback: throwback ? (
-      <Card>
-        <SectionHeading icon={History}>This day in history</SectionHeading>
-        <p className="text-[12px] text-text-muted mb-3 -mt-2">
-          {throwback.yearsAgo} year{throwback.yearsAgo !== 1 ? 's' : ''} ago today you trained
-          {throwback.session.name ? ` ${throwback.session.name}` : ''}.
-        </p>
-        <div className="flex flex-wrap gap-2 mb-3">
-          <span className="text-[12px] text-text-secondary bg-cream border border-border px-2.5 py-1">{fmtNum(throwback.volume)} {unit} volume</span>
-          <span className="text-[12px] text-text-secondary bg-cream border border-border px-2.5 py-1">{throwback.sets} set{throwback.sets !== 1 ? 's' : ''}</span>
-          <span className="text-[12px] text-text-secondary bg-cream border border-border px-2.5 py-1">{throwback.session.exercises.length} exercise{throwback.session.exercises.length !== 1 ? 's' : ''}</span>
-        </div>
-        <div className="flex flex-wrap gap-2">
-          {throwback.session.exercises.slice(0, 8).map((ex) => (
-            <span key={ex.id} className="text-[11px] text-text-muted">{ex.name}</span>
-          )).reduce((acc, el, i) => (i === 0 ? [el] : [...acc, <span key={`sep${i}`} className="text-text-light text-[11px]">·</span>, el]), [])}
-        </div>
-      </Card>
-    ) : null,
-    // SECTION 14 — BODYWEIGHT (compact; tap to open the full panel)
+    // SECTION 13 — BODYWEIGHT (compact; tap to open the full panel)
     bodyweight: weightAndFood,
     // The optional cards (components/DashboardInsightCards.jsx), off until
     // switched on in the profile.
@@ -1498,11 +1477,10 @@ export default function Dashboard() {
     stalled: <StalledLiftsCard sessions={sessions} unit={unit} now={nowTs} />,
     strength: <StrengthLevelCard sessions={sessions} sex={profile?.sex} bodyweightKg={person.weightKg} unit={unit} now={nowTs} signedIn={!!user} />,
     effort: <EffortCard sessions={sessions} now={nowTs} />,
-    rest: <RestTimesCard sessions={sessions} now={nowTs} />,
     cardio: <CardioCard sessions={sessions} program={program} unit={unit} weightKg={person.weightKg} now={nowTs} />,
     injuries: <InjuriesCard injuries={injuries} now={nowTs} />,
     targets: <DailyTargetsCard sessions={sessions} now={nowTs} />,
-    time: <TrainingTimeCard sessions={sessions} now={nowTs} />,
+    time: <TrainingTimeCard own sessions={sessions} now={nowTs} />,
     friends: <FriendsCard sessions={sessions} />,
     photos: <PhotosCard size={cardSize(layout, 'photos')} pc={pc} fill={besidePhotos} />,
   }

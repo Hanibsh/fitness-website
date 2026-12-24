@@ -1,13 +1,14 @@
 import { useMemo } from 'react'
 import { Link } from 'react-router-dom'
-import { CalendarCheck, Gauge, Medal, Zap, Timer, HeartPulse, Bandage, Utensils, Clock, TrendingUp } from 'lucide-react'
+import { CalendarCheck, Gauge, Medal, Zap, HeartPulse, Bandage, Utensils, Clock, TrendingUp } from 'lucide-react'
 import Card from './Card'
 import SectionHeading from './SectionHeading'
 import SeeAllLink from './SeeAllLink'
 import MiniStat from './MiniStat'
 import CardioGoals from './CardioGoals'
 import StatusChip from './StatusChip'
-import { planAdherence, liftProgress, strengthLevels, effortSummary, restSummary, cardioThisWeek, trainingTime } from '../lib/dashboardInsights'
+import { planAdherence, liftProgress, strengthLevels, effortSummary, cardioThisWeek, trainingTime } from '../lib/dashboardInsights'
+import { timeInWindow } from '../lib/timeStats'
 import { reasonLabel } from '../lib/dayLog'
 import { openInjuries, injuryTitle, injuryDuration, INJURY_STATUSES } from '../lib/injuries'
 import { weeklyCardio } from '../lib/cardioPlan'
@@ -191,42 +192,6 @@ export function EffortCard({ sessions, now }) {
   )
 }
 
-// ---- Rest times ----------------------------------------------------------------------
-const REST_CHIP = { short: ['amber', 'Short'], ok: ['green', 'In range'], long: ['muted', 'Long'] }
-const restRange = (lo, hi) => {
-  const m = (s) => String(Math.round((s / 60) * 10) / 10)
-  return lo === hi ? `${m(lo)} min` : `${m(lo)}–${m(hi)} min`
-}
-
-export function RestTimesCard({ sessions, now }) {
-  const r = useMemo(() => restSummary(sessions, now), [sessions, now])
-  return (
-    <Card>
-      <SectionHeading icon={Timer} right={r.avgSec != null && <span className="text-[12px] text-text-muted">Avg {formatRest(r.avgSec)}</span>}>
-        Rest times
-      </SectionHeading>
-      {r.rests === 0 ? (
-        empty('Tick off sets as you go to measure your rest.')
-      ) : (
-        <div className="divide-y divide-border">
-          {r.rows.map((row) => (
-            <div key={row.name} className="flex items-center justify-between gap-3 py-2">
-              <div className="min-w-0">
-                <p className="text-[13px] font-medium text-text-primary break-words">{row.name}</p>
-                <p className="text-[11px] text-text-muted">
-                  You: {formatRest(row.sec)}
-                  {row.lo != null ? ` · recommended ${restRange(row.lo, row.hi)}` : ''}
-                </p>
-              </div>
-              {row.status && <StatusChip tone={REST_CHIP[row.status][0]}>{REST_CHIP[row.status][1]}</StatusChip>}
-            </div>
-          ))}
-        </div>
-      )}
-    </Card>
-  )
-}
-
 // ---- Cardio ------------------------------------------------------------------------------
 export function CardioCard({ sessions, program, unit, weightKg, now }) {
   const saved = useCardioGoals()
@@ -339,26 +304,31 @@ export function DailyTargetsCard({ sessions, now }) {
   )
 }
 
-// ---- Training time ---------------------------------------------------------------------
-export function TrainingTimeCard({ sessions, now }) {
+// ---- Training time & rest ---------------------------------------------------------------
+// `own`: your own card, with the link to the full page. Off on a client's.
+export function TrainingTimeCard({ sessions, now, own = false }) {
   const t = useMemo(() => trainingTime(sessions, now), [sessions, now])
+  const rest = useMemo(() => timeInWindow(sessions, now - 28 * 86400000).restSec, [sessions, now])
   const max = Math.max(1, ...t.weeks.map((w) => w.hours))
+  const known = t.avgSessionMs != null || t.hoursPerWeek != null || rest != null
   return (
     <Card>
-      <SectionHeading icon={Clock}>Training time</SectionHeading>
-      {t.avgSessionMs == null && t.hoursPerWeek == null ? (
-        empty('Shows once your logged sessions have times.')
+      <SectionHeading icon={Clock} right={own && known ? <SeeAllLink to="/training-time" /> : null}>Training time & rest</SectionHeading>
+      {!known ? (
+        empty('Tick off sets as you train to measure this.')
       ) : (
         <>
-          <div className="grid grid-cols-2 gap-2.5 mb-4">
-            <MiniStat label="Hours a week" value={t.hoursPerWeek ?? '—'} sub="last 4 weeks" />
+          <p className="text-[12px] text-text-muted mb-2 -mt-2">Last 4 weeks</p>
+          <div className="grid grid-cols-3 gap-2 mb-4">
+            <MiniStat label="A week" value={t.hoursPerWeek != null ? `${t.hoursPerWeek} h` : '—'} />
             <MiniStat
-              label="Avg session"
+              label="Session"
               value={formatDuration(t.avgSessionMs) || '—'}
               sub={t.prevAvgSessionMs ? `was ${formatDuration(t.prevAvgSessionMs)}` : null}
             />
+            <MiniStat label="Rest" value={formatRest(rest) || '—'} />
           </div>
-          <p className="text-[10px] uppercase tracking-wider text-text-light mb-2">Last 8 weeks</p>
+          <p className="text-[10px] uppercase tracking-wider text-text-light mb-2">Hours, last 8 weeks</p>
           <div className="flex items-end gap-1.5 h-16">
             {t.weeks.map((w) => (
               <div key={w.start} className="flex-1 h-full flex flex-col justify-end" title={`${w.hours} h`}>

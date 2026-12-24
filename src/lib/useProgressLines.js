@@ -5,6 +5,7 @@ import { useCallback, useMemo } from 'react'
 import { bodyweightSeries, liftE1rmSeries } from './workoutStats'
 import { liftsByUse, liftsSince } from './progress'
 import { weeklySeries, leanMassSeries } from './weeklyLog'
+import { timeMetrics } from './timeStats'
 
 const DAY = 86400000
 
@@ -42,7 +43,7 @@ export function bodyMetrics({ bodyweight = [], weekly = [], unit = 'kg', from = 
 // `lifts`: logged lift names, the ones done in this range first, most-trained
 // first in each half; `idle`: the ones that weren't; `liftSeries(name)`: that
 // lift's est. 1RM points. `metrics`: what Compare can draw besides lifts
-// (bodyMetrics).
+// (bodyMetrics, then the training time and rest lines, also given as `time`).
 export function useProgressLines({ sessions = [], bodyweight = [], weekly = [], unit = 'kg', rangeId = '3m' }) {
   const range = PROGRESS_RANGES.find((r) => r.id === rangeId) || PROGRESS_RANGES[1]
   const now = useMemo(() => Date.now(), [])
@@ -68,7 +69,8 @@ export function useProgressLines({ sessions = [], bodyweight = [], weekly = [], 
     [weekly, bodyweight, unit, cutoff]
   )
   const liftSeries = useCallback((name) => liftE1rmSeries(sessions, name, range.id, unit), [sessions, range.id, unit])
-  const metrics = useMemo(() => bodyMetrics({ bodyweight, weekly, unit, from: cutoff }), [bodyweight, weekly, unit, cutoff])
+  const time = useMemo(() => timeMetrics(sessions, cutoff, now), [sessions, cutoff, now])
+  const metrics = useMemo(() => [...bodyMetrics({ bodyweight, weekly, unit, from: cutoff }), ...time], [bodyweight, weekly, unit, cutoff, time])
 
-  return { range, now, cutoff, lifts, idle, weightPoints, food, liftSeries, metrics }
+  return { range, now, cutoff, lifts, idle, weightPoints, food, liftSeries, metrics, time }
 }

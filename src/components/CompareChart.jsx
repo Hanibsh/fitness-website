@@ -26,7 +26,7 @@ import { useStoredState } from '../lib/useStoredState'
 // are remembered on this device, under `storeKey` (lib/progress.js
 // compareStoreKey).
 //
-// Every body and food line has a chip, logged or not: one with nothing logged
+// Every body, food and time line has a chip, logged or not: one with nothing logged
 // is greyed and, tapped, says where it gets logged — so nobody wonders why
 // body fat isn't there.
 //
@@ -41,12 +41,15 @@ const WHERE = {
   self: {
     bw: 'Log a weigh-in in the Bodyweight card on your dashboard.',
     food: 'Add it under Food in the Bodyweight card on your dashboard.',
+    time: 'Tick off sets as you train to measure it.',
   },
   client: {
     bw: 'They log weigh-ins on their dashboard.',
     food: 'They add it in their weekly check-in or on their dashboard.',
+    time: 'Measured when they tick off sets as they train.',
   },
 }
+const TIME_LINES = ['hours', 'length', 'rest']
 const LEAN_HINT = 'Needs body fat and a weigh-in in the same week.'
 
 const TEXT_CHIP = 'px-2 py-1 text-[12px] bg-transparent border border-transparent text-text-muted underline underline-offset-2 hover:text-text-primary cursor-pointer transition-colors'
@@ -72,7 +75,7 @@ function readMode() {
   }
 }
 
-// `metrics`: the body and food lines, [{ id, label, unit, points, ever }] for
+// `metrics`: the body, food and time lines, [{ id, label, unit, points, ever }] for
 // the chosen range — `ever`: logged at all, in or out of it. `lifts`: logged
 // lift names, the picker's order; `idle`: those with nothing in this range. `liftSeries(name)`: that lift's est. 1RM
 // points. `forClient`: a coach looking at a client (the hints say "they").
@@ -166,7 +169,7 @@ function Compare({ metrics, lifts, idle = [], liftSeries, unit, log = {}, storeK
     store(next)
   }
 
-  // Every body and food line that's logged, beside the lifts already picked.
+  // Every body, food and time line that's logged, beside the lifts already picked.
   const missing = metrics.filter((m) => m.ever !== false && !slots.includes(m.id))
   function addAll() {
     const next = [...slots]
@@ -300,7 +303,7 @@ function Compare({ metrics, lifts, idle = [], liftSeries, unit, log = {}, storeK
       {hint && known.get(hint)?.ever === false && (
         <p className="text-[12px] text-text-muted -mt-1 mb-3">
           <span className="font-medium text-text-primary">{known.get(hint).label}:</span> nothing logged yet.{' '}
-          {hint === 'lean' ? LEAN_HINT : WHERE[forClient ? 'client' : 'self'][hint === 'bw' ? 'bw' : 'food']}
+          {hint === 'lean' ? LEAN_HINT : WHERE[forClient ? 'client' : 'self'][hint === 'bw' ? 'bw' : TIME_LINES.includes(hint) ? 'time' : 'food']}
         </p>
       )}
 

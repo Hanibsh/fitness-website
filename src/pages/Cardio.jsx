@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { ChevronLeft, ChevronRight, ChevronDown, HeartPulse, Target, BarChart3, Activity, List } from 'lucide-react'
 import Card from '../components/Card'
@@ -8,23 +8,22 @@ import MiniStat from '../components/MiniStat'
 import CardioGoals from '../components/CardioGoals'
 import FriendCardio from '../components/FriendCardio'
 import SessionSummary from '../components/SessionSummary'
-import { useAuth } from '../lib/auth'
-import { getDayAnnotations, getDraft, getHistory, getProgram, getUnit } from '../lib/workoutStore'
-import { fetchRemoteDayAnnotations, fetchRemoteHistory, fetchRemoteProgram } from '../lib/workoutRemote'
-import { readSnapshot } from '../lib/snapshot'
+import { getDraft, getUnit } from '../lib/workoutStore'
+import { useWorkoutLog } from '../lib/useWorkoutLog'
 import { useStoredState } from '../lib/useStoredState'
 import { useCardioGoals } from '../lib/useCardioGoals'
 import { countsAll, doneOn, goalViews } from '../lib/cardioGoal'
 import { usePlanPerson } from '../lib/profilePrefill'
 import { weekStart } from '../lib/dashboardInsights'
-import { cardioWeek, cardioRange, CARDIO_RANGES, cardioEntries, cardioDays, cardioByActivity, shiftWeek } from '../lib/cardioStats'
-import { W, niceScale, useChartAxis, labelWidth } from '../lib/chartAxis'
+import { cardioWeek, cardioRange, cardioEntries, cardioDays, cardioByActivity } from '../lib/cardioStats'
+import { BAR_RANGES, shiftWeek } from '../lib/rangeBuckets'
 import { weeklyCardio } from '../lib/cardioPlan'
 import { hasPlannedWork, scheduleMode, todayPlan } from '../lib/program'
 import { liveDraft } from '../lib/draftState'
 import { formatDuration } from '../lib/cardio'
 import { distanceUnit } from '../lib/workoutStats'
 import BackButton from '../components/BackButton'
+import RangeBars from '../components/RangeBars'
 
 // Your cardio in full — /cardio, opened from the dashboard's Cardio card:
 // any week's totals, bars over a chosen range, each activity's share, and
@@ -41,38 +40,16 @@ const METRICS = [
   { id: 'distance', label: 'Distance' },
 ]
 
-const RANGE_OPTIONS = CARDIO_RANGES.map((r) => ({ value: r.id, label: r.label, words: r.words }))
+const RANGE_OPTIONS = BAR_RANGES.map((r) => ({ value: r.id, label: r.label, words: r.words }))
 const METRIC_OPTIONS = METRICS.map((m) => ({ value: m.id, label: m.label }))
-const RANGE_IDS = CARDIO_RANGES.map((r) => r.id)
+const RANGE_IDS = BAR_RANGES.map((r) => r.id)
 const METRIC_IDS = METRICS.map((m) => m.id)
 const SWITCH_ITEM = 'flex-1 py-1.5 text-[12px]'
 const arrowCls =
   'w-8 h-8 inline-flex items-center justify-center bg-white border border-border hover:border-border-hover cursor-pointer transition-colors disabled:opacity-40 disabled:cursor-default disabled:hover:border-border'
 
-// The account's log when signed in (the dashboard's saved copy first, so it
-// opens at once), this device's otherwise or when the server can't be reached.
-function useCardioData() {
-  const { user } = useAuth()
-  const [data, setData] = useState(() => {
-    const snap = user ? readSnapshot(user.id) : null
-    return snap?.sessions ? { sessions: snap.sessions, program: snap.program || getProgram(), annotations: snap.annotations || [] } : null
-  })
-  useEffect(() => {
-    let cancelled = false
-    const local = () => ({ sessions: getHistory(), program: getProgram(), annotations: getDayAnnotations() })
-    const load = user
-      ? Promise.all([fetchRemoteHistory(user.id), fetchRemoteProgram(user.id), fetchRemoteDayAnnotations(user.id).catch(() => [])])
-          .then(([sessions, program, annotations]) => ({ sessions: sessions || [], program: program || getProgram(), annotations: annotations || [] }))
-          .catch(local)
-      : Promise.resolve(local())
-    load.then((d) => { if (!cancelled) setData(d) })
-    return () => { cancelled = true }
-  }, [user])
-  return data
-}
-
 export default function Cardio() {
-  const data = useCardioData()
+  const data = useWorkoutLog()
   const person = usePlanPerson()
   const saved = useCardioGoals()
   const unit = getUnit()
@@ -93,7 +70,7 @@ export default function Cardio() {
   const days = useMemo(() => cardioDays(entries), [entries])
   const firstDate = entries.length ? entries[entries.length - 1].date : now
   const range = useMemo(() => (sessions ? cardioRange(sessions, unit, rangeId, now, firstDate) : null), [sessions, unit, rangeId, now, firstDate])
-  const rangeWords = CARDIO_RANGES.find((r) => r.id === rangeId).words
+  const rangeWords = BAR_RANGES.find((r) => r.id === rangeId).words
   const totals = useMemo(() => (sessions ? cardioWeek(sessions, unit, week) : null), [sessions, unit, week])
   const activities = useMemo(() => cardioByActivity(entries, range?.from ?? -Infinity), [entries, range])
   // A plan only reads as "a week" on a fixed week; a rotation's cycle isn't 7 days.
@@ -152,6 +129,18 @@ export default function Cardio() {
     )
   }
 
+  const suffix = { minutes: ' min', kcal: ' cal', distance: ` ${dist}` }[metric]
+  // The chart's dashed line, per week bar: what the goal asked that week (the
+  // first one that counts all your cardio), or the plan when you have no goal
+  // for this number.
+  const goalView = views.find((g) => g.now.by === metric && !g.now.only)
+  const planValue = metric === 'minutes' ? plan?.minutes : metric === 'kcal' ? plan?.kcal : null
+  const lineFor = (b) => {
+    if (!goalView) return planValue || null
+    const goalWeek = goalView.weeks.find((w) => w.start === b.start)
+    return goalWeek?.by === metric && !goalWeek.only ? goalWeek.value : null
+  }
+
   const isThisWeek = week === thisWeek
   const weekTitle = isThisWeek ? 'This week' : week === shiftWeek(thisWeek, -1) ? 'Last week' : `${day(week)} – ${day(shiftWeek(week, 1) - 1)}`
   const firstWeek = weekStart(entries[entries.length - 1].date)
@@ -187,7 +176,7 @@ export default function Cardio() {
           <SectionHeading icon={BarChart3}>Over time</SectionHeading>
           <GlideSwitch options={RANGE_OPTIONS} value={rangeId} onChange={setRangeId} label="Range" itemClass={SWITCH_ITEM} className="mb-2" />
           <GlideSwitch options={METRIC_OPTIONS} value={metric} onChange={setMetric} label="Measure" itemClass={SWITCH_ITEM} className="mb-5" />
-          <RangeBars key={rangeId} range={range} metric={metric} plan={plan} goals={views} selected={week} onSelect={setWeek} />
+          <RangeBars key={rangeId} range={range} value={(b) => b[metric]} format={(v) => `${fmt(v)}${suffix}`} lineFor={lineFor} lineLabel={goalView ? 'goal' : 'plan'} selected={week} onSelect={setWeek} />
         </Card>
 
         {/* ---- By activity --------------------------------------------------- */}
@@ -308,159 +297,6 @@ function Shell({ children }) {
         <h1 className="font-heading text-3xl sm:text-4xl font-medium text-text-primary mb-6">Cardio</h1>
         {children}
       </div>
-    </div>
-  )
-}
-
-// Bars over the chosen range on a round-number grid — a bar per day, week,
-// month or year (cardioRange) — your weekly goal as a dashed line on weekly bars,
-// or the plan where the metric has one (a fixed-week split's minutes or calories). Hovering or
-// tapping a bar reads it out; a day or week bar also opens its week above.
-// Axis labels stay 11px at any width (lib/chartAxis.js), as on the progress
-// charts.
-const CHART_PX = 176
-const BAR_GAP_PX = 2
-const BAR_RADIUS_PX = 4
-
-// A rect with only its top corners rounded, anchored to the baseline.
-function barPath(x, y, w, h, r) {
-  const rr = Math.min(r, w / 2, h)
-  return `M ${x} ${y + h} V ${y + rr} Q ${x} ${y} ${x + rr} ${y} H ${x + w - rr} Q ${x + w} ${y} ${x + w} ${y + rr} V ${y + h} Z`
-}
-
-// What a bar is called under the chart, and in the read-out above it.
-function barLabel(start, kind, dayBars) {
-  const d = new Date(start)
-  if (kind === 'day') return dayBars <= 7 ? d.toLocaleDateString('en-GB', { weekday: 'short' }) : day(start)
-  if (kind === 'week') return day(start)
-  if (kind === 'month') return d.getMonth() === 0 ? String(d.getFullYear()) : d.toLocaleDateString('en-GB', { month: 'short' })
-  return String(d.getFullYear())
-}
-function barTitle(start, kind) {
-  const d = new Date(start)
-  if (kind === 'day') return weekday(start)
-  if (kind === 'week') return `Week of ${day(start)}`
-  if (kind === 'month') return d.toLocaleDateString('en-GB', { month: 'long', year: 'numeric' })
-  return String(d.getFullYear())
-}
-
-function RangeBars({ range, metric, plan, goals, selected, onSelect }) {
-  const { kind, buckets } = range
-  const [hover, setHover] = useState(null)
-  const [picked, setPicked] = useState(null)
-  const value = (b) => b[metric] || 0
-  // The dashed line, per bar: what the goal asked that week (the first one that
-  // counts all your cardio), or the plan when you have no goal for this number.
-  const goalView = goals.find((g) => g.now.by === metric && !g.now.only)
-  const planValue = metric === 'minutes' ? plan?.minutes : metric === 'kcal' ? plan?.kcal : null
-  const lineFor = (b) => {
-    if (kind !== 'week') return null
-    if (!goalView) return planValue || null
-    const week = goalView.weeks.find((w) => w.start === b.start)
-    return week?.by === metric && !week.only ? week.value : null
-  }
-  const lines = buckets.map(lineFor)
-  const top = Math.max(...lines.map((v) => v || 0), ...buckets.map(value))
-  const scale = niceScale(0, top > 0 ? top : 1, 4)
-  const axis = useChartAxis(scale.labels, { heightPx: CHART_PX })
-  const { ref, k, h, fontSize, pad, plotW, plotH, yLabelX, yLabelDy, dateY } = axis
-  const yFor = (v) => pad.t + plotH * (1 - (v - scale.min) / (scale.max - scale.min))
-  const band = plotW / buckets.length
-  const gap = Math.min(BAR_GAP_PX * k, band / 3)
-  const barW = band - gap
-  const labels = buckets.map((b) => barLabel(b.start, kind, buckets.length))
-  // Labels from the newest back, as many as fit without touching.
-  const labelW = Math.max(...labels.map((l) => labelWidth(l, fontSize))) + 14 * k
-  const every = Math.max(1, Math.ceil(labelW / band))
-  const unit = buckets[0]?.distanceUnit
-  const suffix = metric === 'minutes' ? ' min' : metric === 'kcal' ? ' cal' : ` ${unit}`
-  // A day bar belongs to the week shown above; a week bar is it.
-  const inSelected = (b) => (kind === 'day' ? weekStart(b.start) === selected : kind === 'week' ? b.start === selected : false)
-  const readout = buckets.find((b) => b.start === hover) || buckets.find((b) => b.start === picked) || buckets[buckets.length - 1]
-  const pick = (b) => {
-    setPicked(b.start)
-    if (kind === 'day' || kind === 'week') onSelect(weekStart(b.start))
-  }
-  return (
-    <div>
-      <p className="text-[12px] text-text-muted mb-2 min-h-[18px]">
-        {readout ? `${barTitle(readout.start, kind)}: ${fmt(value(readout))}${suffix}` : ''}
-        {readout && lineFor(readout) ? ` · ${goalView ? 'goal' : 'plan'} ${fmt(lineFor(readout))}${suffix}` : ''}
-      </p>
-      <svg ref={ref} viewBox={`0 0 ${W} ${h}`} className="w-full h-auto select-none" onMouseLeave={() => setHover(null)}>
-        {scale.values.map((v, i) => (
-          <g key={v}>
-            <line x1={pad.l} y1={yFor(v)} x2={W - pad.r} y2={yFor(v)} stroke="currentColor" className="text-border" strokeWidth={k} />
-            <text x={yLabelX} y={yFor(v) + yLabelDy} textAnchor="end" fontSize={fontSize} fill="currentColor" className="text-text-light">
-              {scale.labels[i]}
-            </text>
-          </g>
-        ))}
-        {buckets.map((b, i) => {
-          const v = value(b)
-          const x = pad.l + i * band + gap / 2
-          const y = yFor(v)
-          const bh = pad.t + plotH - y
-          const on = inSelected(b) || b.start === picked
-          const lit = on || b.start === hover
-          const labelled = (buckets.length - 1 - i) % every === 0
-          return (
-            <g key={b.start}>
-              {v > 0 && (
-                <path
-                  d={barPath(x, y, barW, Math.max(bh, k), BAR_RADIUS_PX * k)}
-                  fill="currentColor"
-                  className={lit ? 'text-text-primary' : 'text-text-light'}
-                />
-              )}
-              {labelled && (() => {
-                // Centred under its bar, unless that would run off the chart's edge.
-                const half = labelWidth(labels[i], fontSize) / 2
-                const mid = x + barW / 2
-                const [tx, anchor] = mid + half > W ? [x + barW, 'end'] : mid - half < 0 ? [x, 'start'] : [mid, 'middle']
-                return (
-                  <text x={tx} y={dateY} textAnchor={anchor} fontSize={fontSize} fill="currentColor" className={on ? 'text-text-primary' : 'text-text-light'}>
-                    {labels[i]}
-                  </text>
-                )
-              })()}
-              {/* The whole column is the target, not just the bar. */}
-              <rect
-                x={pad.l + i * band}
-                y={pad.t}
-                width={band}
-                height={plotH}
-                fill="transparent"
-                role="button"
-                tabIndex={0}
-                aria-label={`${barTitle(b.start, kind)}: ${fmt(v)}${suffix}`}
-                aria-pressed={on}
-                style={{ cursor: 'pointer', outline: 'none' }}
-                onMouseEnter={() => setHover(b.start)}
-                onFocus={() => setHover(b.start)}
-                onBlur={() => setHover(null)}
-                onClick={() => pick(b)}
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter' || e.key === ' ') {
-                    e.preventDefault()
-                    pick(b)
-                  }
-                }}
-              />
-            </g>
-          )
-        })}
-        {lines.some(Boolean) && (
-          <path
-            d={lines.map((v, i) => (v ? `${lines[i - 1] ? 'L' : 'M'} ${pad.l + i * band} ${yFor(v)} H ${pad.l + (i + 1) * band}` : '')).join(' ')}
-            fill="none"
-            stroke="currentColor"
-            className="text-text-muted pointer-events-none"
-            strokeWidth={1.25 * k}
-            strokeDasharray={`${5 * k} ${4 * k}`}
-          />
-        )}
-      </svg>
     </div>
   )
 }

@@ -200,15 +200,39 @@ export function isLoggedSet(set, kind) {
   return isStampedSet(set, kind) && set.type !== 'warmup'
 }
 
+// About how long a set takes to do (seconds): 3 a rep, each limb of a
+// unilateral set on its own.
+const SEC_PER_REP = 3
+export function setWorkSec(set) {
+  const reps = set.left ? (Number(set.left.reps) || 0) + (Number(set.right?.reps) || 0) : Number(set.reps) || 0
+  return reps * SEC_PER_REP
+}
+
+// The rest (seconds) before `set`, done after `prev`, or null when the gap
+// isn't a plausible one. Stamps mark the END of a set, so the gap between two
+// holds the second set as well: its own time comes off.
+export function restBefore(prev, set) {
+  const gap = (set.completedAt - prev.completedAt) / 1000
+  if (gap > REST_MAX_SEC) return null
+  const rest = gap - setWorkSec(set)
+  return rest >= REST_MIN_SEC ? rest : null
+}
+
+// Consecutive logged working sets of one exercise with a measured rest between
+// them: [{ prev, set, sec }].
+export function restPairs(ex) {
+  const logged = ex.sets.filter((s) => isLoggedSet(s, ex.kind)).sort((a, b) => a.completedAt - b.completedAt)
+  const pairs = []
+  for (let i = 1; i < logged.length; i++) {
+    const sec = restBefore(logged[i - 1], logged[i])
+    if (sec != null) pairs.push({ prev: logged[i - 1], set: logged[i], sec })
+  }
+  return pairs
+}
+
 // Rests (seconds) between consecutive logged working sets of one exercise.
 export function restBetweenSets(ex) {
-  const logged = ex.sets.filter((s) => isLoggedSet(s, ex.kind)).sort((a, b) => a.completedAt - b.completedAt)
-  const rests = []
-  for (let i = 1; i < logged.length; i++) {
-    const gap = (logged[i].completedAt - logged[i - 1].completedAt) / 1000
-    if (gap >= REST_MIN_SEC && gap <= REST_MAX_SEC) rests.push(gap)
-  }
-  return rests
+  return restPairs(ex).map((p) => p.sec)
 }
 
 export function avgRestForExercise(ex) {

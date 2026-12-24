@@ -46,6 +46,7 @@ const ClientMessages = lazy(() => import('./pages/ClientMessages'))
 const Messages = lazy(() => import('./pages/Messages'))
 const Progress = lazy(() => import('./pages/Progress'))
 const Cardio = lazy(() => import('./pages/Cardio'))
+const TrainingTime = lazy(() => import('./pages/TrainingTime'))
 const Weight = lazy(() => import('./pages/Weight'))
 const Records = lazy(() => import('./pages/Records'))
 const Community = lazy(() => import('./pages/Community'))
@@ -161,6 +162,7 @@ function App() {
         <Route path="/messages" element={<Messages />} />
         <Route path="/progress" element={<Progress />} />
         <Route path="/cardio" element={<Cardio />} />
+        <Route path="/training-time" element={<TrainingTime />} />
         <Route path="/weight" element={<Weight />} />
         <Route path="/records" element={<Records />} />
         <Route path="/community" element={<Community />} />

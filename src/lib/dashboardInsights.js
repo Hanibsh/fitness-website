@@ -1,10 +1,10 @@
 // The numbers behind the dashboard's optional cards (Plan adherence, Stalled
-// lifts, Strength level, Effort, Rest times, Cardio, Training time). Pure
+// lifts, Strength level, Effort, Cardio, Training time). Pure
 // functions over the session history, same split as lib/dashboard.js is for the
 // original cards — the components live in components/DashboardInsightCards.jsx.
 
-import { convertWeight, convertDistance, distanceUnit, estimatedOneRepMax, canonicalExerciseId, restBetweenSets, LATERALITIES, setLaterality } from './workoutStats'
-import { getExercise, exerciseIdForName, currentExerciseName } from './exerciseLibrary'
+import { convertWeight, convertDistance, distanceUnit, estimatedOneRepMax, canonicalExerciseId, LATERALITIES, setLaterality } from './workoutStats'
+import { exerciseIdForName, currentExerciseName } from './exerciseLibrary'
 import { lifts, matchTier, CATEGORY_ORDER } from './strengthStandards'
 import { dayStatusesForRange, scheduleMode } from './program'
 import { weeklyTrainingHours } from './profilePrefill'
@@ -36,7 +36,7 @@ const inWindow = (s, from, to) => s.date >= from && s.date < to
 
 // A logged exercise's place in the exercise DB: its stored id (renamed ids
 // resolved forward), else its name — older logs and typed entries have no id.
-function dbIdOf(ex) {
+export function dbIdOf(ex) {
   return canonicalExerciseId(ex.exerciseId) || exerciseIdForName(ex.name)
 }
 
@@ -302,43 +302,6 @@ export function effortSummary(sessions, now = Date.now()) {
     hard: share((r) => r >= 1 && r <= 3),
     easy: share((r) => r >= 4),
   }
-}
-
-// ---- Rest times -----------------------------------------------------------------
-// Your average rest between working sets in the last 4 weeks, per movement,
-// against the DB's recommended range for it (restSeconds). Rests come from the
-// sets' completion stamps, so only sets ticked off live are measured.
-const REST_DAYS = 28
-
-export function restSummary(sessions, now = Date.now(), limit = 6) {
-  const from = startOfDay(now) - (REST_DAYS - 1) * DAY_MS
-  const all = []
-  const byName = new Map()
-  for (const s of sessions) {
-    if (!inWindow(s, from, now + 1)) continue
-    for (const ex of s.exercises) {
-      if (ex.kind === 'cardio') continue
-      const rests = restBetweenSets(ex)
-      if (!rests.length) continue
-      all.push(...rests)
-      const name = currentExerciseName(ex)
-      const key = name.toLowerCase()
-      const cur = byName.get(key) || { name, rests: [], range: getExercise(dbIdOf(ex))?.restSeconds || null }
-      cur.rests.push(...rests)
-      byName.set(key, cur)
-    }
-  }
-  const mean = (xs) => Math.round(xs.reduce((a, b) => a + b, 0) / xs.length)
-  const rows = [...byName.values()]
-    .map((r) => {
-      const sec = mean(r.rests)
-      const [lo, hi] = Array.isArray(r.range) ? r.range : [null, null]
-      const status = lo == null ? null : sec < lo ? 'short' : sec > hi ? 'long' : 'ok'
-      return { name: r.name, sec, lo, hi, status, count: r.rests.length }
-    })
-    .sort((a, b) => b.count - a.count)
-    .slice(0, limit)
-  return { avgSec: all.length ? mean(all) : null, rests: all.length, rows }
 }
 
 // ---- Cardio --------------------------------------------------------------------------

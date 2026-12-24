@@ -62,10 +62,16 @@ function Chart({ title, points, unit, empty, target = null, sub = null }) {
   )
 }
 
+const TIME_CHARTS = {
+  hours: { title: 'Training hours a week', empty: 'No full week with session times in this range.' },
+  length: { title: 'Session length', sub: 'Average each week', empty: 'No session times in this range.' },
+  rest: { title: 'Rest between sets', sub: 'Average each week', empty: 'No rest measured in this range.' },
+}
+
 // How someone's training and body are going over one chosen range: a few
 // numbers, a chart that puts any of the lines side by side (CompareChart),
-// then strength, bodyweight, body fat, lean mass and food, a chart each, on
-// the same timeline. The Progress page, the coach's Progress tab and the
+// then strength, training time and rest, bodyweight, body fat, lean mass and
+// food, a chart each, on the same timeline. The Progress page, the coach's Progress tab and the
 // chat profile panel all show this.
 //
 // `weekly`: their weekly food log (lib/weeklyLog.js); `targets`: the food
@@ -76,7 +82,7 @@ function Chart({ title, points, unit, empty, target = null, sub = null }) {
 // this one (CompareChart).
 export default function ProgressView({ sessions = [], bodyweight = [], weekly = [], programs = [], activeId = null, openSplitId = null, onSplitOpened, targets = null, unit = 'kg', compareKey }) {
   const [rangeId, setRangeId] = useStoredState(compareKey ? 'leon_range_client_progress' : 'leon_range_progress', '3m', PROGRESS_RANGE_IDS)
-  const { range, now, cutoff, lifts, idle, weightPoints, food, liftSeries, metrics: compareMetrics } = useProgressLines({ sessions, bodyweight, weekly, unit, rangeId })
+  const { range, now, cutoff, lifts, idle, weightPoints, food, liftSeries, metrics: compareMetrics, time } = useProgressLines({ sessions, bodyweight, weekly, unit, rangeId })
   // The lift picked here before, else the main one. Remembered next to
   // Compare's picks, so also one per client.
   const liftKey = `${compareKey || compareStoreKey()}:lift`
@@ -173,6 +179,9 @@ export default function ProgressView({ sessions = [], bodyweight = [], weekly = 
             empty={lifts.length ? 'No sets of this lift in this range.' : 'No lifts logged yet.'}
           />
         </div>
+        {time.map((m) => (
+          <Chart key={m.id} {...TIME_CHARTS[m.id]} points={m.points} unit={m.unit} />
+        ))}
         <Chart title="Bodyweight" points={weightPoints} unit={unit} empty="No weigh-ins in this range." />
         <Chart title="Body fat" points={food.fat} unit="%" empty="No body fat logged in this range." />
         <Chart

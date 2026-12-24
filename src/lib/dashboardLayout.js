@@ -36,7 +36,6 @@ export const DASHBOARD_CARDS = [
   { id: 'recovery', label: 'Recovery', sub: 'How fresh each muscle is' },
   { id: 'advisor', label: 'Advisor', sub: 'What to change this week' },
   { id: 'effort', label: 'Effort', sub: 'How close to failure you train', defaultOn: false },
-  { id: 'rest', label: 'Rest times', sub: 'Your rest vs the recommended rest', defaultOn: false },
   { id: 'block', label: 'Specialization block', sub: 'A muscle you’re bringing up', size: 2 },
   { id: 'progress', label: 'Exercise progress', sub: 'One lift over time', size: 2, sizes: [2, 3] },
   { id: 'stalled', label: 'Stalled lifts', sub: 'Which lifts are moving and which aren’t', defaultOn: false, size: 2 },
@@ -45,10 +44,9 @@ export const DASHBOARD_CARDS = [
   { id: 'records', label: 'Personal records', sub: 'Your bests and latest records', half: true },
   { id: 'split', label: 'Your split', sub: 'Weeks on it, and how often you’ve done each day' },
   { id: 'lifetime', label: 'Lifetime statistics', sub: 'Everything you’ve logged', size: 3 },
-  { id: 'time', label: 'Training time', sub: 'Hours a week and session length', defaultOn: false },
+  { id: 'time', label: 'Training time & rest', sub: 'Hours a week, session length and rest', defaultOn: false },
   { id: 'cardio', label: 'Cardio', sub: 'This week and your goal', defaultOn: false },
   { id: 'activity', label: 'Previous workouts', sub: 'All your workouts, newest first', size: 2 },
-  { id: 'throwback', label: 'This day in history', sub: 'What you trained a year ago' },
   { id: 'bodyweight', label: 'Weight & food', sub: 'Weigh-ins and weekly food' },
   { id: 'targets', label: 'Daily targets', sub: 'Calories and protein for your goal', defaultOn: false },
   { id: 'friends', label: 'Friends', sub: 'How they’re doing, and your weekly goals', defaultOn: false, sizes: [1, 2] },
@@ -61,38 +59,27 @@ export function dashboardCard(id) {
   return CARD_BY_ID.get(id) || null
 }
 
-// Recent PRs was a card of its own until it joined Personal records (2026-12-24).
-// In a layout saved before that, the merged card keeps the Personal records place;
-// if only Recent PRs was on, it takes over that card's place and size instead.
-function mergeRecentPrs(saved) {
+// Cards that became part of another one (2026-12-24): [the old card, the one it
+// joined]. In a layout saved before that, the merged card is on if either was. It
+// keeps its own place, unless only the old card was on: then it takes over that
+// card's place and size.
+const JOINED = [
+  ['recentPrs', 'records'],
+  ['rest', 'time'],
+  ['splitAge', 'split'],
+]
+function foldCard(saved, [from, to]) {
   const { order, hidden, sizes, places } = saved || {}
-  if (!Array.isArray(order) || !order.includes('recentPrs')) return saved
+  if (!Array.isArray(order) || !order.includes(from)) return saved
   const off = Array.isArray(hidden) ? hidden : []
-  if (off.includes('recentPrs') || (order.includes('records') && !off.includes('records'))) return saved
-  const rename = (id) => (id === 'recentPrs' ? 'records' : id)
+  if (off.includes(from) || (order.includes(to) && !off.includes(to))) return saved
+  const rename = (id) => (id === from ? to : id)
   return {
     ...saved,
-    order: order.filter((id) => id !== 'records').map(rename),
-    hidden: off.filter((id) => id !== 'records'),
-    sizes: { ...sizes, records: sizes?.recentPrs },
-    places: Array.isArray(places) ? places.filter((p) => p?.id !== 'records').map((p) => (p ? { ...p, id: rename(p.id) } : p)) : places,
-  }
-}
-
-// Card `from` became part of card `to`. A layout saved with both: the one card is on
-// if either was, and when only `from` was, it takes that card's spot and size.
-function foldCard(saved, from, to) {
-  if (!Array.isArray(saved?.order) || !saved.order.includes(from)) return saved
-  const off = Array.isArray(saved.hidden) ? saved.hidden : []
-  if (off.includes(from) || !off.includes(to)) return saved
-  const swap = (id) => (id === from ? to : id)
-  const { [to]: _old, [from]: size, ...sizes } = saved.sizes || {}
-  return {
-    ...saved,
-    order: saved.order.filter((id) => id !== to).map(swap),
+    order: order.filter((id) => id !== to).map(rename),
     hidden: off.filter((id) => id !== to),
-    sizes: size ? { ...sizes, [to]: size } : sizes,
-    ...(Array.isArray(saved.places) ? { places: saved.places.filter((p) => p?.id !== to).map((p) => (p ? { ...p, id: swap(p.id) } : p)) } : {}),
+    sizes: { ...sizes, [to]: sizes?.[from] },
+    places: Array.isArray(places) ? places.filter((p) => p?.id !== to).map((p) => (p ? { ...p, id: rename(p.id) } : p)) : places,
   }
 }
 
@@ -102,7 +89,7 @@ function foldCard(saved, from, to) {
 // rather than at the bottom — switched on or off as the card itself defaults,
 // or as the card it was split from was.
 export function normalizeLayout(stored) {
-  const saved = foldCard(mergeRecentPrs(stored), 'splitAge', 'split')
+  const saved = JOINED.reduce(foldCard, stored)
   const order = []
   for (const id of Array.isArray(saved?.order) ? saved.order : []) {
     if (CARD_BY_ID.has(id) && !order.includes(id)) order.push(id)

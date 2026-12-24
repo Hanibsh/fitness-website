@@ -565,25 +565,6 @@ export function daysAgoLabel(ts) {
   return null
 }
 
-export function thisDayInHistory(sessions, unit = 'kg') {
-  const now = new Date()
-  const matches = sessions.filter((s) => {
-    const d = new Date(s.date)
-    const years = now.getFullYear() - d.getFullYear()
-    return years >= 1 && d.getMonth() === now.getMonth() && d.getDate() === now.getDate()
-  })
-  if (!matches.length) return null
-  const s = matches.sort((a, b) => b.date - a.date)[0]
-  const years = now.getFullYear() - new Date(s.date).getFullYear()
-  return {
-    yearsAgo: years,
-    session: s,
-    volume: sessionVolume(s, unit),
-    sets: sessionSetCount(s),
-    date: s.date,
-  }
-}
-
 // ---- Hero summary ----------------------------------------------------------
 // Cardio in the hero counts as sessions (one per logged entry, however many
 // intervals it holds), never as sets — sets are lifting's word.

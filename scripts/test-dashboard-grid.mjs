@@ -98,6 +98,23 @@ test('Split progress folded into Your split: on if either was, in that card\'s s
   }
   assert(old(['split', 'splitAge']).hidden.includes('split'))
 })
+test('Rest times folded into Training time: on if either was, in that card\'s spot', () => {
+  const now = defaultLayout().order.filter((id) => id !== 'time')
+  const at = now.indexOf('effort') + 1
+  const order = [...now.slice(0, at), 'rest', ...now.slice(at), 'time']
+  const old = (hidden, more = {}) => normalizeLayout({ order, hidden, ...more })
+  const only = old(['time'], { sizes: { rest: 2 }, places: [{ id: 'time', col: 0, space: 0 }, { id: 'rest', col: 2, space: 40 }] })
+  assert(!only.hidden.includes('time') && !only.order.includes('rest'))
+  assert.equal(only.order[only.order.indexOf('effort') + 1], 'time')
+  assert.equal(cardSize(only, 'time'), 2)
+  assert.deepEqual(only.places, [{ id: 'time', col: 2, space: 40 }])
+  assert.deepEqual(normalizeLayout(only), only)
+  for (const hidden of [[], ['rest']]) {
+    assert(!old(hidden).hidden.includes('time'))
+    assert.equal(old(hidden).order.at(-1), 'time')
+  }
+  assert(old(['rest', 'time']).hidden.includes('time'))
+})
 test('moving a card leaves the switched-off ones in place', () => {
   const l = defaultLayout()
   const ids = shownCards(l)
