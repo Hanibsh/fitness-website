@@ -4,7 +4,7 @@
 // original cards — the components live in components/DashboardInsightCards.jsx.
 
 import { convertWeight, convertDistance, distanceUnit, estimatedOneRepMax, canonicalExerciseId, restBetweenSets, LATERALITIES, setLaterality } from './workoutStats'
-import { getExercise, exerciseIdForName } from './exerciseLibrary'
+import { getExercise, exerciseIdForName, currentExerciseName } from './exerciseLibrary'
 import { lifts, matchTier, CATEGORY_ORDER } from './strengthStandards'
 import { dayStatusesForRange, scheduleMode } from './program'
 import { weeklyTrainingHours } from './profilePrefill'
@@ -135,12 +135,13 @@ export function liftProgress(sessions, unit = 'kg', now = Date.now()) {
     const slot = s.date >= recentFrom ? 'recent' : 'earlier'
     for (const ex of s.exercises) {
       if (ex.kind === 'cardio') continue
-      const lift = ex.name.trim().toLowerCase()
+      const name = currentExerciseName(ex)
+      const lift = name.toLowerCase()
       for (const laterality of LATERALITIES) {
         const best = bestOf(ex, s.unit || 'kg', unit, laterality)
         if (!best.reps) continue
         const key = `${lift}|${laterality}`
-        const cur = byLift.get(key) || { lift, laterality, name: ex.name.trim(), recent: { e1rm: 0, reps: 0 }, earlier: { e1rm: 0, reps: 0 } }
+        const cur = byLift.get(key) || { lift, laterality, name, recent: { e1rm: 0, reps: 0 }, earlier: { e1rm: 0, reps: 0 } }
         cur[slot] = { e1rm: Math.max(cur[slot].e1rm, best.e1rm), reps: Math.max(cur[slot].reps, best.reps) }
         byLift.set(key, cur)
       }
@@ -174,7 +175,7 @@ export function liftProgress(sessions, unit = 'kg', now = Date.now()) {
 // press, and grading it as one would flatter or insult you at random.
 const STANDARD_FOR_EXERCISE = {
   'barbell-squat': 'squat',
-  'flat-bench-press': 'bench',
+  'bench-press-flat': 'bench',
   deadlift: 'deadlift',
   'hack-squat': 'hackSquat',
   'romanian-deadlift-rdl': 'rdl',
@@ -185,10 +186,9 @@ const STANDARD_FOR_EXERCISE = {
   'leg-extension': 'legExtension',
   'lying-leg-curl': 'legCurl',
   'seated-leg-curl': 'legCurl',
-  'incline-barbell-bench-press': 'inclineBench',
-  'close-grip-bench-press': 'closeGripBench',
+  'bench-press-incline': 'inclineBench',
+  'bench-press-flat-close-grip': 'closeGripBench',
   'machine-chest-press': 'machineChestPress',
-  'chest-press-machine': 'machineChestPress',
   'lat-pulldown-wide-grip': 'latPulldown',
   'lat-pulldown-overhand-grip': 'latPulldown',
   'seated-cable-row': 'seatedCableRow',
@@ -321,8 +321,9 @@ export function restSummary(sessions, now = Date.now(), limit = 6) {
       const rests = restBetweenSets(ex)
       if (!rests.length) continue
       all.push(...rests)
-      const key = ex.name.trim().toLowerCase()
-      const cur = byName.get(key) || { name: ex.name.trim(), rests: [], range: getExercise(dbIdOf(ex))?.restSeconds || null }
+      const name = currentExerciseName(ex)
+      const key = name.toLowerCase()
+      const cur = byName.get(key) || { name, rests: [], range: getExercise(dbIdOf(ex))?.restSeconds || null }
       cur.rests.push(...rests)
       byName.set(key, cur)
     }

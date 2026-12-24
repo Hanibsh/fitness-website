@@ -11,8 +11,31 @@
 // rather than silently becoming a different movement.
 export const EXERCISE_ID_ALIASES = {
   // chest
-  'bench-press': 'flat-bench-press',
-  'mid-cable-fly': 'cable-crossover',
+  'bench-press': 'bench-press-flat',
+  'mid-cable-fly': 'cable-fly-mid',
+  // 2026-12-24: the bench presses became one family per implement (angle, then
+  // grip). Every alias points straight at the current id: lookups are one hop.
+  'flat-bench-press': 'bench-press-flat',
+  'wide-grip-bench-press': 'bench-press-flat-wide-grip',
+  'close-grip-bench-press': 'bench-press-flat-close-grip',
+  'incline-barbell-bench-press': 'bench-press-incline',
+  'smith-machine-bench-press': 'smith-bench-press-flat',
+  'smith-machine-incline-bench-press': 'smith-bench-press-incline',
+  // Crossovers are cable flies. Low/High are matched by the muscles their rows
+  // listed (Low = lower chest, High = upper chest), not by pulley height.
+  'high-to-low-cable-fly': 'cable-fly-high-to-low',
+  'low-cable-crossover': 'cable-fly-high-to-low',
+  'low-to-high-cable-fly': 'cable-fly-low-to-high',
+  'high-cable-crossover': 'cable-fly-low-to-high',
+  'incline-cable-fly': 'cable-fly-low-to-high',
+  'cable-crossover': 'cable-fly-mid',
+  'single-arm-cable-crossover': 'cable-fly-mid',
+  'chest-press-machine': 'machine-chest-press',
+  // Easy push-up versions, folded into the same-difficulty row that stayed.
+  'knee-push-up-with-bands': 'knee-push-up',
+  'close-grip-knee-push-up': 'knee-push-up',
+  'incline-push-up-with-bands': 'incline-push-up',
+  'close-grip-incline-push-up': 'incline-push-up',
   // back
   'pull-up': 'pull-up-overhand-grip',
   'weighted-pull-up': 'pull-up-overhand-grip-weighted',
@@ -20,6 +43,7 @@ export const EXERCISE_ID_ALIASES = {
   'close-grip-chin-up': 'chin-up-close-grip',
   'lat-pulldown': 'lat-pulldown-overhand-grip',
   'one-arm-cable-row': 'seated-cable-row',
+  'seated-row-with-bands': 'seated-row-with-bands-elbows-tucked',
   'wide-grip-lat-pulldown': 'lat-pulldown-wide-grip',
   'neutral-grip-lat-pulldown': 'lat-pulldown-neutral-grip',
   'underhand-grip-lat-pulldown': 'lat-pulldown-underhand-grip',

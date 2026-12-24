@@ -12,7 +12,7 @@ import { withAliases } from '../data/exerciseAliases'
 import { effectiveWeeklyVolume, muscleRecovery, personalizedModel, primaryMusclesFor } from './engine'
 import { activeBlock } from './blocks'
 import { muscleForExercise } from './dashboard'
-import { exerciseIdForName } from './exerciseLibrary'
+import { exerciseIdForName, currentExerciseName } from './exerciseLibrary'
 import { layoffContext, reasonLabel } from './dayLog'
 import { openInjuries, injuryRisk, injuryWeight, riskTier, injuryTitle, daysSinceCheckin, daysSinceRehab } from './injuries'
 import {
@@ -40,8 +40,9 @@ function recentExercises(sessions, days, now) {
     if (s.date < cutoff) continue
     for (const ex of s.exercises || []) {
       if (ex.kind === 'cardio') continue
-      const key = ex.name.trim().toLowerCase()
-      if (!seen.has(key)) seen.set(key, { name: ex.name.trim(), db: dbFor(ex), muscles: primaryMusclesFor(ex) })
+      const name = currentExerciseName(ex)
+      const key = name.toLowerCase()
+      if (!seen.has(key)) seen.set(key, { name, db: dbFor(ex), muscles: primaryMusclesFor(ex) })
     }
   }
   return [...seen.values()]

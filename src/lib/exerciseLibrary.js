@@ -85,6 +85,8 @@ function nameSynonyms(name) {
   if (/pulldown/.test(n)) out.push('lat pulldown')
   if (/pull-?up|chin-?up|muscle-?up|dip|push-?up|inverted row/.test(n)) out.push('bodyweight')
   if (/push-?down/.test(n)) out.push('tricep pushdown', 'pressdown')
+  if (/^bench press/.test(n)) out.push('barbell')
+  if (/^cable fly/.test(n)) out.push('crossover')
   return out
 }
 
@@ -209,6 +211,15 @@ export function exerciseIdForName(name) {
   return entry?.id || null
 }
 
+// What a logged lift is called NOW. A log keeps the name it was written under, so
+// anything that lists or groups lifts by name goes through this — otherwise a
+// renamed exercise shows up as two lifts, its history split between them. Takes a
+// logged entry or a bare name; a custom name comes back as it was.
+export function currentExerciseName(ex) {
+  const name = ((typeof ex === 'string' ? ex : ex?.name) || '').trim()
+  return (getExercise(ex?.exerciseId) || getExercise(exerciseIdForName(name)))?.name || name
+}
+
 // ---- Search ----------------------------------------------------------------
 
 function tokenize(q) {
@@ -255,7 +266,7 @@ export function exercisePool(recentNames = []) {
 // the v4 rename (bench-press, romanian-deadlift, the two shoulder presses,
 // lat-pulldown, pull-up); re-point rather than delete when a row gets renamed.
 const PRIORITY = new Set([
-  'flat-bench-press', 'incline-barbell-bench-press', 'dumbbell-bench-press',
+  'bench-press-flat', 'bench-press-incline', 'dumbbell-bench-press',
   'barbell-squat', 'deadlift', 'romanian-deadlift-rdl', 'sumo-deadlift', 'leg-press', 'leg-extension', 'lying-leg-curl',
   'overhead-press-seated-barbell', 'overhead-press-seated-dumbbell',
   'barbell-bent-over-row', 'seated-cable-row', 'lat-pulldown-overhand-grip', 'pull-up-overhand-grip', 'chin-up',

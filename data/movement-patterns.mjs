@@ -516,7 +516,7 @@ const RULES = [
   // push-up" raises the HANDS and biases the lower chest, which is the exact
   // opposite. Only presses belong here — push-ups fall through to the flat
   // press rule below, which is where the database's muscle data puts them.
-  { p: 'incline-push', why: 'incline / landmine press', re: /(incline.*press|landmine\s+press)/ },
+  { p: 'incline-push', why: 'incline / landmine press', re: /(incline.*press|press.*incline|landmine\s+press)/ },
   {
     p: 'horizontal-push',
     why: 'flat or declined press',

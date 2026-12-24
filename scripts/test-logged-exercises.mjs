@@ -45,7 +45,7 @@ const sessions = [
 ]
 const logged = mine.loggedExercises(sessions)
 
-const bench = logged.get('flat-bench-press')
+const bench = logged.get('bench-press-flat')
 same('a renamed exercise adds to its current one, twice in a session counts once', bench?.count, 3)
 same('its sets add up, twice in a session included', bench?.sets, 5)
 same('left and right are one set', logged.get('leg-extension')?.sets, 1)
@@ -59,13 +59,13 @@ same('something outside the library is kept by name', logged.get('name:stairs at
 same('no sessions, nothing logged', mine.loggedExercises([]).size, 0)
 same('a session missing its lists is no problem', mine.loggedExercises([{ date: 1 }, { date: 2, exercises: [{ name: 'Leg Press' }] }]).size, 0)
 
-const rows = ['leg-press', 'deadlift', 'leg-extension', 'flat-bench-press', 'barbell-squat'].map((id) => ({ id }))
+const rows = ['leg-press', 'deadlift', 'leg-extension', 'bench-press-flat', 'barbell-squat'].map((id) => ({ id }))
 const ids = (list) => list.map((r) => r.id)
 same('favourites, then most logged, then most recent, then as it was',
   ids(mine.sortMine(rows, new Set(['barbell-squat']), logged)),
-  ['barbell-squat', 'flat-bench-press', 'leg-extension', 'deadlift', 'leg-press'])
+  ['barbell-squat', 'bench-press-flat', 'leg-extension', 'deadlift', 'leg-press'])
 same('nothing known: the order stays', ids(mine.sortMine(rows, new Set(), new Map())), ids(rows))
-same('most logged leads the names', mine.loggedNames(logged)[0], 'Flat Bench Press')
+same('most logged leads the names', mine.loggedNames(logged)[0], 'Bench Press - Flat')
 
 same('the line: this year', mine.loggedLine({ count: 12, last: new Date(2026, 11, 3).getTime() }, NOW), 'Logged 12 times · last 3 Dec')
 same('the line: once, another year', mine.loggedLine({ count: 1, last: new Date(2025, 4, 9).getTime() }, NOW), 'Logged once · last 9 May 2025')
@@ -74,20 +74,20 @@ same('the line: never', mine.loggedLine(undefined, NOW), null)
 const names = mine.loggedNames(logged)
 const fav = new Set(['leg-press'])
 const open = lib.searchExercises('', names, fav)
-same('an empty search opens on favourites, then logged', [open[0].id, open[1].id], ['leg-press', 'flat-bench-press'])
+same('an empty search opens on favourites, then logged', [open[0].id, open[1].id], ['leg-press', 'bench-press-flat'])
 same('nobody appears twice', new Set(open.map((m) => m.name)).size, open.length)
 const at = (list, id) => list.findIndex((m) => m.id === id)
 const press = lib.searchExercises('press', names, fav)
-check('a favourite beats a logged one on an equal match', at(press, 'leg-press') < at(press, 'flat-bench-press'))
+check('a favourite beats a logged one on an equal match', at(press, 'leg-press') < at(press, 'bench-press-flat'))
 same('the exact name still wins', lib.searchExercises('deadlift', ['Romanian Deadlift (RDL)'], new Set(['sumo-deadlift']))[0].id, 'deadlift')
 same('without favourites, search is as it was', ids(lib.searchExercises('row', names)), ids(lib.searchExercises('row', names, new Set())))
 
 const byName = stats.loggedExerciseNames(sessions)
 same('pickers: an exercise left empty goes last', byName[byName.length - 1], 'Leg Press')
-same('pickers: otherwise most recent first', byName[0], 'Flat Bench Press')
+same('pickers: otherwise most recent first', byName[0], 'Bench Press - Flat')
 
 const since = progress.liftsSince(sessions, ago(30))
-check('in range with numbers', since.has('flat-bench-press'.replaceAll('-', ' ')) && since.has('leg extension'))
+check('in range with numbers', since.has('bench press - flat') && since.has('leg extension'))
 check('out of range, or nothing to chart', !since.has('deadlift') && !since.has('leg press') && !since.has('pull-up (overhand grip)'))
 check('no range: everything with numbers', progress.liftsSince(sessions, 0).has('deadlift'))
 

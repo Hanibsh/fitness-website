@@ -7,6 +7,7 @@ import { convertWeight, estimatedOneRepMax, LATERALITIES, setLaterality } from '
 import { MOVEMENTS } from './movements'
 import exercisesDb from '../data/exercises.json'
 import { withAliases } from '../data/exerciseAliases'
+import { currentExerciseName } from './exerciseLibrary'
 
 const DAY = 86400000
 
@@ -283,7 +284,7 @@ function aggregate(sessions, unit) {
     if (s.durationMs) durationMs += s.durationMs
     for (const v of sessionRirValues(s)) rir.push(v)
     days.add(startOfDay(s.date))
-    for (const ex of s.exercises) exercises.add(ex.name.trim().toLowerCase())
+    for (const ex of s.exercises) exercises.add(currentExerciseName(ex).toLowerCase())
   }
   return {
     workouts: sessions.length,
@@ -391,8 +392,9 @@ export function exerciseBests(sessions, unit = 'kg') {
     const from = s.unit || 'kg'
     for (const ex of s.exercises) {
       if (isCardio(ex)) continue
-      const key = ex.name.trim().toLowerCase()
-      const cur = map.get(key) || { name: ex.name.trim(), weight: 0, e1rm: 0, reps: 0, volume: 0 }
+      const name = currentExerciseName(ex)
+      const key = name.toLowerCase()
+      const cur = map.get(key) || { name, weight: 0, e1rm: 0, reps: 0, volume: 0 }
       for (const set of ex.sets) {
         for (const side of sides(set)) {
           const reps = Number(side.reps) || 0
@@ -453,7 +455,8 @@ export function recentPRs(sessions, unit = 'kg', limit = 6) {
     const from = s.unit || 'kg'
     for (const ex of s.exercises) {
       if (isCardio(ex)) continue
-      const key = ex.name.trim().toLowerCase()
+      const name = currentExerciseName(ex)
+      const key = name.toLowerCase()
       const top = { bilateral: 0, unilateral: 0 }
       for (const set of ex.sets) {
         if (set.type === 'warmup') continue
@@ -473,7 +476,7 @@ export function recentPRs(sessions, unit = 'kg', limit = 6) {
         const slot = `${key}|${laterality}`
         const prev = best.get(slot) || 0
         if (top[laterality] > prev + 0.01) {
-          if (prev > 0) prs.push({ key, name: ex.name.trim(), from: Math.round(prev), to: Math.round(top[laterality]), date: s.date, laterality })
+          if (prev > 0) prs.push({ key, name, from: Math.round(prev), to: Math.round(top[laterality]), date: s.date, laterality })
           best.set(slot, top[laterality])
         }
       }

@@ -19,7 +19,7 @@ import {
   EWMA_ALPHA, RESIDUAL_CLAMP, MIN_EXPOSURES_TO_LEARN, MAX_E1RM_REPS,
   PERSONAL_LEARNING_RATE, TAU_MULT_MIN, TAU_MULT_MAX, TAU_MULT_NOTEWORTHY, noveltyMult,
 } from './engineConfig'
-import { exerciseIdForName } from './exerciseLibrary'
+import { exerciseIdForName, getExercise } from './exerciseLibrary'
 import { estimatedOneRepMax, convertWeight, LATERALITIES, setLaterality } from './workoutStats'
 
 const DAY = 86400000
@@ -185,7 +185,7 @@ const HOUR = 3600000
 // Stable identity for exposure/trend tracking: DB id when known, else the
 // typed name — so custom movements still get novelty and e1RM trends.
 function exerciseKey(ex) {
-  return ex.exerciseId || exerciseIdForName(ex.name) || `name:${ex.name.trim().toLowerCase()}`
+  return getExercise(ex.exerciseId)?.id || ex.exerciseId || exerciseIdForName(ex.name) || `name:${ex.name.trim().toLowerCase()}`
 }
 
 // For each session: how many EARLIER sessions included each exercise. Drives

@@ -74,6 +74,7 @@ import ExerciseSelect from '../components/ExerciseSelect'
 import BodyweightTracker from '../components/BodyweightTracker'
 import SeeAllLink from '../components/SeeAllLink'
 import { useStoredState } from '../lib/useStoredState'
+import { currentExerciseName } from '../lib/exerciseLibrary'
 import GoalsModal from '../components/GoalsModal'
 import NicknameModal from '../components/NicknameModal'
 import ConfirmModal from '../components/ConfirmModal'
@@ -1434,7 +1435,7 @@ export default function Dashboard() {
           <ProgressGoal label="Monthly workouts" value={month.workouts} target={goals.monthlyWorkouts} />
           {goals.lifts.map((g) => {
             const metric = g.metric || 'weight'
-            const best = bestsByName[g.exercise.trim().toLowerCase()]
+            const best = bestsByName[currentExerciseName(g.exercise).toLowerCase()]
             const value = metric === 'reps' ? best?.reps || 0 : Math.round((metric === 'e1rm' ? best?.e1rm : best?.weight) || 0)
             const suffix = metric === 'e1rm' ? ' — est. 1RM' : metric === 'reps' ? ' — reps' : ''
             return (

@@ -6,7 +6,7 @@
 // these functions for API calls and the tracker UI keeps working unchanged.
 
 import { convertWeight, canonicalExerciseId, REST_STALE_SEC } from './workoutStats'
-import { getExercise, exerciseIdForName } from './exerciseLibrary'
+import { getExercise, exerciseIdForName, currentExerciseName } from './exerciseLibrary'
 import { lateralityFor, usesBodyweight } from './movements'
 import { LOGGED_SETTING_FIELDS as CARDIO_SETTING_FIELDS, cardioOf, loggedActivity } from './cardio'
 
@@ -1175,7 +1175,11 @@ const EX_TARGETS_KEY = 'leon_exercise_targets' // handed over per account: see A
 
 export function getExerciseTarget(name) {
   const map = read(EX_TARGETS_KEY, {})
-  return map[name.trim().toLowerCase()] || null
+  if (map[name.trim().toLowerCase()]) return map[name.trim().toLowerCase()]
+  // Saved under the name the exercise had before a rename.
+  const now = currentExerciseName(name)
+  const old = Object.keys(map).find((k) => currentExerciseName(k) === now)
+  return old ? map[old] : null
 }
 
 export function saveExerciseTarget(name, repRange) {

@@ -1,11 +1,11 @@
 {
   "version": 1,
-  "generatedAt": "2026-12-22",
-  "count": 293,
+  "generatedAt": "2026-12-24",
+  "count": 303,
   "exercises": [
     {
-      "id": "high-to-low-cable-fly",
-      "name": "High-to-Low Cable Fly",
+      "id": "cable-fly-high-to-low",
+      "name": "Cable Fly - High-to-Low",
       "category": "Chest",
       "subCategory": null,
       "type": "isolation",
@@ -43,8 +43,8 @@
       "implement": "cable"
     },
     {
-      "id": "low-to-high-cable-fly",
-      "name": "Low-to-High Cable Fly",
+      "id": "cable-fly-low-to-high",
+      "name": "Cable Fly - Low-to-High",
       "category": "Chest",
       "subCategory": null,
       "type": "isolation",
@@ -54,6 +54,45 @@
         "Front Delts": 0.75,
         "Middle Chest": 0.5,
         "Lower Chest": 0.25
+      },
+      "fatigueScore": 1,
+      "recoveryWindowHours": [
+        24,
+        48
+      ],
+      "restSeconds": [
+        120,
+        180
+      ],
+      "progressiveOverload": "high",
+      "stability": "moderate",
+      "hypertrophyPotential": "excellent",
+      "sfr": "excellent",
+      "stretchMediated": "yes",
+      "resistanceProfile": "lengthened",
+      "equipment": "cable",
+      "axialLoading": false,
+      "skill": "low",
+      "limiter": "target",
+      "programmable": true,
+      "notes": null,
+      "video": null,
+      "thumbnail": null,
+      "pattern": "chest-fly",
+      "implement": "cable"
+    },
+    {
+      "id": "cable-fly-mid",
+      "name": "Cable Fly - Mid",
+      "category": "Chest",
+      "subCategory": null,
+      "type": "isolation",
+      "laterality": "both",
+      "muscles": {
+        "Middle Chest": 1,
+        "Front Delts": 0.5,
+        "Upper Chest": 0.5,
+        "Lower Chest": 0.5
       },
       "fatigueScore": 1,
       "recoveryWindowHours": [
@@ -240,8 +279,8 @@
       "implement": "machine"
     },
     {
-      "id": "smith-machine-bench-press",
-      "name": "Smith Machine Bench Press",
+      "id": "smith-bench-press-flat",
+      "name": "Smith Bench Press - Flat",
       "category": "Chest",
       "subCategory": null,
       "type": "compound",
@@ -274,6 +313,206 @@
       "limiter": "target",
       "programmable": true,
       "notes": "Arching and grip width shift bias between Middle Chest and Triceps.",
+      "video": null,
+      "thumbnail": null,
+      "pattern": "horizontal-push",
+      "implement": "machine"
+    },
+    {
+      "id": "smith-bench-press-flat-wide-grip",
+      "name": "Smith Bench Press - Flat, Wide Grip",
+      "category": "Chest",
+      "subCategory": null,
+      "type": "compound",
+      "laterality": "bilateral",
+      "muscles": {
+        "Middle Chest": 1,
+        "Triceps": 0.5,
+        "Upper Chest": 0.5,
+        "Lower Chest": 0.5,
+        "Front Delts": 0.75
+      },
+      "fatigueScore": 3,
+      "recoveryWindowHours": [
+        36,
+        60
+      ],
+      "restSeconds": [
+        180,
+        240
+      ],
+      "progressiveOverload": "very high",
+      "stability": "very stable",
+      "hypertrophyPotential": "excellent",
+      "sfr": "good",
+      "stretchMediated": "partial",
+      "resistanceProfile": "balanced",
+      "equipment": "machine",
+      "axialLoading": false,
+      "skill": "moderate",
+      "limiter": "target",
+      "programmable": true,
+      "notes": null,
+      "video": null,
+      "thumbnail": null,
+      "pattern": "horizontal-push",
+      "implement": "machine"
+    },
+    {
+      "id": "smith-bench-press-flat-close-grip",
+      "name": "Smith Bench Press - Flat, Close Grip",
+      "category": "Chest",
+      "subCategory": null,
+      "type": "compound",
+      "laterality": "bilateral",
+      "muscles": {
+        "Middle Chest": 1,
+        "Triceps": 1,
+        "Upper Chest": 0.5,
+        "Lower Chest": 0.5,
+        "Front Delts": 0.75
+      },
+      "fatigueScore": 3,
+      "recoveryWindowHours": [
+        36,
+        60
+      ],
+      "restSeconds": [
+        180,
+        240
+      ],
+      "progressiveOverload": "very high",
+      "stability": "very stable",
+      "hypertrophyPotential": "excellent",
+      "sfr": "good",
+      "stretchMediated": "partial",
+      "resistanceProfile": "balanced",
+      "equipment": "machine",
+      "axialLoading": false,
+      "skill": "moderate",
+      "limiter": "target",
+      "programmable": true,
+      "notes": null,
+      "video": null,
+      "thumbnail": null,
+      "pattern": "horizontal-push",
+      "implement": "machine"
+    },
+    {
+      "id": "smith-bench-press-decline",
+      "name": "Smith Bench Press - Decline",
+      "category": "Chest",
+      "subCategory": null,
+      "type": "compound",
+      "laterality": "bilateral",
+      "muscles": {
+        "Lower Chest": 1,
+        "Triceps": 0.75,
+        "Middle Chest": 0.75,
+        "Front Delts": 0.5,
+        "Upper Chest": 0.25
+      },
+      "fatigueScore": 3,
+      "recoveryWindowHours": [
+        36,
+        60
+      ],
+      "restSeconds": [
+        180,
+        240
+      ],
+      "progressiveOverload": "very high",
+      "stability": "very stable",
+      "hypertrophyPotential": "excellent",
+      "sfr": "good",
+      "stretchMediated": "partial",
+      "resistanceProfile": "balanced",
+      "equipment": "machine",
+      "axialLoading": false,
+      "skill": "moderate",
+      "limiter": "target",
+      "programmable": true,
+      "notes": null,
+      "video": null,
+      "thumbnail": null,
+      "pattern": "horizontal-push",
+      "implement": "machine"
+    },
+    {
+      "id": "smith-bench-press-decline-wide-grip",
+      "name": "Smith Bench Press - Decline, Wide Grip",
+      "category": "Chest",
+      "subCategory": null,
+      "type": "compound",
+      "laterality": "bilateral",
+      "muscles": {
+        "Lower Chest": 1,
+        "Triceps": 0.5,
+        "Middle Chest": 0.75,
+        "Front Delts": 0.5,
+        "Upper Chest": 0.25
+      },
+      "fatigueScore": 3,
+      "recoveryWindowHours": [
+        36,
+        60
+      ],
+      "restSeconds": [
+        180,
+        240
+      ],
+      "progressiveOverload": "very high",
+      "stability": "very stable",
+      "hypertrophyPotential": "excellent",
+      "sfr": "good",
+      "stretchMediated": "partial",
+      "resistanceProfile": "balanced",
+      "equipment": "machine",
+      "axialLoading": false,
+      "skill": "moderate",
+      "limiter": "target",
+      "programmable": true,
+      "notes": null,
+      "video": null,
+      "thumbnail": null,
+      "pattern": "horizontal-push",
+      "implement": "machine"
+    },
+    {
+      "id": "smith-bench-press-decline-close-grip",
+      "name": "Smith Bench Press - Decline, Close Grip",
+      "category": "Chest",
+      "subCategory": null,
+      "type": "compound",
+      "laterality": "bilateral",
+      "muscles": {
+        "Lower Chest": 1,
+        "Triceps": 1,
+        "Middle Chest": 0.75,
+        "Front Delts": 0.5,
+        "Upper Chest": 0.25
+      },
+      "fatigueScore": 3,
+      "recoveryWindowHours": [
+        36,
+        60
+      ],
+      "restSeconds": [
+        180,
+        240
+      ],
+      "progressiveOverload": "very high",
+      "stability": "very stable",
+      "hypertrophyPotential": "excellent",
+      "sfr": "good",
+      "stretchMediated": "partial",
+      "resistanceProfile": "balanced",
+      "equipment": "machine",
+      "axialLoading": false,
+      "skill": "moderate",
+      "limiter": "target",
+      "programmable": true,
+      "notes": null,
       "video": null,
       "thumbnail": null,
       "pattern": "horizontal-push",
@@ -320,8 +559,8 @@
       "implement": "weighted"
     },
     {
-      "id": "smith-machine-incline-bench-press",
-      "name": "Smith Machine Incline Bench Press",
+      "id": "smith-bench-press-incline",
+      "name": "Smith Bench Press - Incline",
       "category": "Chest",
       "subCategory": null,
       "type": "compound",
@@ -360,8 +599,88 @@
       "implement": "machine"
     },
     {
-      "id": "incline-barbell-bench-press",
-      "name": "Incline Barbell Bench Press",
+      "id": "smith-bench-press-incline-wide-grip",
+      "name": "Smith Bench Press - Incline, Wide Grip",
+      "category": "Chest",
+      "subCategory": null,
+      "type": "compound",
+      "laterality": "bilateral",
+      "muscles": {
+        "Upper Chest": 1,
+        "Triceps": 0.5,
+        "Middle Chest": 0.5,
+        "Front Delts": 0.75,
+        "Lower Chest": 0.25
+      },
+      "fatigueScore": 3,
+      "recoveryWindowHours": [
+        36,
+        60
+      ],
+      "restSeconds": [
+        180,
+        240
+      ],
+      "progressiveOverload": "very high",
+      "stability": "very stable",
+      "hypertrophyPotential": "excellent",
+      "sfr": "good",
+      "stretchMediated": "partial",
+      "resistanceProfile": "balanced",
+      "equipment": "machine",
+      "axialLoading": false,
+      "skill": "moderate",
+      "limiter": "target",
+      "programmable": true,
+      "notes": null,
+      "video": null,
+      "thumbnail": null,
+      "pattern": "incline-push",
+      "implement": "machine"
+    },
+    {
+      "id": "smith-bench-press-incline-close-grip",
+      "name": "Smith Bench Press - Incline, Close Grip",
+      "category": "Chest",
+      "subCategory": null,
+      "type": "compound",
+      "laterality": "bilateral",
+      "muscles": {
+        "Upper Chest": 1,
+        "Triceps": 1,
+        "Middle Chest": 0.5,
+        "Front Delts": 0.75,
+        "Lower Chest": 0.25
+      },
+      "fatigueScore": 3,
+      "recoveryWindowHours": [
+        36,
+        60
+      ],
+      "restSeconds": [
+        180,
+        240
+      ],
+      "progressiveOverload": "very high",
+      "stability": "very stable",
+      "hypertrophyPotential": "excellent",
+      "sfr": "good",
+      "stretchMediated": "partial",
+      "resistanceProfile": "balanced",
+      "equipment": "machine",
+      "axialLoading": false,
+      "skill": "moderate",
+      "limiter": "target",
+      "programmable": true,
+      "notes": null,
+      "video": null,
+      "thumbnail": null,
+      "pattern": "incline-push",
+      "implement": "machine"
+    },
+    {
+      "id": "bench-press-incline",
+      "name": "Bench Press - Incline",
       "category": "Chest",
       "subCategory": null,
       "type": "compound",
@@ -400,8 +719,88 @@
       "implement": "barbell"
     },
     {
-      "id": "flat-bench-press",
-      "name": "Flat Bench Press",
+      "id": "bench-press-incline-wide-grip",
+      "name": "Bench Press - Incline, Wide Grip",
+      "category": "Chest",
+      "subCategory": null,
+      "type": "compound",
+      "laterality": "bilateral",
+      "muscles": {
+        "Upper Chest": 1,
+        "Triceps": 0.5,
+        "Middle Chest": 0.5,
+        "Front Delts": 0.75,
+        "Lower Chest": 0.25
+      },
+      "fatigueScore": 3,
+      "recoveryWindowHours": [
+        48,
+        72
+      ],
+      "restSeconds": [
+        210,
+        300
+      ],
+      "progressiveOverload": "very high",
+      "stability": "moderate",
+      "hypertrophyPotential": "high",
+      "sfr": "good",
+      "stretchMediated": "partial",
+      "resistanceProfile": "lengthened",
+      "equipment": "free weight",
+      "axialLoading": false,
+      "skill": "moderate",
+      "limiter": "target",
+      "programmable": true,
+      "notes": null,
+      "video": null,
+      "thumbnail": null,
+      "pattern": "incline-push",
+      "implement": "barbell"
+    },
+    {
+      "id": "bench-press-incline-close-grip",
+      "name": "Bench Press - Incline, Close Grip",
+      "category": "Chest",
+      "subCategory": null,
+      "type": "compound",
+      "laterality": "bilateral",
+      "muscles": {
+        "Upper Chest": 1,
+        "Triceps": 1,
+        "Middle Chest": 0.5,
+        "Front Delts": 0.75,
+        "Lower Chest": 0.25
+      },
+      "fatigueScore": 3,
+      "recoveryWindowHours": [
+        48,
+        72
+      ],
+      "restSeconds": [
+        210,
+        300
+      ],
+      "progressiveOverload": "very high",
+      "stability": "moderate",
+      "hypertrophyPotential": "high",
+      "sfr": "good",
+      "stretchMediated": "partial",
+      "resistanceProfile": "lengthened",
+      "equipment": "free weight",
+      "axialLoading": false,
+      "skill": "moderate",
+      "limiter": "target",
+      "programmable": true,
+      "notes": null,
+      "video": null,
+      "thumbnail": null,
+      "pattern": "incline-push",
+      "implement": "barbell"
+    },
+    {
+      "id": "bench-press-flat",
+      "name": "Bench Press - Flat",
       "category": "Chest",
       "subCategory": null,
       "type": "compound",
@@ -440,35 +839,35 @@
       "implement": "barbell"
     },
     {
-      "id": "chest-press-machine",
-      "name": "Chest Press Machine",
+      "id": "bench-press-flat-wide-grip",
+      "name": "Bench Press - Flat, Wide Grip",
       "category": "Chest",
       "subCategory": null,
       "type": "compound",
       "laterality": "bilateral",
       "muscles": {
         "Middle Chest": 1,
-        "Triceps": 0.75,
+        "Triceps": 0.5,
         "Upper Chest": 0.5,
         "Lower Chest": 0.5,
         "Front Delts": 0.75
       },
       "fatigueScore": 3,
       "recoveryWindowHours": [
-        36,
-        60
+        48,
+        72
       ],
       "restSeconds": [
-        180,
-        240
+        210,
+        300
       ],
       "progressiveOverload": "high",
-      "stability": "very stable",
-      "hypertrophyPotential": "excellent",
+      "stability": "moderate",
+      "hypertrophyPotential": "high",
       "sfr": "good",
-      "stretchMediated": "none",
-      "resistanceProfile": "balanced",
-      "equipment": "machine",
+      "stretchMediated": "partial",
+      "resistanceProfile": "lengthened",
+      "equipment": "free weight",
       "axialLoading": false,
       "skill": "moderate",
       "limiter": "target",
@@ -477,7 +876,167 @@
       "video": null,
       "thumbnail": null,
       "pattern": "horizontal-push",
-      "implement": "machine"
+      "implement": "barbell"
+    },
+    {
+      "id": "bench-press-flat-close-grip",
+      "name": "Bench Press - Flat, Close Grip",
+      "category": "Chest",
+      "subCategory": null,
+      "type": "compound",
+      "laterality": "bilateral",
+      "muscles": {
+        "Middle Chest": 1,
+        "Triceps": 1,
+        "Upper Chest": 0.5,
+        "Lower Chest": 0.5,
+        "Front Delts": 0.75
+      },
+      "fatigueScore": 3,
+      "recoveryWindowHours": [
+        48,
+        72
+      ],
+      "restSeconds": [
+        210,
+        300
+      ],
+      "progressiveOverload": "high",
+      "stability": "moderate",
+      "hypertrophyPotential": "high",
+      "sfr": "good",
+      "stretchMediated": "partial",
+      "resistanceProfile": "lengthened",
+      "equipment": "free weight",
+      "axialLoading": false,
+      "skill": "moderate",
+      "limiter": "target",
+      "programmable": true,
+      "notes": null,
+      "video": null,
+      "thumbnail": null,
+      "pattern": "horizontal-push",
+      "implement": "barbell"
+    },
+    {
+      "id": "bench-press-decline",
+      "name": "Bench Press - Decline",
+      "category": "Chest",
+      "subCategory": null,
+      "type": "compound",
+      "laterality": "bilateral",
+      "muscles": {
+        "Lower Chest": 1,
+        "Triceps": 0.75,
+        "Middle Chest": 0.75,
+        "Front Delts": 0.5,
+        "Upper Chest": 0.25
+      },
+      "fatigueScore": 3,
+      "recoveryWindowHours": [
+        48,
+        72
+      ],
+      "restSeconds": [
+        210,
+        300
+      ],
+      "progressiveOverload": "high",
+      "stability": "moderate",
+      "hypertrophyPotential": "high",
+      "sfr": "good",
+      "stretchMediated": "partial",
+      "resistanceProfile": "lengthened",
+      "equipment": "free weight",
+      "axialLoading": false,
+      "skill": "moderate",
+      "limiter": "target",
+      "programmable": true,
+      "notes": null,
+      "video": null,
+      "thumbnail": null,
+      "pattern": "horizontal-push",
+      "implement": "barbell"
+    },
+    {
+      "id": "bench-press-decline-wide-grip",
+      "name": "Bench Press - Decline, Wide Grip",
+      "category": "Chest",
+      "subCategory": null,
+      "type": "compound",
+      "laterality": "bilateral",
+      "muscles": {
+        "Lower Chest": 1,
+        "Triceps": 0.5,
+        "Middle Chest": 0.75,
+        "Front Delts": 0.5,
+        "Upper Chest": 0.25
+      },
+      "fatigueScore": 3,
+      "recoveryWindowHours": [
+        48,
+        72
+      ],
+      "restSeconds": [
+        210,
+        300
+      ],
+      "progressiveOverload": "high",
+      "stability": "moderate",
+      "hypertrophyPotential": "high",
+      "sfr": "good",
+      "stretchMediated": "partial",
+      "resistanceProfile": "lengthened",
+      "equipment": "free weight",
+      "axialLoading": false,
+      "skill": "moderate",
+      "limiter": "target",
+      "programmable": true,
+      "notes": null,
+      "video": null,
+      "thumbnail": null,
+      "pattern": "horizontal-push",
+      "implement": "barbell"
+    },
+    {
+      "id": "bench-press-decline-close-grip",
+      "name": "Bench Press - Decline, Close Grip",
+      "category": "Chest",
+      "subCategory": null,
+      "type": "compound",
+      "laterality": "bilateral",
+      "muscles": {
+        "Lower Chest": 1,
+        "Triceps": 1,
+        "Middle Chest": 0.75,
+        "Front Delts": 0.5,
+        "Upper Chest": 0.25
+      },
+      "fatigueScore": 3,
+      "recoveryWindowHours": [
+        48,
+        72
+      ],
+      "restSeconds": [
+        210,
+        300
+      ],
+      "progressiveOverload": "high",
+      "stability": "moderate",
+      "hypertrophyPotential": "high",
+      "sfr": "good",
+      "stretchMediated": "partial",
+      "resistanceProfile": "lengthened",
+      "equipment": "free weight",
+      "axialLoading": false,
+      "skill": "moderate",
+      "limiter": "target",
+      "programmable": true,
+      "notes": null,
+      "video": null,
+      "thumbnail": null,
+      "pattern": "horizontal-push",
+      "implement": "barbell"
     },
     {
       "id": "dumbbell-bench-press",
@@ -559,85 +1118,6 @@
       "thumbnail": null,
       "pattern": "horizontal-push",
       "implement": "band"
-    },
-    {
-      "id": "wide-grip-bench-press",
-      "name": "Wide Grip Bench Press",
-      "category": "Chest",
-      "subCategory": null,
-      "type": "compound",
-      "laterality": "bilateral",
-      "muscles": {
-        "Middle Chest": 1,
-        "Triceps": 0.75,
-        "Upper Chest": 0.5,
-        "Lower Chest": 0.5,
-        "Front Delts": 0.75
-      },
-      "fatigueScore": 3,
-      "recoveryWindowHours": [
-        48,
-        72
-      ],
-      "restSeconds": [
-        210,
-        300
-      ],
-      "progressiveOverload": "high",
-      "stability": "moderate",
-      "hypertrophyPotential": "high",
-      "sfr": "good",
-      "stretchMediated": "partial",
-      "resistanceProfile": "lengthened",
-      "equipment": "free weight",
-      "axialLoading": false,
-      "skill": "moderate",
-      "limiter": "target",
-      "programmable": true,
-      "notes": "Arching and grip width shift bias between Middle Chest and Triceps.",
-      "video": null,
-      "thumbnail": null,
-      "pattern": "horizontal-push",
-      "implement": "barbell"
-    },
-    {
-      "id": "close-grip-bench-press",
-      "name": "Close Grip Bench Press",
-      "category": "Chest",
-      "subCategory": null,
-      "type": "compound",
-      "laterality": "bilateral",
-      "muscles": {
-        "Middle Chest": 1,
-        "Triceps": 1,
-        "Upper Chest": 0.5,
-        "Lower Chest": 0.5
-      },
-      "fatigueScore": 3,
-      "recoveryWindowHours": [
-        48,
-        72
-      ],
-      "restSeconds": [
-        210,
-        300
-      ],
-      "progressiveOverload": "high",
-      "stability": "moderate",
-      "hypertrophyPotential": "high",
-      "sfr": "good",
-      "stretchMediated": "partial",
-      "resistanceProfile": "lengthened",
-      "equipment": "free weight",
-      "axialLoading": false,
-      "skill": "moderate",
-      "limiter": "target",
-      "programmable": true,
-      "notes": "Arching and grip width shift bias between Middle Chest and Triceps.",
-      "video": null,
-      "thumbnail": null,
-      "pattern": "horizontal-push",
-      "implement": "barbell"
     },
     {
       "id": "lying-chest-press-machine",
@@ -760,45 +1240,6 @@
       "implement": "band"
     },
     {
-      "id": "incline-cable-fly",
-      "name": "Incline Cable Fly",
-      "category": "Chest",
-      "subCategory": null,
-      "type": "isolation",
-      "laterality": "both",
-      "muscles": {
-        "Upper Chest": 1,
-        "Front Delts": 0.75,
-        "Middle Chest": 0.5,
-        "Lower Chest": 0.25
-      },
-      "fatigueScore": 1,
-      "recoveryWindowHours": [
-        24,
-        48
-      ],
-      "restSeconds": [
-        120,
-        180
-      ],
-      "progressiveOverload": "moderate",
-      "stability": "moderate",
-      "hypertrophyPotential": "high",
-      "sfr": "excellent",
-      "stretchMediated": "none",
-      "resistanceProfile": "balanced",
-      "equipment": "cable",
-      "axialLoading": false,
-      "skill": "moderate",
-      "limiter": "target",
-      "programmable": true,
-      "notes": null,
-      "video": null,
-      "thumbnail": null,
-      "pattern": "chest-fly",
-      "implement": "cable"
-    },
-    {
       "id": "dumbbell-floor-press-neutral-grip",
       "name": "Dumbbell Floor Press (Neutral Grip)",
       "category": "Chest",
@@ -879,6 +1320,123 @@
       "implement": "dumbbell"
     },
     {
+      "id": "banded-fly-mid",
+      "name": "Banded Fly - Mid",
+      "category": "Chest",
+      "subCategory": null,
+      "type": "isolation",
+      "laterality": "both",
+      "muscles": {
+        "Middle Chest": 1,
+        "Front Delts": 0.5,
+        "Upper Chest": 0.5,
+        "Lower Chest": 0.5
+      },
+      "fatigueScore": 1,
+      "recoveryWindowHours": [
+        24,
+        48
+      ],
+      "restSeconds": [
+        120,
+        180
+      ],
+      "progressiveOverload": "moderate",
+      "stability": "moderate",
+      "hypertrophyPotential": "high",
+      "sfr": "good",
+      "stretchMediated": "none",
+      "resistanceProfile": "shortened",
+      "equipment": "resistance band",
+      "axialLoading": false,
+      "skill": "low",
+      "limiter": "target",
+      "programmable": true,
+      "notes": null,
+      "video": null,
+      "thumbnail": null,
+      "pattern": "chest-fly",
+      "implement": "band"
+    },
+    {
+      "id": "banded-fly-high-to-low",
+      "name": "Banded Fly - High-to-Low",
+      "category": "Chest",
+      "subCategory": null,
+      "type": "isolation",
+      "laterality": "both",
+      "muscles": {
+        "Lower Chest": 1,
+        "Middle Chest": 0.75,
+        "Upper Chest": 0.25,
+        "Front Delts": 0.25
+      },
+      "fatigueScore": 1,
+      "recoveryWindowHours": [
+        24,
+        48
+      ],
+      "restSeconds": [
+        120,
+        180
+      ],
+      "progressiveOverload": "moderate",
+      "stability": "moderate",
+      "hypertrophyPotential": "high",
+      "sfr": "good",
+      "stretchMediated": "none",
+      "resistanceProfile": "shortened",
+      "equipment": "resistance band",
+      "axialLoading": false,
+      "skill": "low",
+      "limiter": "target",
+      "programmable": true,
+      "notes": null,
+      "video": null,
+      "thumbnail": null,
+      "pattern": "chest-fly",
+      "implement": "band"
+    },
+    {
+      "id": "banded-fly-low-to-high",
+      "name": "Banded Fly - Low-to-High",
+      "category": "Chest",
+      "subCategory": null,
+      "type": "isolation",
+      "laterality": "both",
+      "muscles": {
+        "Upper Chest": 1,
+        "Front Delts": 0.75,
+        "Middle Chest": 0.5,
+        "Lower Chest": 0.25
+      },
+      "fatigueScore": 1,
+      "recoveryWindowHours": [
+        24,
+        48
+      ],
+      "restSeconds": [
+        120,
+        180
+      ],
+      "progressiveOverload": "moderate",
+      "stability": "moderate",
+      "hypertrophyPotential": "high",
+      "sfr": "good",
+      "stretchMediated": "none",
+      "resistanceProfile": "shortened",
+      "equipment": "resistance band",
+      "axialLoading": false,
+      "skill": "low",
+      "limiter": "target",
+      "programmable": true,
+      "notes": null,
+      "video": null,
+      "thumbnail": null,
+      "pattern": "chest-fly",
+      "implement": "band"
+    },
+    {
       "id": "dumbbell-fly",
       "name": "Dumbbell Fly",
       "category": "Chest",
@@ -955,163 +1513,6 @@
       "thumbnail": null,
       "pattern": "chest-fly",
       "implement": "dumbbell"
-    },
-    {
-      "id": "cable-crossover",
-      "name": "Cable Crossover",
-      "category": "Chest",
-      "subCategory": null,
-      "type": "isolation",
-      "laterality": "both",
-      "muscles": {
-        "Middle Chest": 1,
-        "Front Delts": 0.5,
-        "Upper Chest": 0.5,
-        "Lower Chest": 0.5
-      },
-      "fatigueScore": 3,
-      "recoveryWindowHours": [
-        48,
-        72
-      ],
-      "restSeconds": [
-        120,
-        180
-      ],
-      "progressiveOverload": "moderate",
-      "stability": "moderate",
-      "hypertrophyPotential": "high",
-      "sfr": "good",
-      "stretchMediated": "none",
-      "resistanceProfile": "balanced",
-      "equipment": "cable",
-      "axialLoading": false,
-      "skill": "moderate",
-      "limiter": "target",
-      "programmable": true,
-      "notes": null,
-      "video": null,
-      "thumbnail": null,
-      "pattern": "chest-fly",
-      "implement": "cable"
-    },
-    {
-      "id": "knee-push-up-with-bands",
-      "name": "Knee Push-Up With Bands",
-      "category": "Chest",
-      "subCategory": null,
-      "type": "compound",
-      "laterality": "bilateral",
-      "muscles": {
-        "Middle Chest": 1,
-        "Triceps": 0.75,
-        "Upper Chest": 0.5,
-        "Lower Chest": 0.5,
-        "Front Delts": 0.75
-      },
-      "fatigueScore": 1,
-      "recoveryWindowHours": [
-        24,
-        48
-      ],
-      "restSeconds": [
-        120,
-        180
-      ],
-      "progressiveOverload": "moderate",
-      "stability": "stable",
-      "hypertrophyPotential": "moderate",
-      "sfr": "good",
-      "stretchMediated": "none",
-      "resistanceProfile": "balanced",
-      "equipment": "resistance band",
-      "axialLoading": false,
-      "skill": "low",
-      "limiter": "load cap",
-      "programmable": true,
-      "notes": "Regressed push-up variation; band gives a progression step before a full Push-Up With Bands",
-      "video": null,
-      "thumbnail": null,
-      "pattern": "horizontal-push",
-      "implement": "band"
-    },
-    {
-      "id": "low-cable-crossover",
-      "name": "Low Cable Crossover",
-      "category": "Chest",
-      "subCategory": null,
-      "type": "isolation",
-      "laterality": "both",
-      "muscles": {
-        "Lower Chest": 1,
-        "Middle Chest": 0.75,
-        "Upper Chest": 0.25,
-        "Front Delts": 0.25
-      },
-      "fatigueScore": 3,
-      "recoveryWindowHours": [
-        48,
-        72
-      ],
-      "restSeconds": [
-        120,
-        180
-      ],
-      "progressiveOverload": "moderate",
-      "stability": "moderate",
-      "hypertrophyPotential": "high",
-      "sfr": "good",
-      "stretchMediated": "none",
-      "resistanceProfile": "balanced",
-      "equipment": "cable",
-      "axialLoading": false,
-      "skill": "moderate",
-      "limiter": "target",
-      "programmable": true,
-      "notes": null,
-      "video": null,
-      "thumbnail": null,
-      "pattern": "chest-fly",
-      "implement": "cable"
-    },
-    {
-      "id": "high-cable-crossover",
-      "name": "High Cable Crossover",
-      "category": "Chest",
-      "subCategory": null,
-      "type": "isolation",
-      "laterality": "both",
-      "muscles": {
-        "Upper Chest": 1,
-        "Front Delts": 0.75,
-        "Middle Chest": 0.5,
-        "Lower Chest": 0.25
-      },
-      "fatigueScore": 3,
-      "recoveryWindowHours": [
-        48,
-        72
-      ],
-      "restSeconds": [
-        120,
-        180
-      ],
-      "progressiveOverload": "moderate",
-      "stability": "moderate",
-      "hypertrophyPotential": "high",
-      "sfr": "good",
-      "stretchMediated": "none",
-      "resistanceProfile": "balanced",
-      "equipment": "cable",
-      "axialLoading": false,
-      "skill": "moderate",
-      "limiter": "target",
-      "programmable": true,
-      "notes": null,
-      "video": null,
-      "thumbnail": null,
-      "pattern": "chest-fly",
-      "implement": "cable"
     },
     {
       "id": "close-grip-push-up",
@@ -1195,47 +1596,6 @@
       "implement": "dumbbell"
     },
     {
-      "id": "incline-push-up-with-bands",
-      "name": "Incline Push-Up With Bands",
-      "category": "Chest",
-      "subCategory": null,
-      "type": "compound",
-      "laterality": "bilateral",
-      "muscles": {
-        "Lower Chest": 1,
-        "Middle Chest": 0.75,
-        "Triceps": 0.75,
-        "Upper Chest": 0.25,
-        "Front Delts": 0.25,
-        "Rectus Abdominis": 0.25
-      },
-      "fatigueScore": 1,
-      "recoveryWindowHours": [
-        24,
-        48
-      ],
-      "restSeconds": [
-        120,
-        180
-      ],
-      "progressiveOverload": "moderate",
-      "stability": "moderate",
-      "hypertrophyPotential": "moderate",
-      "sfr": "good",
-      "stretchMediated": "none",
-      "resistanceProfile": "balanced",
-      "equipment": "resistance band",
-      "axialLoading": false,
-      "skill": "low",
-      "limiter": "load cap",
-      "programmable": true,
-      "notes": "Regressed push-up variation; band adds resistance for continued progression",
-      "video": null,
-      "thumbnail": null,
-      "pattern": "horizontal-push",
-      "implement": "band"
-    },
-    {
       "id": "chest-dips",
       "name": "Chest Dips",
       "category": "Chest",
@@ -1312,45 +1672,6 @@
       "thumbnail": null,
       "pattern": "horizontal-push",
       "implement": "other"
-    },
-    {
-      "id": "single-arm-cable-crossover",
-      "name": "Single-Arm Cable Crossover",
-      "category": "Chest",
-      "subCategory": null,
-      "type": "isolation",
-      "laterality": "unilateral",
-      "muscles": {
-        "Middle Chest": 1,
-        "Front Delts": 0.5,
-        "Upper Chest": 0.5,
-        "Lower Chest": 0.5
-      },
-      "fatigueScore": 3,
-      "recoveryWindowHours": [
-        48,
-        72
-      ],
-      "restSeconds": [
-        120,
-        180
-      ],
-      "progressiveOverload": "moderate",
-      "stability": "moderate",
-      "hypertrophyPotential": "high",
-      "sfr": "good",
-      "stretchMediated": "none",
-      "resistanceProfile": "balanced",
-      "equipment": "cable",
-      "axialLoading": false,
-      "skill": "moderate",
-      "limiter": "target",
-      "programmable": true,
-      "notes": null,
-      "video": null,
-      "thumbnail": null,
-      "pattern": "chest-fly",
-      "implement": "cable"
     },
     {
       "id": "push-up",
@@ -1433,46 +1754,6 @@
       "implement": "bodyweight"
     },
     {
-      "id": "close-grip-knee-push-up",
-      "name": "Close-Grip Knee Push-Up",
-      "category": "Chest",
-      "subCategory": null,
-      "type": "compound",
-      "laterality": "bilateral",
-      "muscles": {
-        "Triceps": 1,
-        "Middle Chest": 1,
-        "Front Delts": 0.5,
-        "Upper Chest": 0.5,
-        "Lower Chest": 0.5
-      },
-      "fatigueScore": 1,
-      "recoveryWindowHours": [
-        24,
-        48
-      ],
-      "restSeconds": [
-        120,
-        180
-      ],
-      "progressiveOverload": "low",
-      "stability": "stable",
-      "hypertrophyPotential": "low",
-      "sfr": "average",
-      "stretchMediated": "none",
-      "resistanceProfile": "balanced",
-      "equipment": "bodyweight",
-      "axialLoading": false,
-      "skill": "low",
-      "limiter": "load cap",
-      "programmable": true,
-      "notes": null,
-      "video": null,
-      "thumbnail": null,
-      "pattern": "horizontal-push",
-      "implement": "bodyweight"
-    },
-    {
       "id": "incline-push-up",
       "name": "Incline Push-Up",
       "category": "Chest",
@@ -1508,47 +1789,6 @@
       "limiter": "load cap",
       "programmable": true,
       "notes": "Regressed push-up variation",
-      "video": null,
-      "thumbnail": null,
-      "pattern": "horizontal-push",
-      "implement": "bodyweight"
-    },
-    {
-      "id": "close-grip-incline-push-up",
-      "name": "Close-Grip Incline Push-Up",
-      "category": "Chest",
-      "subCategory": null,
-      "type": "compound",
-      "laterality": "bilateral",
-      "muscles": {
-        "Triceps": 1,
-        "Lower Chest": 1,
-        "Front Delts": 0.5,
-        "Middle Chest": 0.5,
-        "Upper Chest": 0.5,
-        "Rectus Abdominis": 0.25
-      },
-      "fatigueScore": 1,
-      "recoveryWindowHours": [
-        24,
-        48
-      ],
-      "restSeconds": [
-        120,
-        180
-      ],
-      "progressiveOverload": "low",
-      "stability": "moderate",
-      "hypertrophyPotential": "low",
-      "sfr": "average",
-      "stretchMediated": "none",
-      "resistanceProfile": "balanced",
-      "equipment": "bodyweight",
-      "axialLoading": false,
-      "skill": "low",
-      "limiter": "load cap",
-      "programmable": true,
-      "notes": null,
       "video": null,
       "thumbnail": null,
       "pattern": "horizontal-push",
@@ -3181,8 +3421,8 @@
       "implement": "bodyweight"
     },
     {
-      "id": "seated-row-with-bands",
-      "name": "Seated Row With Bands",
+      "id": "seated-row-with-bands-elbows-tucked",
+      "name": "Seated Row With Bands - Elbows Tucked",
       "category": "Back",
       "subCategory": null,
       "type": "compound",
@@ -3204,7 +3444,7 @@
       ],
       "progressiveOverload": "moderate",
       "stability": "moderate",
-      "hypertrophyPotential": "low",
+      "hypertrophyPotential": "moderate",
       "sfr": "average",
       "stretchMediated": "none",
       "resistanceProfile": "balanced",
@@ -3849,6 +4089,46 @@
       "thumbnail": null,
       "pattern": "horizontal-pull",
       "implement": "barbell"
+    },
+    {
+      "id": "seated-row-with-bands-elbows-flared",
+      "name": "Seated Row With Bands - Elbows Flared",
+      "category": "Back",
+      "subCategory": null,
+      "type": "compound",
+      "laterality": "bilateral",
+      "muscles": {
+        "Mid Back": 1,
+        "Rear Delts": 0.5,
+        "Lats": 0.5,
+        "Biceps": 0.25,
+        "Upper Traps": 0.25
+      },
+      "fatigueScore": 1,
+      "recoveryWindowHours": [
+        24,
+        48
+      ],
+      "restSeconds": [
+        120,
+        180
+      ],
+      "progressiveOverload": "moderate",
+      "stability": "moderate",
+      "hypertrophyPotential": "moderate",
+      "sfr": "average",
+      "stretchMediated": "none",
+      "resistanceProfile": "balanced",
+      "equipment": "resistance band",
+      "axialLoading": false,
+      "skill": "low",
+      "limiter": "load cap",
+      "programmable": true,
+      "notes": null,
+      "video": null,
+      "thumbnail": null,
+      "pattern": "horizontal-pull",
+      "implement": "band"
     },
     {
       "id": "bent-over-dumbbell-row-overhand-grip",
@@ -6882,7 +7162,7 @@
       "muscles": {
         "Triceps": 1
       },
-      "fatigueScore": 2,
+      "fatigueScore": 1,
       "recoveryWindowHours": [
         24,
         48
@@ -6903,6 +7183,78 @@
       "limiter": "target",
       "programmable": true,
       "notes": null,
+      "video": null,
+      "thumbnail": null,
+      "pattern": "elbow-extension",
+      "implement": "band"
+    },
+    {
+      "id": "push-down-band",
+      "name": "Push-down - Band",
+      "category": "Arms",
+      "subCategory": "Triceps",
+      "type": "isolation",
+      "laterality": "both",
+      "muscles": {
+        "Triceps": 1
+      },
+      "fatigueScore": 1,
+      "recoveryWindowHours": [
+        24,
+        48
+      ],
+      "restSeconds": [
+        120,
+        180
+      ],
+      "progressiveOverload": "moderate",
+      "stability": "moderate",
+      "hypertrophyPotential": "moderate",
+      "sfr": "good",
+      "stretchMediated": "none",
+      "resistanceProfile": "shortened",
+      "equipment": "resistance band",
+      "axialLoading": false,
+      "skill": "low",
+      "limiter": "target",
+      "programmable": true,
+      "notes": "Band hooked over a door or bar",
+      "video": null,
+      "thumbnail": null,
+      "pattern": "elbow-extension",
+      "implement": "band"
+    },
+    {
+      "id": "banded-triceps-kickback",
+      "name": "Banded Triceps Kickback",
+      "category": "Arms",
+      "subCategory": "Triceps",
+      "type": "isolation",
+      "laterality": "both",
+      "muscles": {
+        "Triceps": 1
+      },
+      "fatigueScore": 1,
+      "recoveryWindowHours": [
+        24,
+        48
+      ],
+      "restSeconds": [
+        120,
+        180
+      ],
+      "progressiveOverload": "moderate",
+      "stability": "moderate",
+      "hypertrophyPotential": "moderate",
+      "sfr": "good",
+      "stretchMediated": "none",
+      "resistanceProfile": "shortened",
+      "equipment": "resistance band",
+      "axialLoading": false,
+      "skill": "low",
+      "limiter": "target",
+      "programmable": true,
+      "notes": "Stand on the band",
       "video": null,
       "thumbnail": null,
       "pattern": "elbow-extension",
@@ -7613,11 +7965,50 @@
       "skill": "moderate",
       "limiter": "target",
       "programmable": true,
-      "notes": "Elbow flare determines bias: tucked = Lats, flared = Upper Back/Rear Delts.",
+      "notes": null,
       "video": null,
       "thumbnail": null,
       "pattern": "upright-row",
       "implement": "cable"
+    },
+    {
+      "id": "smith-machine-upright-row",
+      "name": "Smith Machine Upright Row",
+      "category": "Neck and Traps",
+      "subCategory": null,
+      "type": "compound",
+      "laterality": "bilateral",
+      "muscles": {
+        "Upper Traps": 1,
+        "Side Delts": 0.75,
+        "Biceps": 0.5,
+        "Mid Traps": 0.25
+      },
+      "fatigueScore": 3,
+      "recoveryWindowHours": [
+        36,
+        60
+      ],
+      "restSeconds": [
+        180,
+        240
+      ],
+      "progressiveOverload": "very high",
+      "stability": "very stable",
+      "hypertrophyPotential": "high",
+      "sfr": "good",
+      "stretchMediated": "partial",
+      "resistanceProfile": "balanced",
+      "equipment": "machine",
+      "axialLoading": false,
+      "skill": "moderate",
+      "limiter": "target",
+      "programmable": true,
+      "notes": null,
+      "video": null,
+      "thumbnail": null,
+      "pattern": "upright-row",
+      "implement": "machine"
     },
     {
       "id": "barbell-shrug",
@@ -7690,7 +8081,7 @@
       "skill": "moderate",
       "limiter": "target",
       "programmable": true,
-      "notes": "Elbow flare determines bias: tucked = Lats, flared = Upper Back/Rear Delts.",
+      "notes": null,
       "video": null,
       "thumbnail": null,
       "pattern": "upright-row",
@@ -7848,7 +8239,7 @@
       "skill": "moderate",
       "limiter": "target",
       "programmable": true,
-      "notes": "Elbow flare determines bias: tucked = Lats, flared = Upper Back/Rear Delts.",
+      "notes": null,
       "video": null,
       "thumbnail": null,
       "pattern": "upright-row",
@@ -7887,7 +8278,7 @@
       "skill": "moderate",
       "limiter": "target",
       "programmable": true,
-      "notes": "Elbow flare determines bias: tucked = Lats, flared = Upper Back/Rear Delts.",
+      "notes": null,
       "video": null,
       "thumbnail": null,
       "pattern": "upright-row",

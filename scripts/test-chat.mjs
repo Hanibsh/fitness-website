@@ -84,7 +84,7 @@ const lifts = progress.liftsByUse([
   withRow('2', now - 2 * DAY, ['bench press', 'Incline Walk']),
   withRow('3', now - DAY, ['Row', 'Row']),
 ])
-check('most-trained lift first, cardio out, a repeat counts once', JSON.stringify(lifts) === JSON.stringify(['bench press', 'Row', 'Squat']), JSON.stringify(lifts))
+check('most-trained lift first, cardio out, a repeat counts once', JSON.stringify(lifts) === JSON.stringify(['Bench Press - Flat', 'Row', 'Squat']), JSON.stringify(lifts))
 
 check('the main lift is a compound, not whatever is in every workout', progress.mainLift(['Seated One Arm Forearm Cable Curls', 'Cable Wrist Curl', 'Flat Bench Press', 'Romanian Deadlift (RDL)']) === 'Flat Bench Press')
 check('no compound logged: the most-trained lift', progress.mainLift(['Cable Wrist Curl', 'My Own Thing']) === 'Cable Wrist Curl' && progress.mainLift([]) === null)
@@ -92,7 +92,7 @@ check('no compound logged: the most-trained lift', progress.mainLift(['Cable Wri
 // ---- Top lift change ------------------------------------------------------------------
 const benchDay = (id, date, weight) => ({ id, date, unit: 'kg', exercises: [{ id: `b${id}`, exerciseId: 'barbell-bench-press', name: 'Bench Press', kind: 'strength', sets: [{ id: `s${id}`, reps: 5, weight, type: 'working' }] }] })
 const top = progress.topLiftChange([benchDay('1', now - 60 * DAY, 100), benchDay('2', now - 30 * DAY, 105), benchDay('3', now - DAY, 110)])
-check('top lift change', top.name === 'Bench Press' && top.pct === 10, JSON.stringify(top))
+check('top lift change', top.name === 'Bench Press - Flat' && top.pct === 10, JSON.stringify(top))
 check('one session is no change', progress.topLiftChange([benchDay('1', now - DAY, 100)]).pct === null)
 check('nothing logged', progress.topLiftChange([]) === null)
 

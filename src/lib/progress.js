@@ -1,7 +1,7 @@
 // Progress over time — the numbers the Progress page, its dashboard card and
 // the chat profile panel share. Pure, so scripts/test-chat.mjs can check it.
 import { liftE1rmSeries } from './workoutStats'
-import { exerciseIdForName, getExercise } from './exerciseLibrary'
+import { exerciseIdForName, getExercise, currentExerciseName } from './exerciseLibrary'
 
 // Logged lift names (cardio left out), most-trained first: how many sessions
 // each appears in, then the most recent.
@@ -11,7 +11,7 @@ export function liftsByUse(sessions = []) {
     const inSession = new Set()
     for (const ex of s.exercises || []) {
       if (ex.kind === 'cardio') continue
-      const name = (ex.name || '').trim()
+      const name = currentExerciseName(ex)
       const key = name.toLowerCase()
       if (!key || inSession.has(key)) continue
       inSession.add(key)
@@ -36,7 +36,7 @@ export function liftsSince(sessions = [], cutoff = 0) {
     if (s.date < cutoff) continue
     for (const ex of s.exercises || []) {
       if (ex.kind === 'cardio') continue
-      if ((ex.sets || []).some((x) => x.type !== 'warmup' && (loaded(x) || loaded(x.left) || loaded(x.right)))) out.add((ex.name || '').trim().toLowerCase())
+      if ((ex.sets || []).some((x) => x.type !== 'warmup' && (loaded(x) || loaded(x.left) || loaded(x.right)))) out.add(currentExerciseName(ex).toLowerCase())
     }
   }
   return out

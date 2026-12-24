@@ -5,7 +5,7 @@
 // data behind the graphs, and it'll move to the app untouched.
 
 import { EXERCISE_ID_ALIASES } from '../data/exerciseAliases'
-import { exerciseIdForName } from './exerciseLibrary'
+import { exerciseIdForName, currentExerciseName, getExercise } from './exerciseLibrary'
 import { filledIn } from './loggedExercises'
 import { loggedSettingsText } from './cardio'
 
@@ -287,14 +287,17 @@ export function estimatedOneRepMax(weight, reps) {
 export const canonicalExerciseId = (id) => (id ? EXERCISE_ID_ALIASES[id] || id : null)
 
 function normalizeExerciseTarget(target) {
-  if (typeof target === 'string') return { id: null, key: target.trim().toLowerCase() }
+  if (typeof target === 'string') return { id: canonicalExerciseId(exerciseIdForName(target)), key: target.trim().toLowerCase() }
   return { id: canonicalExerciseId(target?.id), key: (target?.name || '').trim().toLowerCase() }
 }
 
 function exerciseEntryMatches(ex, target) {
   if (target.id) {
     const entryId = canonicalExerciseId(ex.exerciseId || exerciseIdForName(ex.name))
-    if (entryId) return entryId === target.id
+    if (entryId === target.id) return true
+    // An id the library no longer knows says nothing; the name still might.
+    if (entryId && getExercise(entryId)) return false
+    if (entryId) return exerciseIdForName(ex.name) === target.id
   }
   return ex.name.trim().toLowerCase() === target.key
 }
@@ -782,8 +785,9 @@ export function loggedExerciseNames(sessions) {
   const done = new Set()
   for (const session of sessions) {
     for (const ex of session.exercises) {
-      const key = ex.name.trim().toLowerCase()
-      if (!seen.has(key)) seen.set(key, ex.name.trim())
+      const name = currentExerciseName(ex)
+      const key = name.toLowerCase()
+      if (!seen.has(key)) seen.set(key, name)
       if ((ex.sets || []).some(filledIn)) done.add(key)
     }
   }
