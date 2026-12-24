@@ -332,7 +332,7 @@ export default function InteractiveAnatomy({
         </div>
 
         {interactive && !onSelect && (
-          <p className="text-[12px] text-[var(--map-text)] mt-3 min-h-[1.2em] text-center" aria-live="polite">
+          <p className="text-[12px] text-[var(--map-text)] mt-3 h-[18px] leading-[18px] text-center" aria-live="polite">
             {active ? active.label : ' '}
           </p>
         )}
