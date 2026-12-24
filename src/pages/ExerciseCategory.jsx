@@ -27,10 +27,8 @@ function NotFound() {
 
 // The group's muscles, so you can hop between them; All is the whole group.
 // Hopping keeps the search and filters and replaces the history step: Back leaves
-// the group instead of replaying every muscle you tapped. `list` marks where the
-// exercises start: hop from down among them and you land on the next muscle's,
-// not back above its guide.
-function MuscleSwitch({ category, sub, total, list, itemClass = 'px-3 py-2 text-[13px]', className = '' }) {
+// the group instead of replaying every muscle you tapped. The screen never jumps.
+function MuscleSwitch({ category, sub, total, onHop, itemClass = 'px-3 py-2 text-[13px]', className = '' }) {
   const navigate = useNavigate()
   const { search } = useLocation()
   const options = [
@@ -38,8 +36,8 @@ function MuscleSwitch({ category, sub, total, list, itemClass = 'px-3 py-2 text-
     ...subcategoryTiles(category.slug).map((t) => ({ value: t.slug, label: t.short, count: t.count, words: `${t.name}, ${t.count}` })),
   ]
   function hop(v) {
-    const toList = list.current?.getBoundingClientRect().top < window.innerHeight / 2
-    navigate(`/exercises/group/${category.slug}${v ? `/${v}` : ''}${search}`, { replace: true, state: { keepScroll: true, toList } })
+    onHop?.()
+    navigate(`/exercises/group/${category.slug}${v ? `/${v}` : ''}${search}`, { replace: true, state: { keepScroll: true } })
   }
   return (
     <GlideSwitch
@@ -50,6 +48,24 @@ function MuscleSwitch({ category, sub, total, list, itemClass = 'px-3 py-2 text-
       itemClass={`${itemClass} whitespace-nowrap`}
       className={`flex-wrap w-fit max-w-full ${className}`}
     />
+  )
+}
+
+// The one after the last exercise, on a wider screen. The next muscle's list is
+// longer or shorter, so the page scrolls by the difference: the switch stays put
+// under the mouse.
+function EndSwitch(props) {
+  const box = useRef(null)
+  const held = useRef(null) // where it was on the screen when tapped
+  useLayoutEffect(() => {
+    if (held.current == null) return
+    window.scrollBy(0, box.current.getBoundingClientRect().top - held.current)
+    held.current = null
+  }, [props.sub])
+  return (
+    <div ref={box} className="max-sm:hidden mt-8">
+      <MuscleSwitch {...props} onHop={() => { held.current = box.current.getBoundingClientRect().top }} className="mx-auto" />
+    </div>
   )
 }
 
@@ -173,16 +189,6 @@ export default function ExerciseCategory() {
   const { show, gear, type } = filters
   const narrowed = query.trim().length > 0 || filters.any
   const mine = useMyExercises(`${cat}/${sub}|${show}|${gear}|${type}`)
-  // Hopped to another muscle from among the exercises (MuscleSwitch).
-  const list = useRef(null)
-  const { state } = useLocation()
-  const was = useRef(sub)
-  useLayoutEffect(() => {
-    if (was.current === sub) return
-    was.current = sub
-    if (state?.toList) list.current?.scrollIntoView()
-  }, [sub, state])
-
   const category = categoryBySlug(cat)
   if (!category) return <NotFound />
   const muscle = sub ? SUBCATEGORIES[sub] : null
@@ -191,11 +197,11 @@ export default function ExerciseCategory() {
   const all = categoryExercises(cat)
   const rows = muscle ? subcategoryExercises(sub) : all
   const { name } = muscle || category
-  const hops = { category, sub, total: all.length, list }
-  // Clear of the navbar and the search box floating under it.
-  const start = <div ref={list} className="scroll-mt-[calc(env(safe-area-inset-top,0px)_+_130px)]" />
+  const hops = { category, sub, total: all.length }
+  // Chrome scrolls by itself to follow a card that's in both lists; Safari doesn't.
+  // Off, so switching muscle leaves the page where it is in both.
   return (
-    <div className="pt-24 pb-[calc(4rem_+_var(--tabs-room,0px))] px-6">
+    <div className="pt-24 pb-[calc(4rem_+_var(--tabs-room,0px))] px-6 [overflow-anchor:none]">
       <div className="max-w-5xl mx-auto">
         <BackButton />
         <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }}>
@@ -205,21 +211,17 @@ export default function ExerciseCategory() {
           <HubSearch name={name} query={query} setQuery={setQuery} />
           <BankFilters filters={filters} rows={rows} canClear={narrowed} className="mt-3" />
           {narrowed ? (
-            <>
-              {start}
-              <Results name={name} rows={rows} query={query} filters={filters} mine={mine} />
-            </>
+            <Results name={name} rows={rows} query={query} filters={filters} mine={mine} />
           ) : (
             <>
               <MuscleGuide info={MUSCLE_INFO[sub || cat]} />
-              {start}
               <p className="text-text-light text-[12px] mb-4">
                 {category.subs && !muscle ? 'All ' : ''}{rows.length} {rows.length === 1 ? 'exercise' : 'exercises'}
               </p>
               <Exercises rows={rows} mine={mine} />
             </>
           )}
-          {category.subs && <MuscleSwitch {...hops} className="max-sm:hidden mt-8 mx-auto" />}
+          {category.subs && <EndSwitch {...hops} />}
         </motion.div>
         {category.subs && <BottomSwitch {...hops} />}
       </div>
