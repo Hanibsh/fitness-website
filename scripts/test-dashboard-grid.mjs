@@ -96,6 +96,26 @@ test('phone rows: the session card between two half cards never splits the pair'
   assert.deepEqual(layoutRows(l, (id) => id !== 'session')[0], ['goals', 'records'])
 })
 
+test('Recent PRs joined Personal records: a saved layout keeps the one that was on', () => {
+  const rest = defaultLayout().order.filter((id) => id !== 'records')
+  const saved = (hidden, more) => ({ order: ['recentPrs', ...rest, 'records'], hidden, ...more })
+  const last = (l) => l.order.at(-1) === 'records' && !l.order.includes('recentPrs')
+  const on = (l) => !l.hidden.includes('records')
+  const both = normalizeLayout(saved([]))
+  assert(last(both) && on(both))
+  assert(on(normalizeLayout(saved(['recentPrs']))))
+  assert(!on(normalizeLayout(saved(['recentPrs', 'records']))))
+  const recent = normalizeLayout(saved(['records'], {
+    sizes: { recentPrs: 2 },
+    places: [{ id: 'records', col: 0, space: 0 }, { id: 'recentPrs', col: 2, space: 40 }],
+  }))
+  assert(on(recent) && recent.order[0] === 'records')
+  assert.equal(recent.order.filter((id) => id === 'records').length, 1)
+  assert.equal(cardSize(recent, 'records'), 2)
+  assert.deepEqual(recent.places, [{ id: 'records', col: 2, space: 40 }])
+  assert.deepEqual(normalizeLayout(recent), recent)
+})
+
 // ---- Gaps ----------------------------------------------------------------------
 const xy = (spots) => Object.fromEntries([...spots].map(([id, c]) => [id, [c.col, c.y]]))
 // One column of three: a 0-200, b 224-724, c 748-848.

@@ -42,8 +42,7 @@ export const DASHBOARD_CARDS = [
   { id: 'stalled', label: 'Stalled lifts', sub: 'Which lifts are moving and which aren’t', defaultOn: false, size: 2 },
   { id: 'strength', label: 'Strength level', sub: 'Your lifts, Beginner to Elite', defaultOn: false, size: 2 },
   { id: 'goals', label: 'Goals', sub: 'Your targets', half: true },
-  { id: 'records', label: 'Personal records', sub: 'Your bests', half: true },
-  { id: 'recentPrs', label: 'Recent PRs', sub: 'Your latest records' },
+  { id: 'records', label: 'Personal records', sub: 'Your bests and latest records', half: true },
   { id: 'split', label: 'Split distribution', sub: 'Which sessions you do most' },
   { id: 'splitAge', label: 'Split progress', sub: 'Weeks on your current split', defaultOn: false },
   { id: 'lifetime', label: 'Lifetime statistics', sub: 'Everything you’ve logged', size: 3 },
@@ -63,12 +62,31 @@ export function dashboardCard(id) {
   return CARD_BY_ID.get(id) || null
 }
 
+// Recent PRs was a card of its own until it joined Personal records (2026-12-24).
+// In a layout saved before that, the merged card keeps the Personal records place;
+// if only Recent PRs was on, it takes over that card's place and size instead.
+function mergeRecentPrs(saved) {
+  const { order, hidden, sizes, places } = saved || {}
+  if (!Array.isArray(order) || !order.includes('recentPrs')) return saved
+  const off = Array.isArray(hidden) ? hidden : []
+  if (off.includes('recentPrs') || (order.includes('records') && !off.includes('records'))) return saved
+  const rename = (id) => (id === 'recentPrs' ? 'records' : id)
+  return {
+    ...saved,
+    order: order.filter((id) => id !== 'records').map(rename),
+    hidden: off.filter((id) => id !== 'records'),
+    sizes: { ...sizes, records: sizes?.recentPrs },
+    places: Array.isArray(places) ? places.filter((p) => p?.id !== 'records').map((p) => (p ? { ...p, id: rename(p.id) } : p)) : places,
+  }
+}
+
 // Any stored value in, a complete layout out: unknown ids dropped, duplicates
 // removed, and cards it has never seen (new in an update) slotted in right
 // after the card they follow in DASHBOARD_CARDS — beside their relatives
 // rather than at the bottom — switched on or off as the card itself defaults,
 // or as the card it was split from was.
-export function normalizeLayout(saved) {
+export function normalizeLayout(stored) {
+  const saved = mergeRecentPrs(stored)
   const order = []
   for (const id of Array.isArray(saved?.order) ? saved.order : []) {
     if (CARD_BY_ID.has(id) && !order.includes(id)) order.push(id)

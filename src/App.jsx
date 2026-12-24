@@ -47,6 +47,7 @@ const Messages = lazy(() => import('./pages/Messages'))
 const Progress = lazy(() => import('./pages/Progress'))
 const Cardio = lazy(() => import('./pages/Cardio'))
 const Weight = lazy(() => import('./pages/Weight'))
+const Records = lazy(() => import('./pages/Records'))
 const Community = lazy(() => import('./pages/Community'))
 // A coach's invite: open it, sign in, accept.
 const Join = lazy(() => import('./pages/Join'))
@@ -161,6 +162,7 @@ function App() {
         <Route path="/progress" element={<Progress />} />
         <Route path="/cardio" element={<Cardio />} />
         <Route path="/weight" element={<Weight />} />
+        <Route path="/records" element={<Records />} />
         <Route path="/community" element={<Community />} />
         <Route path="/friends" element={<Friends />} />
         <Route path="/friends/join/:code" element={<FriendJoin />} />

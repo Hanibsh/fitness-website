@@ -4,7 +4,7 @@ import { motion } from 'framer-motion'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import {
   Flame, TrendingUp, Trophy, Target, Activity, History,
-  ChevronRight, Award, CalendarDays, Plus, Pencil, MessageCircle, ArrowRight, Crosshair,
+  ChevronRight, CalendarDays, Plus, Pencil, MessageCircle, ArrowRight, Crosshair,
   BatteryCharging, Lightbulb, CalendarRange, HelpCircle, Trash2, PlayCircle, Wand2, X, Sparkles, Bandage,
   SlidersHorizontal, ArrowLeftRight, Info, LayoutGrid,
 } from 'lucide-react'
@@ -33,7 +33,7 @@ import {
 import BlockModal from '../components/BlockModal'
 import NewWorkoutModal from '../components/NewWorkoutModal'
 import { saveProfile } from '../lib/profile'
-import { loggedExerciseNames, LATERALITY_LABELS } from '../lib/workoutStats'
+import { loggedExerciseNames } from '../lib/workoutStats'
 import {
   heroSummary, monthStats, lifetimeStats, personalRecords, recentPRs,
   splitDistribution, thisDayInHistory, formatDuration, daysAgoLabel,
@@ -73,6 +73,7 @@ import ExerciseProgress from '../components/ExerciseProgress'
 import ExerciseSelect from '../components/ExerciseSelect'
 import BodyweightTracker from '../components/BodyweightTracker'
 import SeeAllLink from '../components/SeeAllLink'
+import RecordRow from '../components/RecordRow'
 import { useStoredState } from '../lib/useStoredState'
 import { currentExerciseName } from '../lib/exerciseLibrary'
 import GoalsModal from '../components/GoalsModal'
@@ -670,7 +671,7 @@ export default function Dashboard() {
       monthMuscles: monthMuscleSets(sessions, now.getFullYear(), now.getMonth()),
       lifetime: lifetimeStats(sessions, unit),
       records: personalRecords(sessions, unit),
-      prs: recentPRs(sessions, unit, 6),
+      prs: recentPRs(sessions, unit, 3),
       split: splitDistribution(sessions),
       throwback: thisDayInHistory(sessions, unit),
     }
@@ -1441,42 +1442,22 @@ export default function Dashboard() {
         </div>
       </Card>
     ),
-    // SECTION 8 — PERSONAL RECORDS (half)
+    // SECTION 8 — PERSONAL RECORDS (half): two bests and the latest three; the
+    // rest is on /records.
     records: (
       <Card>
-        <SectionHeading icon={Trophy}>Personal records</SectionHeading>
+        <SectionHeading icon={Trophy} right={<SeeAllLink to="/records" />}>Personal records</SectionHeading>
         <div className="grid grid-cols-2 gap-2.5">
-          <MiniStat label="Best weight" value={records.bestWeight.value ? `${fmtNum(records.bestWeight.value)} ${unit}` : '—'} />
-          <MiniStat label="Best est. 1RM" value={records.bestE1rm.value ? `${fmtNum(records.bestE1rm.value)} ${unit}` : '—'} />
-          <MiniStat label="Best reps" value={records.bestReps.value || '—'} />
-          <MiniStat label="Sessions" value={fmtNum(records.sessions)} />
-          <div className="col-span-2">
-            <MiniStat label="Lifetime volume" value={`${fmtNum(records.lifetimeVolume)} ${unit}`} />
-          </div>
+          <MiniStat label="Best weight" value={records.bestWeight.value ? `${fmtNum(records.bestWeight.value)} ${unit}` : '—'} sub={records.bestWeight.name} />
+          <MiniStat label="Best est. 1RM" value={records.bestE1rm.value ? `${fmtNum(records.bestE1rm.value)} ${unit}` : '—'} sub={records.bestE1rm.name} />
         </div>
+        {prs.length > 0 && (
+          <div className="space-y-2.5 mt-2.5">
+            {prs.map((pr, i) => <RecordRow key={i} pr={pr} unit={unit} />)}
+          </div>
+        )}
       </Card>
     ),
-    // SECTION 9 — RECENT PRs
-    recentPrs: prs.length > 0 ? (
-      <Card>
-        <SectionHeading icon={Award}>Recent personal records</SectionHeading>
-        <div className="space-y-2.5">
-          {prs.map((pr, i) => (
-            <div key={i} className="flex items-center justify-between border border-border bg-cream px-4 py-2.5">
-              <div className="min-w-0">
-                <p className="text-[13px] font-medium text-text-primary break-words">{pr.name}</p>
-                <p className="text-[11px] text-text-muted">
-                  {relativeDay(pr.date)} · est. 1RM{pr.laterality ? ` · ${LATERALITY_LABELS[pr.laterality]}` : ''}
-                </p>
-              </div>
-              <p className="text-[13px] font-medium text-text-primary shrink-0 ml-3">
-                {fmtNum(pr.from)} <span className="text-text-light">→</span> {fmtNum(pr.to)} {unit}
-              </p>
-            </div>
-          ))}
-        </div>
-      </Card>
-    ) : null,
     // SECTION 10 — SPLIT DISTRIBUTION
     split: (
       <Card>

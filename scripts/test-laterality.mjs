@@ -101,6 +101,19 @@ const kinds = (prs) => prs.map((p) => p.kind).sort().join(',')
   check('...but is still lifetime volume', best.volume === 20 * 30 + 100 * 8)
 }
 
+// ---- The records page -----------------------------------------------------------
+{
+  const log = [day(3, [bi(100, 5), bi(60, 20), bi(200, 1, { type: 'warmup' })]), day(2, [uni(50, 12)]), day(1, [bi(102.5, 3)], 'Bench Press')]
+  const rows = dash.liftRecords(log)
+  const [two, one] = ['bilateral', 'unilateral'].map((l) => rows.find((r) => r.laterality === l))
+  check('each type has its own bests, warm-ups left out', two.weight === 100 && two.reps === 20 && one.weight === 50 && one.reps === 12, JSON.stringify(rows))
+  check('a lift done one way has no label', rows.length === 3 && rows.filter((r) => r.laterality === null).length === 1)
+  check('strongest first', rows.every((r, i) => !i || rows[i - 1].e1rm >= r.e1rm))
+  check('102.5 kg stays 102.5', dash.personalRecords(log).bestWeight.value === 102.5)
+  const small = dash.recentPRs([day(2, [bi(60, 8)]), day(1, [bi(60.2, 8)])], 'kg', 1)[0]
+  check('a small step still shows a difference', small.to > small.from, JSON.stringify(small))
+}
+
 // ---- Charts ---------------------------------------------------------------------
 {
   const log = [day(3, [bi(100)]), day(2, [uni(90)]), day(1, [bi(102)])]

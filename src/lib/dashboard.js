@@ -423,18 +423,54 @@ export function personalRecords(sessions, unit = 'kg') {
   let bestE1rm = { value: 0 }
   let bestReps = { value: 0 }
   for (const b of bests) {
-    if (b.weight > bestWeight.value) bestWeight = { value: Math.round(b.weight), name: b.name }
-    if (b.e1rm > bestE1rm.value) bestE1rm = { value: Math.round(b.e1rm), name: b.name }
+    if (b.weight > bestWeight.value) bestWeight = { value: b.weight, name: b.name }
+    if (b.e1rm > bestE1rm.value) bestE1rm = { value: b.e1rm, name: b.name }
     if (b.reps > bestReps.value) bestReps = { value: b.reps, name: b.name }
   }
-  const lifetimeVolume = bests.reduce((a, b) => a + b.volume, 0)
   return {
-    bestWeight,
-    bestE1rm,
+    bestWeight: { ...bestWeight, value: oneDecimal(bestWeight.value) },
+    bestE1rm: { ...bestE1rm, value: Math.round(bestE1rm.value) },
     bestReps,
-    lifetimeVolume: Math.round(lifetimeVolume),
-    sessions: sessions.length,
   }
+}
+
+const oneDecimal = (n) => Math.round(n * 10) / 10
+
+// Each lift's own bests, strongest first. A lift logged both ways gets a row per
+// type, the way recentPRs keeps them apart; `laterality` is null otherwise.
+export function liftRecords(sessions, unit = 'kg') {
+  const lifts = new Map() // name -> { type -> bests }
+  for (const s of sessions) {
+    const from = s.unit || 'kg'
+    for (const ex of s.exercises) {
+      if (isCardio(ex)) continue
+      const name = currentExerciseName(ex)
+      const key = name.toLowerCase()
+      for (const set of ex.sets) {
+        if (set.type === 'warmup') continue
+        const laterality = setLaterality(set)
+        for (const side of sides(set)) {
+          const reps = Number(side.reps) || 0
+          if (reps < 1) continue
+          if (!lifts.has(key)) lifts.set(key, { name, types: {} })
+          const { types } = lifts.get(key)
+          const best = (types[laterality] ||= { weight: 0, e1rm: 0, reps: 0 })
+          const w = convertWeight(Number(side.weight) || 0, from, unit)
+          best.weight = Math.max(best.weight, w)
+          best.reps = Math.max(best.reps, reps)
+          best.e1rm = Math.max(best.e1rm, estimatedOneRepMax(w, reps) || 0)
+        }
+      }
+    }
+  }
+  const rows = []
+  for (const { name, types } of lifts.values()) {
+    const logged = LATERALITIES.filter((l) => types[l])
+    for (const l of logged) rows.push({ name, laterality: logged.length === 2 ? l : null, ...types[l] })
+  }
+  return rows
+    .sort((a, b) => b.e1rm - a.e1rm || b.reps - a.reps || a.name.localeCompare(b.name))
+    .map((r) => ({ ...r, weight: oneDecimal(r.weight), e1rm: Math.round(r.e1rm) }))
 }
 
 // Count exercises that hit a new best estimated-1RM within a date range,
@@ -476,7 +512,11 @@ export function recentPRs(sessions, unit = 'kg', limit = 6) {
         const slot = `${key}|${laterality}`
         const prev = best.get(slot) || 0
         if (top[laterality] > prev + 0.01) {
-          if (prev > 0) prs.push({ key, name, from: Math.round(prev), to: Math.round(top[laterality]), date: s.date, laterality })
+          if (prev > 0) {
+            // A small step keeps its decimal, so it never reads "76 → 76".
+            const round = Math.round(prev) === Math.round(top[laterality]) ? oneDecimal : Math.round
+            prs.push({ key, name, from: round(prev), to: round(top[laterality]), date: s.date, laterality })
+          }
           best.set(slot, top[laterality])
         }
       }
