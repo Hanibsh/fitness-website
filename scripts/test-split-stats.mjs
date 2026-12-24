@@ -84,6 +84,12 @@ check('A sessions from before C existed stay with A', !by.get('C')?.some((s) => 
 check('a session with no split link counts for none', ![...by.values()].flat().some((s) => s.id === 'loose'))
 check('sessions come out oldest first', by.get('A').every((s, i, a) => !i || a[i - 1].date <= s.date))
 
+const counts = (p, list) => S.splitDayCounts(p, list).map((d) => `${d.label} ${d.value}`).join()
+check('times done: training days only, in split order', counts(B, all) === 'Upper 1,Lower 1', counts(B, all))
+check('times done: a copy leaves out what came before it', counts(C, all) === 'Upper 2,Lower 0', counts(C, all))
+check('times done: sessions naming another split don\'t count', counts(A, [cExplicit]) === 'Upper 0,Lower 0', counts(A, [cExplicit]))
+check('times done: nothing logged is all zeros', counts(A, []) === 'Upper 0,Lower 0')
+
 const weighIns = [
   { date: T0, weight: 80, unit: 'kg' },
   { date: T0 + 21 * DAY, weight: 81.5, unit: 'kg' },

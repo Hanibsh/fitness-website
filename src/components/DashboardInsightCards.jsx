@@ -1,6 +1,6 @@
 import { useMemo } from 'react'
 import { Link } from 'react-router-dom'
-import { CalendarCheck, Gauge, Medal, Zap, Timer, HeartPulse, Bandage, Utensils, Clock, Hourglass, TrendingUp } from 'lucide-react'
+import { CalendarCheck, Gauge, Medal, Zap, Timer, HeartPulse, Bandage, Utensils, Clock, TrendingUp } from 'lucide-react'
 import Card from './Card'
 import SectionHeading from './SectionHeading'
 import SeeAllLink from './SeeAllLink'
@@ -20,7 +20,6 @@ import { countsAll, goalViews } from '../lib/cardioGoal'
 import { recentPRs } from '../lib/dashboard'
 import { topLiftChange } from '../lib/progress'
 import { bodyFatTrend } from '../lib/weeklyLog'
-import { SPLIT_REFRESH_WEEKS } from '../lib/generatorConfig'
 
 // The dashboard's optional cards — all switched off until someone turns them on
 // in their profile (lib/dashboardLayout.js). The numbers come from
@@ -367,47 +366,6 @@ export function TrainingTimeCard({ sessions, now }) {
               </div>
             ))}
           </div>
-        </>
-      )}
-    </Card>
-  )
-}
-
-// ---- Split progress --------------------------------------------------------------------
-// A generated split is built to run SPLIT_REFRESH_WEEKS; one made by hand has
-// no shelf life, so it only counts the weeks.
-export function SplitProgressCard({ program, now }) {
-  const created = program?.createdAt
-  const known = Number.isFinite(created)
-  const week = known ? Math.floor((now - created) / (7 * 86400000)) + 1 : null
-  const shelf = program?.settings ? SPLIT_REFRESH_WEEKS : null
-  return (
-    <Card>
-      <SectionHeading icon={Hourglass}>Split progress</SectionHeading>
-      {!program ? (
-        empty('No active split.', { to: '/programs', label: 'Programs' })
-      ) : !known ? (
-        empty(`${program.name || 'Your split'} — start date unknown.`)
-      ) : (
-        <>
-          <p className="text-[13px] text-text-primary font-medium break-words">{program.name || 'Your split'}</p>
-          <p className="text-[12px] text-text-muted mb-3">
-            Week {week}
-            {shelf ? (week > shelf ? ` · built for ${shelf} weeks` : ` of ${shelf}`) : ''}
-          </p>
-          {shelf && (
-            <div className="w-full h-2 bg-cream border border-border overflow-hidden mb-3">
-              <div className="h-full bg-text-primary" style={{ width: `${Math.min(100, (100 * week) / shelf)}%` }} />
-            </div>
-          )}
-          {shelf && week > shelf && (
-            <p className="text-[12px] text-text-muted">
-              Time for a new emphasis.{' '}
-              <Link to="/split/generate" className="text-text-secondary underline hover:text-text-primary">
-                Build a new split
-              </Link>
-            </p>
-          )}
         </>
       )}
     </Card>

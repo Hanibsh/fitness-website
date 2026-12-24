@@ -28,7 +28,7 @@ import SmallSession from '../components/SmallSession'
 import { usePlanPerson } from '../lib/profilePrefill'
 import {
   AdherenceCard, StalledLiftsCard, StrengthLevelCard, EffortCard, RestTimesCard, CardioCard, ProgressSummaryCard,
-  InjuriesCard, DailyTargetsCard, TrainingTimeCard, SplitProgressCard,
+  InjuriesCard, DailyTargetsCard, TrainingTimeCard,
 } from '../components/DashboardInsightCards'
 import BlockModal from '../components/BlockModal'
 import NewWorkoutModal from '../components/NewWorkoutModal'
@@ -36,10 +36,11 @@ import { saveProfile } from '../lib/profile'
 import { loggedExerciseNames } from '../lib/workoutStats'
 import {
   heroSummary, monthStats, lifetimeStats, personalRecords, recentPRs,
-  splitDistribution, thisDayInHistory, formatDuration, daysAgoLabel,
+  thisDayInHistory, formatDuration, daysAgoLabel,
   exerciseBests, blockSummary, monthMuscleSets,
 } from '../lib/dashboard'
 import MuscleDonut from '../components/MuscleDonut'
+import SplitCard from '../components/SplitCard'
 import { effectiveWeeklyVolume, muscleRecovery, formatReadyIn } from '../lib/engine'
 import { muscleHref } from '../data/muscleInfo'
 import { adviseTraining } from '../lib/advisor'
@@ -129,22 +130,6 @@ function fullDate(ts) {
 // ---- Small presentational pieces ------------------------------------------
 // Card, SectionHeading and MiniStat moved to ../components: this file,
 // CalendarPage and Injuries each carried byte-identical copies.
-
-// Horizontal bar row used for muscle volume and distribution.
-function Bar({ label, value, max, suffix }) {
-  const pct = max > 0 ? Math.round((value / max) * 100) : 0
-  return (
-    <div>
-      <div className="flex justify-between text-[12px] mb-1">
-        <span className="text-text-secondary">{label}</span>
-        <span className="text-text-muted">{value}{suffix}</span>
-      </div>
-      <div className="w-full h-2 bg-cream border border-border overflow-hidden">
-        <div className="h-full bg-text-primary transition-all" style={{ width: `${pct}%` }} />
-      </div>
-    </div>
-  )
-}
 
 // A card's one-line note. NoteButton beside the title shows and hides it
 // (remembered on this device): one button, so the × is right where the ⓘ was.
@@ -672,7 +657,6 @@ export default function Dashboard() {
       lifetime: lifetimeStats(sessions, unit),
       records: personalRecords(sessions, unit),
       prs: recentPRs(sessions, unit, 3),
-      split: splitDistribution(sessions),
       throwback: thisDayInHistory(sessions, unit),
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -827,7 +811,7 @@ export default function Dashboard() {
     )
   }
 
-  const { hero, month, prevMonthVolume, monthMuscles, lifetime, records, prs, split, throwback } = stats
+  const { hero, month, prevMonthVolume, monthMuscles, lifetime, records, prs, throwback } = stats
   // "+12% vs last month" under the Volume tile — only when both months have
   // volume, so a first month or an empty one doesn't show a misleading ±100%.
   const volumeDelta = prevMonthVolume > 0 && month.volume > 0 ? Math.round(((month.volume - prevMonthVolume) / prevMonthVolume) * 100) : null
@@ -898,7 +882,6 @@ export default function Dashboard() {
   const block = blockSummary(sessions, active, unit)
   const pastBlocks = sortedBlocks(blocks).filter((b) => b.id !== active?.id)
   const maxBlockMuscle = block ? Math.max(1, ...block.perMuscle.map((p) => p.sets)) : 1
-  const maxSplit = Math.max(1, ...split.map((s) => s.value))
   const nextMilestone = records.bestE1rm.value ? Math.ceil((records.bestE1rm.value + 1) / 5) * 5 : 0
 
   // Start, continue or log cardio: a card on a PC, a fixed row above the cards
@@ -1458,21 +1441,8 @@ export default function Dashboard() {
         )}
       </Card>
     ),
-    // SECTION 10 — SPLIT DISTRIBUTION
-    split: (
-      <Card>
-        <SectionHeading icon={Activity}>Split distribution</SectionHeading>
-        {split.length === 0 ? (
-          <p className="text-[13px] text-text-muted">Name your sessions (Push, Pull, Legs…) to see this.</p>
-        ) : (
-          <div className="space-y-3">
-            {split.map((s) => (
-              <Bar key={s.label} label={s.label} value={s.value} max={maxSplit} suffix="" />
-            ))}
-          </div>
-        )}
-      </Card>
-    ),
+    // SECTION 10 — YOUR SPLIT
+    split: <SplitCard program={program} sessions={sessions} now={nowTs} />,
     // SECTION 11 — LIFETIME STATISTICS
     lifetime: (
       <Card>
@@ -1533,7 +1503,6 @@ export default function Dashboard() {
     injuries: <InjuriesCard injuries={injuries} now={nowTs} />,
     targets: <DailyTargetsCard sessions={sessions} now={nowTs} />,
     time: <TrainingTimeCard sessions={sessions} now={nowTs} />,
-    splitAge: <SplitProgressCard program={program} now={nowTs} />,
     friends: <FriendsCard sessions={sessions} />,
     photos: <PhotosCard size={cardSize(layout, 'photos')} pc={pc} fill={besidePhotos} />,
   }

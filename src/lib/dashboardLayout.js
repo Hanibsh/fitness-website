@@ -43,8 +43,7 @@ export const DASHBOARD_CARDS = [
   { id: 'strength', label: 'Strength level', sub: 'Your lifts, Beginner to Elite', defaultOn: false, size: 2 },
   { id: 'goals', label: 'Goals', sub: 'Your targets', half: true },
   { id: 'records', label: 'Personal records', sub: 'Your bests and latest records', half: true },
-  { id: 'split', label: 'Split distribution', sub: 'Which sessions you do most' },
-  { id: 'splitAge', label: 'Split progress', sub: 'Weeks on your current split', defaultOn: false },
+  { id: 'split', label: 'Your split', sub: 'Weeks on it, and how often you’ve done each day' },
   { id: 'lifetime', label: 'Lifetime statistics', sub: 'Everything you’ve logged', size: 3 },
   { id: 'time', label: 'Training time', sub: 'Hours a week and session length', defaultOn: false },
   { id: 'cardio', label: 'Cardio', sub: 'This week and your goal', defaultOn: false },
@@ -80,13 +79,30 @@ function mergeRecentPrs(saved) {
   }
 }
 
+// Card `from` became part of card `to`. A layout saved with both: the one card is on
+// if either was, and when only `from` was, it takes that card's spot and size.
+function foldCard(saved, from, to) {
+  if (!Array.isArray(saved?.order) || !saved.order.includes(from)) return saved
+  const off = Array.isArray(saved.hidden) ? saved.hidden : []
+  if (off.includes(from) || !off.includes(to)) return saved
+  const swap = (id) => (id === from ? to : id)
+  const { [to]: _old, [from]: size, ...sizes } = saved.sizes || {}
+  return {
+    ...saved,
+    order: saved.order.filter((id) => id !== to).map(swap),
+    hidden: off.filter((id) => id !== to),
+    sizes: size ? { ...sizes, [to]: size } : sizes,
+    ...(Array.isArray(saved.places) ? { places: saved.places.filter((p) => p?.id !== to).map((p) => (p ? { ...p, id: swap(p.id) } : p)) } : {}),
+  }
+}
+
 // Any stored value in, a complete layout out: unknown ids dropped, duplicates
 // removed, and cards it has never seen (new in an update) slotted in right
 // after the card they follow in DASHBOARD_CARDS — beside their relatives
 // rather than at the bottom — switched on or off as the card itself defaults,
 // or as the card it was split from was.
 export function normalizeLayout(stored) {
-  const saved = mergeRecentPrs(stored)
+  const saved = foldCard(mergeRecentPrs(stored), 'splitAge', 'split')
   const order = []
   for (const id of Array.isArray(saved?.order) ? saved.order : []) {
     if (CARD_BY_ID.has(id) && !order.includes(id)) order.push(id)

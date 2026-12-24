@@ -91,6 +91,23 @@ export function sessionDayId(program, session) {
   return best ? shownDay(program, program.days.find((d) => d.id === best[0])).id : null
 }
 
+// How often each training day of a split has been done since it was made, in the
+// split's own order, never-done days included. The active split is all the
+// dashboard has loaded, so sessions that name another split, or are older than
+// this one, are left out here rather than matched to a copy of it.
+export function splitDayCounts(program, sessions = []) {
+  const from = Number.isFinite(program?.createdAt) ? startOfDay(program.createdAt) : -Infinity
+  const own = sessions.filter((s) => s.date >= from && !(s.exercises || []).some((ex) => ex.programId && ex.programId !== program.id))
+  const done = new Map()
+  for (const s of sessionsBySplit(own, [program]).get(program.id) || []) {
+    const id = sessionDayId(program, s)
+    if (id) done.set(id, (done.get(id) || 0) + 1)
+  }
+  return shownDays(program)
+    .filter((d) => d.kind !== 'rest')
+    .map((d) => ({ id: d.id, label: d.name || 'Workout', value: done.get(d.id) || 0 }))
+}
+
 // ---- Its lifts, for Compare ---------------------------------------------------
 
 // The order the muscle choices come in (planStats mainMuscleGroup's values).

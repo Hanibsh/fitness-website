@@ -83,6 +83,21 @@ test('phone: photos that are switched on always sit beside the session card, wha
   assert(!photosBesideSession(defaultLayout()))
   assert(photosBesideSession(resizeCard(on, 'photos', 2)))
 })
+test('Split progress folded into Your split: on if either was, in that card\'s spot', () => {
+  const order = [...defaultLayout().order, 'splitAge']
+  const old = (hidden, more = {}) => normalizeLayout({ order, hidden, ...more })
+  const only = old(['split'], { sizes: { splitAge: 2 }, places: [{ id: 'split', col: 0, space: 0 }, { id: 'splitAge', col: 2, space: 40 }] })
+  assert(!only.hidden.includes('split') && !only.order.includes('splitAge'))
+  assert.equal(only.order.at(-1), 'split')
+  assert.equal(cardSize(only, 'split'), 2)
+  assert.deepEqual(only.places, [{ id: 'split', col: 2, space: 40 }])
+  assert.deepEqual(normalizeLayout(only), only)
+  for (const hidden of [[], ['splitAge']]) {
+    assert(!old(hidden).hidden.includes('split'))
+    assert.equal(old(hidden).order.indexOf('split'), order.indexOf('split'))
+  }
+  assert(old(['split', 'splitAge']).hidden.includes('split'))
+})
 test('moving a card leaves the switched-off ones in place', () => {
   const l = defaultLayout()
   const ids = shownCards(l)
