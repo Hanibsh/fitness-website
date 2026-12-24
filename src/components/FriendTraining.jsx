@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { useStoredState } from '../lib/useStoredState'
 import { ChevronDown } from 'lucide-react'
 import GlideSwitch from './GlideSwitch'
 import ShowMore from './ShowMore'
@@ -18,7 +19,7 @@ const PARTS = [
 
 export default function FriendTraining({ friend, unit }) {
   const parts = PARTS.filter((p) => friend.their_shares.includes(p.value))
-  const [picked, setPicked] = useState(null)
+  const [picked, setPicked] = useStoredState('leon_friend_tab', null)
   if (!parts.length) {
     return friend.their_shares.length ? null : (
       <p className="bg-white border border-border p-5 text-[13px] text-text-muted">{friendName(friend)} isn’t sharing anything with you yet.</p>

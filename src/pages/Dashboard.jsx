@@ -450,8 +450,9 @@ export default function Dashboard() {
   const [blockModal, setBlockModal] = useState(null) // { block } | null; block null = new
   const [expandedMuscle, setExpandedMuscle] = useState(null) // weekly-volume drill-down
   const [expandedRecovery, setExpandedRecovery] = useState(null) // recovery drill-down
-  const [volumeRangeDays, setVolumeRangeDays] = useState(7) // weekly-volume window: 7/30/90
-  // Each card's note can be hidden and its rows sorted; this device remembers both.
+  // Each card's note can be hidden, its rows sorted and its window picked; this
+  // device remembers all of it.
+  const [volumeRangeDays, setVolumeRangeDays] = useStoredState('leon_range_volume', 7, VOLUME_RANGES.map((r) => r.days))
   const [volumeNote, setVolumeNote] = useStoredState('leon_note_volume', true)
   const [volumeSort, setVolumeSort] = useStoredState('leon_sort_volume', 'least')
   const [recoveryNote, setRecoveryNote] = useStoredState('leon_note_recovery', true)
@@ -687,10 +688,9 @@ export default function Dashboard() {
     }
     return 'strength'
   }
-  const [selectedExercise, setSelectedExercise] = useState('')
-  useEffect(() => {
-    if (exerciseNames.length && !exerciseNames.includes(selectedExercise)) setSelectedExercise(exerciseNames[0])
-  }, [exerciseNames, selectedExercise])
+  // The lift picked last, while it's in the log (which can load after the page).
+  const [pickedExercise, setSelectedExercise] = useStoredState('leon_exercise_lift', '')
+  const selectedExercise = exerciseNames.includes(pickedExercise) ? pickedExercise : exerciseNames[0] || ''
 
   const emailName = (user?.email ? user.email.split('@')[0] : 'there').replace(/[.\-_]/g, ' ')
   const displayName = nickname.trim() || emailName

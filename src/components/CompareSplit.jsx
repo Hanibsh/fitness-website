@@ -77,8 +77,9 @@ function startingSlots(lines, bodyIds) {
   return Array.from({ length: MAX_LINES }, (_, i) => [...ids, ...bodyIds][i] || null)
 }
 
-// `run`: the split on show, one of `splits`. `view`: { day, muscle, measure },
-// changed through `onView`. `overlay`: one graph, or a strip per line.
+// `run`: the split on show, one of `splits`. `view`: { day, muscle, measure,
+// picks }, changed through `onView` and remembered by CompareChart. `picks`: the
+// lines switched on by hand, { filter, slots }, for one day and muscle. `overlay`: one graph, or a strip per line.
 export default function CompareSplit({ run, splits, view, onView, onPick, onClose, bodyweight, weekly, unit, overlay }) {
   const [switching, setSwitching] = useState(false)
   const [allChips, setAllChips] = useState(false)
@@ -115,16 +116,19 @@ export default function CompareSplit({ run, splits, view, onView, onPick, onClos
   const known = useMemo(() => new Map([...lifts, ...body].map((l) => [l.id, l])), [lifts, body])
 
   const filter = `${found.dayId}|${found.muscle}`
-  const [picks, setPicks] = useState(() => ({ filter, slots: startingSlots(lifts, []) }))
-  let stored = picks.slots
-  if (picks.filter !== filter) {
-    stored = startingSlots(lifts, picks.slots.filter((id) => id && body.some((m) => m.id === id)))
-    setPicks({ filter, slots: stored })
-    setAllChips(false)
-  }
+  // Another day or muscle starts over with its own lifts; body lines stay on.
+  const stored = useMemo(() => {
+    const slots = Array.isArray(view.picks?.slots) ? view.picks.slots : []
+    if (slots.length === MAX_LINES && view.picks.filter === filter) return slots
+    return startingSlots(lifts, slots.filter((id) => id && body.some((m) => m.id === id)))
+  }, [view.picks, filter, lifts, body])
   // A lift with no number for this measure steps aside until it has one.
   const slots = useMemo(() => stored.map((id) => (known.has(id) ? id : null)), [stored, known])
-  const setSlots = (next) => setPicks({ filter, slots: next })
+  const setSlots = (next) => onView({ picks: { filter, slots: next } })
+  const show = (patch) => {
+    setAllChips(false)
+    onView(patch)
+  }
 
   const picked = useMemo(() => slots.map((id, slot) => id && { ...known.get(id), slot }).filter(Boolean), [slots, known])
   const chart = useMemo(() => compareLines(picked, { overlay, perLine: true }), [picked, overlay])
@@ -180,8 +184,8 @@ export default function CompareSplit({ run, splits, view, onView, onPick, onClos
         />
       )}
 
-      <Choices label="Day" options={found.days.map((d) => ({ value: d.id, label: d.name }))} value={found.dayId} onChange={(day) => onView({ day })} />
-      <Choices label="Muscle" options={found.muscles.map((m) => ({ value: m, label: m }))} value={found.muscle} onChange={(muscle) => onView({ muscle })} />
+      <Choices label="Day" options={found.days.map((d) => ({ value: d.id, label: d.name }))} value={found.dayId} onChange={(day) => show({ day })} />
+      <Choices label="Muscle" options={found.muscles.map((m) => ({ value: m, label: m }))} value={found.muscle} onChange={(muscle) => show({ muscle })} />
       <GlideSwitch options={MEASURES} value={measure} onChange={(m) => onView({ measure: m })} label="Measure" itemClass="flex-1 px-3 py-1.5 text-[12px]" className="mt-3 mb-3 max-w-[220px]" />
 
       <div className="flex flex-wrap gap-1.5 mb-3">

@@ -1,4 +1,5 @@
 import { useState, useEffect, useMemo } from 'react'
+import { useStoredState } from '../lib/useStoredState'
 import GlideSwitch from '../components/GlideSwitch'
 import { motion } from 'framer-motion'
 import { Link, useNavigate } from 'react-router-dom'
@@ -74,7 +75,7 @@ export default function CalendarPage() {
   // in; flips off (→ local) the first time a remote call fails, e.g. the
   // migration hasn't been run yet.
   const [remoteAnnotationsOk, setRemoteAnnotationsOk] = useState(!!user)
-  const [rangeDays, setRangeDays] = useState(30)
+  const [rangeDays, setRangeDays] = useStoredState('leon_range_calendar', 30, SUMMARY_RANGES.map((r) => r.days))
   const [reasonDraft, setReasonDraft] = useState(null)
   const [noteDraft, setNoteDraft] = useState('')
   const [saving, setSaving] = useState(false)

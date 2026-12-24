@@ -1,4 +1,5 @@
 import { useState, useMemo } from 'react'
+import { useStoredState } from '../lib/useStoredState'
 import GlideSwitch from '../components/GlideSwitch'
 import { motion } from 'framer-motion'
 import { Link, useNavigate, useOutletContext } from 'react-router-dom'
@@ -31,7 +32,7 @@ const WEEKS_PER_MONTH = 365.25 / 12 / 7
 // never read as a literal one. Month values are whole sets; a tenth of a set a
 // month is noise.
 function SplitVolumeDonut({ program, isWeekly }) {
-  const [range, setRange] = useState('week')
+  const [range, setRange] = useStoredState('leon_range_split_volume', 'week', ['week', 'month'])
   const week = donutRows(splitWeekMuscles(program, { weekly: isWeekly }))
   if (!week.length) return null
   const items =

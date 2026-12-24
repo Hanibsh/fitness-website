@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useMemo, useState } from 'react'
+import { useStoredState } from '../lib/useStoredState'
 import GlideSwitch from '../components/GlideSwitch'
 import { useOutletContext, useParams, useSearchParams } from 'react-router-dom'
 import { BarChart3, BatteryCharging, TrendingUp, Bandage, ChevronRight, History, MessageCircle } from 'lucide-react'
@@ -112,7 +113,7 @@ function Overview({ clientId, data }) {
       <ClientTrainingSummary clientId={clientId} data={data} loading={false} hideOpen />
       <BodyweightTracker entries={bodyweight} unit={unit} />
       {program && <AdherenceCard sessions={sessions} annotations={annotations} program={program} now={now} />}
-      <LiftProgress sessions={sessions} unit={unit} />
+      <LiftProgress key={clientId} clientId={clientId} sessions={sessions} unit={unit} />
       <StalledLiftsCard sessions={sessions} unit={unit} now={now} />
       <MuscleVolume sessions={sessions} now={now} />
       <Recovery sessions={sessions} now={now} />
@@ -126,12 +127,11 @@ function Overview({ clientId, data }) {
   )
 }
 
-function LiftProgress({ sessions, unit }) {
+function LiftProgress({ clientId, sessions, unit }) {
   const names = useMemo(() => loggedExerciseNames(sessions), [sessions])
-  const [selected, setSelected] = useState('')
-  useEffect(() => {
-    if (names.length && !names.includes(selected)) setSelected(names[0])
-  }, [names, selected])
+  // Remembered per client.
+  const [picked, setSelected] = useStoredState(`leon_exercise_lift:${clientId}`, '')
+  const selected = names.includes(picked) ? picked : names[0] || ''
   const kind = useMemo(() => {
     for (const s of [...sessions].sort((a, b) => b.date - a.date)) {
       const ex = s.exercises.find((e) => e.name.trim().toLowerCase() === selected.trim().toLowerCase())

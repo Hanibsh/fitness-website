@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react'
+import { useStoredState } from '../lib/useStoredState'
 import GlideSwitch from './GlideSwitch'
 import { Link } from 'react-router-dom'
 import { ArrowLeft, ChevronRight, Play } from 'lucide-react'
@@ -152,7 +153,7 @@ function MediaTab({ media, onOpen }) {
 //            loading, program, programs, annotations, splitPath, checkins, checkinsPath }
 //   media: [{ id, type, url, date }], newest first (from the chat)
 export default function ChatProfile({ name, about, media, onClose }) {
-  const [tab, setTab] = useState('progress')
+  const [tab, setTab] = useStoredState('leon_chat_profile_tab', 'progress', TABS.map((t) => t.value))
   const [viewing, setViewing] = useState(null)
   useSlideCloses(() => setViewing(null), !!viewing)
   const { sessions = [], bodyweight = [], weekly = [], annotations = [], checkins = [] } = about

@@ -1,4 +1,4 @@
-import { useState, useMemo, useEffect } from 'react'
+import { useState, useMemo } from 'react'
 import { TrendingUp, TrendingDown, Minus } from 'lucide-react'
 import { buildSeries, metricById, lateralityHistory, LATERALITY_LABELS, METRICS, CARDIO_METRICS, RANGES, distanceUnit } from '../lib/workoutStats'
 import { useStoredState } from '../lib/useStoredState'
@@ -9,6 +9,8 @@ const toOption = (o) => ({ value: o.id, label: o.label })
 const METRIC_OPTIONS = METRICS.map(toOption)
 const CARDIO_METRIC_OPTIONS = CARDIO_METRICS.map(toOption)
 const RANGE_OPTIONS = RANGES.map(toOption)
+const METRIC_IDS = METRICS.map((m) => m.id)
+const CARDIO_METRIC_IDS = CARDIO_METRICS.map((m) => m.id)
 const RANGE_IDS = RANGES.map((r) => r.id)
 const SWITCH_ITEM = 'flex-1 py-1.5 text-[11px] sm:text-[12px] whitespace-nowrap'
 
@@ -34,7 +36,12 @@ export default function ExerciseProgress({
   eyebrow = 'Progress',
 }) {
   const isCardio = kind === 'cardio'
-  const [metricId, setMetricId] = useState(isCardio ? 'duration' : 'e1rm')
+  // This device remembers the measure (lifts and cardio apart), the range, and
+  // the type of set picked for each lift.
+  const [liftMetric, setLiftMetric] = useStoredState('leon_exercise_metric', 'e1rm', METRIC_IDS)
+  const [cardioMetric, setCardioMetric] = useStoredState('leon_exercise_metric_cardio', 'duration', CARDIO_METRIC_IDS)
+  const metricId = isCardio ? cardioMetric : liftMetric
+  const setMetricId = isCardio ? setCardioMetric : setLiftMetric
   const [rangeId, setRangeId] = useStoredState('leon_range_exercise', 'all', RANGE_IDS)
   const [hovered, setHovered] = useState(null)
 
@@ -47,10 +54,11 @@ export default function ExerciseProgress({
   // Bilateral and unilateral are different strength, so Est. 1RM and Top set show
   // one at a time: the type done last, until you pick the other. Volume and Total
   // reps add both up. The switch only shows for a lift logged both ways.
-  const [pickedSide, setPickedSide] = useState(null)
-  useEffect(() => setPickedSide(null), [target])
+  const [pickedSides, setPickedSides] = useStoredState('leon_exercise_side', {})
+  const sideKey = exerciseName.trim().toLowerCase()
   const sides = useMemo(() => (isCardio ? { logged: [], latest: null } : lateralityHistory(sessions, target)), [isCardio, sessions, target])
-  const side = metric.perLaterality ? pickedSide || sides.latest : null
+  const pickedSide = pickedSides?.[sideKey]
+  const side = metric.perLaterality ? (sides.logged.includes(pickedSide) ? pickedSide : sides.latest) : null
   const showSideSwitch = metric.perLaterality && sides.logged.length === 2
 
   const series = useMemo(
@@ -81,7 +89,7 @@ export default function ExerciseProgress({
         <GlideSwitch
           options={sides.logged.map((l) => ({ value: l, label: LATERALITY_LABELS[l] }))}
           value={side}
-          onChange={(l) => { setPickedSide(l); setHovered(null) }}
+          onChange={(l) => { setPickedSides({ ...pickedSides, [sideKey]: l }); setHovered(null) }}
           label="Bilateral or unilateral"
           itemClass={SWITCH_ITEM}
           className="mb-2"
