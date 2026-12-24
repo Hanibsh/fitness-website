@@ -24,6 +24,7 @@ import { formatDuration } from '../lib/cardio'
 import { distanceUnit } from '../lib/workoutStats'
 import BackButton from '../components/BackButton'
 import RangeBars from '../components/RangeBars'
+import ShowMore from '../components/ShowMore'
 
 // Your cardio in full — /cardio, opened from the dashboard's Cardio card:
 // any week's totals, bars over a chosen range, each activity's share, and
@@ -272,15 +273,7 @@ export default function Cardio() {
               )
             })}
           </ul>
-          {shown < days.length && (
-            <button
-              type="button"
-              onClick={() => setShown((n) => n + PAGE)}
-              className="mt-3 text-[13px] text-text-primary bg-white border border-border hover:border-border-hover px-4 py-2 cursor-pointer transition-colors"
-            >
-              Show more
-            </button>
-          )}
+          <ShowMore total={days.length} shown={shown} first={PAGE} onChange={setShown} />
         </Card>
       </div>
 

@@ -434,7 +434,7 @@ function Movements({ injury, onVerdict }) {
           onClick={() => setExpanded((v) => !v)}
           className="mt-3 bg-transparent border-none p-0 text-[12px] text-text-muted hover:text-text-primary cursor-pointer underline"
         >
-          {expanded ? 'Show fewer' : `Show all ${unjudged.length}`}
+          {expanded ? 'Show less' : `Show all ${unjudged.length}`}
         </button>
       )}
     </>

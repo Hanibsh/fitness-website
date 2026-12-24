@@ -115,7 +115,7 @@ export default function SplitStats() {
                   onClick={() => setAllLifts((v) => !v)}
                   className="mt-3 min-h-[44px] text-[13px] text-text-primary bg-white border border-border hover:border-border-hover px-4 cursor-pointer transition-colors"
                 >
-                  {allLifts ? 'Show fewer' : `Show all ${stats.lifts.length}`}
+                  {allLifts ? 'Show less' : `Show all ${stats.lifts.length}`}
                 </button>
               )}
             </>

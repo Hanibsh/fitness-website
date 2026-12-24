@@ -7,6 +7,7 @@ import MiniStat from '../components/MiniStat'
 import RangeBars from '../components/RangeBars'
 import SectionHeading from '../components/SectionHeading'
 import SessionSummary from '../components/SessionSummary'
+import ShowMore from '../components/ShowMore'
 import StatusChip from '../components/StatusChip'
 import { formatDuration } from '../lib/dashboard'
 import { weekStart } from '../lib/dashboardInsights'
@@ -61,19 +62,6 @@ function SplitBar({ split, className }) {
         <span key={p.id} className={p.cls} style={{ flex: `${split[p.id]} 1 0%` }} />
       ))}
     </div>
-  )
-}
-
-function ShowMore({ left, onClick }) {
-  if (left <= 0) return null
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      className="mt-3 text-[13px] text-text-primary bg-white border border-border hover:border-border-hover px-4 py-2 cursor-pointer transition-colors"
-    >
-      Show more
-    </button>
   )
 }
 
@@ -241,7 +229,7 @@ export default function TrainingTime() {
                   </li>
                 ))}
               </ul>
-              <ShowMore left={sorted.length - shownLifts} onClick={() => setShownLifts((n) => n + PAGE)} />
+              <ShowMore total={sorted.length} shown={shownLifts} first={PAGE} onChange={setShownLifts} />
             </>
           )}
         </Card>
@@ -265,7 +253,7 @@ export default function TrainingTime() {
                   </li>
                 ))}
               </ul>
-              <ShowMore left={effect.length - shownEffect} onClick={() => setShownEffect((n) => n + PAGE)} />
+              <ShowMore total={effect.length} shown={shownEffect} first={EFFECT_PAGE} step={PAGE} onChange={setShownEffect} />
             </>
           )}
         </Card>
@@ -290,7 +278,7 @@ export default function TrainingTime() {
               </li>
             ))}
           </ul>
-          <ShowMore left={list.length - shownSessions} onClick={() => setShownSessions((n) => n + PAGE)} />
+          <ShowMore total={list.length} shown={shownSessions} first={PAGE} onChange={setShownSessions} />
         </Card>
       </div>
 

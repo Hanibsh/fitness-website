@@ -5,6 +5,7 @@ import { getPattern, patternPhrase } from '../data/movementPatterns'
 import { useInjuries, useInjuryRisk } from '../lib/useInjuries'
 import InjuryBadge from './InjuryBadge'
 import ExercisePicker from './ExercisePicker'
+import ShowMore from './ShowMore'
 
 // "Any vertical pull" — the movements that will do this slot's job.
 //
@@ -26,7 +27,7 @@ export default function PatternPicker({ planned, program, dayId, sessions = [], 
   const { injuries } = useInjuries()
   const injuryRisk = useInjuryRisk()
   const [searchOpen, setSearchOpen] = useState(autoFocusSearch)
-  const [showAll, setShowAll] = useState(false)
+  const [limit, setLimit] = useState(initialLimit)
 
   const pattern = planned?.slot?.pattern || null
   const options = useMemo(
@@ -39,7 +40,7 @@ export default function PatternPicker({ planned, program, dayId, sessions = [], 
   // `initialLimit` trims the list where several of these are on screen at once
   // (the logger, mid-session). 0 means show everything, which is what the split
   // editor wants — there you are looking at one slot on purpose.
-  const shown = initialLimit && !showAll ? options.slice(0, initialLimit) : options
+  const shown = initialLimit ? options.slice(0, limit) : options
   const hidden = options.length - shown.length
 
   // No path to browse (a custom movement, or a row from before slots existed):
@@ -105,14 +106,17 @@ export default function PatternPicker({ planned, program, dayId, sessions = [], 
         ))}
       </ul>
 
-      {hidden > 0 && (
-        <button
-          type="button"
-          onClick={() => setShowAll(true)}
-          className="w-full text-left px-3 py-2 bg-transparent border-none border-b border-border cursor-pointer text-[11px] text-text-light hover:text-text-primary transition-colors"
-        >
-          {hidden} more {hidden === 1 ? 'movement' : 'movements'} on this path
-        </button>
+      {initialLimit > 0 && (
+        <ShowMore
+          total={options.length}
+          shown={limit}
+          first={initialLimit}
+          step={Infinity}
+          onChange={setLimit}
+          moreLabel={`${hidden} more ${hidden === 1 ? 'movement' : 'movements'} on this path`}
+          look="row"
+          className="border-b border-border"
+        />
       )}
 
       {/* Sometimes the answer isn't on this path at all — the rack is busy and

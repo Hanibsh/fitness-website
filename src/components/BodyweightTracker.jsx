@@ -9,6 +9,7 @@ import { fetchRemoteBodyweight, upsertRemoteBodyweight, deleteRemoteBodyweight }
 import { useStoredState } from '../lib/useStoredState'
 import { BODYWEIGHT_RANGES, bodyweightSeries, convertWeight } from '../lib/workoutStats'
 import SlideClosed from './SlideClosed'
+import ShowMore from './ShowMore'
 import ProgressChart from './ProgressChart'
 import Modal from './Modal'
 import AuthModal from './AuthModal'
@@ -89,6 +90,8 @@ function isSameDay(a, b) {
   return x.getFullYear() === y.getFullYear() && x.getMonth() === y.getMonth() && x.getDate() === y.getDate()
 }
 
+const PAGE = 10 // weigh-ins listed on /weight to start with
+
 // Bodyweight tracking for the dashboard. Shows as a small tile (current weight
 // + trend). Given `to`, the tile opens that page (the dashboard's /weight,
 // a real page so swiping back returns here); without it, a pop-up panel
@@ -116,7 +119,7 @@ export default function BodyweightTracker({ user, unit = 'kg', entries: given = 
   const [saving, setSaving] = useState(false)
   const [expanded, setExpanded] = useState(false)
   const [authOpen, setAuthOpen] = useState(false)
-  const [shown, setShown] = useState(10) // weigh-ins listed on the page
+  const [shown, setShown] = useState(PAGE) // weigh-ins listed on the page
   // Whether we can talk to the remote table. Starts true for logged-in users;
   // flips off (→ local) the first time a remote call fails.
   const [remoteOk, setRemoteOk] = useState(!!user)
@@ -334,14 +337,7 @@ export default function BodyweightTracker({ user, unit = 'kg', entries: given = 
               ))}
             </div>
           )}
-          {page && entries.length > shown && (
-            <button
-              onClick={() => setShown((n) => n + 20)}
-              className="mt-3 text-[12px] font-medium text-text-secondary hover:text-text-primary bg-transparent border-none cursor-pointer p-0"
-            >
-              Show more
-            </button>
-          )}
+          {page && <ShowMore total={entries.length} shown={shown} first={PAGE} step={20} onChange={setShown} look="text" />}
         </>
       )}
     </>

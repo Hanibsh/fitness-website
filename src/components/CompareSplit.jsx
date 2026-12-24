@@ -141,6 +141,7 @@ export default function CompareSplit({ run, splits, view, onView, onPick, onClos
 
   const shownLifts = allChips ? lifts : lifts.filter((l, i) => i < CHIPS_SHOWN || slots.includes(l.id))
   const hidden = lifts.length - shownLifts.length
+  const canFold = allChips && lifts.some((l, i) => i >= CHIPS_SHOWN && !slots.includes(l.id))
   const title = (
     <span className="min-w-0 text-left">
       <span className="block text-[14px] font-medium text-text-primary truncate">{program.name || 'Split'}</span>
@@ -196,6 +197,9 @@ export default function CompareSplit({ run, splits, view, onView, onPick, onClos
         })}
         {hidden > 0 && (
           <button type="button" onClick={() => setAllChips(true)} className={TEXT_CHIP}>{hidden} more</button>
+        )}
+        {canFold && (
+          <button type="button" onClick={() => setAllChips(false)} className={TEXT_CHIP}>Show less</button>
         )}
         {picked.length > 0 ? (
           <button type="button" onClick={() => setSlots(Array(MAX_LINES).fill(null))} className={TEXT_CHIP}>Clear</button>

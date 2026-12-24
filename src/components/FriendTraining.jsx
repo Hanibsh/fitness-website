@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { ChevronDown } from 'lucide-react'
 import GlideSwitch from './GlideSwitch'
+import ShowMore from './ShowMore'
 import { shownDays, shownDay } from '../lib/program'
 import {
   WORKOUTS_PAGE, dayText, fetchFriendRecords, fetchFriendSplit, fetchFriendWorkouts,
@@ -64,6 +65,7 @@ function Workouts({ friend, unit }) {
   const [more, setMore] = useState([])
   const [end, setEnd] = useState(false)
   const [busy, setBusy] = useState(false)
+  const [shown, setShown] = useState(WORKOUTS_PAGE)
   const [open, setOpen] = useState(undefined) // the newest, until one is tapped
   const wait = waitingFor(first)
   if (wait) return wait
@@ -77,6 +79,7 @@ function Workouts({ friend, unit }) {
     try {
       const next = (await fetchFriendWorkouts(friend.id, first.data.length + more.length)) || []
       setMore((m) => [...m, ...next])
+      setShown((n) => n + WORKOUTS_PAGE)
       if (next.length < WORKOUTS_PAGE) setEnd(true)
     } catch { /* the button stays, to try again */ }
     setBusy(false)
@@ -85,7 +88,7 @@ function Workouts({ friend, unit }) {
   return (
     <>
       <div className="bg-white border border-border divide-y divide-border">
-        {list.map((w) => {
+        {list.slice(0, shown).map((w) => {
           const rows = workoutRows(w, unit)
           const isOpen = opened === w.id
           return (
@@ -117,13 +120,15 @@ function Workouts({ friend, unit }) {
           )
         })}
       </div>
-      {!end && first.data.length === WORKOUTS_PAGE && (
-        <div className="text-center mt-4">
-          <button type="button" onClick={loadMore} disabled={busy} className="text-[13px] text-text-muted hover:text-text-primary bg-white border border-border hover:border-border-hover px-4 py-2 cursor-pointer transition-colors disabled:opacity-50">
-            {busy ? 'Loading…' : 'Load more'}
-          </button>
-        </div>
-      )}
+      <ShowMore
+        total={list.length}
+        shown={shown}
+        first={WORKOUTS_PAGE}
+        onChange={setShown}
+        onMore={!end && first.data.length === WORKOUTS_PAGE ? loadMore : null}
+        busy={busy}
+        className="mt-4 justify-center"
+      />
     </>
   )
 }

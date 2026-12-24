@@ -3,12 +3,13 @@ import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { Plus, X, Loader2 } from 'lucide-react'
 import NameField from '../components/NameField'
 import PostCard from '../components/PostCard'
+import ShowMore from '../components/ShowMore'
 import SlideClosed from '../components/SlideClosed'
 import SharePickers, { ShareMenu, cardMenuItems } from '../components/SharePickers'
 import { useAuth } from '../lib/auth'
 import { useProgramsState } from '../lib/useProgramsState'
 import { useCommunity, useCommunityAccess, setDevRole } from '../lib/useCommunity'
-import { markSeen, POST_MAX } from '../lib/community'
+import { FEED_PAGE, markSeen, POST_MAX } from '../lib/community'
 import { cardLabel, copyOfSharedSplit } from '../lib/chatCards'
 import { getHistory, getUnit } from '../lib/workoutStore'
 import { fetchRemoteHistory } from '../lib/workoutRemote'
@@ -120,6 +121,7 @@ function Feed({ access, attach }) {
   const { user, nickname } = useAuth()
   const { coachId, meId, isCoach } = access
   const feed = useCommunity(coachId, meId)
+  const [shown, setShown] = useState(Infinity) // everything loaded, until Show less
   const { programsState, addRoutine } = useProgramsState()
   const [history, setHistory] = useState(null)
 
@@ -164,7 +166,7 @@ function Feed({ access, attach }) {
         {!feed.loading && !feed.error && feed.posts.length === 0 && (
           <p className="text-[13px] text-text-muted text-center py-10">No posts yet. Share the first win.</p>
         )}
-        {feed.posts.map((p) => (
+        {feed.posts.slice(0, shown).map((p) => (
           <PostCard
             key={p.id}
             post={p}
@@ -181,18 +183,16 @@ function Feed({ access, attach }) {
             nameGate={nameGate}
           />
         ))}
-        {feed.hasMore && (
-          <div className="text-center pt-2">
-            <button
-              type="button"
-              onClick={feed.loadMore}
-              disabled={feed.loadingMore}
-              className="text-[13px] text-text-muted hover:text-text-primary bg-white border border-border hover:border-border-hover px-4 py-2 cursor-pointer transition-colors disabled:opacity-50"
-            >
-              {feed.loadingMore ? 'Loading…' : 'Load more'}
-            </button>
-          </div>
-        )}
+        <ShowMore
+          total={feed.posts.length}
+          shown={shown}
+          first={FEED_PAGE}
+          step={Infinity}
+          onChange={setShown}
+          onMore={feed.hasMore ? feed.loadMore : null}
+          busy={feed.loadingMore}
+          className="pt-2 justify-center"
+        />
       </div>
     </>
   )

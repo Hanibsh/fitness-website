@@ -9,6 +9,7 @@ import ExerciseSelect from '../components/ExerciseSelect'
 import ExerciseProgress from '../components/ExerciseProgress'
 import WorkoutCalendar from '../components/WorkoutCalendar'
 import SessionSummary from '../components/SessionSummary'
+import ShowMore from '../components/ShowMore'
 import ClientTrainingSummary from '../components/ClientTrainingSummary'
 import ProgressView from '../components/ProgressView'
 import CoachComments from '../components/CoachComments'
@@ -301,14 +302,7 @@ function ClientLog({ data, clientUserId }) {
                 )
               })}
             </div>
-            {shown < sorted.length && (
-              <button
-                onClick={() => setShown((n) => n + PAGE)}
-                className="mt-3 text-[13px] font-medium text-text-muted hover:text-text-primary bg-transparent border-none cursor-pointer p-0 transition-colors"
-              >
-                Show more
-              </button>
-            )}
+            <ShowMore total={sorted.length} shown={shown} first={PAGE} onChange={setShown} look="text" />
           </>
         )}
       </Card>

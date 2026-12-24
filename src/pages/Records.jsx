@@ -7,6 +7,7 @@ import GlideSwitch from '../components/GlideSwitch'
 import MiniStat from '../components/MiniStat'
 import RecordRow from '../components/RecordRow'
 import SectionHeading from '../components/SectionHeading'
+import ShowMore from '../components/ShowMore'
 import { useAuth } from '../lib/auth'
 import { liftRecords, personalRecords, recentPRs } from '../lib/dashboard'
 import { exerciseIdForName } from '../lib/exerciseLibrary'
@@ -105,15 +106,7 @@ function Recent({ prs, unit }) {
           </section>
         ))}
       </div>
-      {shown < prs.length && (
-        <button
-          type="button"
-          onClick={() => setShown((n) => n + PAGE)}
-          className="mt-4 text-[13px] text-text-primary bg-white border border-border hover:border-border-hover px-4 py-2 cursor-pointer transition-colors"
-        >
-          Show more
-        </button>
-      )}
+      <ShowMore total={prs.length} shown={shown} first={PAGE} onChange={setShown} className="mt-4" />
     </>
   )
 }
