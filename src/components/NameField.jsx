@@ -1,19 +1,22 @@
 import { useState } from 'react'
 import { useAuth } from '../lib/auth'
 import { saveProfile } from '../lib/profile'
+import { NICKNAME_MAX, nicknameError, validateNickname } from '../lib/nickname'
 
 // The name others see, asked for before a first community post, or
 // adding a friend — nobody is ever shown an email.
 export default function NameField({ onSaved }) {
-  const { user, setNickname, mergeProfile } = useAuth()
+  const { user, profile, setNickname, mergeProfile } = useAuth()
   const [value, setValue] = useState('')
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
 
   async function save(e) {
     e.preventDefault()
-    const name = value.trim().slice(0, 40)
-    if (!name || saving) return
+    if (!value.trim() || saving) return
+    const checked = validateNickname(value, { coach: profile?.is_coach === true })
+    if (!checked.ok) return setError(checked.error)
+    const name = checked.value
     setSaving(true)
     setError('')
     try {
@@ -21,8 +24,8 @@ export default function NameField({ onSaved }) {
       mergeProfile({ display_name: name })
       setNickname(name)
       onSaved?.(name)
-    } catch {
-      setError('Couldn’t save — try again.')
+    } catch (err) {
+      setError(nicknameError(err) || 'Couldn’t save — try again.')
       setSaving(false)
     }
   }
@@ -34,8 +37,8 @@ export default function NameField({ onSaved }) {
         <input
           id="others-see-name"
           value={value}
-          onChange={(e) => setValue(e.target.value)}
-          maxLength={40}
+          onChange={(e) => { setValue(e.target.value); setError('') }}
+          maxLength={NICKNAME_MAX}
           placeholder="e.g. Alex"
           className="flex-1 min-w-0 bg-white border border-border px-3 py-2 text-[16px] leading-snug text-text-primary outline-none focus:border-text-primary transition-colors"
         />

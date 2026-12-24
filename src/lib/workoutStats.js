@@ -746,16 +746,23 @@ export function buildSharedLifts(session, profile) {
   const sessionUnit = session.unit || 'kg'
   const bwKg = profile.bodyweight ? convertWeight(Number(profile.bodyweight), profile.unit || 'kg', 'kg') : null
   const addRow = (exName, s) => {
+    // The database turns away a whole workout for one set outside its limits
+    // (schema.sql shared_lifts_sane), so a mistyped one is left out here.
     const reps = Number(s.reps)
-    if (!(reps > 0)) return
+    if (!Number.isInteger(reps) || reps < 1 || reps > 100) return
     const weight = Number(s.weight)
+    const kg = weight > 0 ? Math.round(convertWeight(weight, sessionUnit, 'kg') * 100) / 100 : null
+    if (kg > 1000) return
+    const rir = s.rir === '' || s.rir == null ? null : Number(s.rir)
+    const exercise = String(exName || '').trim().slice(0, 60)
+    if (!exercise) return
     rows.push({
-      exercise: exName,
-      weight: weight > 0 ? Math.round(convertWeight(weight, sessionUnit, 'kg') * 100) / 100 : null,
+      exercise,
+      weight: kg,
       reps,
-      rir: s.rir === '' || s.rir == null ? null : Number(s.rir),
+      rir: Number.isInteger(rir) && rir >= 0 && rir <= 10 ? rir : null,
       unit: 'kg',
-      bodyweight: bwKg ? Math.round(bwKg * 100) / 100 : null,
+      bodyweight: bwKg >= 20 && bwKg <= 400 ? Math.round(bwKg * 100) / 100 : null,
       sex: profile.sex || null,
       logged_at: new Date(session.date).toISOString(),
     })

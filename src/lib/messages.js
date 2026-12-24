@@ -146,13 +146,28 @@ export function subscribeToChat(coachId, clientId, meId, handlers) {
     .on('postgres_changes', { event: 'DELETE', schema: 'public', table: 'message_reactions' }, (p) => {
       if (p.old?.message_id) onReactionGone(p.old)
     })
+    .subscribe()
+  // "Typing…" has a channel of its own, a private one: the database only lets
+  // these two in (schema.sql 2n). Apart, so the messages above still arrive live
+  // where that SQL hasn't run: then it's never let in, and is dropped.
+  let joined = false
+  const typing = supabase
+    .channel(`typing:${coachId}:${clientId}`, { config: { private: true } })
     .on('broadcast', { event: 'typing' }, (p) => {
       if (p.payload?.from && p.payload.from !== meId) onTyping(p.payload.from)
     })
-    .subscribe()
+  typing.subscribe((status) => {
+    if (status === 'SUBSCRIBED') joined = true
+    else if (status === 'CHANNEL_ERROR' && !joined) supabase.removeChannel(typing)
+  })
   return {
-    unsubscribe: () => supabase.removeChannel(channel),
-    typing: () => channel.send({ type: 'broadcast', event: 'typing', payload: { from: meId } }).catch(() => {}),
+    unsubscribe: () => {
+      supabase.removeChannel(channel)
+      supabase.removeChannel(typing)
+    },
+    typing: () => {
+      if (joined) typing.send({ type: 'broadcast', event: 'typing', payload: { from: meId } }).catch(() => {})
+    },
   }
 }
 
@@ -342,7 +357,8 @@ export async function sendMessage({ coachId, clientId, senderId, body, media, ca
   if (media) {
     mediaPath = `${coachId}/${clientId}/${newId()}.${media.ext}`
     const { error } = await supabase.storage.from(BUCKET).upload(mediaPath, media.blob, { contentType: media.contentType, upsert: false })
-    if (error) throw error
+    // Turned away by the upload rule: too many files (schema.sql 2n).
+    if (error) throw /row-level security/i.test(error.message || '') ? new Error('media_limit') : error
   }
   const insert = { coach_id: coachId, client_id: clientId, sender_id: senderId, body: text, media_path: mediaPath, media_type: media?.type || null }
   // Only named when used, so plain messages still send before schema.sql's

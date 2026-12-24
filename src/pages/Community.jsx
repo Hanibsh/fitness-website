@@ -46,8 +46,8 @@ function Composer({ onPost, splits, sessions, initialCard, nameGate }) {
       await onPost(text, card)
       setText('')
       setCard(null)
-    } catch {
-      setError('Didn’t post — check your connection and try again.')
+    } catch (err) {
+      setError(err?.message === 'too_fast' ? 'That’s a lot of posts. Try again in an hour.' : 'Didn’t post — check your connection and try again.')
     }
     setPosting(false)
   }

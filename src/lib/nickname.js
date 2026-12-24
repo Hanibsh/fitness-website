@@ -1,8 +1,11 @@
 // Nickname validation + a best-effort inappropriate-name filter.
 //
-// The nickname is optional, only ever shown to the user themselves (dashboard
-// greeting), and stored in profiles.display_name. The filter is client-side
-// and deliberately moderate: it normalises leetspeak/separators and checks a
+// The nickname is optional and stored in profiles.display_name. It greets you on
+// the dashboard, and it's the name friends, the community and the coach see. The
+// check here is for a quick answer: the one that counts is its twin in the
+// database (supabase/schema.sql, nickname_problem), since anyone can skip this
+// one. Change a rule or a list in BOTH; scripts/test-limits-sql.mjs compares them.
+// The filter is deliberately moderate: it normalises leetspeak/separators and checks a
 // blocklist, using substring matches only for unambiguous terms and
 // whole-word matches for short/ambiguous ones — so "class", "analysis",
 // "Cassandra" etc. pass while "cl4ss-hole" style evasions are caught.
@@ -38,12 +41,29 @@ const WORD_BLOCK = [
   'rape', 'raped', 'rapes', 'rapist', 'retard', 'spic', 'chink', 'kike', 'kys',
 ]
 
+// Letters from other alphabets that look like ours, so "Lеon" with a Russian е
+// reads as "Leon". Accents and wide letters are undone by NFKD below.
+const LOOK_FROM = [...'АЕОРСУХІЈЅԀӀΟΑΕΙаеорсухіјѕԁɡӏοαει']
+const LOOK_TO = [...'aeopcyxijsdloaeiaeopcyxijsdgloaei']
+const LOOKALIKE = Object.fromEntries(LOOK_FROM.map((ch, i) => [ch, LOOK_TO[i]]))
+
+function plain(s) {
+  return mapLeet([...s.normalize('NFKD').replace(/[\u0300-\u036f]/g, '')].map((ch) => LOOKALIKE[ch] ?? ch).join('').toLowerCase())
+}
+
+// The coach's name, so nobody can pass for him where names are shown. "Leon K"
+// is fine: plenty of people are called Leon.
+const RESERVED = /^(the|real|official|coach)?[li]eon(coach|lifts|fitness|official)?$/
+
+// Letters that take up no visible space: a name made of them looks empty.
+const INVISIBLE = /[\u115f\u1160\u3164\uffa0]/
+
 function mapLeet(s) {
   return [...s].map((ch) => LEET[ch] ?? ch).join('')
 }
 
 function isBlocked(raw) {
-  const lowered = mapLeet(raw.toLowerCase())
+  const lowered = plain(raw)
   // Variant 1: separators become spaces → for whole-word checks.
   const words = lowered.replace(/[^a-z]+/g, ' ').trim()
   // Variant 2: everything squashed together → for substring checks (catches
@@ -62,16 +82,30 @@ function isBlocked(raw) {
   return false
 }
 
+const MESSAGES = {
+  short: `Nickname needs at least ${NICKNAME_MIN} characters.`,
+  long: `Nickname can be at most ${NICKNAME_MAX} characters.`,
+  characters: "Only letters, numbers, spaces and . _ - ' are allowed.",
+  blocked: "That nickname isn't allowed — try another one.",
+  reserved: 'Leon is the coach. Add an initial, like Leon K.',
+}
+
+// What the database said when it turned a nickname down (nickname_problem), as
+// a message to show; null for any other failure.
+export function nicknameError(err) {
+  return MESSAGES[/^nickname_(\w+)$/.exec(err?.message || '')?.[1]] || null
+}
+
 // Returns { ok: true, value } with the cleaned value ('' means "clear it"),
-// or { ok: false, error } with a user-facing message.
-export function validateNickname(input) {
+// or { ok: false, error } with a user-facing message. `coach`: the coach's own
+// account, which may be called Leon.
+export function validateNickname(input, { coach = false } = {}) {
   const value = (input || '').trim().replace(/\s+/g, ' ')
   if (!value) return { ok: true, value: '' } // optional — empty clears it
-  if (value.length < NICKNAME_MIN) return { ok: false, error: `Nickname needs at least ${NICKNAME_MIN} characters.` }
-  if (value.length > NICKNAME_MAX) return { ok: false, error: `Nickname can be at most ${NICKNAME_MAX} characters.` }
-  if (!/^[\p{L}\p{N} ._'-]+$/u.test(value)) {
-    return { ok: false, error: "Only letters, numbers, spaces and . _ - ' are allowed." }
-  }
-  if (isBlocked(value)) return { ok: false, error: "That nickname isn't allowed — try another one." }
+  if (value.length < NICKNAME_MIN) return { ok: false, error: MESSAGES.short }
+  if (value.length > NICKNAME_MAX) return { ok: false, error: MESSAGES.long }
+  if (!/^[\p{L}\p{N} ._'-]+$/u.test(value) || INVISIBLE.test(value)) return { ok: false, error: MESSAGES.characters }
+  if (isBlocked(value)) return { ok: false, error: MESSAGES.blocked }
+  if (!coach && RESERVED.test(plain(value).replace(/[^a-z]/g, ''))) return { ok: false, error: MESSAGES.reserved }
   return { ok: true, value }
 }

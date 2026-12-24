@@ -67,8 +67,8 @@ export default function PostCard({ post, names, meId, canModerate, comments, onR
     try {
       await onComment(post, text)
       setText('')
-    } catch {
-      setError('Didn’t send — check your connection and try again.')
+    } catch (err) {
+      setError(err?.message === 'too_fast' ? 'That’s a lot of comments. Wait a minute.' : 'Didn’t send — check your connection and try again.')
     }
     setSending(false)
   }

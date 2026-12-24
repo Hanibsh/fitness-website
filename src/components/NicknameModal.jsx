@@ -1,17 +1,19 @@
 import { useState } from 'react'
 import Modal from './Modal'
-import { validateNickname, NICKNAME_MAX } from '../lib/nickname'
+import { useAuth } from '../lib/auth'
+import { validateNickname, nicknameError, NICKNAME_MAX } from '../lib/nickname'
 
 // Small editor for the optional display nickname. Validates + runs the
 // inappropriate-name filter locally, then hands the cleaned value to onSave
 // (which persists it). The parent closes the modal on success.
 export default function NicknameModal({ current = '', onSave, onClose }) {
+  const { profile } = useAuth()
   const [value, setValue] = useState(current)
   const [error, setError] = useState('')
   const [saving, setSaving] = useState(false)
 
   async function save() {
-    const res = validateNickname(value)
+    const res = validateNickname(value, { coach: profile?.is_coach === true })
     if (!res.ok) {
       setError(res.error)
       return
@@ -20,8 +22,8 @@ export default function NicknameModal({ current = '', onSave, onClose }) {
     setSaving(true)
     try {
       await onSave(res.value)
-    } catch {
-      setError('Could not save. Please try again.')
+    } catch (err) {
+      setError(nicknameError(err) || 'Could not save. Please try again.')
       setSaving(false)
     }
   }
@@ -31,7 +33,7 @@ export default function NicknameModal({ current = '', onSave, onClose }) {
       <div className="p-7">
         <h3 className="font-heading text-xl font-medium text-text-primary mb-1">Your nickname</h3>
         <p className="text-[13px] text-text-muted mb-5">
-          Optional — this is just what the dashboard greets you by. Leave it blank to use your email name.
+          Optional. Your dashboard greets you by it, and friends and the community see it.
         </p>
 
         <input

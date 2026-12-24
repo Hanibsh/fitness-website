@@ -165,6 +165,92 @@ create trigger protect_profile_flags
   before insert or update on public.profiles
   for each row execute function public.protect_profile_flags();
 
+-- NICKNAMES (added 2026-12-24) — display_name is what friends, the community and
+-- the coach see, so the app's rules for it (src/lib/nickname.js) are kept here
+-- too: a request that skips the app can't get round them. Change a rule or a
+-- list in BOTH; scripts/test-limits-sql.mjs compares them.
+-- Says what's wrong with a name, or null when it's fine.
+create or replace function public.nickname_problem(p_name text, p_coach boolean default false)
+returns text language plpgsql immutable set search_path = public as $$
+declare
+  plain text;
+  solid text;
+  collapsed text;
+begin
+  if char_length(p_name) < 2 then return 'short'; end if;
+  if char_length(p_name) > 20 then return 'long'; end if;
+  -- Symbols, and characters that can't be seen or turn the text around.
+  if p_name ~ '[\u0001-\u001f!-&(-,/:-@\[-\^`{-\u00a0\u00ad\u034f\u061c\u115f\u1160\u17b4\u17b5\u180b-\u180f\u2000-\u206f\u3164\ufe00-\ufe0f\ufeff\uffa0\ufff0-\uffff\U0001F300-\U0001FAFF\U000E0000-\U000E0FFF]' then
+    return 'characters';
+  end if;
+  -- Accents off, lookalike letters from other alphabets to ours, then the usual
+  -- number-for-letter swaps.
+  plain := regexp_replace(normalize(p_name, NFKD), '[\u0300-\u036f]', '', 'g');
+  plain := lower(translate(plain, 'АЕОРСУХІЈЅԀӀΟΑΕΙаеорсухіјѕԁɡӏοαει', 'aeopcyxijsdloaeiaeopcyxijsdgloaei'));
+  plain := translate(plain, '013456789@$!+€£', 'oieasgtbgasitel');
+  solid := regexp_replace(plain, '[^a-z]', '', 'g');
+  collapsed := regexp_replace(solid, '(.)\1+', '\1', 'g');
+  if exists (
+    select 1 from unnest(array[
+      'fuck', 'shit', 'bitch', 'whore', 'slut', 'bastard', 'asshole', 'dickhead',
+      'motherfuck', 'bullshit', 'dumbass', 'jackass', 'nigger', 'nigga',
+      'faggot', 'wetback', 'beaner', 'tranny', 'blowjob', 'handjob', 'cumshot',
+      'jizz', 'dildo', 'penis', 'vagina', 'pedophile', 'molest', 'hitler',
+      'porn'
+    ]) w where strpos(solid, w) > 0 or strpos(collapsed, w) > 0
+  ) or regexp_split_to_array(plain, '[^a-z]+') && array[
+      'ass', 'arse', 'anal', 'anus', 'cum', 'sex', 'tit', 'tits', 'boob',
+      'boobs', 'cock', 'dick', 'prick', 'twat', 'wank', 'wanker', 'fag', 'fags',
+      'coon', 'nazi', 'pedo', 'pussy', 'homo', 'hoe', 'thot', 'milf', 'cunt',
+      'rape', 'raped', 'rapes', 'rapist', 'retard', 'spic', 'chink', 'kike',
+      'kys'
+    ] then
+    return 'blocked';
+  end if;
+  -- Nobody passes for the coach. "Leon K" is fine.
+  if not p_coach and solid ~ '^(the|real|official|coach)?[li]eon(coach|lifts|fitness|official)?$' then
+    return 'reserved';
+  end if;
+  return null;
+end;
+$$;
+
+-- Only a name that CHANGES is checked, so an account whose name is from before
+-- this rule can still save the rest of its profile. Names set by hand in the
+-- SQL editor aren't checked.
+create or replace function public.check_nickname()
+returns trigger language plpgsql set search_path = public as $$
+declare
+  was text;
+  coach boolean;
+  problem text;
+begin
+  if auth.uid() is null then
+    return new;
+  end if;
+  -- Read from the table, not "old": the app saves with an upsert, which comes
+  -- through here as an insert first.
+  select display_name, is_coach into was, coach from public.profiles where id = new.id;
+  if new.display_name is not distinct from was then
+    return new;
+  end if;
+  new.display_name := nullif(btrim(regexp_replace(new.display_name, '[\s\u00a0\u2000-\u200a\u2028\u2029\u202f\u205f\u3000\ufeff]+', ' ', 'g')), '');
+  if new.display_name is null then
+    return new;
+  end if;
+  problem := public.nickname_problem(new.display_name, coalesce(coach, false));
+  if problem is not null then
+    raise exception 'nickname_%', problem using errcode = '22023';
+  end if;
+  return new;
+end;
+$$;
+
+drop trigger if exists check_nickname on public.profiles;
+create trigger check_nickname
+  before insert or update on public.profiles
+  for each row execute function public.check_nickname();
+
 -- ---------------------------------------------------------------------------
 -- 2) SESSIONS — each user's workout log. Exercises/sets stored as JSON so the
 --    shape matches the app; protected so users only see their own.
@@ -2080,6 +2166,92 @@ end;
 $$;
 
 -- ---------------------------------------------------------------------------
+-- 2n) LIMITS (added 2026-12-24) — so one account can't flood a chat or the
+--     community, or fill the storage everyone shares. Far above what a person
+--     does by hand. To change one, edit the number and run this file again.
+-- ---------------------------------------------------------------------------
+
+-- At most N new rows per person in so many seconds. Used as a trigger with:
+-- the column that says who, N, the seconds.
+create or replace function public.limit_sends()
+returns trigger language plpgsql security definer set search_path = public as $$
+declare
+  me uuid := auth.uid();
+  n int;
+begin
+  if me is null then
+    return new;
+  end if;
+  -- The database's clock, or a back-dated row would slip past the count.
+  new.created_at := now();
+  -- One at a time per person, so many at once can't all see "none yet".
+  perform pg_advisory_xact_lock(hashtextextended(tg_table_name || me::text, 0));
+  execute format('select count(*) from public.%I where %I = $1 and created_at > now() - make_interval(secs => $2)', tg_table_name, tg_argv[0])
+    into n using me, tg_argv[2]::int;
+  if n >= tg_argv[1]::int then
+    raise exception 'too_fast';
+  end if;
+  return new;
+end;
+$$;
+
+create index if not exists messages_sender_idx on public.messages (sender_id, created_at desc);
+create index if not exists community_posts_author_idx on public.community_posts (author_id, created_at desc);
+create index if not exists post_comments_author_idx on public.post_comments (author_id, created_at desc);
+
+drop trigger if exists limit_sends on public.messages;
+create trigger limit_sends before insert on public.messages
+  for each row execute function public.limit_sends('sender_id', '30', '60'); -- 30 a minute
+drop trigger if exists limit_sends on public.community_posts;
+create trigger limit_sends before insert on public.community_posts
+  for each row execute function public.limit_sends('author_id', '10', '3600'); -- 10 an hour
+drop trigger if exists limit_sends on public.post_comments;
+create trigger limit_sends before insert on public.post_comments
+  for each row execute function public.limit_sends('author_id', '20', '60'); -- 20 a minute
+
+-- Photos and videos in the coach chat: a client can send 40 files a day and keep
+-- 300 MB in all (deleting a message frees its file). The coach writes with
+-- everyone, so 200 a day and no total. Replaces the upload rule in 2j. Security
+-- definer for the same reason as can_add_dashboard_photo.
+create or replace function public.can_add_chat_media(p_coach text, p_client text)
+returns boolean language sql stable security definer set search_path = public as $$
+  select public.chat_member(p_coach, p_client) and (
+    select count(*) filter (where created_at > now() - interval '1 day') < case when auth.uid()::text = p_coach then 200 else 40 end
+      and (auth.uid()::text = p_coach or coalesce(sum((metadata->>'size')::bigint), 0) < 300 * 1024 * 1024)
+    from storage.objects
+    where bucket_id = 'chat-media' and owner_id = auth.uid()::text
+  );
+$$;
+
+drop policy if exists "Chat members can upload chat media" on storage.objects;
+create policy "Chat members can upload chat media"
+  on storage.objects for insert with check (
+    bucket_id = 'chat-media'
+    and public.can_add_chat_media((storage.foldername(name))[1], (storage.foldername(name))[2])
+  );
+
+-- "Typing…" in the coach chat goes over a PRIVATE Realtime channel called
+-- typing:<coach>:<client>: Supabase asks these two policies who may listen and
+-- who may send. Only the two people in the chat, while they're linked.
+create or replace function public.typing_member(p_topic text)
+returns boolean language sql stable security definer set search_path = public as $$
+  select p_topic like 'typing:%' and public.chat_member(split_part(p_topic, ':', 2), split_part(p_topic, ':', 3));
+$$;
+
+do $$
+begin
+  drop policy if exists "Chat members can see typing" on realtime.messages;
+  create policy "Chat members can see typing"
+    on realtime.messages for select to authenticated
+    using (extension = 'broadcast' and public.typing_member((select realtime.topic())));
+  drop policy if exists "Chat members can send typing" on realtime.messages;
+  create policy "Chat members can send typing"
+    on realtime.messages for insert to authenticated
+    with check (extension = 'broadcast' and public.typing_member((select realtime.topic())));
+end;
+$$;
+
+-- ---------------------------------------------------------------------------
 -- 3) SHARED_LIFTS — anonymized data for analysis. NO user identity is stored.
 --    Signed-in users may contribute (insert), but the app can't read it back
 --    (no select policy) — only the Supabase dashboard can, for your analysis.
@@ -2103,6 +2275,58 @@ drop policy if exists "Authenticated users can contribute anonymized lifts" on p
 create policy "Authenticated users can contribute anonymized lifts"
   on public.shared_lifts for insert
   with check (auth.uid() is not null);
+
+-- The same limits the contribute-lifts function sets for guests, kept by the
+-- table itself (added 2026-12-24), so rows from a signed-in account can't be junk
+-- either. "not valid": rows already here are left alone, every new one is checked.
+alter table public.shared_lifts drop constraint if exists shared_lifts_sane;
+alter table public.shared_lifts add constraint shared_lifts_sane check (
+  char_length(btrim(exercise)) between 1 and 60
+  and reps is not null and reps between 1 and 100
+  and (weight is null or weight between 0 and 1000)
+  and (rir is null or rir between 0 and 10)
+  and (bodyweight is null or bodyweight between 20 and 400)
+  and (unit is null or unit in ('kg', 'lbs'))
+  and (sex is null or sex in ('male', 'female'))
+) not valid;
+
+-- At most 300 sets a day per account. The rows still say nothing about who sent
+-- them: this only counts, and forgets each day's count soon after.
+create table if not exists public.shared_lift_counts (
+  user_id uuid not null references auth.users(id) on delete cascade,
+  day date not null,
+  n int not null,
+  primary key (user_id, day)
+);
+
+-- No policies: only the function below touches it.
+alter table public.shared_lift_counts enable row level security;
+
+create or replace function public.limit_shared_lifts()
+returns trigger language plpgsql security definer set search_path = public as $$
+declare
+  total int;
+begin
+  if auth.uid() is null then
+    return null;
+  end if;
+  delete from public.shared_lift_counts where day < current_date - 1;
+  insert into public.shared_lift_counts as c (user_id, day, n)
+    values (auth.uid(), current_date, (select count(*) from added))
+    on conflict (user_id, day) do update set n = c.n + excluded.n
+    returning n into total;
+  if total > 300 then
+    raise exception 'too_many_lifts';
+  end if;
+  return null;
+end;
+$$;
+
+drop trigger if exists limit_shared_lifts on public.shared_lifts;
+create trigger limit_shared_lifts
+  after insert on public.shared_lifts
+  referencing new table as added
+  for each statement execute function public.limit_shared_lifts();
 
 -- ---------------------------------------------------------------------------
 -- 4) SUBMISSION_LOG — rate-limiting for guest contributions (via the

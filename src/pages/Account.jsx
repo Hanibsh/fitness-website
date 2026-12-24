@@ -5,7 +5,7 @@ import { Link, useLocation } from 'react-router-dom'
 import { ArrowLeftRight, LogOut } from 'lucide-react'
 import { useAuth } from '../lib/auth'
 import { fetchProfile, saveProfile } from '../lib/profile'
-import { validateNickname, NICKNAME_MAX } from '../lib/nickname'
+import { validateNickname, nicknameError, NICKNAME_MAX } from '../lib/nickname'
 import {
   GOALS, EXPERIENCE_LEVELS, EQUIPMENT_PRESETS, HEIGHT_BOUNDS, AGE_BOUNDS, cleanFocus,
   WRIST_BOUNDS, ANKLE_BOUNDS, BODY_FAT_BOUNDS, STEPS_BOUNDS, DIETS, MAX_TRAINING_YEARS,
@@ -51,7 +51,7 @@ const outOfBounds = (v, b) => v !== '' && !(Number.isFinite(Number(v)) && Number
 const UNIT_OPTIONS = [{ value: 'kg', label: 'Metric (kg/cm)' }, { value: 'lbs', label: 'Imperial (lbs/in)' }]
 
 export default function Account() {
-  const { user, signOut, deleteAccount, setNickname: setAuthNickname, refreshProfile } = useAuth()
+  const { user, profile, nickname: savedNickname, signOut, deleteAccount, setNickname: setAuthNickname, refreshProfile } = useAuth()
   const { isCoach } = useCoachAccess()
   const [deleteError, setDeleteError] = useState('')
   async function removeAccount() {
@@ -211,7 +211,9 @@ export default function Account() {
       setError("Your profile couldn't be loaded, so saving is off — otherwise this would overwrite it with blanks. Try loading it again.")
       return
     }
-    const nick = validateNickname(nickname)
+    // One saved before a rule existed stays, or nothing else here would save.
+    const same = nickname === savedNickname
+    const nick = same ? { ok: true, value: nickname } : validateNickname(nickname, { coach: profile?.is_coach === true })
     if (!nick.ok) { openSection('about'); setError(nick.error); return }
     if (birthYear !== '') {
       const y = Number(birthYear)
@@ -277,8 +279,10 @@ export default function Account() {
       // Re-read the shared profile so the anatomy map's sex default and the
       // calculators' prefill pick up this save without a reload.
       refreshProfile()
-    } catch {
-      setError('Could not save. Please try again.')
+    } catch (err) {
+      const problem = nicknameError(err)
+      if (problem) openSection('about')
+      setError(problem || 'Could not save. Please try again.')
     } finally {
       setSaving(false)
     }

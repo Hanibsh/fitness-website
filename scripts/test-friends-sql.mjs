@@ -10,26 +10,12 @@
 import { readFileSync } from 'node:fs'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { dirname, join } from 'node:path'
+import { SUPABASE_STUB } from './supabase-stub.mjs'
 
 const from = process.env.PGLITE ? pathToFileURL(join(process.env.PGLITE, 'node_modules/@electric-sql/pglite/dist/index.js')).href : '@electric-sql/pglite'
 const { PGlite } = await import(from)
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..')
 
-// What Supabase has before our schema runs.
-export const SUPABASE_STUB = `
-  create role anon; create role authenticated; create role service_role;
-  create schema auth; create schema storage;
-  create table auth.users (id uuid primary key, email text, raw_user_meta_data jsonb default '{}');
-  create function auth.uid() returns uuid language sql stable as $$ select nullif(current_setting('request.uid', true), '')::uuid $$;
-  create table storage.buckets (id text primary key, name text, public boolean, file_size_limit bigint, allowed_mime_types text[]);
-  create table storage.objects (id uuid default gen_random_uuid(), bucket_id text, name text, owner uuid, owner_id text);
-  alter table storage.objects enable row level security;
-  create function storage.foldername(name text) returns text[] language sql immutable as $$ select (string_to_array(name, '/'))[1:array_length(string_to_array(name, '/'), 1) - 1] $$;
-  create publication supabase_realtime;
-  grant usage on schema public, auth, storage to anon, authenticated;
-  alter default privileges in schema public grant all on tables to anon, authenticated;
-  alter default privileges in schema public grant execute on functions to anon, authenticated;
-`
 
 const db = new PGlite()
 await db.exec(SUPABASE_STUB)

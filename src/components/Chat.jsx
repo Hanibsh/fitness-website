@@ -179,7 +179,11 @@ export function ChatScreen({ chat, meId, otherName, title = otherName, titleTo =
       setAttachment(null)
       setReplyTo(null)
     } catch (err) {
-      setSendError(err?.message === 'too_fast' ? 'That’s a lot of messages. Wait a minute.' : 'Didn’t send — check your connection and try again.')
+      setSendError(
+        err?.message === 'too_fast' ? 'That’s a lot of messages. Wait a minute.'
+          : err?.message === 'media_limit' ? 'File limit reached. Delete some old ones, or try again tomorrow.'
+            : 'Didn’t send — check your connection and try again.'
+      )
     }
     setSending(false)
   }
