@@ -3,9 +3,9 @@ import GlideSwitch from '../components/GlideSwitch'
 import { motion } from 'framer-motion'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import {
-  Flame, TrendingUp, Trophy, Target, Activity, History,
+  Flame, TrendingUp, Trophy, Target, Activity,
   ChevronRight, CalendarDays, Plus, Pencil, MessageCircle, ArrowRight, Crosshair,
-  BatteryCharging, Lightbulb, CalendarRange, HelpCircle, Trash2, PlayCircle, Wand2, X, Sparkles, Bandage,
+  BatteryCharging, Lightbulb, CalendarRange, HelpCircle, PlayCircle, Wand2, X, Sparkles, Bandage,
   SlidersHorizontal, ArrowLeftRight, Info, LayoutGrid,
 } from 'lucide-react'
 import { useAuth } from '../lib/auth'
@@ -35,7 +35,7 @@ import NewWorkoutModal from '../components/NewWorkoutModal'
 import { saveProfile } from '../lib/profile'
 import { loggedExerciseNames } from '../lib/workoutStats'
 import {
-  heroSummary, monthStats, lifetimeStats, personalRecords, recentPRs,
+  heroSummary, monthStats, personalRecords, recentPRs,
   formatDuration, daysAgoLabel,
   exerciseBests, blockSummary, monthMuscleSets,
 } from '../lib/dashboard'
@@ -65,10 +65,8 @@ import { openInjuries, injuryTitle, latestPain } from '../lib/injuries'
 import SessionSummary from '../components/SessionSummary'
 import SplitUpdatedNote from '../components/SplitUpdatedNote'
 import { markSplitEdited } from '../lib/rotationSync'
-import PreviousWorkouts from '../components/PreviousWorkouts'
-import SendToCoachButton from '../components/SendToCoachButton'
-import ShareToCommunityButton from '../components/ShareToCommunityButton'
-import { workoutCard } from '../lib/chatCards'
+import SummaryActions from '../components/SummaryActions'
+import WorkoutsCard from '../components/WorkoutsCard'
 import StatusChip from '../components/StatusChip'
 import ExerciseProgress from '../components/ExerciseProgress'
 import ExerciseSelect from '../components/ExerciseSelect'
@@ -563,9 +561,6 @@ export default function Dashboard() {
 
   // Calendar day panel: jump to the logger with this session pre-loaded into
   // the editor (WorkoutTracker reads editSessionId from navigation state).
-  function editDaySession(session) {
-    navigate('/log', { state: { editSessionId: session.id } })
-  }
 
   // Hero "Today"/"Tomorrow" click target: select that date in the calendar's
   // existing day panel (same one the calendar grid itself uses) and scroll to
@@ -654,7 +649,6 @@ export default function Dashboard() {
       month: monthStats(sessions, now.getFullYear(), now.getMonth(), unit),
       prevMonthVolume: monthStats(sessions, prev.getFullYear(), prev.getMonth(), unit).volume,
       monthMuscles: monthMuscleSets(sessions, now.getFullYear(), now.getMonth()),
-      lifetime: lifetimeStats(sessions, unit),
       records: personalRecords(sessions, unit),
       prs: recentPRs(sessions, unit, 3),
     }
@@ -810,7 +804,7 @@ export default function Dashboard() {
     )
   }
 
-  const { hero, month, prevMonthVolume, monthMuscles, lifetime, records, prs } = stats
+  const { hero, month, prevMonthVolume, monthMuscles, records, prs } = stats
   // "+12% vs last month" under the Volume tile — only when both months have
   // volume, so a first month or an empty one doesn't show a misleading ±100%.
   const volumeDelta = prevMonthVolume > 0 && month.volume > 0 ? Math.round(((month.volume - prevMonthVolume) / prevMonthVolume) * 100) : null
@@ -1442,32 +1436,9 @@ export default function Dashboard() {
     ),
     // SECTION 10 — YOUR SPLIT
     split: <SplitCard program={program} sessions={sessions} now={nowTs} />,
-    // SECTION 11 — LIFETIME STATISTICS
-    lifetime: (
-      <Card>
-        <SectionHeading icon={Trophy}>Lifetime statistics</SectionHeading>
-        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 card-s:grid-cols-2 card-m:grid-cols-3 gap-2.5">
-          <MiniStat label="Workouts" value={fmtNum(lifetime.workouts)} />
-          <MiniStat label="Exercises" value={fmtNum(lifetime.exercises)} />
-          <MiniStat label="Sets" value={fmtNum(lifetime.sets)} />
-          <MiniStat label="Reps" value={fmtNum(lifetime.reps)} />
-          <MiniStat label="Volume" value={`${fmtNum(lifetime.volume)} ${unit}`} />
-          <MiniStat label="Time" value={formatDuration(lifetime.durationMs) || '—'} />
-        </div>
-      </Card>
-    ),
-    // SECTION 12 — PREVIOUS WORKOUTS. Id stays 'activity', the old Recent
-    // activity card's, so saved layouts keep its place and on/off state.
-    activity: (
-      <Card>
-        <SectionHeading icon={History}>Previous workouts</SectionHeading>
-        {sessions.length ? (
-          <PreviousWorkouts sessions={sessions} onOpen={setSummarySession} inCard />
-        ) : (
-          <p className="text-[13px] text-text-muted">No workouts yet.</p>
-        )}
-      </Card>
-    ),
+    // SECTION 11 — WORKOUTS. Id stays 'activity', the old Recent activity card's,
+    // so saved layouts keep its place and on/off state.
+    activity: <WorkoutsCard sessions={sessions} unit={unit} onOpen={setSummarySession} />,
     // SECTION 13 — BODYWEIGHT (compact; tap to open the full panel)
     bodyweight: weightAndFood,
     // The optional cards (components/DashboardInsightCards.jsx), off until
@@ -1621,28 +1592,14 @@ export default function Dashboard() {
           coachNotes={fromCoach.notes.filter((n) => n.kind === 'session' && n.target_id === summarySession.id)}
           coachName={coach?.coach_name}
           actions={
-            <div className="flex flex-wrap items-center gap-4">
-              <SendToCoachButton
-                makeCard={() => workoutCard(summarySession, sessions, unit)}
-                coachId={coach?.coach_id}
-                coachName={coach?.coach_name}
-              />
-              <ShareToCommunityButton
-                makeCard={() => workoutCard(summarySession, sessions, unit)}
-              />
-              <button
-                onClick={() => editDaySession(summarySession)}
-                className="inline-flex items-center gap-1.5 text-[12px] text-text-light hover:text-text-primary bg-transparent border-none cursor-pointer transition-colors"
-              >
-                <Pencil className="w-3.5 h-3.5" /> Edit in the log
-              </button>
-              <button
-                onClick={() => { deleteDaySession(summarySession); setSummarySession(null) }}
-                className="inline-flex items-center gap-1.5 text-[12px] text-text-light hover:text-red-600 bg-transparent border-none cursor-pointer transition-colors"
-              >
-                <Trash2 className="w-3.5 h-3.5" /> Delete session
-              </button>
-            </div>
+            <SummaryActions
+              session={summarySession}
+              sessions={sessions}
+              unit={unit}
+              coachId={coach?.coach_id}
+              coachName={coach?.coach_name}
+              onDelete={() => { deleteDaySession(summarySession); setSummarySession(null) }}
+            />
           }
         />
       )}

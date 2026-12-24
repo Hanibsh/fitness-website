@@ -14,10 +14,11 @@ function formatDate(ts) {
   })
 }
 
-// Every logged workout, newest first, five to a page. The log page's History
-// and the dashboard's Previous workouts card. `inCard` is for sitting inside a
-// white Card: rows go cream so they still read as rows.
-export default function PreviousWorkouts({ sessions, onOpen, inCard = false }) {
+// Every logged workout, newest first, five to a page: the log page's History and
+// /workouts. `latest` shows only that many, without pages (the dashboard's
+// Workouts card). `inCard` is for sitting inside a white Card: rows go cream so
+// they still read as rows.
+export default function PreviousWorkouts({ sessions, onOpen, inCard = false, latest = null }) {
   const [page, setPage] = useState(1)
   const [seenCount, setSeenCount] = useState(sessions.length)
   const listRef = useRef(null)
@@ -32,9 +33,9 @@ export default function PreviousWorkouts({ sessions, onOpen, inCard = false }) {
   const recordDays = useMemo(() => prDays(sessions), [sessions])
   // Clamped here rather than on delete, so losing the only workout on the last
   // page lands on the page before it, not on an empty one.
-  const pages = Math.max(1, Math.ceil(sorted.length / PER_PAGE))
+  const pages = latest ? 1 : Math.max(1, Math.ceil(sorted.length / PER_PAGE))
   const current = Math.min(page, pages)
-  const shown = sorted.slice((current - 1) * PER_PAGE, current * PER_PAGE)
+  const shown = latest ? sorted.slice(0, latest) : sorted.slice((current - 1) * PER_PAGE, current * PER_PAGE)
 
   function goToPage(next) {
     setPage(next)

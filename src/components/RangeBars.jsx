@@ -4,14 +4,16 @@ import { W, niceScale, useChartAxis, labelWidth } from '../lib/chartAxis'
 
 // Bars over a chosen range on a round-number grid — a bar per day, week, month
 // or year (lib/rangeBuckets.js bucketRange). Hovering or tapping a bar reads it
-// out; a day or week bar also opens its week (`onSelect`, `selected`: Mondays).
+// out; a day or week bar also opens its week, on a page that shows one
+// (`onSelect`, `selected`: Mondays).
 // Axis labels stay 11px at any width (lib/chartAxis.js), as on the progress
-// charts. The Cardio and Training time & rest pages.
+// charts. The Cardio, Training time & rest and Workouts pages.
 //
 //   value(bucket)    the bar's number, in the axis' unit; null when there's none
 //   format(value)    the same, for the read-out: "45 min", "2:10"
 //   lineFor(bucket)  a weekly bar's dashed line (a goal, a plan), or null;
 //                    `lineLabel` names it in the read-out
+//   whole            the numbers are counts: no 0.5 on the axis
 const day = (ts) => new Date(ts).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })
 const weekday = (ts) => new Date(ts).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' })
 
@@ -41,7 +43,7 @@ function barTitle(start, kind) {
   return String(d.getFullYear())
 }
 
-export default function RangeBars({ range, value: valueOf, format, lineFor: lineOf = null, lineLabel = '', selected, onSelect }) {
+export default function RangeBars({ range, value: valueOf, format, lineFor: lineOf = null, lineLabel = '', whole = false, selected, onSelect }) {
   const { kind, buckets } = range
   const [hover, setHover] = useState(null)
   const [picked, setPicked] = useState(null)
@@ -50,7 +52,8 @@ export default function RangeBars({ range, value: valueOf, format, lineFor: line
   const lineFor = (b) => (kind === 'week' && lineOf?.(b)) || null
   const lines = buckets.map(lineFor)
   const top = Math.max(...lines.map((v) => v || 0), ...buckets.map(value))
-  const scale = niceScale(0, top > 0 ? top : 1, 4)
+  const hi = top > 0 ? top : 1
+  const scale = whole && hi <= 4 ? niceScale(0, hi, hi, { pad: false }) : niceScale(0, hi, 4)
   const axis = useChartAxis(scale.labels, { heightPx: CHART_PX })
   const { ref, k, h, fontSize, pad, plotW, plotH, yLabelX, yLabelDy, dateY } = axis
   const yFor = (v) => pad.t + plotH * (1 - (v - scale.min) / (scale.max - scale.min))
@@ -66,7 +69,7 @@ export default function RangeBars({ range, value: valueOf, format, lineFor: line
   const readout = buckets.find((b) => b.start === hover) || buckets.find((b) => b.start === picked) || buckets[buckets.length - 1]
   const pick = (b) => {
     setPicked(b.start)
-    if (kind === 'day' || kind === 'week') onSelect(weekStart(b.start))
+    if (kind === 'day' || kind === 'week') onSelect?.(weekStart(b.start))
   }
   return (
     <div>

@@ -115,6 +115,22 @@ test('Rest times folded into Training time: on if either was, in that card\'s sp
   }
   assert(old(['rest', 'time']).hidden.includes('time'))
 })
+test('Lifetime statistics joined Workouts: on if either was, in that card\'s spot', () => {
+  const now = defaultLayout().order.filter((id) => id !== 'activity')
+  const order = ['lifetime', ...now, 'activity']
+  const old = (hidden, more = {}) => normalizeLayout({ order, hidden, ...more })
+  const only = old(['activity'], { sizes: { lifetime: 1 }, places: [{ id: 'activity', col: 1, space: 0 }, { id: 'lifetime', col: 0, space: 40 }] })
+  assert(!only.hidden.includes('activity') && !only.order.includes('lifetime'))
+  assert.equal(only.order[0], 'activity')
+  assert.equal(cardSize(only, 'activity'), 1)
+  assert.deepEqual(only.places, [{ id: 'activity', col: 0, space: 40 }])
+  assert.deepEqual(normalizeLayout(only), only)
+  for (const hidden of [[], ['lifetime']]) {
+    assert(!old(hidden).hidden.includes('activity'))
+    assert.equal(old(hidden).order.at(-1), 'activity')
+  }
+  assert(old(['lifetime', 'activity']).hidden.includes('activity'))
+})
 test('moving a card leaves the switched-off ones in place', () => {
   const l = defaultLayout()
   const ids = shownCards(l)

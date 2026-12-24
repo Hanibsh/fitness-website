@@ -43,10 +43,9 @@ export const DASHBOARD_CARDS = [
   { id: 'goals', label: 'Goals', sub: 'Your targets', half: true },
   { id: 'records', label: 'Personal records', sub: 'Your bests and latest records', half: true },
   { id: 'split', label: 'Your split', sub: 'Weeks on it, and how often you’ve done each day' },
-  { id: 'lifetime', label: 'Lifetime statistics', sub: 'Everything you’ve logged', size: 3 },
   { id: 'time', label: 'Training time & rest', sub: 'Hours a week, session length and rest', defaultOn: false },
   { id: 'cardio', label: 'Cardio', sub: 'This week and your goal', defaultOn: false },
-  { id: 'activity', label: 'Previous workouts', sub: 'All your workouts, newest first', size: 2 },
+  { id: 'activity', label: 'Workouts', sub: 'Your latest, and lifetime totals', size: 2 },
   { id: 'bodyweight', label: 'Weight & food', sub: 'Weigh-ins and weekly food' },
   { id: 'targets', label: 'Daily targets', sub: 'Calories and protein for your goal', defaultOn: false },
   { id: 'friends', label: 'Friends', sub: 'How they’re doing, and your weekly goals', defaultOn: false, sizes: [1, 2] },
@@ -67,6 +66,7 @@ const JOINED = [
   ['recentPrs', 'records'],
   ['rest', 'time'],
   ['splitAge', 'split'],
+  ['lifetime', 'activity'],
 ]
 function foldCard(saved, [from, to]) {
   const { order, hidden, sizes, places } = saved || {}

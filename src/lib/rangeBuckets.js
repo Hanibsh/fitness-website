@@ -1,5 +1,5 @@
 // A page's chart range cut into bars: days, weeks, months or years. Shared by
-// the Cardio and Training time & rest pages.
+// the Cardio, Training time & rest and Workouts pages.
 import { weekStart } from './dashboardInsights'
 
 // Monday 00:00, `n` weeks after (or before, negative) the week starting `ts`.
