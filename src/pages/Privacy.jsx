@@ -53,6 +53,7 @@ const sections = [
       'Supabase — provides the login and database where account data is stored.',
       'Vercel — hosts the website (a legacy mirror also exists on GitHub Pages).',
       'Google — only if you choose "Sign in with Google," which shares your Google email with this site to create your account.',
+      'Cloudflare — checks that you’re a person, not a bot, when you log in, sign up, reset a password or share lifts as a guest.',
       'These providers process data on my behalf so the site can function. No other third parties receive your data.',
     ],
   },

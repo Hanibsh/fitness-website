@@ -1,7 +1,10 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
+import { PASSWORD_MIN, friendlyAuthError, passwordProblem } from '../lib/password'
+import { captchaToken } from '../lib/turnstile'
 import Modal from './Modal'
+import PasswordInput from './PasswordInput'
 
 function GoogleIcon() {
   return (
@@ -14,24 +17,22 @@ function GoogleIcon() {
   )
 }
 
-// Supabase's raw auth errors, reworded so they say what to do next.
-function friendlyError(err) {
-  const msg = err?.message || ''
-  if (/invalid login credentials/i.test(msg))
-    return 'Wrong email or password. Signed up with Google? Use Continue with Google.'
-  if (/email not confirmed/i.test(msg))
-    return 'Confirm your email first — check your inbox and spam.'
-  if (/rate limit/i.test(msg))
-    return 'Too many tries. Wait a bit and try again.'
-  return msg || 'Something went wrong. Please try again.'
+const TITLE = { login: 'Log in', signup: 'Create your account', forgot: 'Forgot password' }
+const INTRO = {
+  login: 'Save your workouts and sync across devices.',
+  signup: 'Free — save your workouts and track your progress over time.',
+  forgot: 'We’ll email you a link to set a new one.',
 }
+const ACTION = { login: 'Log in', signup: 'Sign up', forgot: 'Send link' }
 
-// Email + password sign up / log in, plus "Continue with Google".
-export default function AuthModal({ onClose }) {
-  const [mode, setMode] = useState('login') // 'login' | 'signup'
+// Email + password sign up / log in, "Forgot password", plus "Continue with
+// Google". `startError`: something to say as it opens.
+export default function AuthModal({ onClose, startError = '' }) {
+  const [mode, setMode] = useState('login') // 'login' | 'signup' | 'forgot'
+  const botCheck = useRef(null)
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
-  const [error, setError] = useState('')
+  const [error, setError] = useState(startError)
   const [info, setInfo] = useState('')
   const [busy, setBusy] = useState(false)
 
@@ -57,15 +58,26 @@ export default function AuthModal({ onClose }) {
 
   async function submit(e) {
     e.preventDefault()
-    setError('')
+    if (busy) return
     setInfo('')
+    const problem = mode === 'signup' ? passwordProblem(password) : ''
+    setError(problem)
+    if (problem) return
     setBusy(true)
+    const home = window.location.origin + import.meta.env.BASE_URL
     try {
-      if (mode === 'signup') {
+      // Proof this is a person, asked for by Supabase. Each one works once.
+      const token = await captchaToken(botCheck.current)
+      if (mode === 'forgot') {
+        const { error } = await supabase.auth.resetPasswordForEmail(email, { redirectTo: home, captchaToken: token })
+        if (error) throw error
+        // Never says whether the email has an account.
+        setInfo('If that email has an account, a link is on its way. Check spam too.')
+      } else if (mode === 'signup') {
         const { data, error } = await supabase.auth.signUp({
           email,
           password,
-          options: { emailRedirectTo: window.location.origin + import.meta.env.BASE_URL },
+          options: { emailRedirectTo: home, captchaToken: token },
         })
         if (error) throw error
         // Supabase fakes success for an email that's already registered (no
@@ -75,15 +87,21 @@ export default function AuthModal({ onClose }) {
         } else if (data.session) onClose() // auto-confirmed → straight in
         else setInfo('Check your email (and spam) to confirm, then log in.')
       } else {
-        const { error } = await supabase.auth.signInWithPassword({ email, password })
+        const { error } = await supabase.auth.signInWithPassword({ email, password, options: { captchaToken: token } })
         if (error) throw error
         onClose()
       }
     } catch (err) {
-      setError(friendlyError(err))
+      setError(friendlyAuthError(err))
     } finally {
       setBusy(false)
     }
+  }
+
+  function go(next) {
+    setMode(next)
+    setError('')
+    setInfo('')
   }
 
   const inputClass =
@@ -93,27 +111,29 @@ export default function AuthModal({ onClose }) {
     <Modal onClose={onClose} maxWidth="max-w-sm">
       <div className="p-7">
         <h2 className="font-heading text-2xl font-medium text-text-primary mb-1">
-          {mode === 'login' ? 'Log in' : 'Create your account'}
+          {TITLE[mode]}
         </h2>
         <p className="text-[13px] text-text-muted mb-6">
-          {mode === 'login'
-            ? 'Save your workouts and sync across devices.'
-            : 'Free — save your workouts and track your progress over time.'}
+          {INTRO[mode]}
         </p>
 
-        <button
-          onClick={google}
-          disabled={busy}
-          className="w-full flex items-center justify-center gap-2.5 bg-white border border-border text-text-primary font-medium py-3 cursor-pointer text-[13px] hover:border-border-hover transition-colors mb-5 disabled:opacity-50 disabled:cursor-not-allowed"
-        >
-          <GoogleIcon /> Continue with Google
-        </button>
+        {mode !== 'forgot' && (
+          <>
+          <button
+            onClick={google}
+            disabled={busy}
+            className="w-full flex items-center justify-center gap-2.5 bg-white border border-border text-text-primary font-medium py-3 cursor-pointer text-[13px] hover:border-border-hover transition-colors mb-5 disabled:opacity-50 disabled:cursor-not-allowed"
+          >
+            <GoogleIcon /> Continue with Google
+          </button>
 
-        <div className="flex items-center gap-3 mb-5">
-          <div className="flex-1 h-px bg-border" />
-          <span className="text-[11px] uppercase tracking-wider text-text-light">or</span>
-          <div className="flex-1 h-px bg-border" />
-        </div>
+          <div className="flex items-center gap-3 mb-5">
+            <div className="flex-1 h-px bg-border" />
+            <span className="text-[11px] uppercase tracking-wider text-text-light">or</span>
+            <div className="flex-1 h-px bg-border" />
+          </div>
+          </>
+        )}
 
         <form onSubmit={submit} className="space-y-3">
           <input
@@ -125,33 +145,44 @@ export default function AuthModal({ onClose }) {
             autoComplete="email"
             className={inputClass}
           />
-          <input
-            type="password"
-            required
-            minLength={6}
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            placeholder="Password (at least 6 characters)"
-            autoComplete={mode === 'login' ? 'current-password' : 'new-password'}
-            className={inputClass}
-          />
+          {mode !== 'forgot' && (
+            <PasswordInput
+              required
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              placeholder={mode === 'signup' ? `Password (at least ${PASSWORD_MIN} characters)` : 'Password'}
+              autoComplete={mode === 'login' ? 'current-password' : 'new-password'}
+              className={inputClass}
+            />
+          )}
 
-          {error && <p className="text-[13px] text-red-600">{error}</p>}
-          {info && <p className="text-[13px] text-text-secondary">{info}</p>}
+          {error && <p className="text-[13px] text-red-600" role="alert">{error}</p>}
+          {info && <p className="text-[13px] text-text-secondary" role="status">{info}</p>}
+          {/* The bot check draws here, and only when it wants a tap. */}
+          <div ref={botCheck} className="empty:hidden" />
 
           <button
             type="submit"
             disabled={busy}
             className="w-full bg-text-primary text-cream font-medium py-3.5 border-none cursor-pointer text-[14px] hover:bg-accent-hover transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
           >
-            {busy ? 'Please wait…' : mode === 'login' ? 'Log in' : 'Sign up'}
+            {busy ? 'Please wait…' : ACTION[mode]}
           </button>
         </form>
 
-        <p className="text-[13px] text-text-muted mt-5 text-center">
-          {mode === 'login' ? "Don't have an account?" : 'Already have an account?'}{' '}
+        {mode === 'login' && (
+          <p className="mt-3 text-center">
+            <button type="button" onClick={() => go('forgot')} className="py-2 px-3 text-[13px] text-text-muted hover:text-text-primary bg-transparent border-none cursor-pointer underline">
+              Forgot password?
+            </button>
+          </p>
+        )}
+
+        <p className={`text-[13px] text-text-muted text-center ${mode === 'login' ? 'mt-2' : 'mt-5'}`}>
+          {mode === 'login' ? "Don't have an account?" : mode === 'signup' ? 'Already have an account?' : 'Remembered it?'}{' '}
           <button
-            onClick={() => { setMode(mode === 'login' ? 'signup' : 'login'); setError(''); setInfo('') }}
+            type="button"
+            onClick={() => go(mode === 'login' ? 'signup' : 'login')}
             className="text-text-primary font-medium bg-transparent border-none cursor-pointer underline"
           >
             {mode === 'login' ? 'Sign up' : 'Log in'}

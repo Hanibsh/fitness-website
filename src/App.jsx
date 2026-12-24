@@ -4,6 +4,7 @@ import Navbar from './components/Navbar'
 import PullToRefresh from './components/PullToRefresh'
 import SwipeBack from './components/SwipeBack'
 import Home from './pages/Home'
+import AuthLinkHandler from './components/AuthLinkHandler'
 import InstallPrompt from './components/InstallPrompt'
 import QuickCalculator from './components/QuickCalculator'
 import { useChoicesSync } from './lib/choicesSync'
@@ -193,6 +194,7 @@ function App() {
         <Route path="/tools/muscle-potential" element={<MuscleGainPotential />} />
       </Routes>
       </Suspense>
+      <AuthLinkHandler />
       <InstallPrompt />
       <PullToRefresh />
       <SwipeBack />

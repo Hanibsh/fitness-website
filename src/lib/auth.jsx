@@ -1,4 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useState } from 'react'
+import './authLink' // first: reads the address before Supabase clears it
 import { supabase } from './supabase'
 import { fetchProfile, saveProfile } from './profile'
 import { setTheme, storedTheme, themeById } from './theme'
