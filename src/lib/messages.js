@@ -148,18 +148,16 @@ export function subscribeToChat(coachId, clientId, meId, handlers) {
     })
     .subscribe()
   // "Typing…" has a channel of its own, a private one: the database only lets
-  // these two in (schema.sql 2n). Apart, so the messages above still arrive live
-  // where that SQL hasn't run: then it's never let in, and is dropped.
+  // these two in (schema.sql 2n). Apart, so a refusal never stops the messages
+  // above. Supabase also refuses while it's waking up or the signal drops, so
+  // it's never given up on: the library asks again, at most every 10 seconds.
   let joined = false
   const typing = supabase
     .channel(`typing:${coachId}:${clientId}`, { config: { private: true } })
     .on('broadcast', { event: 'typing' }, (p) => {
       if (p.payload?.from && p.payload.from !== meId) onTyping(p.payload.from)
     })
-  typing.subscribe((status) => {
-    if (status === 'SUBSCRIBED') joined = true
-    else if (status === 'CHANNEL_ERROR' && !joined) supabase.removeChannel(typing)
-  })
+  typing.subscribe((status) => { joined = status === 'SUBSCRIBED' })
   return {
     unsubscribe: () => {
       supabase.removeChannel(channel)
