@@ -3,7 +3,7 @@ import GlideSwitch from '../components/GlideSwitch'
 import { motion } from 'framer-motion'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import {
-  Flame, TrendingUp, Trophy, Target, Activity,
+  Flame, Trophy, Target, Activity,
   ChevronRight, CalendarDays, Plus, Pencil, MessageCircle, ArrowRight, Crosshair,
   BatteryCharging, Lightbulb, CalendarRange, HelpCircle, PlayCircle, Wand2, X, Sparkles, Bandage,
   SlidersHorizontal, ArrowLeftRight, Info, LayoutGrid,
@@ -1349,7 +1349,6 @@ export default function Dashboard() {
     // SECTION 6 — EXERCISE PROGRESS
     progress: (
       <Card>
-        <SectionHeading icon={TrendingUp}>Exercise progress</SectionHeading>
         <LiftProgress sessions={sessions} unit={unit} empty="Log a workout to see progress." />
       </Card>
     ),

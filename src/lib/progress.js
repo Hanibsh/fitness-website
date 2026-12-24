@@ -49,14 +49,17 @@ export function mainLift(lifts = []) {
   return lifts.find((name) => getExercise(exerciseIdForName(name))?.type === 'compound') || lifts[0] || null
 }
 
-// The lifts on the Exercise progress card: { lifts, current }. `saved`: the ones
+// The lifts on the Lift progress card: { lifts, current }. `saved`: the ones
 // picked, in order; `picked`: the one on show. Any that isn't in the log
 // (`names`, which can load late) steps aside. Nothing picked yet = one lift.
+// `picked` can also be ALL_LIFTS: every lift on one graph, from two up.
 export const MAX_TRACKED = 3
+export const ALL_LIFTS = '*all'
 export function trackedLifts(saved, picked, names = []) {
   const known = (Array.isArray(saved) ? [...new Set(saved)] : []).filter((n) => names.includes(n)).slice(0, MAX_TRACKED)
   const lifts = known.length ? known : [names.includes(picked) ? picked : names[0]].filter(Boolean)
-  return { lifts, current: lifts.includes(picked) ? picked : lifts[0] || '' }
+  const valid = lifts.includes(picked) || (picked === ALL_LIFTS && lifts.length > 1)
+  return { lifts, current: valid ? picked : lifts[0] || '' }
 }
 
 // How the main lift's est. 1RM moved across a range: { name, pct }
@@ -107,6 +110,15 @@ export function compareLines(lines = [], { overlay = false, perLine = false } = 
     else strips.push({ unit: line.unit, lines: [line] })
   }
   return { mode: strips.length > 1 ? (overlay ? 'overlay' : 'strips') : 'value', unit: strips.length === 1 ? strips[0].unit : null, strips, lines: out }
+}
+
+// Would one shared scale flatten a line? A lateral raise under a squat would be;
+// a bench beside a squat wouldn't, and there the real heights say more. Lines
+// with different units never share a scale, so they don't count.
+const FAR_APART = 2.5
+export function farApart(lines = []) {
+  const tops = lines.filter((l) => l.points?.length).map((l) => Math.max(...l.points.map((p) => p.value)))
+  return tops.length > 1 && Math.max(...tops) > FAR_APART * Math.min(...tops)
 }
 
 // The range a line is drawn over when it has a plot's height to itself: its own

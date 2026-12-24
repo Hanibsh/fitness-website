@@ -27,7 +27,7 @@
 export const DASHBOARD_CARDS = [
   { id: 'today', label: 'Today', sub: 'Streak, last workout, today and tomorrow', size: 2 },
   { id: 'session', label: 'Today’s session', sub: 'Start, continue or log cardio', locked: true, pcOnly: true },
-  { id: 'progressSummary', label: 'Progress', sub: 'Strength, body fat and food over time', size: 2 },
+  { id: 'progressSummary', label: 'General progress', sub: 'Strength, body fat and food over time', size: 2 },
   { id: 'calendar', label: 'Workout calendar', sub: 'Your training days, month by month', locked: true, size: 2, sizes: [2, 3] },
   { id: 'month', label: 'This month', sub: 'Workouts, volume, PRs and muscle focus', splitFrom: 'calendar', size: 2 },
   { id: 'adherence', label: 'Plan adherence', sub: 'Sessions done vs planned', defaultOn: false },
@@ -37,7 +37,7 @@ export const DASHBOARD_CARDS = [
   { id: 'advisor', label: 'Advisor', sub: 'What to change this week' },
   { id: 'effort', label: 'Effort', sub: 'How close to failure you train', defaultOn: false },
   { id: 'block', label: 'Specialization block', sub: 'A muscle you’re bringing up', size: 2 },
-  { id: 'progress', label: 'Exercise progress', sub: 'Up to 3 lifts over time', size: 2, sizes: [2, 3] },
+  { id: 'progress', label: 'Lift progress', sub: 'Up to 3 lifts over time', size: 2, sizes: [2, 3] },
   { id: 'stalled', label: 'Stalled lifts', sub: 'Which lifts are moving and which aren’t', defaultOn: false, size: 2 },
   { id: 'strength', label: 'Strength level', sub: 'Your lifts, Beginner to Elite', defaultOn: false, size: 2 },
   { id: 'goals', label: 'Goals', sub: 'Your targets', half: true },

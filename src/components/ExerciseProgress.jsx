@@ -1,19 +1,9 @@
 import { useState, useMemo } from 'react'
 import { TrendingUp, TrendingDown, Minus } from 'lucide-react'
-import { buildSeries, metricById, lateralityHistory, LATERALITY_LABELS, METRICS, CARDIO_METRICS, RANGES, distanceUnit } from '../lib/workoutStats'
-import { useStoredState } from '../lib/useStoredState'
+import { buildSeries, lateralityHistory, LATERALITY_LABELS } from '../lib/workoutStats'
+import { useExerciseMeasures, measureFor, sideFor, sideKey, METRIC_OPTIONS, CARDIO_METRIC_OPTIONS, RANGE_OPTIONS, SWITCH_ITEM } from '../lib/exerciseMeasures'
 import GlideSwitch from './GlideSwitch'
 import ProgressChart from './ProgressChart'
-
-const toOption = (o) => ({ value: o.id, label: o.label })
-const METRIC_OPTIONS = METRICS.map(toOption)
-const CARDIO_METRIC_OPTIONS = CARDIO_METRICS.map(toOption)
-const RANGE_OPTIONS = RANGES.map(toOption)
-const METRIC_IDS = METRICS.map((m) => m.id)
-const CARDIO_METRIC_IDS = CARDIO_METRICS.map((m) => m.id)
-const RANGE_IDS = RANGES.map((r) => r.id)
-const NO_SIDES = {}
-const SWITCH_ITEM = 'flex-1 py-1.5 text-[11px] sm:text-[12px] whitespace-nowrap'
 
 function fmt(value, unit) {
   return `${Math.round(value).toLocaleString()} ${unit}`
@@ -37,32 +27,21 @@ export default function ExerciseProgress({
   eyebrow = 'Progress',
 }) {
   const isCardio = kind === 'cardio'
-  // Remembered: the measure (lifts and cardio apart), the range, and the type of
-  // set picked for each lift.
-  const [liftMetric, setLiftMetric] = useStoredState('leon_exercise_metric', 'e1rm', METRIC_IDS)
-  const [cardioMetric, setCardioMetric] = useStoredState('leon_exercise_metric_cardio', 'duration', CARDIO_METRIC_IDS)
+  const { liftMetric, setLiftMetric, cardioMetric, setCardioMetric, rangeId, setRangeId, pickedSides, setPickedSides } = useExerciseMeasures()
   const metricId = isCardio ? cardioMetric : liftMetric
   const setMetricId = isCardio ? setCardioMetric : setLiftMetric
-  const [rangeId, setRangeId] = useStoredState('leon_range_exercise', 'all', RANGE_IDS)
   // The point under the finger, for the lift it was on: another lift starts clean.
   const [hover, setHover] = useState(null)
   const hovered = hover?.of === exerciseName ? hover.at : null
   const setHovered = (at) => setHover(at == null ? null : { of: exerciseName, at })
 
-  const metric = metricById(metricId, isCardio)
-  // Resolve unit label: weight metrics show the chosen kg/lbs; the cardio
-  // distance metric shows km/mi; everything else uses its own fixed unit.
-  const unitLabel = metric.unit === 'kg' ? unit : metric.unit === 'dist' ? distanceUnit(unit) : metric.unit
+  const { metric, unitLabel } = measureFor(metricId, isCardio, unit)
   const target = useMemo(() => (exerciseId ? { id: exerciseId, name: exerciseName } : exerciseName), [exerciseId, exerciseName])
 
-  // Bilateral and unilateral are different strength, so Est. 1RM and Top set show
-  // one at a time: the type done last, until you pick the other. Volume and Total
-  // reps add both up. The switch only shows for a lift logged both ways.
-  const [pickedSides, setPickedSides] = useStoredState('leon_exercise_side', NO_SIDES)
-  const sideKey = exerciseName.trim().toLowerCase()
+  // The Bilateral | Unilateral switch only shows for a lift logged both ways.
+  const thisLift = sideKey(exerciseName)
   const sides = useMemo(() => (isCardio ? { logged: [], latest: null } : lateralityHistory(sessions, target)), [isCardio, sessions, target])
-  const pickedSide = pickedSides?.[sideKey]
-  const side = metric.perLaterality ? (sides.logged.includes(pickedSide) ? pickedSide : sides.latest) : null
+  const side = sideFor(metric, sides, pickedSides?.[thisLift])
   const showSideSwitch = metric.perLaterality && sides.logged.length === 2
 
   const series = useMemo(
@@ -93,7 +72,7 @@ export default function ExerciseProgress({
         <GlideSwitch
           options={sides.logged.map((l) => ({ value: l, label: LATERALITY_LABELS[l] }))}
           value={side}
-          onChange={(l) => { setPickedSides({ ...pickedSides, [sideKey]: l }); setHovered(null) }}
+          onChange={(l) => { setPickedSides({ ...pickedSides, [thisLift]: l }); setHovered(null) }}
           label="Bilateral or unilateral"
           itemClass={SWITCH_ITEM}
           className="mb-2"

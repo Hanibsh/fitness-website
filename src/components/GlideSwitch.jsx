@@ -6,9 +6,9 @@ import { SQUASH_MS, SWITCH_BOX, SWITCH_PILL, reducedMotion, squashFrames } from 
 // `className` says flex-wrap: then what doesn't fit starts a new row, and the
 // pill glides between rows too.
 //
-//   options    [{ value, label, count, sub, words }]; `count` is a quieter
+//   options    [{ value, label, count, sub, words, itemClass }]; `count` is a quieter
 //              number after the label, `sub` a small second line, `words` is
-//              read out for a short label
+//              read out for a short label, `itemClass` its own padding and size
 //   itemClass  each button's padding and text size
 //   className  the box: width, margins
 //   tabs       a tablist rather than a group of pressed buttons
@@ -99,7 +99,7 @@ export default function GlideSwitch({ options, value, onChange, itemClass = '', 
             aria-pressed={tabs ? undefined : on}
             aria-label={o.words}
             onClick={() => pick(o.value)}
-            className={`relative bg-transparent border-none cursor-pointer font-medium transition-colors ${SWITCH_PILL} ${itemClass} ${on ? cls.on : cls.off}`}
+            className={`relative bg-transparent border-none cursor-pointer font-medium transition-colors ${SWITCH_PILL} ${o.itemClass ?? itemClass} ${on ? cls.on : cls.off}`}
           >
             {/* Behind every label in the row, not just its own. */}
             {on && <span ref={block} aria-hidden="true" className={`absolute inset-0 -z-10 ${SWITCH_PILL} ${cls.block}`} />}

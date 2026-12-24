@@ -359,7 +359,7 @@ export function ProgressSummaryCard({ sessions, weekly = [], unit, now }) {
   const seeAll = <SeeAllLink to="/progress" />
   return (
     <Card>
-      <SectionHeading icon={TrendingUp} right={seeAll}>Progress</SectionHeading>
+      <SectionHeading icon={TrendingUp} right={seeAll}>General progress</SectionHeading>
       {!sessions.length && !weekly.length ? (
         empty('Log workouts and your weekly food to see how you’re changing.')
       ) : (

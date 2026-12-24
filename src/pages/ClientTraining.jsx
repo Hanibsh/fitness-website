@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react'
 import GlideSwitch from '../components/GlideSwitch'
 import { useOutletContext, useParams, useSearchParams } from 'react-router-dom'
-import { BarChart3, BatteryCharging, TrendingUp, Bandage, ChevronRight, History, MessageCircle } from 'lucide-react'
+import { BarChart3, BatteryCharging, Bandage, ChevronRight, History, MessageCircle } from 'lucide-react'
 import Card from '../components/Card'
 import SectionHeading from '../components/SectionHeading'
 import BodyweightTracker from '../components/BodyweightTracker'
@@ -112,7 +112,6 @@ function Overview({ clientId, data }) {
       <BodyweightTracker entries={bodyweight} unit={unit} />
       {program && <AdherenceCard sessions={sessions} annotations={annotations} program={program} now={now} />}
       <Card>
-        <SectionHeading icon={TrendingUp}>Exercise progress</SectionHeading>
         <LiftProgress key={clientId} clientId={clientId} sessions={sessions} unit={unit} empty="Nothing logged yet." />
       </Card>
       <StalledLiftsCard sessions={sessions} unit={unit} now={now} />

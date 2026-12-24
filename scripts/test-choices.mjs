@@ -1,5 +1,5 @@
 // Card choices on the account (lib/choices.js) and the tracked lifts on the
-// Exercise progress card (lib/progress.js trackedLifts).
+// Lift progress card (lib/progress.js trackedLifts).
 //
 //   node scripts/test-choices.mjs
 //
@@ -36,7 +36,7 @@ const test = (name, fn) => { fn(); n++; console.log(`ok  ${name}`) }
 
 try {
   const { applyChoices, cleanChoices, mergeChoices, onChoice, readChoice, readChoices, writeChoice } = await server.ssrLoadModule('/src/lib/choices.js')
-  const { trackedLifts } = await server.ssrLoadModule('/src/lib/progress.js')
+  const { ALL_LIFTS, compareLines, farApart, trackedLifts } = await server.ssrLoadModule('/src/lib/progress.js')
   const { claimWorkoutSlots, getExerciseTarget, getGoals, getRestTimer, saveExerciseTarget, saveGoals, saveRestTimer, saveUnit } = await server.ssrLoadModule('/src/lib/workoutStore.js')
 
   test('choices saved by an older version move in, and nothing else does', () => {
@@ -177,6 +177,19 @@ try {
     assert.deepEqual(trackedLifts(['B', 'B', 'gone', 'C', 'D', 'A'], 'C', names), { lifts: ['B', 'C', 'D'], current: 'C' })
     assert.deepEqual(trackedLifts(['B', 'C'], 'gone', names), { lifts: ['B', 'C'], current: 'B' })
     assert.deepEqual(trackedLifts('junk', null, []), { lifts: [], current: '' })
+  })
+
+  test('All needs two lifts, and shares a scale unless one would go flat', () => {
+    assert.equal(trackedLifts(['B', 'C'], ALL_LIFTS, ['A', 'B', 'C']).current, ALL_LIFTS)
+    assert.equal(trackedLifts(['B'], ALL_LIFTS, ['A', 'B', 'C']).current, 'B')
+    assert.equal(trackedLifts([], ALL_LIFTS, []).current, '')
+    const line = (id, values) => ({ id, unit: 'kg', points: values.map((value, date) => ({ date, value })) })
+    const near = [line('squat', [100, 140]), line('bench', [70, 90]), line('new', [])]
+    assert.equal(farApart(near), false)
+    assert.equal(compareLines(near, { overlay: true, perLine: farApart(near) }).mode, 'value')
+    const far = [line('squat', [100, 140]), line('raise', [10, 14])]
+    const chart = compareLines(far, { overlay: true, perLine: farApart(far) })
+    assert.deepEqual([chart.mode, chart.lines.map((l) => [l.lo, l.hi, l.change])], ['overlay', [[100, 140, 40], [10, 14, 4]]])
   })
   console.log(`\n${n} checks passed`)
 } finally {

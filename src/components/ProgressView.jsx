@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { TrendingUp } from 'lucide-react'
 import MiniStat from './MiniStat'
 import ExerciseSelect from './ExerciseSelect'
@@ -71,8 +71,9 @@ const TIME_CHARTS = {
 // `compareKey`: where Compare remembers its picks (lib/progress.js
 // compareStoreKey) — one per client on the coach's side. `programs`,
 // `activeId`: their splits, for Compare's "+ Split"; `openSplitId`: open it on
-// this one (CompareChart).
-export default function ProgressView({ sessions = [], bodyweight = [], weekly = [], programs = [], activeId = null, openSplitId = null, onSplitOpened, targets = null, unit = 'kg', compareKey }) {
+// this one (CompareChart). `openLift`: pick this lift under Strength and scroll
+// there, then call `onLiftOpened`.
+export default function ProgressView({ sessions = [], bodyweight = [], weekly = [], programs = [], activeId = null, openSplitId = null, onSplitOpened, openLift = null, onLiftOpened, targets = null, unit = 'kg', compareKey }) {
   const [rangeId, setRangeId] = useStoredState(compareKey ? 'leon_range_client_progress' : 'leon_range_progress', '3m', PROGRESS_RANGE_IDS)
   const { range, now, cutoff, lifts, idle, weightPoints, food, liftSeries, metrics: compareMetrics, time } = useProgressLines({ sessions, bodyweight, weekly, unit, rangeId })
   // The lift picked here before, else the main one. Remembered next to
@@ -80,6 +81,16 @@ export default function ProgressView({ sessions = [], bodyweight = [], weekly = 
   const liftKey = `${compareKey || compareStoreKey()}:lift`
   const [saved, pickLift] = useStoredState(liftKey, null)
   const lift = lifts.includes(saved) ? saved : mainLift(lifts) || ''
+
+  // Asked for from outside. The log can load after the page does.
+  const strengthBox = useRef(null)
+  const asked = (openLift && lifts.find((n) => n.toLowerCase() === openLift.toLowerCase())) || null
+  useEffect(() => {
+    if (!asked) return
+    pickLift(asked)
+    strengthBox.current?.scrollIntoView({ block: 'start' })
+    onLiftOpened?.()
+  }, [asked]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const stats = useMemo(() => {
     const workouts = sessions.filter((s) => s.date >= cutoff).length
@@ -149,7 +160,7 @@ export default function ProgressView({ sessions = [], bodyweight = [], weekly = 
         {lifts.length + compareMetrics.filter((m) => m.ever).length > 0 && (
           <CompareChart metrics={compareMetrics} lifts={lifts} idle={idle} liftSeries={liftSeries} unit={unit} storeKey={compareKey} forClient={!!compareKey} log={{ sessions, bodyweight, weekly, programs, activeId }} openSplitId={openSplitId} onSplitOpened={onSplitOpened} />
         )}
-        <div>
+        <div ref={strengthBox} className="scroll-mt-20">
           <h3 className="inline-flex items-center gap-1.5 text-[15px] font-medium text-text-primary mb-2"><TrendingUp className="w-4 h-4" /> Strength</h3>
           {lifts.length > 0 && (
             <ExerciseSelect value={lift} options={lifts} idle={idle} onChange={pickLift} ariaLabel="Lift to chart" className="w-full mb-3" />
