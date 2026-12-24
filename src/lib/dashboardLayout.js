@@ -22,8 +22,8 @@
 // and `size` is how many columns one takes: 1 small, 2 medium, 3 wide. `sizes`
 // limits the choice where a card can't be read any smaller. `pcOnly` marks the
 // session card: a card you can move on a PC, a fixed row above them elsewhere.
-// `phoneSizes` cards also change with their size on phones and tablets, so the
-// profile's list offers it there.
+// `tabletSizes` cards also change with their size on a tablet, so the profile's
+// list offers it there. On a phone no card has a size to pick.
 export const DASHBOARD_CARDS = [
   { id: 'today', label: 'Today', sub: 'Streak, last workout, today and tomorrow', size: 2 },
   { id: 'session', label: 'Today’s session', sub: 'Start, continue or log cardio', locked: true, pcOnly: true },
@@ -54,7 +54,7 @@ export const DASHBOARD_CARDS = [
   { id: 'bodyweight', label: 'Weight & food', sub: 'Weigh-ins and weekly food' },
   { id: 'targets', label: 'Daily targets', sub: 'Calories and protein for your goal', defaultOn: false },
   { id: 'friends', label: 'Friends', sub: 'How they’re doing, and your weekly goals', defaultOn: false, sizes: [1, 2] },
-  { id: 'photos', label: 'Photos', sub: 'Up to 5 pictures', defaultOn: false, sizes: [1, 2], phoneSizes: true },
+  { id: 'photos', label: 'Photos', sub: 'Up to 5 pictures', defaultOn: false, sizes: [1, 2], tabletSizes: true },
 ]
 
 const CARD_BY_ID = new Map(DASHBOARD_CARDS.map((c) => [c.id, c]))
@@ -218,11 +218,11 @@ export function layoutRows(layout, present = () => true) {
   return rows
 }
 
-// On a phone, small photos sit beside the session card, which is a square there
-// too, and leave the list of cards below. (Alone, a small card would be as wide
-// as a medium one.)
+// On a phone the photos are always small, whatever size a PC or tablet gave them:
+// a square beside the session card, which is one there too, out of the list of
+// cards below.
 export function photosBesideSession(layout) {
-  return cardSize(layout, 'photos') === 1 && !layout.hidden.includes('photos')
+  return !layout.hidden.includes('photos')
 }
 
 const LOCAL_KEY = 'leon_dashboard_layout'

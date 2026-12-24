@@ -49,7 +49,7 @@ const cleanCrop = (c) => ({
 // the profile. Same numbers as SHAPES in PhotosCard.jsx.
 export function photosRatio(size, pc, phone) {
   if (pc) return size === 1 ? 1 : 16 / 10
-  if (phone) return size === 1 ? 1 : 4 / 5
+  if (phone) return 1
   return size === 1 ? 3 : 3 / 2
 }
 

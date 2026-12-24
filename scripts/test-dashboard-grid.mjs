@@ -77,11 +77,11 @@ test('the Photos card: off until added, small or medium, never wide', () => {
   assert.equal(cardSize(resizeCard(l, 'photos', 3), 'photos'), 1)
   assert.deepEqual(sizeOptions('photos').map((o) => o.label), ['S', 'M'])
 })
-test('phone: only small photos that are switched on sit beside the session card', () => {
+test('phone: photos that are switched on always sit beside the session card, whatever their size elsewhere', () => {
   const on = toggleCard(defaultLayout(), 'photos', true)
   assert(photosBesideSession(on))
   assert(!photosBesideSession(defaultLayout()))
-  assert(!photosBesideSession(resizeCard(on, 'photos', 2)))
+  assert(photosBesideSession(resizeCard(on, 'photos', 2)))
 })
 test('moving a card leaves the switched-off ones in place', () => {
   const l = defaultLayout()

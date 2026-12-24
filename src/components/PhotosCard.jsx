@@ -10,15 +10,15 @@ import { reducedMotion } from '../lib/glide'
 // Swipe, or the arrows on a PC, round and round; it never moves on by itself, and
 // opens on the photo you left it on, on any device. A tap on the
 // photo shows the pencil and the dots for a few seconds; another hides them sooner. The pencil opens
-// PhotosModal. Small or medium only: small is a square on a PC and a phone, a
-// strip on a tablet (full width there, so a square would fill the screen).
-// `fill`: on a phone, beside the session card, it takes the shape of the box it's put in.
+// PhotosModal. Small or medium only: small is a square on a PC, a strip on a
+// tablet (full width there, so a square would fill the screen). `fill`: on a phone
+// it's always small, beside the session card, and fills the square it's put in.
 //
 // Everything on top of a photo has fixed colours: a photo doesn't follow the theme.
 // The shapes are also in photosRatio (lib/dashboardPhotos.js).
 const SHAPES = {
   pc: { 1: 'aspect-square', 2: 'aspect-[16/10]' },
-  touch: { 1: 'aspect-square sm:aspect-[3/1]', 2: 'aspect-[4/5] sm:aspect-[3/2]' },
+  touch: { 1: 'aspect-[3/1]', 2: 'aspect-[3/2]' },
 }
 const ON_PHOTO = 'flex items-center justify-center rounded-full bg-[rgba(0,0,0,0.5)] text-[#fff]'
 const PHOTO_BTN = `absolute z-10 ${ON_PHOTO} border-none p-0 cursor-pointer hover:bg-[rgba(0,0,0,0.7)] transition`

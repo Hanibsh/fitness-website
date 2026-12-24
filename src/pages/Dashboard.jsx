@@ -145,46 +145,28 @@ function Bar({ label, value, max, suffix }) {
   )
 }
 
-// A card's one-line note, with an × that hides it (remembered on this
-// device); NoteButton beside the title brings it back.
-function CardNote({ shown, onHide, children }) {
+// A card's one-line note. NoteButton beside the title shows and hides it
+// (remembered on this device): one button, so the × is right where the ⓘ was.
+function CardNote({ shown, children }) {
   if (!shown) return null
-  return (
-    <div className="flex items-start gap-2 mb-3 -mt-2">
-      <p className="flex-1 text-[12px] text-text-muted">{children}</p>
-      <button onClick={onHide} aria-label="Hide note" className="shrink-0 p-2 -m-2 -mt-2.5 text-text-light hover:text-text-primary bg-transparent border-none cursor-pointer">
-        <X className="w-3.5 h-3.5" />
-      </button>
-    </div>
-  )
+  return <p className="mb-3 -mt-2 text-[12px] text-text-muted">{children}</p>
 }
 
-function NoteButton({ shown, onShow }) {
-  if (shown) return null
+function NoteButton({ shown, onChange }) {
+  const Icon = shown ? X : Info
   return (
-    <button onClick={onShow} aria-label="Show note" className="ml-0.5 -my-2 align-middle inline-flex p-2 text-text-light hover:text-text-primary bg-transparent border-none cursor-pointer">
-      <Info className="w-3.5 h-3.5" />
+    <button onClick={() => onChange(!shown)} aria-label={shown ? 'Hide note' : 'Show note'} className="ml-0.5 -my-2 align-middle inline-flex p-2 text-text-light hover:text-text-primary bg-transparent border-none cursor-pointer">
+      <Icon className="w-3.5 h-3.5" />
     </button>
   )
 }
 
+const VOLUME_SORTS = [{ value: 'least', label: 'Least trained' }, { value: 'most', label: 'Most trained' }]
+const RECOVERY_SORTS = [{ value: 'least', label: 'Least fresh' }, { value: 'most', label: 'Most fresh' }]
+
 // Two-way sort switch under a card's title.
 function SortSwitch({ value, onChange, options }) {
-  return (
-    <div className="flex flex-wrap gap-1.5 mb-3">
-      {options.map(([id, label]) => (
-        <button
-          key={id}
-          onClick={() => onChange(id)}
-          className={`px-2.5 py-1 text-[11px] font-medium border cursor-pointer transition-colors ${
-            value === id ? 'bg-cream-dark text-text-primary border-border-hover' : 'bg-white text-text-light border-border hover:border-border-hover'
-          }`}
-        >
-          {label}
-        </button>
-      ))}
-    </div>
-  )
+  return <GlideSwitch options={options} value={value} onChange={onChange} label="Sort by" itemClass="px-3 py-1.5 text-[12px]" className="w-fit mb-3" />
 }
 
 function ProgressGoal({ label, value, target, unit = '' }) {
@@ -919,7 +901,7 @@ export default function Dashboard() {
   const nextMilestone = records.bestE1rm.value ? Math.ceil((records.bestE1rm.value + 1) / 5) * 5 : 0
 
   // Start, continue or log cardio: a card on a PC, a fixed row above the cards
-  // everywhere else. On a phone, small photos share that row with it: two squares.
+  // everywhere else. On a phone, the photos share that row with it: two squares.
   const besidePhotos = phone && !pc && photosBesideSession(layout)
   const Session = besidePhotos ? SmallSession : SessionActions
   const sessionCard = (
@@ -1114,13 +1096,13 @@ export default function Dashboard() {
           }
         >
           Muscle volume
-          <NoteButton shown={volumeNote} onShow={() => setVolumeNote(true)} />
+          <NoteButton shown={volumeNote} onChange={setVolumeNote} />
         </SectionHeading>
-        <CardNote shown={volumeNote} onHide={() => setVolumeNote(false)}>
+        <CardNote shown={volumeNote}>
           Effective sets per muscle. Green is the sweet spot.
         </CardNote>
         {volume.some((v) => v.sets > 0) && (
-          <SortSwitch value={volumeSort} onChange={setVolumeSort} options={[['least', 'Least trained'], ['most', 'Most trained']]} />
+          <SortSwitch value={volumeSort} onChange={setVolumeSort} options={VOLUME_SORTS} />
         )}
         {volume.every((v) => v.sets === 0) ? (
           <p className="text-[13px] text-text-muted">No sets logged in this range.</p>
@@ -1204,9 +1186,9 @@ export default function Dashboard() {
       <Card>
         <SectionHeading icon={BatteryCharging}>
           Recovery
-          <NoteButton shown={recoveryNote} onShow={() => setRecoveryNote(true)} />
+          <NoteButton shown={recoveryNote} onChange={setRecoveryNote} />
         </SectionHeading>
-        <CardNote shown={recoveryNote} onHide={() => setRecoveryNote(false)}>
+        <CardNote shown={recoveryNote}>
           How fresh each muscle is now. An estimate.
         </CardNote>
         {(() => {
@@ -1219,7 +1201,7 @@ export default function Dashboard() {
           const freshWord = recovery.systemic.level === 'high' ? 'low' : recovery.systemic.level === 'moderate' ? 'moderate' : 'high'
           return (
             <div className="space-y-2">
-              <SortSwitch value={recoverySort} onChange={setRecoverySort} options={[['least', 'Least fresh'], ['most', 'Most fresh']]} />
+              <SortSwitch value={recoverySort} onChange={setRecoverySort} options={RECOVERY_SORTS} />
               <div className="flex justify-between items-center gap-2 flex-wrap text-[12px] border-b border-border pb-3 mb-3">
                 <span className="text-text-secondary">Systemic freshness <span className="text-text-light">· whole-body</span></span>
                 {/* Engine tracks strain (100 = wrecked); shown flipped so higher = better, like the muscle rows. */}
@@ -1622,7 +1604,7 @@ export default function Dashboard() {
 
         {/* The cards, in the order chosen on the profile page. A PC gets the
             grid; elsewhere it's one column, and two half cards next to each
-            other share a row on a wide screen. Small photos on a phone are up
+            other share a row on a wide screen. On a phone the photos are up
             beside the session card instead. */}
         {pc ? (
           <DashboardGrid ids={shownCards(layout, (id) => cards[id] != null)} cards={cards} layout={layout} save={saveLayout} reset={resetLayout} editing={editingPage} onDone={doneEditing} />
