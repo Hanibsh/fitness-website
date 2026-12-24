@@ -1,10 +1,11 @@
-import { useEffect, useState, useCallback, useRef } from 'react'
+import { useEffect, useId, useState, useCallback, useRef } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { asset } from '../lib/assets'
 import { useAuth } from '../lib/auth'
 import { hubPath } from '../data/muscleInfo'
 import {
   ANATOMY_SOURCES,
+  LABEL_PAD,
   SEXES,
   readAnatomySexChoice,
   writeAnatomySex,
@@ -26,7 +27,7 @@ const DEBUG = import.meta.env.DEV &&
 //
 // Zones sit on the labels drawn into the art. With `values` they render as
 // tinted chips (the tint is data — recovery/volume); otherwise they're links
-// that only tint on hover/focus/press, leaving the artwork clean at rest.
+// that only turn into a pill on hover/focus/press, leaving the art clean at rest.
 // Labels are drawn into the art at a fixed size, so how legible they are is
 // purely a function of how wide the figure renders. MIN_FIGURE_PX keeps them
 // readable (~11px) on narrow screens by letting the figure overflow its column
@@ -54,8 +55,27 @@ function sizing(box, ref) {
   }
 }
 
+// A label as a pill in the theme's colours. Its text is part of the picture, so
+// the picture itself is the mask: wherever it's bright, the pill's text colour
+// shows. Only the name's own stretch, or the end of its line would show too.
+const TEXT_ROOM = LABEL_PAD - 1
+
+function LabelPill({ r, mask }) {
+  const rx = r.height / 2
+  return (
+    <>
+      <g className="anatomy-pill">
+        <rect {...r} rx={rx} style={{ fill: 'var(--map-pill)' }} />
+        <rect {...r} x={r.x + TEXT_ROOM} width={r.width - 2 * TEXT_ROOM} mask={`url(#${mask})`} style={{ fill: 'var(--map-ink)' }} />
+      </g>
+      <rect className="anatomy-ring" x={r.x + 1.5} y={r.y + 1.5} width={r.width - 3} height={r.height - 3} rx={rx - 1.5} />
+    </>
+  )
+}
+
 function Figure({ src, view, zones, refWidth, interactive, values, selected, onSelect, onActivate, onDebugClick }) {
   const box = src[view]
+  const mask = `labels${useId().replace(/\W/g, '')}`
   const style = {
     width: `${(src.w / box.w) * 100}%`,
     height: `${(src.h / box.h) * 100}%`,
@@ -84,6 +104,11 @@ function Figure({ src, view, zones, refWidth, interactive, values, selected, onS
         role={interactive ? 'group' : 'presentation'}
         onClick={onDebugClick}
       >
+        {!values && (
+          <mask id={mask} maskUnits="userSpaceOnUse" x={box.x} y={box.y} width={box.w} height={box.h}>
+            <image href={asset(src.src)} width={src.w} height={src.h} />
+          </mask>
+        )}
         {zones.map((z) => {
           const r = rectAttrs(z.rect, box)
           if (values) {
@@ -96,14 +121,15 @@ function Figure({ src, view, zones, refWidth, interactive, values, selected, onS
               </g>
             )
           }
-          // Selection mode: a toggle, not a link — the pick stays ringed.
+          // Selection mode: a toggle, not a link — the pick stays a pill, and
+          // hovering one that isn't picked only outlines it.
           if (onSelect) {
             const on = selected?.includes(z.slug)
             const pick = () => onSelect(z)
             return (
               <g
                 key={z.slug}
-                className={`anatomy-zone${on ? ' is-on' : ''}`}
+                className={`anatomy-zone is-toggle${on ? ' is-on' : ''}`}
                 role="button"
                 tabIndex={0}
                 aria-pressed={on}
@@ -121,15 +147,15 @@ function Figure({ src, view, zones, refWidth, interactive, values, selected, onS
                 <title>{z.label}</title>
                 {/* The labels are small on a phone; an invisible margin round
                     each makes it a finger-sized target without changing what
-                    the ring draws. */}
+                    the pill draws. */}
                 <rect
                   x={r.x - HIT_PAD}
                   y={r.y - HIT_PAD}
                   width={r.width + 2 * HIT_PAD}
                   height={r.height + 2 * HIT_PAD}
-                  style={{ fill: 'transparent', stroke: 'none', filter: 'none' }}
+                  fill="transparent"
                 />
-                <rect {...r} rx="4" />
+                <LabelPill r={r} mask={mask} />
               </g>
             )
           }
@@ -149,7 +175,7 @@ function Figure({ src, view, zones, refWidth, interactive, values, selected, onS
               onBlur={() => onActivate(null, 'focus')}
             >
               <title>{z.label}</title>
-              <rect {...r} rx="4" />
+              <LabelPill r={r} mask={mask} />
             </a>
           )
         })}
@@ -177,7 +203,7 @@ function Figure({ src, view, zones, refWidth, interactive, values, selected, onS
 //   values       — { [slug]: { fill, title } }; renders static tinted chips
 //                  instead of links (used by the dashboard body map)
 //   onSelect     — (zone) => void; turns the labels into toggles instead of
-//                  links (FocusPicker). `selected` lists the zone slugs to ring.
+//                  links (FocusPicker). `selected` lists the zone slugs picked.
 //   views        — which figures to show (['front','back'] by default)
 //   viewToggle   — show ONE figure at a time with a Front/Back switch, for
 //                  places a two-figure map would be too tall (a form)
@@ -306,7 +332,7 @@ export default function InteractiveAnatomy({
         </div>
 
         {interactive && !onSelect && (
-          <p className="text-[12px] text-[#efc65b] mt-3 min-h-[1.2em] text-center" aria-live="polite">
+          <p className="text-[12px] text-[var(--map-text)] mt-3 min-h-[1.2em] text-center" aria-live="polite">
             {active ? active.label : ' '}
           </p>
         )}

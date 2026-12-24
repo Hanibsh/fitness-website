@@ -16,7 +16,7 @@ import { SQUASH_MS, SWITCH_BOX, SWITCH_PILL, reducedMotion, squashFrames } from 
 //              block waits for the value instead of leaving on the tap
 //   clearable  tapping the picked option again unpicks it: onChange('')
 //   look       colours only, the shape is the same everywhere (lib/glide.js):
-//              'theme', or 'map' for the body map's gold
+//              'theme', or 'map' on the body map's black
 //
 // What the pick redraws (a chart, a whole page) can be slow, so it's done as a
 // transition: the block leaves first, then the rest catches up. The block is
@@ -35,8 +35,8 @@ function spotIn(box, el) {
 
 const LOOKS = {
   theme: { box: 'border-border bg-white', on: 'text-cream', off: 'text-text-muted hover:text-text-primary', block: 'bg-text-primary' },
-  // The body map is dark in every theme, so these stay fixed too.
-  map: { box: 'border-[#33353f]', on: 'text-[#101116]', off: 'text-[#c7c6c0]', block: 'bg-[#efc65b]' },
+  // The body map is near-black in every theme; its --map-* colours are in index.css.
+  map: { box: 'border-[#33353f]', on: 'text-[var(--map-ink)]', off: 'text-[#c7c6c0]', block: 'bg-[var(--map-pill)]' },
 }
 
 export default function GlideSwitch({ options, value, onChange, itemClass = '', className = '', label, tabs = false, instant = false, clearable = false, look = 'theme' }) {

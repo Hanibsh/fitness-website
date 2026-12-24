@@ -715,38 +715,58 @@ body {
   .card-shake { animation: none; }
 }
 
-/* Anatomy map zones (components/InteractiveAnatomy.jsx). Zones sit on the muscle
-   labels drawn into the art. The panel is deliberately dark in both themes, so
-   these colors are hardcoded gold rather than theme tokens.
+/* The body map (components/InteractiveAnatomy.jsx). Its panel is near-black in
+   every theme, since the art is, so these are picked to show up on black:
+   --map-pill and --map-ink are the theme's switch colours (its ink, with the page
+   colour on top), and --map-text is whichever of the two is light. Light's own
+   ink is black, so there the pair is swapped. */
+:root {
+  --map-pill: var(--color-cream);
+  --map-ink: var(--color-text-primary);
+  --map-text: var(--color-cream);
+}
+:root:is([data-theme='olive'], [data-theme='blush'], [data-theme='crimson']) {
+  --map-pill: var(--color-text-primary);
+  --map-ink: var(--color-cream);
+}
+:root:is([data-theme='dark'], [data-theme='burgundy'], [data-theme='gold'], [data-theme='forest'], [data-theme='navy']) {
+  --map-pill: var(--color-text-primary);
+  --map-ink: var(--color-cream);
+  --map-text: var(--color-text-primary);
+}
 
-   The labels are already legible as text, so zones rest fully transparent —
-   an always-on tint would just fight the artwork — and light up on hover /
-   focus / press. The glow doubles as the keyboard focus ring. */
+/* The labels are legible as they are, so a zone rests invisible and its label
+   becomes a pill on hover, focus and press. On the muscle picker the pill means
+   picked and stays; there hover and focus only draw a ring. Hover is for a mouse
+   alone: on a phone it would stick after a tap. */
 .anatomy-zone {
   cursor: pointer;
   outline: none;
 }
-.anatomy-zone rect {
-  fill: #efc65b;
-  fill-opacity: 0;
-  stroke: #efc65b;
+.anatomy-pill,
+.anatomy-ring {
+  opacity: 0;
+  transition: opacity 0.12s ease;
+}
+.anatomy-ring {
+  fill: none;
+  stroke: var(--map-text);
   stroke-width: 1.5;
-  stroke-opacity: 0;
-  transition: fill-opacity 0.15s ease, stroke-opacity 0.15s ease;
 }
-.anatomy-zone:hover rect,
-.anatomy-zone:focus-visible rect,
-.anatomy-zone:active rect {
-  fill-opacity: 0.32;
-  stroke-opacity: 0.95;
-  filter: drop-shadow(0 0 6px rgba(239, 198, 91, 0.7));
+.anatomy-zone:not(.is-toggle):focus-visible .anatomy-pill,
+.anatomy-zone:active .anatomy-pill,
+.anatomy-zone.is-on .anatomy-pill,
+.anatomy-zone.is-toggle:focus-visible .anatomy-ring {
+  opacity: 1;
 }
-/* Picked on the map (FocusPicker): a ring and a faint fill that stay on, so the
-   selection reads at a glance without tinting the art into a heatmap. */
-.anatomy-zone.is-on rect {
-  fill-opacity: 0.22;
-  stroke-opacity: 1;
-  stroke-width: 2;
+.anatomy-zone.is-on .anatomy-ring {
+  stroke: var(--map-ink);
+}
+@media (hover: hover) {
+  .anatomy-zone:not(.is-toggle):hover .anatomy-pill,
+  .anatomy-zone.is-toggle:not(.is-on):hover .anatomy-ring {
+    opacity: 1;
+  }
 }
 /* Data-driven chips (dashboard body map): here the tint IS the value, so it is
    always on and the fill comes from the `values` prop rather than this rule.
@@ -757,7 +777,8 @@ body {
   stroke: none;
 }
 @media (prefers-reduced-motion: reduce) {
-  .anatomy-zone rect {
+  .anatomy-pill,
+  .anatomy-ring {
     transition: none;
   }
 }

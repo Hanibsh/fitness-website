@@ -11,7 +11,11 @@
 //   2. Label rects: mask near-WHITE pixels (label text + leader lines; the gold
 //      figure art fails the whiteness test), take connected components, drop
 //      line-like components (long/thin = leader lines), cluster the remaining
-//      glyphs into horizontal text lines, pad each line's bbox.
+//      glyphs into horizontal text lines. Faint letters fail that test (the
+//      male art's last "s" and thin "I" did, so their names were cut short), so
+//      each line then reaches out to the dimmer letters right beside it.
+//      Every rect is a pill of one height, centred on the capital letter so a
+//      "p" hanging below doesn't push it down, with PAD_X clear at each end.
 //   3. Assign slugs by vertical order per side — the expected order is declared
 //      in LABELS below and the script REFUSES to print output if the detected
 //      line count doesn't match, so a re-export with added/removed labels is
@@ -212,8 +216,50 @@ for (const g of glyphs.sort((a, b) => a.x - b.x)) {
 // glyph filter stays a tiny single-component cluster. Drop those.
 const textLines = lines.filter((l) => l.w >= 15)
 
+// Reach out to dim letters. Leader lines are never picked up: they're either
+// wider than any letter or too flat to be one.
+const isFaint = (x, y) => {
+  const [r, g, b] = px(x, y)
+  return Math.min(r, g, b) > 75 && Math.max(r, g, b) - Math.min(r, g, b) < 40
+}
+function faintLetter(x0, x1, line) {
+  // Columns with ink, walking outwards from the word: stop at the first gap
+  // wider than a letter space.
+  const GAP = 5
+  const step = Math.sign(x1 - x0)
+  let edge = null
+  let run = []
+  for (let x = x0, empty = 0; x !== x1 && empty <= GAP; x += step) {
+    const ys = []
+    for (let y = line.y - 1; y <= line.y + line.h; y++) if (isFaint(x, y)) ys.push(y)
+    if (ys.length) {
+      run.push(...ys)
+      empty = 0
+      // Tall enough to be a letter, not a line going past.
+      if (Math.max(...run) - Math.min(...run) >= 6) edge = x
+    } else {
+      empty++
+      run = []
+    }
+  }
+  return edge
+}
+for (const l of textLines) {
+  const left = faintLetter(l.x - 1, l.x - 15, l)
+  if (left != null) {
+    l.w += l.x - left
+    l.x = left
+  }
+  const right = faintLetter(l.x + l.w, l.x + l.w + 14, l)
+  if (right != null) l.w = right - l.x + 1
+}
+
 // ---- 3. assign + print ------------------------------------------------------
-const PAD_X = 7, PAD_Y = 5
+const PAD_X = 8 // keep in step with LABEL_PAD in anatomyRegions.js
+const PILL_H = 26
+// Capitals and tall letters: the usual height of a name with nothing hanging down.
+const heights = textLines.map((l) => l.h).sort((a, b) => a - b)
+const CAP_H = heights[Math.floor(heights.length / 4)]
 const round = (n) => Math.round(n * 1e4) / 1e4
 for (const view of ['front', 'back']) {
   const expected = LABELS[sex][view]
@@ -232,9 +278,9 @@ for (const view of ['front', 'back']) {
     const [slug, label] = expected[i]
     const rect = [
       round((l.x - PAD_X - box.x) / box.w),
-      round((l.y - PAD_Y - box.y) / box.h),
+      round((l.y + CAP_H / 2 - PILL_H / 2 - box.y) / box.h),
       round((l.w + 2 * PAD_X) / box.w),
-      round((l.h + 2 * PAD_Y) / box.h),
+      round(PILL_H / box.h),
     ]
     console.log(`      { slug: '${slug}', label: '${label}', rect: [${rect.join(', ')}] },`)
   }
