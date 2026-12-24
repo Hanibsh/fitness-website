@@ -510,15 +510,24 @@ export function saveExportPrefs(prefs) {
 // ---- Coach: client list ----------------------------------------------------
 // The coach's clients (lib/clients.js shape), one array. This device's copy of
 // what the `clients` table holds for the signed-in coach — see useClientsState.
+// Kept with `base`, the list this device and the account last agreed on: what
+// differs from it is an edit the account doesn't have yet (clientsMerge.js).
+// One key, so the two can't be parted. It used to be the bare array.
 const CLIENTS_KEY = 'leon_clients'
 
 export function getClients() {
   const c = read(CLIENTS_KEY, [])
-  return Array.isArray(c) ? c : []
+  if (Array.isArray(c)) return c
+  return Array.isArray(c?.list) ? c.list : []
 }
 
-export function saveClients(clients) {
-  write(CLIENTS_KEY, clients)
+export function getClientsBase() {
+  const c = read(CLIENTS_KEY, null)
+  return Array.isArray(c?.base) ? c.base : null
+}
+
+export function saveClients(clients, base = null) {
+  write(CLIENTS_KEY, { list: clients, base })
   return clients
 }
 

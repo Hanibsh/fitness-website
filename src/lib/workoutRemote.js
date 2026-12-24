@@ -451,19 +451,29 @@ function missingClientsTable(error) {
   return error.code === '42P01' || error.code === 'PGRST205' || (typeof error.message === 'string' && /(relation|table) .*clients.* (does not exist|schema cache)/i.test(error.message))
 }
 
+// { list, stamp }: `stamp` is the row's updated_at, handed back on the save.
 export async function fetchRemoteClients(userId) {
-  const { data, error } = await supabase.from('clients').select('data').eq('user_id', userId).maybeSingle()
+  const { data, error } = await supabase.from('clients').select('data, updated_at').eq('user_id', userId).maybeSingle()
   if (error) {
     if (error.code === 'PGRST116' || missingClientsTable(error)) return null
     throw error
   }
-  return Array.isArray(data?.data) ? data.data : null
+  return data ? { list: Array.isArray(data.data) ? data.data : [], stamp: data.updated_at } : null
 }
 
-export async function upsertRemoteClients(userId, clients) {
-  const { error } = await supabase.from('clients').upsert({ user_id: userId, data: clients, updated_at: new Date().toISOString() })
-  if (error && !missingClientsTable(error)) throw error
-  return clients
+// Saves the list only if the row is still the one read as `stamp` (null: there
+// was no row). False: another device saved first, so read again (clientsSync.js).
+export async function saveRemoteClients(userId, clients, stamp) {
+  const row = { data: clients, updated_at: new Date().toISOString() }
+  if (stamp === null) {
+    const { error } = await supabase.from('clients').insert({ user_id: userId, ...row })
+    if (error?.code === '23505') return false // the row was made meanwhile
+    if (error && !missingClientsTable(error)) throw error
+    return true
+  }
+  const { data, error } = await supabase.from('clients').update(row).eq('user_id', userId).eq('updated_at', stamp).select('user_id')
+  if (error) throw error
+  return data.length > 0
 }
 
 // ---- Bodyweight log --------------------------------------------------------

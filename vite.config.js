@@ -1,3 +1,5 @@
+import { createHash } from 'node:crypto'
+import { readFileSync } from 'node:fs'
 import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
@@ -7,9 +9,30 @@ import { VitePWA } from 'vite-plugin-pwa'
 // root so `npm run dev` and the preview server work unchanged.
 const base = process.env.DEPLOY_TARGET === 'gh-pages' ? '/fitness-website/' : '/'
 
+// vercel.json lets the browser run only our own scripts (Content-Security-
+// Policy). An inline one, like the theme script in index.html, runs only if its
+// fingerprint is listed there, so an edit to it would be blocked on the live
+// site and nowhere else. Stop the build instead, and say what to paste.
+// A new outside service (a script, an API, a font) has to be added there too.
+const checkInlineScripts = {
+  name: 'check-inline-scripts',
+  apply: 'build',
+  transformIndexHtml: {
+    order: 'post',
+    handler(html) {
+      const allowed = readFileSync(new URL('./vercel.json', import.meta.url), 'utf8')
+      for (const [, code] of html.matchAll(/<script>([\s\S]*?)<\/script>/g)) {
+        const hash = `'sha256-${createHash('sha256').update(code.replace(/\r\n/g, '\n')).digest('base64')}'`
+        if (!allowed.includes(hash)) throw new Error(`An inline script in index.html changed. In vercel.json, replace the 'sha256-…' in script-src with ${hash}`)
+      }
+    },
+  },
+}
+
 export default defineConfig({
   base,
   plugins: [
+    checkInlineScripts,
     react(),
     tailwindcss(),
     VitePWA({
