@@ -1,9 +1,12 @@
+import { useLayoutEffect, useRef } from 'react'
+import { createPortal } from 'react-dom'
 import { motion } from 'framer-motion'
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
 import { categoryExercises, subcategoryExercises, subcategoryTiles, EXERCISE_COUNT } from '../lib/exerciseBank'
 import { searchExercises } from '../lib/exerciseLibrary'
 import { loggedNames } from '../lib/loggedExercises'
 import { useSearchQuery } from '../lib/useSearchQuery'
+import { useTyping } from '../lib/useTyping'
 import { matchesFilters, useBankFilters } from '../lib/useBankFilters'
 import { categoryBySlug, SUBCATEGORIES, MUSCLE_INFO } from '../data/muscleInfo'
 import BankFilters from '../components/BankFilters'
@@ -22,26 +25,71 @@ function NotFound() {
   )
 }
 
-// The group's muscles, on the group's own page and on each muscle's, always in
-// the same spot, so you can hop between them. All is the whole group. Hopping
-// keeps the search and filters and replaces the history step: Back leaves the
-// group instead of replaying every muscle you tapped.
-function MuscleSwitch({ category, sub, total }) {
+// The group's muscles, so you can hop between them; All is the whole group.
+// Hopping keeps the search and filters and replaces the history step: Back leaves
+// the group instead of replaying every muscle you tapped. `list` marks where the
+// exercises start: hop from down among them and you land on the next muscle's,
+// not back above its guide.
+function MuscleSwitch({ category, sub, total, list, itemClass = 'px-3 py-2 text-[13px]', className = '' }) {
   const navigate = useNavigate()
   const { search } = useLocation()
   const options = [
     { value: '', label: 'All', count: total, words: `All ${category.name}, ${total}` },
     ...subcategoryTiles(category.slug).map((t) => ({ value: t.slug, label: t.short, count: t.count, words: `${t.name}, ${t.count}` })),
   ]
+  function hop(v) {
+    const toList = list.current?.getBoundingClientRect().top < window.innerHeight / 2
+    navigate(`/exercises/group/${category.slug}${v ? `/${v}` : ''}${search}`, { replace: true, state: { keepScroll: true, toList } })
+  }
   return (
     <GlideSwitch
       options={options}
       value={sub}
-      onChange={(v) => navigate(`/exercises/group/${category.slug}${v ? `/${v}` : ''}${search}`, { replace: true, state: { keepScroll: true } })}
+      onChange={hop}
       label="Muscle"
-      itemClass="px-2 min-[375px]:px-2.5 sm:px-3 py-2 text-[12px] sm:text-[13px] whitespace-nowrap"
-      className="flex-wrap w-fit max-w-full mt-5"
+      itemClass={`${itemClass} whitespace-nowrap`}
+      className={`flex-wrap w-fit max-w-full ${className}`}
     />
+  )
+}
+
+// On a phone the switch lives at the bottom of the screen instead, always in
+// reach. It says how tall it is (--tabs-room, as ChatTabs does), so the page
+// ends clear of it and the workout bubble sits above it. It steps aside only
+// while the keyboard is up. Outside the page: the page's fade-in is a transform,
+// which would pin it to the page rather than the screen.
+function BottomSwitch(props) {
+  const { pathname } = useLocation()
+  const typing = useTyping(pathname)
+  const bar = useRef(null)
+  useLayoutEffect(() => {
+    const root = document.documentElement.style
+    const measure = () => {
+      const h = bar.current?.offsetHeight // 0 on a wider screen, where it's hidden
+      if (h) root.setProperty('--tabs-room', `${h + 20}px`)
+      else root.removeProperty('--tabs-room')
+    }
+    measure()
+    const watch = new ResizeObserver(measure)
+    watch.observe(bar.current)
+    return () => {
+      watch.disconnect()
+      root.removeProperty('--tabs-room')
+    }
+  }, [])
+  const many = props.category.subs.length > 4 // Legs: two rows, not three
+  return createPortal(
+    <div
+      ref={bar}
+      className={`sm:hidden fixed bottom-[calc(0.75rem_+_env(safe-area-inset-bottom,0px))] left-0 right-0 z-30 flex justify-center px-3 pointer-events-none ${typing ? 'invisible' : ''}`}
+    >
+      <MuscleSwitch
+        {...props}
+        itemClass={`${many ? 'px-1.5 min-[375px]:px-2' : 'px-2 min-[375px]:px-3'} py-2.5 text-[12px]`}
+        className={`justify-center shadow-lg ${typing ? '' : 'pointer-events-auto'}`}
+      />
+    </div>,
+    document.body
   )
 }
 
@@ -125,6 +173,16 @@ export default function ExerciseCategory() {
   const { show, gear, type } = filters
   const narrowed = query.trim().length > 0 || filters.any
   const mine = useMyExercises(`${cat}/${sub}|${show}|${gear}|${type}`)
+  // Hopped to another muscle from among the exercises (MuscleSwitch).
+  const list = useRef(null)
+  const { state } = useLocation()
+  const was = useRef(sub)
+  useLayoutEffect(() => {
+    if (was.current === sub) return
+    was.current = sub
+    if (state?.toList) list.current?.scrollIntoView()
+  }, [sub, state])
+
   const category = categoryBySlug(cat)
   if (!category) return <NotFound />
   const muscle = sub ? SUBCATEGORIES[sub] : null
@@ -133,28 +191,37 @@ export default function ExerciseCategory() {
   const all = categoryExercises(cat)
   const rows = muscle ? subcategoryExercises(sub) : all
   const { name } = muscle || category
+  const hops = { category, sub, total: all.length, list }
+  // Clear of the navbar and the search box floating under it.
+  const start = <div ref={list} className="scroll-mt-[calc(env(safe-area-inset-top,0px)_+_130px)]" />
   return (
-    <div className="pt-24 pb-16 px-6">
+    <div className="pt-24 pb-[calc(4rem_+_var(--tabs-room,0px))] px-6">
       <div className="max-w-5xl mx-auto">
         <BackButton />
         <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }}>
           <p className="text-[11px] uppercase tracking-[3px] text-text-light mb-2">{muscle ? category.name : 'Muscle group'}</p>
           <h1 className="font-heading text-3xl md:text-4xl font-medium text-text-primary tracking-tight">{name}</h1>
-          {category.subs && <MuscleSwitch category={category} sub={sub} total={all.length} />}
+          {category.subs && <MuscleSwitch {...hops} className="max-sm:hidden mt-5" />}
           <HubSearch name={name} query={query} setQuery={setQuery} />
           <BankFilters filters={filters} rows={rows} canClear={narrowed} className="mt-3" />
           {narrowed ? (
-            <Results name={name} rows={rows} query={query} filters={filters} mine={mine} />
+            <>
+              {start}
+              <Results name={name} rows={rows} query={query} filters={filters} mine={mine} />
+            </>
           ) : (
             <>
               <MuscleGuide info={MUSCLE_INFO[sub || cat]} />
+              {start}
               <p className="text-text-light text-[12px] mb-4">
                 {category.subs && !muscle ? 'All ' : ''}{rows.length} {rows.length === 1 ? 'exercise' : 'exercises'}
               </p>
               <Exercises rows={rows} mine={mine} />
             </>
           )}
+          {category.subs && <MuscleSwitch {...hops} className="max-sm:hidden mt-8 mx-auto" />}
         </motion.div>
+        {category.subs && <BottomSwitch {...hops} />}
       </div>
     </div>
   )
