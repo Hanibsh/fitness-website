@@ -1,13 +1,11 @@
 import { useMemo, useState } from 'react'
-import { useStoredState } from '../lib/useStoredState'
 import GlideSwitch from '../components/GlideSwitch'
 import { useOutletContext, useParams, useSearchParams } from 'react-router-dom'
 import { BarChart3, BatteryCharging, TrendingUp, Bandage, ChevronRight, History, MessageCircle } from 'lucide-react'
 import Card from '../components/Card'
 import SectionHeading from '../components/SectionHeading'
 import BodyweightTracker from '../components/BodyweightTracker'
-import ExerciseSelect from '../components/ExerciseSelect'
-import ExerciseProgress from '../components/ExerciseProgress'
+import LiftProgress from '../components/LiftProgress'
 import WorkoutCalendar from '../components/WorkoutCalendar'
 import SessionSummary from '../components/SessionSummary'
 import ShowMore from '../components/ShowMore'
@@ -22,7 +20,7 @@ import { useClientNotes, useClientTargets } from '../lib/useCoachNotes'
 import { pickTargets } from '../lib/useDailyTargets'
 import { compareStoreKey } from '../lib/progress'
 import { effectiveWeeklyVolume, muscleRecovery, formatReadyIn } from '../lib/engine'
-import { loggedExerciseNames, convertWeight } from '../lib/workoutStats'
+import { convertWeight } from '../lib/workoutStats'
 import { sessionStats } from '../lib/workoutStore'
 import { annotationForDate } from '../lib/dayLog'
 import { openInjuries, injuryTitle, injuryDuration, INJURY_STATUSES } from '../lib/injuries'
@@ -113,7 +111,10 @@ function Overview({ clientId, data }) {
       <ClientTrainingSummary clientId={clientId} data={data} loading={false} hideOpen />
       <BodyweightTracker entries={bodyweight} unit={unit} />
       {program && <AdherenceCard sessions={sessions} annotations={annotations} program={program} now={now} />}
-      <LiftProgress key={clientId} clientId={clientId} sessions={sessions} unit={unit} />
+      <Card>
+        <SectionHeading icon={TrendingUp}>Exercise progress</SectionHeading>
+        <LiftProgress key={clientId} clientId={clientId} sessions={sessions} unit={unit} empty="Nothing logged yet." />
+      </Card>
       <StalledLiftsCard sessions={sessions} unit={unit} now={now} />
       <MuscleVolume sessions={sessions} now={now} />
       <Recovery sessions={sessions} now={now} />
@@ -124,37 +125,6 @@ function Overview({ clientId, data }) {
       <Injuries injuries={injuries} now={now} />
       <TrainingTimeCard sessions={sessions} now={now} />
     </div>
-  )
-}
-
-function LiftProgress({ clientId, sessions, unit }) {
-  const names = useMemo(() => loggedExerciseNames(sessions), [sessions])
-  // Remembered per client.
-  const [picked, setSelected] = useStoredState(`leon_exercise_lift:${clientId}`, '')
-  const selected = names.includes(picked) ? picked : names[0] || ''
-  const kind = useMemo(() => {
-    for (const s of [...sessions].sort((a, b) => b.date - a.date)) {
-      const ex = s.exercises.find((e) => e.name.trim().toLowerCase() === selected.trim().toLowerCase())
-      if (ex) return ex.kind === 'cardio' ? 'cardio' : 'strength'
-    }
-    return 'strength'
-  }, [sessions, selected])
-  return (
-    <Card>
-      <SectionHeading icon={TrendingUp}>Exercise progress</SectionHeading>
-      {names.length === 0 ? (
-        <p className="text-[13px] text-text-muted">Nothing logged yet.</p>
-      ) : (
-        <>
-          <ExerciseSelect value={selected} options={names} onChange={setSelected} className="w-full sm:w-80 mb-2" />
-          {selected && (
-            <div className="-mx-1">
-              <ExerciseProgress exerciseName={selected} kind={kind} sessions={sessions} unit={unit} />
-            </div>
-          )}
-        </>
-      )}
-    </Card>
   )
 }
 

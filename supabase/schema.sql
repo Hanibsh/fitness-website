@@ -62,6 +62,9 @@ create table if not exists public.profiles (
   -- The weekly cardio goals: { goals: [...] } (lib/cardioGoal.js). The first
   -- version kept a single { by, value }.
   cardio_goal jsonb,
+  -- Choices made on cards, so they follow you between devices:
+  -- { key: { v: value, t: when } }, the newest wins (lib/choices.js).
+  view_choices jsonb,
   -- The Photos card (section 2l): [{ path, x, y, zoom, shown }], in order.
   -- x/y/zoom are the crop; the files themselves are never cropped. `shown` marks
   -- the one the card is on, so every device opens on it.
@@ -103,6 +106,8 @@ alter table public.profiles add column if not exists tools_layout jsonb;
 alter table public.profiles add column if not exists cardio_goal jsonb;
 -- The dashboard's Photos card (added 2026-12-23).
 alter table public.profiles add column if not exists dashboard_photos jsonb;
+-- Choices made on cards: ranges, sorts, tracked lifts (added 2026-12-24).
+alter table public.profiles add column if not exists view_choices jsonb;
 -- Starred exercises, by id (added 2026-12-22).
 alter table public.profiles add column if not exists favorite_exercises text[];
 alter table public.profiles add column if not exists theme text;

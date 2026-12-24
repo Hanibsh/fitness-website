@@ -12,7 +12,7 @@ import { useStoredState } from '../lib/useStoredState'
 // calories next to body fat. Chips pick the lines; the rows under the chart
 // read them out (latest, or on the pointed-at date) and select a line on a tap.
 //
-// Two ways to draw mixed units, remembered on this device:
+// Two ways to draw mixed units, remembered:
 //   One graph  every line on one plot, each on its own scale. Hover a line for
 //              its bubble; click it to keep it, which puts its real numbers on
 //              the axis. Never two axes at once: they'd invent a connection.
@@ -23,8 +23,7 @@ import { useStoredState } from '../lib/useStoredState'
 // Up to eight lines, in the chart-series colours every theme re-picks
 // (index.css --color-series-*, drawn by CompareLines). A line keeps its colour
 // until it's switched off, so removing one never repaints the others. The picks
-// are remembered on this device, under `storeKey` (lib/progress.js
-// compareStoreKey).
+// are remembered, under `storeKey` (lib/progress.js compareStoreKey).
 //
 // Every body, food and time line has a chip, logged or not: one with nothing logged
 // is greyed and, tapped, says where it gets logged — so nobody wonders why
@@ -57,22 +56,9 @@ const ADD_CHIP = 'inline-flex items-center gap-1 px-2.5 py-1 text-[12px] bg-crea
 const liftId = (name) => `lift:${name}`
 
 // One entry per colour slot: an id or null. null = never picked here.
-function readPicks(key) {
-  try {
-    const v = JSON.parse(localStorage.getItem(key))
-    if (!Array.isArray(v)) return null
-    return Array.from({ length: MAX_LINES }, (_, i) => (typeof v[i] === 'string' ? v[i] : null))
-  } catch {
-    return null
-  }
-}
-
-function readMode() {
-  try {
-    return localStorage.getItem(MODE_KEY) === 'stacked' ? 'stacked' : 'one'
-  } catch {
-    return 'one'
-  }
+function cleanPicks(v) {
+  if (!Array.isArray(v)) return null
+  return Array.from({ length: MAX_LINES }, (_, i) => (typeof v[i] === 'string' ? v[i] : null))
 }
 
 // `metrics`: the body, food and time lines, [{ id, label, unit, points, ever }] for
@@ -91,9 +77,10 @@ export default function CompareChart({ storeKey = compareStoreKey(), ...props })
 const NONE = []
 
 function Compare({ metrics, lifts, idle = [], liftSeries, unit, log = {}, storeKey, forClient = false, openSplitId = null, onSplitOpened }) {
-  const [stored, setStored] = useState(() => readPicks(storeKey))
+  const [saved, store] = useStoredState(storeKey, null)
+  const stored = useMemo(() => cleanPicks(saved), [saved])
   const [adding, setAdding] = useState(null) // 'lift' | 'split': the open picker
-  const [mode, setMode] = useState(readMode)
+  const [mode, setMode] = useStoredState(MODE_KEY, 'one', MODES.map((m) => m.value))
   const [hint, setHint] = useState(null) // the id of a greyed chip that was tapped
 
   // The split on show: { open, id, day, muscle, measure }, kept after it's
@@ -148,15 +135,6 @@ function Compare({ metrics, lifts, idle = [], liftSeries, unit, log = {}, storeK
   const full = picked.length >= MAX_LINES
   const unpickedLifts = lifts.filter((n) => !slots.includes(liftId(n)))
 
-  function store(next) {
-    setStored(next)
-    try {
-      localStorage.setItem(storeKey, JSON.stringify(next))
-    } catch {
-      // no storage — the picks just aren't remembered
-    }
-  }
-
   function toggle(id) {
     const next = [...slots]
     const at = next.indexOf(id)
@@ -180,21 +158,12 @@ function Compare({ metrics, lifts, idle = [], liftSeries, unit, log = {}, storeK
     store(next)
   }
 
-  function changeMode(m) {
-    setMode(m)
-    try {
-      localStorage.setItem(MODE_KEY, m)
-    } catch {
-      // no storage — back to One graph next time
-    }
-  }
-
   const chips = [...picked.filter((p) => p.lift), ...metrics]
 
   const header = (
     <div className="flex items-center justify-between gap-3 mb-3">
       <h3 className="text-[11px] font-medium uppercase tracking-wider text-text-light">Compare</h3>
-      <GlideSwitch options={MODES} value={mode} onChange={changeMode} label="Compare layout" itemClass="px-2.5 py-1 text-[11px]" />
+      <GlideSwitch options={MODES} value={mode} onChange={setMode} label="Compare layout" itemClass="px-2.5 py-1 text-[11px]" />
     </div>
   )
 

@@ -6,6 +6,7 @@ import SwipeBack from './components/SwipeBack'
 import Home from './pages/Home'
 import InstallPrompt from './components/InstallPrompt'
 import QuickCalculator from './components/QuickCalculator'
+import { useChoicesSync } from './lib/choicesSync'
 import { useAuth } from './lib/auth'
 import { isChat, useTrackTrail } from './lib/back'
 import { pendingInvite, forgetInvite, invitePath } from './lib/pendingInvite'
@@ -107,6 +108,8 @@ function App() {
   // Which page each step of the history was, so Back knows where to go.
   useTrackTrail(user?.id ?? null)
   useResumeInvite(user)
+  // Card choices follow the account between phone and PC.
+  useChoicesSync(user?.id ?? null)
   useScrollTopOnNavigate()
   const { pathname } = useLocation()
   // Logged-in users land on their dashboard; everyone else gets the marketing

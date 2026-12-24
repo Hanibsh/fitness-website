@@ -19,14 +19,6 @@ const signed = (v) => `${v > 0 ? '+' : ''}${v.toLocaleString('en-US')}`
 const withUnit = (v, unit) => `${round1(v).toLocaleString('en-US')}${unit === '%' ? '%' : ` ${unit}`}`
 const shortDate = (ts) => new Date(ts).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: '2-digit' })
 
-function readLift(key) {
-  try {
-    return localStorage.getItem(key)
-  } catch {
-    return null
-  }
-}
-
 // A line chart with its headline: the hovered point, else the latest, and the
 // change across the range. `target` draws the dashed line; `sub` is one line
 // under the title.
@@ -86,17 +78,8 @@ export default function ProgressView({ sessions = [], bodyweight = [], weekly = 
   // The lift picked here before, else the main one. Remembered next to
   // Compare's picks, so also one per client.
   const liftKey = `${compareKey || compareStoreKey()}:lift`
-  const [picked, setPicked] = useState({})
-  const saved = picked[liftKey] ?? readLift(liftKey)
+  const [saved, pickLift] = useStoredState(liftKey, null)
   const lift = lifts.includes(saved) ? saved : mainLift(lifts) || ''
-  function pickLift(name) {
-    setPicked((p) => ({ ...p, [liftKey]: name }))
-    try {
-      localStorage.setItem(liftKey, name)
-    } catch {
-      // no storage — the main lift next time
-    }
-  }
 
   const stats = useMemo(() => {
     const workouts = sessions.filter((s) => s.date >= cutoff).length

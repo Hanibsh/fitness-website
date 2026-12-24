@@ -68,8 +68,7 @@ import { markSplitEdited } from '../lib/rotationSync'
 import SummaryActions from '../components/SummaryActions'
 import WorkoutsCard from '../components/WorkoutsCard'
 import StatusChip from '../components/StatusChip'
-import ExerciseProgress from '../components/ExerciseProgress'
-import ExerciseSelect from '../components/ExerciseSelect'
+import LiftProgress from '../components/LiftProgress'
 import BodyweightTracker from '../components/BodyweightTracker'
 import SeeAllLink from '../components/SeeAllLink'
 import RecordRow from '../components/RecordRow'
@@ -130,7 +129,7 @@ function fullDate(ts) {
 // CalendarPage and Injuries each carried byte-identical copies.
 
 // A card's one-line note. NoteButton beside the title shows and hides it
-// (remembered on this device): one button, so the × is right where the ⓘ was.
+// (remembered): one button, so the × is right where the ⓘ was.
 function CardNote({ shown, children }) {
   if (!shown) return null
   return <p className="mb-3 -mt-2 text-[12px] text-text-muted">{children}</p>
@@ -450,8 +449,8 @@ export default function Dashboard() {
   const [blockModal, setBlockModal] = useState(null) // { block } | null; block null = new
   const [expandedMuscle, setExpandedMuscle] = useState(null) // weekly-volume drill-down
   const [expandedRecovery, setExpandedRecovery] = useState(null) // recovery drill-down
-  // Each card's note can be hidden, its rows sorted and its window picked; this
-  // device remembers all of it.
+  // Each card's note can be hidden, its rows sorted and its window picked, all
+  // of it remembered.
   const [volumeRangeDays, setVolumeRangeDays] = useStoredState('leon_range_volume', 7, VOLUME_RANGES.map((r) => r.days))
   const [volumeNote, setVolumeNote] = useStoredState('leon_note_volume', true)
   const [volumeSort, setVolumeSort] = useStoredState('leon_sort_volume', 'least')
@@ -681,16 +680,6 @@ export default function Dashboard() {
     for (const b of exerciseBests(sessions, unit)) map[b.name.trim().toLowerCase()] = b
     return map
   }, [sessions, unit])
-  const kindFor = (name) => {
-    for (const s of [...sessions].sort((a, b) => b.date - a.date)) {
-      const ex = s.exercises.find((e) => e.name.trim().toLowerCase() === name.trim().toLowerCase())
-      if (ex) return ex.kind === 'cardio' ? 'cardio' : 'strength'
-    }
-    return 'strength'
-  }
-  // The lift picked last, while it's in the log (which can load after the page).
-  const [pickedExercise, setSelectedExercise] = useStoredState('leon_exercise_lift', '')
-  const selectedExercise = exerciseNames.includes(pickedExercise) ? pickedExercise : exerciseNames[0] || ''
 
   const emailName = (user?.email ? user.email.split('@')[0] : 'there').replace(/[.\-_]/g, ' ')
   const displayName = nickname.trim() || emailName
@@ -1359,20 +1348,7 @@ export default function Dashboard() {
     progress: (
       <Card>
         <SectionHeading icon={TrendingUp}>Exercise progress</SectionHeading>
-        <div className="flex flex-wrap items-center gap-3 mb-2">
-          <ExerciseSelect
-            value={selectedExercise}
-            options={exerciseNames}
-            onChange={setSelectedExercise}
-            className="w-full sm:w-80"
-          />
-        </div>
-        {!exerciseNames.length && <p className="text-[13px] text-text-muted">Log a workout to see progress.</p>}
-        {selectedExercise && (
-          <div className="-mx-1">
-            <ExerciseProgress exerciseName={selectedExercise} kind={kindFor(selectedExercise)} sessions={sessions} unit={unit} />
-          </div>
-        )}
+        <LiftProgress sessions={sessions} unit={unit} empty="Log a workout to see progress." />
       </Card>
     ),
     // SECTION 7 — GOALS (half: shares a row with a half card beside it)

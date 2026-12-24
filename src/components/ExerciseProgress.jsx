@@ -12,6 +12,7 @@ const RANGE_OPTIONS = RANGES.map(toOption)
 const METRIC_IDS = METRICS.map((m) => m.id)
 const CARDIO_METRIC_IDS = CARDIO_METRICS.map((m) => m.id)
 const RANGE_IDS = RANGES.map((r) => r.id)
+const NO_SIDES = {}
 const SWITCH_ITEM = 'flex-1 py-1.5 text-[11px] sm:text-[12px] whitespace-nowrap'
 
 function fmt(value, unit) {
@@ -36,14 +37,17 @@ export default function ExerciseProgress({
   eyebrow = 'Progress',
 }) {
   const isCardio = kind === 'cardio'
-  // This device remembers the measure (lifts and cardio apart), the range, and
-  // the type of set picked for each lift.
+  // Remembered: the measure (lifts and cardio apart), the range, and the type of
+  // set picked for each lift.
   const [liftMetric, setLiftMetric] = useStoredState('leon_exercise_metric', 'e1rm', METRIC_IDS)
   const [cardioMetric, setCardioMetric] = useStoredState('leon_exercise_metric_cardio', 'duration', CARDIO_METRIC_IDS)
   const metricId = isCardio ? cardioMetric : liftMetric
   const setMetricId = isCardio ? setCardioMetric : setLiftMetric
   const [rangeId, setRangeId] = useStoredState('leon_range_exercise', 'all', RANGE_IDS)
-  const [hovered, setHovered] = useState(null)
+  // The point under the finger, for the lift it was on: another lift starts clean.
+  const [hover, setHover] = useState(null)
+  const hovered = hover?.of === exerciseName ? hover.at : null
+  const setHovered = (at) => setHover(at == null ? null : { of: exerciseName, at })
 
   const metric = metricById(metricId, isCardio)
   // Resolve unit label: weight metrics show the chosen kg/lbs; the cardio
@@ -54,7 +58,7 @@ export default function ExerciseProgress({
   // Bilateral and unilateral are different strength, so Est. 1RM and Top set show
   // one at a time: the type done last, until you pick the other. Volume and Total
   // reps add both up. The switch only shows for a lift logged both ways.
-  const [pickedSides, setPickedSides] = useStoredState('leon_exercise_side', {})
+  const [pickedSides, setPickedSides] = useStoredState('leon_exercise_side', NO_SIDES)
   const sideKey = exerciseName.trim().toLowerCase()
   const sides = useMemo(() => (isCardio ? { logged: [], latest: null } : lateralityHistory(sessions, target)), [isCardio, sessions, target])
   const pickedSide = pickedSides?.[sideKey]
@@ -117,7 +121,7 @@ export default function ExerciseProgress({
             </div>
             <div className="bg-cream border border-border px-4 py-3">
               <p className="text-[10px] uppercase tracking-wider text-text-light mb-1">Change</p>
-              <p className={`text-[15px] font-medium flex items-center gap-1 ${trendColor}`}>
+              <p className={`text-[15px] font-medium flex flex-wrap items-center gap-x-1 ${trendColor}`}>
                 <Trend className="w-3.5 h-3.5" />
                 {change === null ? '—' : `${change > 0 ? '+' : ''}${Math.round(change).toLocaleString()}`}
                 {pct !== null && change !== 0 && (

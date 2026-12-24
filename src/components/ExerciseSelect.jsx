@@ -15,9 +15,11 @@ import SearchField from './SearchField'
 // `idle`: options with nothing in the range on show. They stay pickable, last,
 // under a line that says so.
 //
+// `startOpen`: the list is already down when it appears.
+//
 // `tone` is the trigger's fill: cream on a white card, white on a cream one.
-export default function ExerciseSelect({ value, options, onChange, ariaLabel = 'Select exercise', tone = 'cream', idle = [], className = '', placeholder = 'Pick an exercise' }) {
-  const [open, setOpen] = useState(false)
+export default function ExerciseSelect({ value, options, onChange, ariaLabel = 'Select exercise', tone = 'cream', idle = [], className = '', placeholder = 'Pick an exercise', startOpen = false }) {
+  const [open, setOpen] = useState(startOpen)
   const [query, setQuery] = useState('')
   const [active, setActive] = useState(0)
   const boxRef = useRef(null)

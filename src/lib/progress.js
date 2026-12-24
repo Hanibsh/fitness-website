@@ -49,6 +49,16 @@ export function mainLift(lifts = []) {
   return lifts.find((name) => getExercise(exerciseIdForName(name))?.type === 'compound') || lifts[0] || null
 }
 
+// The lifts on the Exercise progress card: { lifts, current }. `saved`: the ones
+// picked, in order; `picked`: the one on show. Any that isn't in the log
+// (`names`, which can load late) steps aside. Nothing picked yet = one lift.
+export const MAX_TRACKED = 3
+export function trackedLifts(saved, picked, names = []) {
+  const known = (Array.isArray(saved) ? [...new Set(saved)] : []).filter((n) => names.includes(n)).slice(0, MAX_TRACKED)
+  const lifts = known.length ? known : [names.includes(picked) ? picked : names[0]].filter(Boolean)
+  return { lifts, current: lifts.includes(picked) ? picked : lifts[0] || '' }
+}
+
 // How the main lift's est. 1RM moved across a range: { name, pct }
 // (first session in range vs the last), or null without two sessions of it.
 export function topLiftChange(sessions = [], unit = 'kg', rangeId = '3m') {

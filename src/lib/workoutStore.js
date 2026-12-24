@@ -701,13 +701,13 @@ function handOverAccountMaps(owner, next) {
 
 // Everything else this device keeps a copy of for the signed-in account: its
 // splits, history, weigh-ins, food weeks, day notes, injuries, goals, blocks,
-// client list and card layouts. Signed in, the pages save here as well as to
+// client list, card layouts and card choices (lib/choices.js). Signed in, the pages save here as well as to
 // the account (to open fast and work offline); signed out, they read only
 // here. So these are handed over too, or the signed-out pages show the last
 // account's splits. Whole values, like the workout slots: from a guest, what's
 // on the device carries into the account; otherwise the account gets its own
 // copy back (or nothing, and its synced data loads as usual). Device settings
-// (theme, kg/lbs, sorts) stay shared. Any NEW key holding account data
+// (theme, kg/lbs) stay shared. Any NEW key holding account data
 // belongs in this list.
 const DATA_PARKED_PREFIX = 'leon_data_parked_'
 const ACCOUNT_DATA_KEYS = [
@@ -715,7 +715,7 @@ const ACCOUNT_DATA_KEYS = [
   'leon_programs', 'leon_program', 'leon_goals', 'leon_blocks', 'leon_clients',
   'leon_weekly_log', 'leon_day_annotations', 'leon_injuries',
   'leon_dashboard_layout', 'leon_tools_layout', 'leon_split_nudge_dismissed',
-  'leon_favourites', 'leon_cardio_goal',
+  'leon_favourites', 'leon_cardio_goal', 'leon_choices',
 ]
 
 export function parkedDataKey(userId) {
@@ -766,6 +766,11 @@ function takeSessionSlots() {
     } catch { /* no storage */ }
   }
   return slots
+}
+
+// Whose data the slots and copies on this device are right now.
+export function deviceOwner() {
+  try { return localStorage.getItem(OWNER_KEY) || null } catch { return null }
 }
 
 export function claimWorkoutSlots(userId) {

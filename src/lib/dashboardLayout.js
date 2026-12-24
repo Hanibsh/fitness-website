@@ -37,7 +37,7 @@ export const DASHBOARD_CARDS = [
   { id: 'advisor', label: 'Advisor', sub: 'What to change this week' },
   { id: 'effort', label: 'Effort', sub: 'How close to failure you train', defaultOn: false },
   { id: 'block', label: 'Specialization block', sub: 'A muscle you’re bringing up', size: 2 },
-  { id: 'progress', label: 'Exercise progress', sub: 'One lift over time', size: 2, sizes: [2, 3] },
+  { id: 'progress', label: 'Exercise progress', sub: 'Up to 3 lifts over time', size: 2, sizes: [2, 3] },
   { id: 'stalled', label: 'Stalled lifts', sub: 'Which lifts are moving and which aren’t', defaultOn: false, size: 2 },
   { id: 'strength', label: 'Strength level', sub: 'Your lifts, Beginner to Elite', defaultOn: false, size: 2 },
   { id: 'goals', label: 'Goals', sub: 'Your targets', half: true },
