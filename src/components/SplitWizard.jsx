@@ -15,7 +15,7 @@ import ToolSwitch from './ToolSwitch'
 import { SortableList, SortableItem, DragHandle } from './Sortable'
 import { generateProgram, swapProposedRow, summarizeProposal } from '../lib/generator'
 import { useInjuries } from '../lib/useInjuries'
-import { setProgramName, setDayName, isOpenSlot, rirLabel, warmupLabel, splitRefresh, withoutStaleFocus, syncTwins, moveDayTo, shownDays } from '../lib/program'
+import { setProgramName, setDayName, isOpenSlot, rirLabel, warmupLabel, splitRefresh, syncTwins, moveDayTo, shownDays } from '../lib/program'
 import { getHistory, saveExerciseNote, getExerciseNotesMap } from '../lib/workoutStore'
 import { fetchRemoteHistory, upsertRemoteExerciseNotes } from '../lib/workoutRemote'
 import { donutRows } from '../lib/planStats'
@@ -155,8 +155,8 @@ function Wizard({ base, client = null, onCreate = null, onStartOver }) {
   }
   const [weekdays, setWeekdays] = useState(DEFAULT_WEEKDAYS[DEFAULT_DAYS_PER_WEEK])
   const [focus, setFocus] = useState([])
-  // The profile's pick seeds the wizard; once changed here, the profile never
-  // overrides it again this visit. Saved back to the profile on create.
+  // Your own split opens with none picked, whatever the last one brought up. A
+  // client's starts from their profile, until it's changed here.
   const focusTouched = useRef(false)
   function chooseFocus(next) {
     touch()
@@ -296,23 +296,18 @@ function Wizard({ base, client = null, onCreate = null, onStartOver }) {
   // profile didn't say. Focus and shape never reopen from the split: they're
   // its emphasis, and a new split is the moment to choose that again.
   //
-  // The profile's focus pick seeds the wizard here rather than in load(), so
-  // the active split is known first. That pick was saved FROM the active split,
-  // so once it's due for a change the muscles it already brought up are left
-  // out (withoutStaleFocus) — reopening on them would quietly hand back the
-  // emphasis the note at the top suggests moving on from.
+  // Nor from the profile, which holds the last pick — except a client's, whose
+  // card is where the coach set it.
   useEffect(() => {
     if (programsLoading || loading) return
-    if (profile?.focus_muscles && !focusTouched.current) {
-      setFocus(withoutStaleFocus(cleanFocus(profile.focus_muscles), refresh))
-    }
+    if (client && profile?.focus_muscles && !focusTouched.current) setFocus(cleanFocus(profile.focus_muscles))
     const settings = active?.settings
     if (!settings) return
     if (settings.volume && !volumeTouched.current) setVolume(settings.volume)
     if (settings.core && !coreTouched.current) setCore(corePlacement(settings.core))
     if (settings.cardio && !cardioTouched.current) setCardio(cardioPlanFrom(settings.cardio))
     if (settings.experience && !profile?.experience_level && !experienceTouched.current) setExperience((e) => e || settings.experience)
-  }, [programsLoading, loading, active, refresh, profile])
+  }, [programsLoading, loading, active, client, profile])
 
   // Changing the frequency re-spreads the training days, unless the user has
   // already placed exactly that many themselves.
@@ -431,6 +426,9 @@ function Wizard({ base, client = null, onCreate = null, onStartOver }) {
   // Your own split waits for the account, so one account never opens
   // another's draft.
   const who = client ? `client:${client.id}` : authLoading ? null : `own:${userId || 'guest'}`
+  // Your focus only comes back on a reload partway through. Opened from the
+  // start it's picked afresh, and edits made on the old focus's week go with it.
+  const fromStart = useRef(at === 0)
   const [restored, setRestored] = useState(false)
   const restoredFor = useRef(null)
   useEffect(() => {
@@ -452,7 +450,9 @@ function Wizard({ base, client = null, onCreate = null, onStartOver }) {
       scheduleTouched.current = a.schedule !== defaultSchedule(a.daysPerWeek)
     }
     if (Array.isArray(a.weekdays)) setWeekdays(a.weekdays)
-    if (Array.isArray(a.focus)) setFocus(cleanFocus(a.focus))
+    const oldFocus = cleanFocus(a.focus)
+    const dropFocus = !client && fromStart.current && oldFocus.length > 0
+    if (!dropFocus) setFocus(oldFocus)
     setExperience(a.experience || '')
     if (a.volume) setVolume(a.volume)
     if (a.core) setCore(corePlacement(a.core))
@@ -462,7 +462,7 @@ function Wizard({ base, client = null, onCreate = null, onStartOver }) {
     setShape(a.shape || null)
     setVersions(a.versions === 2 || a.versions === 3 ? a.versions : null)
     setNameState(typeof d.name === 'string' ? d.name : '')
-    pendingEdit.current = d.edit || null
+    pendingEdit.current = dropFocus ? null : d.edit || null
     setRestored(true)
   }, [who])
   // The restored edits go on once their week is built (see `built`) — and
@@ -499,12 +499,12 @@ function Wizard({ base, client = null, onCreate = null, onStartOver }) {
     if (onCreate) return leave(onCreate(named, { focus }))
     addRoutine(named)
     fileDraftNotes(named)
-    // The muscles they're bringing up live on the profile, so the next split
-    // starts from them. Best effort: the split is what they asked for, and a
+    // The muscles they're bringing up show on the profile; a split without any
+    // leaves what's there. Best effort: the split is what they asked for, and a
     // failed profile write must never stand between them and it.
     const saved = cleanFocus(profile?.focus_muscles)
-    if (user && (saved.length !== focus.length || saved.some((m, i) => m !== focus[i]))) {
-      saveProfile(user.id, { focus_muscles: focus.length ? focus : null }).catch(() => {})
+    if (user && focus.length && (saved.length !== focus.length || saved.some((m, i) => m !== focus[i]))) {
+      saveProfile(user.id, { focus_muscles: focus }).catch(() => {})
     }
     // To "Your splits", where the new one is now in the list, in place of the
     // cards: Back shouldn't reopen a split that's been made.
@@ -784,7 +784,7 @@ function RefreshNote({ refresh }) {
           <p className="text-[12px] text-text-light mt-0.5 leading-relaxed break-words">
             Programs like this are built for three to four months, so this is a good time to switch the emphasis:
             bring up something new, or try a different shape.
-            {last && ` Last time: ${last}${focus?.length ? ' — not picked for you this time.' : '.'}`}
+            {last && ` Last time: ${last}.`}
           </p>
         </div>
       </div>

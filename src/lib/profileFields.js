@@ -90,8 +90,9 @@ export const DIET_VALUES = DIETS.map((d) => d.value)
 // calculator's years-trained bounds, so a saved year is always a valid input.
 export const MAX_TRAINING_YEARS = 60
 
-// Muscles to bring up (`profiles.focus_muscles`): the split generator's focus,
-// kept on the profile so every new split starts from it. Offered over the
+// Muscles to bring up (`profiles.focus_muscles`): the last focus picked, here or
+// in the split generator. Your own next split never opens on it; one the coach
+// builds for a client does. Offered over the
 // muscles a split actually programs first, then anything else the engine
 // tracks, so "I want bigger forearms" is sayable — naming one is what gets it
 // its own slot.

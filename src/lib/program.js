@@ -215,15 +215,6 @@ export function splitRefresh(program, { now = Date.now() } = {}) {
   }
 }
 
-// The profile's focus pick, minus what the old split already brought up once
-// it's due for a change — so the wizard never quietly reopens on the emphasis
-// it's suggesting they move on from. Untouched while the split is still young:
-// someone regenerating a fortnight in wants their pick back.
-export function withoutStaleFocus(focus, refresh) {
-  if (!refresh?.focus?.length) return focus
-  return focus.filter((m) => !refresh.focus.includes(m))
-}
-
 export function setProgramName(program, name) {
   return { ...program, name: name.slice(0, 60) }
 }

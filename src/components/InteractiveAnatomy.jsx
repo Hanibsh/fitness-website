@@ -1,4 +1,4 @@
-import { useEffect, useId, useState, useCallback, useRef } from 'react'
+import { useEffect, useId, useState, useCallback } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { asset } from '../lib/assets'
 import { useAuth } from '../lib/auth'
@@ -28,14 +28,13 @@ const DEBUG = import.meta.env.DEV &&
 // Zones sit on the labels drawn into the art. With `values` they render as
 // tinted chips (the tint is data — recovery/volume); otherwise they're links
 // that only turn into a pill on hover/focus/press, leaving the art clean at rest.
-// Labels are drawn into the art at a fixed size, so how legible they are is
-// purely a function of how wide the figure renders. MIN_FIGURE_PX keeps them
-// readable (~11px) on narrow screens by letting the figure overflow its column
-// and scroll sideways, rather than shrinking into 6px noise. It never upscales
-// past the art's native width, which would just blur it.
-const MIN_FIGURE_PX = 360
-// Extra tap margin round a label in selection mode, in the art's own pixels.
+
+// Extra tap margin round a label, in the art's own pixels.
 const HIT_PAD = 7
+
+function TapRoom({ r }) {
+  return <rect x={r.x - HIT_PAD} y={r.y - HIT_PAD} width={r.width + 2 * HIT_PAD} height={r.height + 2 * HIT_PAD} fill="transparent" />
+}
 
 // The two figures are the same size in the art, but their boxes are not: the
 // labels sit further from the front figure than the back one, so the front box
@@ -44,14 +43,15 @@ const HIT_PAD = 7
 //
 // So every width is a fraction of the widest box on show, which lands both on one
 // scale in either layout: side by side the narrower figure takes ~90% of its equal
-// column, stacked it takes ~90% of the single one. `min` has to be scaled the same
-// way or the narrower figure hits its floor first and the scales split apart again.
+// column, stacked it takes ~90% of the single one.
+//
+// The whole figure always shows: it shrinks to its column, never cropped or
+// scrolled sideways, and never grows past the art's native width (blurry).
 function sizing(box, ref) {
   const share = box.w / ref
   return {
     width: `${share * 100}%`,
     maxWidth: `${box.w}px`,
-    minWidth: `${MIN_FIGURE_PX * share}px`,
   }
 }
 
@@ -148,13 +148,7 @@ function Figure({ src, view, zones, refWidth, interactive, values, selected, onS
                 {/* The labels are small on a phone; an invisible margin round
                     each makes it a finger-sized target without changing what
                     the pill draws. */}
-                <rect
-                  x={r.x - HIT_PAD}
-                  y={r.y - HIT_PAD}
-                  width={r.width + 2 * HIT_PAD}
-                  height={r.height + 2 * HIT_PAD}
-                  fill="transparent"
-                />
+                <TapRoom r={r} />
                 <LabelPill r={r} mask={mask} />
               </g>
             )
@@ -175,6 +169,7 @@ function Figure({ src, view, zones, refWidth, interactive, values, selected, onS
               onBlur={() => onActivate(null, 'focus')}
             >
               <title>{z.label}</title>
+              <TapRoom r={r} />
               <LabelPill r={r} mask={mask} />
             </a>
           )
@@ -227,15 +222,6 @@ export default function InteractiveAnatomy({
   const [active, setActive] = useState(null)
   const [failed, setFailed] = useState(false)
   const [oneView, setOneView] = useState('front')
-  // On a screen too narrow for the whole figure it scrolls sideways (see
-  // MIN_FIGURE_PX). The art puts every front label left of the figure and every
-  // back label right of it, so the one-figure view opens scrolled to the side
-  // its labels are on — all of them in view without a swipe.
-  const scroller = useRef(null)
-  useEffect(() => {
-    const el = scroller.current
-    if (viewToggle && el) el.scrollLeft = oneView === 'back' ? el.scrollWidth : 0
-  }, [viewToggle, oneView, sex])
   const views = viewToggle ? [oneView] : shownViews
   const interactive = !values
   const src = ANATOMY_SOURCES[sex]
@@ -290,9 +276,10 @@ export default function InteractiveAnatomy({
       {/* preload probe: flips to the pills-only fallback if the art 404s */}
       <img src={asset(src.src)} alt="" className="hidden" onError={() => setFailed(true)} />
 
-      <div className="rounded-2xl border border-[#2a2c34] bg-[#0d0e12] px-4 py-5 sm:px-6">
+      {/* Slim sides on a phone: the wider the figure, the bigger its names. */}
+      <div className="rounded-2xl border border-[#2a2c34] bg-[#0d0e12] px-2 py-5 sm:px-6">
         {(showSexToggle || viewToggle || (interactive && !compact)) && (
-          <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 mb-3">
+          <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 mb-3 max-sm:px-2">
             {interactive && !compact && hint ? (
               <p className="text-[12px] text-[#c7c6c0]">{hint}</p>
             ) : (
@@ -310,11 +297,10 @@ export default function InteractiveAnatomy({
         )}
 
         {/* Side by side only once each figure still gets a legible width; below
-            that they stack, and each scrolls on its own if the screen is too
-            narrow for the labels. */}
+            that they stack. */}
         <div className={`grid gap-3 ${views.length > 1 ? 'grid-cols-1 lg:grid-cols-2' : 'grid-cols-1'}`}>
           {views.map((view) => (
-            <div key={view} className="overflow-x-auto" ref={viewToggle ? scroller : undefined}>
+            <div key={view} className="min-w-0">
               <Figure
                 src={src}
                 view={view}

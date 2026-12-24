@@ -5,8 +5,8 @@ import { zoneMuscles, zoneSlugForEngineMuscle } from '../data/anatomyRegions'
 import InteractiveAnatomy from './InteractiveAnatomy'
 
 // The muscles someone wants brought up: a pick of up to MAX_FOCUS_MUSCLES.
-// Shared by the split wizard and the profile page, which stores the pick
-// (`profiles.focus_muscles`) so every new split starts from it.
+// Shared by the split wizard, which opens with none picked, and the profile
+// page, which stores the pick (`profiles.focus_muscles`).
 //
 // Picked on the anatomy map first: tap a label and its muscle toggles. A label
 // that stands for several muscles — Shoulders, Core, and Lats, which also
@@ -46,7 +46,7 @@ export default function FocusPicker({ value, onChange }) {
         selected={value.map(zoneOf).filter(Boolean)}
         viewToggle
         hint={`Pick up to ${MAX_FOCUS_MUSCLES}`}
-        className="mb-4"
+        className="mb-4 max-sm:-mx-3"
       >
         <div className="mt-3 min-h-[2.5rem] text-center" aria-live="polite">
           {closeUp && (

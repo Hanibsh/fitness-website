@@ -515,8 +515,8 @@ export const FAMILIARITY_FOCUS_DAMP = 0.5
 // A generated split is built to be run for three to four months (Hani's rule).
 // Past the start of that window the wizard says so — how long it's been and
 // what the split brought up — so the next one can bring up something else. A
-// note, never a nudge: nothing is picked for them, and the old focus is simply
-// not carried over (splitRefresh and withoutStaleFocus in program.js).
+// note, never a nudge: nothing is picked for them, and no focus is ever
+// carried over (splitRefresh in program.js).
 export const SPLIT_REFRESH_WEEKS = 12
 
 // ---- Experience posture -----------------------------------------------------
