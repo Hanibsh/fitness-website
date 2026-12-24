@@ -38,6 +38,11 @@ export default defineConfig({
     VitePWA({
       registerType: 'autoUpdate',
       pwaAssets: { config: true },
+      // The icons are in globPatterns below already. Listed a second time, they
+      // carry the fingerprint of the file in public/, while the build server
+      // redraws them slightly differently: two fingerprints for one file, and
+      // the service worker gives up without saving anything for offline use.
+      includeManifestIcons: false,
       manifest: {
         name: 'Leon — Fitness Coaching & Tools',
         short_name: 'Leon',
