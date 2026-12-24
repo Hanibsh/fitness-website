@@ -415,6 +415,37 @@ export function rotationVersionsApply({ schedule, daysPerWeek, shape }) {
   return !!(shapes.find((sh) => sh.id === shape) || shapes[0]).rotation
 }
 
+// ---- Days in a row (Hani, 2026-12-24) --------------------------------------
+// No more than three lifting days in a row, unless the volume is low. At five
+// and six days a rotation's rest days are placed by hand to keep to it: two on,
+// one off, three on, one off (exactly five a week), and three on, one off,
+// which also keeps each Push / Pull / Legs block together (5.25 a week).
+// Fewer days than that are spread by cycleShape and never come close.
+export const MAX_DAYS_IN_A_ROW = 3
+export const ROTATION_DAYS = {
+  5: { length: 7, offsets: [0, 1, 3, 4, 5] },
+  6: { length: 8, offsets: [0, 1, 2, 4, 5, 6] },
+}
+
+// The longest run of training days in a cycle that repeats, so a run over the
+// end of one and the start of the next counts as one (Sat, Sun, Mon).
+export function daysInARow({ length, offsets }) {
+  if (offsets.length >= length) return length
+  let longest = 0
+  let run = 0
+  for (let i = 0; i < length * 2; i++) {
+    run = offsets.includes(i % length) ? run + 1 : 0
+    longest = Math.max(longest, run)
+  }
+  return longest
+}
+
+// The schedule a day count starts on. Six days in a fixed week is always six in
+// a row, so six starts on the rotation.
+export function defaultSchedule(daysPerWeek) {
+  return daysPerWeek > 5 ? 'rotation' : 'weekly'
+}
+
 export const DAYS_PER_WEEK_OPTIONS = [2, 3, 4, 5, 6]
 export const DEFAULT_DAYS_PER_WEEK = 4
 

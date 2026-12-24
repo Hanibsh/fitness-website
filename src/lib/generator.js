@@ -56,7 +56,7 @@ import {
   corePlacement, CORE_MUSCLES, SUPERSET_MAX_COMPOUND_FATIGUE,
   SAME_JOB, JOB_ALTERNATIVE_MIN, JOB_COVERED_MIN, IMPLEMENT_SCORE, EMPHASIS_WEIGHT, EMPHASIS_MIN_SHARE,
   SESSION_TYPES, SESSION_RECOMMENDABLE, SESSION_GAP_HOURS, SESSION_FATIGUED_BELOW, WARMUP_SETS,
-  ROTATION_RHYTHM, ROTATION_VERSIONS, rotationVersionsApply, isEveryOther, shapeById,
+  ROTATION_RHYTHM, ROTATION_DAYS, ROTATION_VERSIONS, rotationVersionsApply, isEveryOther, shapeById,
 } from './generatorConfig'
 
 const DAY_MS = 86400000
@@ -525,8 +525,9 @@ export function assignDirectWork(days, natural = null) {
 
 // Where the training days sit inside one cycle, and how long the cycle is.
 //
-// A fixed week is 7 slots with the chosen weekdays filled in. A rotation picks
-// the rest-day count whose resulting weekly rate lands closest to the requested
+// A fixed week is 7 slots with the chosen weekdays filled in. A rotation of five
+// or six days has its rest days placed by hand (ROTATION_DAYS), so it never runs
+// past three days in a row; a shorter one picks the rest-day count whose resulting weekly rate lands closest to the requested
 // frequency — never a 7-day cycle, a rule from before program.schedule was
 // stored, when program.js read any 7-day program as a fixed week.
 //
@@ -560,6 +561,8 @@ export function cycleShape({ schedule, daysPerWeek, weekdays, versions = null, e
       plan: { length: (weeks * week) / turns, offsets: offsets.slice(0, distinct) },
     }
   }
+  const placed = ROTATION_DAYS[daysPerWeek]
+  if (placed) return { length: placed.length, offsets: [...placed.offsets] }
   let best = null
   for (let rest = 0; rest <= daysPerWeek * 2; rest++) {
     const length = daysPerWeek + rest

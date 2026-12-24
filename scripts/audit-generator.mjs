@@ -141,6 +141,13 @@ function audit(label, program, summary, inputs, opts) {
     } else {
       check(label, training.length === opts.daysPerWeek, `${training.length} training days, wanted ${opts.daysPerWeek}`)
     }
+    // Never more than three lifting days in a row (Hani, 2026-12-24), counted
+    // over the join, where the last day runs into the first. Restated here, not
+    // borrowed from daysInARow. A fixed week sits on the weekdays asked for, so
+    // the wizard warns there instead.
+    const week = program.days.map((d) => (d.kind === 'rest' ? 'R' : 'T')).join('')
+    const longest = Math.max(...(week + week).split('R').map((run) => run.length))
+    check(label, longest <= 3, `${longest} lifting days in a row (${week})`)
   }
 
   // ---- every day is a real workout

@@ -25,7 +25,7 @@ import { usePlanPerson } from '../lib/profilePrefill'
 import { applyCardioPlan, cardioPlanFrom, cardioPlanOn, DEFAULT_CARDIO_PLAN } from '../lib/cardioPlan'
 import { cardioTargetText, cardioSettingsText, cardioCounterpartText } from '../lib/cardio'
 import {
-  DAYS_PER_WEEK_OPTIONS, DEFAULT_DAYS_PER_WEEK, DEFAULT_WEEKDAYS,
+  DAYS_PER_WEEK_OPTIONS, DEFAULT_DAYS_PER_WEEK, DEFAULT_WEEKDAYS, MAX_DAYS_IN_A_ROW, daysInARow, defaultSchedule,
   DEFAULT_EXPERIENCE, shapesFor,
   VOLUME_PREFERENCES, DEFAULT_VOLUME_PREFERENCE, volumePreference,
   CORE_PLACEMENTS, DEFAULT_CORE_PLACEMENT, corePlacement, rotationVersionsApply, isEveryOther, shapeById } from '../lib/generatorConfig'
@@ -145,9 +145,12 @@ function Wizard({ base, client = null, onCreate = null, onStartOver }) {
   const pendingEdit = useRef(null)
 
   const [daysPerWeek, setDaysPerWeek] = useState(DEFAULT_DAYS_PER_WEEK)
-  const [schedule, setSchedule] = useState('weekly')
+  const [schedule, setSchedule] = useState(defaultSchedule(DEFAULT_DAYS_PER_WEEK))
+  // Until it's picked here, the schedule follows the day count (chooseDays).
+  const scheduleTouched = useRef(false)
   function chooseSchedule(v) {
     touch()
+    scheduleTouched.current = true
     setSchedule(v)
   }
   const [weekdays, setWeekdays] = useState(DEFAULT_WEEKDAYS[DEFAULT_DAYS_PER_WEEK])
@@ -321,6 +324,7 @@ function Wizard({ base, client = null, onCreate = null, onStartOver }) {
     setShape(null)
     setDaysPerWeek(n)
     if (weekdays.length !== n) setWeekdays([...DEFAULT_WEEKDAYS[n]])
+    if (!scheduleTouched.current) setSchedule(defaultSchedule(n))
   }
 
   function toggleWeekday(d) {
@@ -416,6 +420,10 @@ function Wizard({ base, client = null, onCreate = null, onStartOver }) {
   }
 
   const weekdayMismatch = schedule === 'weekly' && weekdays.length !== daysPerWeek
+  // More lifting days in a row than the generator would write itself. Fine on
+  // the lowest volume, so it isn't said there.
+  const inARow = daysInARow({ length: 7, offsets: weekdays })
+  const tooManyInARow = !weekdayMismatch && inARow > MAX_DAYS_IN_A_ROW && volume !== 'lower'
 
   // ---- The draft (lib/wizardDraft.js) -------------------------------------
   // Every answer and the edits on the week on screen, saved as they change
@@ -437,7 +445,12 @@ function Wizard({ base, client = null, onCreate = null, onStartOver }) {
     experienceTouched.current = equipmentTouched.current = true
     dirty.current = true
     if (DAYS_PER_WEEK_OPTIONS.includes(a.daysPerWeek)) setDaysPerWeek(a.daysPerWeek)
-    if (a.schedule === 'weekly' || a.schedule === 'rotation') setSchedule(a.schedule)
+    if (a.schedule === 'weekly' || a.schedule === 'rotation') {
+      setSchedule(a.schedule)
+      // The draft doesn't say whether it was picked: only one that isn't its
+      // day count's own default must have been.
+      scheduleTouched.current = a.schedule !== defaultSchedule(a.daysPerWeek)
+    }
     if (Array.isArray(a.weekdays)) setWeekdays(a.weekdays)
     if (Array.isArray(a.focus)) setFocus(cleanFocus(a.focus))
     setExperience(a.experience || '')
@@ -583,6 +596,9 @@ function Wizard({ base, client = null, onCreate = null, onStartOver }) {
                         <p className="text-[12px] mt-2 text-amber-600">
                           Pick {daysPerWeek} day{daysPerWeek !== 1 ? 's' : ''} — using a sensible spread until you do.
                         </p>
+                      )}
+                      {tooManyInARow && (
+                        <p className="text-[12px] mt-2 text-amber-600">{inARow} days in a row. Best on Lower volume.</p>
                       )}
                     </div>
                   )}
