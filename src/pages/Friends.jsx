@@ -3,10 +3,12 @@ import { Link } from 'react-router-dom'
 import { MessageCircle, ChevronRight } from 'lucide-react'
 import { useAuth } from '../lib/auth'
 import { useFriends } from '../lib/useFriends'
-import { activityText, confirmFriend, friendName, removeFriend, unblockPerson } from '../lib/friends'
+import { activityText, blockFriend, confirmFriend, friendName, removeFriend, unblockPerson } from '../lib/friends'
 import AuthModal from '../components/AuthModal'
 import BackButton from '../components/BackButton'
+import ConfirmModal from '../components/ConfirmModal'
 import FriendInvite from '../components/FriendInvite'
+import FriendReport from '../components/FriendReport'
 import NameField from '../components/NameField'
 import SlideClosed from '../components/SlideClosed'
 
@@ -14,10 +16,11 @@ import SlideClosed from '../components/SlideClosed'
 // the link to add one more. A tab of the chat pill (Navbar).
 export default function Friends() {
   const { user, loading: authLoading, nickname } = useAuth()
-  const { friends, blocked, openInvites, loading, error, reload } = useFriends(user?.id)
+  const { friends, blocked, past, openInvites, loading, error, reload } = useFriends(user?.id)
   const [authOpen, setAuthOpen] = useState(false)
   const [busy, setBusy] = useState('')
   const [problem, setProblem] = useState('')
+  const [asking, setAsking] = useState(null) // { what: 'block' | 'report', friend } someone who's gone
 
   // One button at a time, then the list as the server has it.
   const act = (key, run) => async () => {
@@ -113,6 +116,22 @@ export default function Friends() {
           ? <FriendInvite key={friends.length} openInvites={openInvites} onChange={reload} />
           : <section className="bg-white border border-border p-5"><NameField /></section>}
 
+        {past.length > 0 && (
+          <section>
+            <h2 className="text-[11px] uppercase tracking-wider text-text-light mb-1">No longer friends</h2>
+            {past.map((f) => (
+              <div key={f.id} className="flex items-center justify-between gap-3">
+                <span className="min-w-0 text-[13px] text-text-muted truncate">{friendName(f)}</span>
+                <span className="shrink-0 flex gap-5">
+                  <button type="button" disabled={!!busy} onClick={() => setAsking({ what: 'block', friend: f })} aria-label={`Block ${friendName(f)}`} className={quiet}>Block</button>
+                  <button type="button" disabled={!!busy} onClick={() => setAsking({ what: 'report', friend: f })} aria-label={`Report ${friendName(f)}`} className={quiet}>Report</button>
+                </span>
+              </div>
+            ))}
+            <p className="text-[12px] text-text-light mt-1">Listed for 30 days.</p>
+          </section>
+        )}
+
         {blocked.length > 0 && (
           <section>
             <h2 className="text-[11px] uppercase tracking-wider text-text-light mb-1">Blocked</h2>
@@ -136,6 +155,16 @@ export default function Friends() {
         {body}
       </div>
       {authOpen && <AuthModal onClose={() => setAuthOpen(false)} />}
+      {asking?.what === 'block' && (
+        <ConfirmModal
+          title={`Block ${friendName(asking.friend)}?`}
+          message="Stops them adding you again. They aren’t told."
+          confirmLabel="Block"
+          onConfirm={act(asking.friend.id, () => blockFriend(asking.friend.id))}
+          onClose={() => setAsking(null)}
+        />
+      )}
+      {asking?.what === 'report' && <FriendReport friend={asking.friend} onDone={() => { setAsking(null); reload() }} onClose={() => setAsking(null)} />}
     </div>
   )
 }

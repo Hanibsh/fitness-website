@@ -176,6 +176,7 @@ declare
   plain text;
   solid text;
   collapsed text;
+  shape text;
 begin
   if char_length(p_name) < 2 then return 'short'; end if;
   if char_length(p_name) > 20 then return 'long'; end if;
@@ -207,9 +208,14 @@ begin
     ] then
     return 'blocked';
   end if;
-  -- Nobody passes for the coach. "Leon K" is fine.
-  if not p_coach and solid ~ '^(the|real|official|coach)?[li]eon(coach|lifts|fitness|official)?$' then
-    return 'reserved';
+  -- Nobody passes for the coach, doubled letters ("Leeon") or not. "Leon K" is
+  -- fine. In a name with our letters in it, any other letter counts as the one
+  -- it stands in for ("Leoո" with an Armenian letter).
+  if not p_coach then
+    shape := regexp_replace(case when p_name ~ '[A-Za-z]' then regexp_replace(plain, '[^ -~]', '?', 'g') else plain end, '[^a-z?]', '', 'g');
+    if shape ~ '^(the|real|of+icial|coach(ing)?)*[li?]+[e?]+[o?]+(n+|[?])(coach(ing)?|lifts|fitnes+|of+icial)*$' then
+      return 'reserved';
+    end if;
   end if;
   return null;
 end;
@@ -1539,6 +1545,22 @@ create table if not exists public.friend_reports (
   created_at timestamptz not null default now()
 );
 
+-- A friendship that ended, kept 30 days for each side: whoever ends it first
+-- can't take away the other's way to report or block. Its id is the
+-- friendship's. The messages are the last 20 the OTHER person sent, only ever
+-- copied into a report: no policy, and no function returns them.
+create table if not exists public.friend_ended (
+  id uuid not null,
+  user_id uuid not null references auth.users(id) on delete cascade,
+  other_id uuid not null references auth.users(id) on delete cascade,
+  name text,
+  messages jsonb not null default '[]'::jsonb,
+  ended_at timestamptz not null default now(),
+  primary key (user_id, other_id)
+);
+create index if not exists friend_ended_at_idx on public.friend_ended (ended_at);
+alter table public.friend_ended enable row level security;
+
 alter table public.friend_invites enable row level security;
 alter table public.friendships enable row level security;
 alter table public.friend_messages enable row level security;
@@ -1701,25 +1723,72 @@ $$;
 
 -- ---- Ending ----
 
+-- The last 20 messages one person sent in a chat. Internal.
+create or replace function public.friend_said(p_id uuid, p_who uuid)
+returns jsonb language sql stable security definer set search_path = public as $$
+  select coalesce(jsonb_agg(jsonb_build_object('body', m.body, 'at', m.created_at) order by m.created_at), '[]'::jsonb)
+  from (
+    select body, created_at from public.friend_messages
+    where friendship_id = p_id and sender_id = p_who
+    order by created_at desc limit 20
+  ) m;
+$$;
+
+-- Deletes a friendship you're in, leaving each side the way to report or block
+-- (friend_ended). A request nobody confirmed leaves nothing. Internal.
+create or replace function public.friend_end(p_id uuid)
+returns void language plpgsql security definer set search_path = public as $$
+declare
+  f public.friendships;
+begin
+  delete from public.friend_ended where ended_at < now() - interval '30 days';
+  select * into f from public.friendships where id = p_id and auth.uid() in (inviter_id, friend_id) for update;
+  if not found then
+    return;
+  end if;
+  if f.status = 'active' then
+    insert into public.friend_ended (id, user_id, other_id, name, messages) values
+      (f.id, f.inviter_id, f.friend_id, public.friend_name(f.friend_id), public.friend_said(f.id, f.friend_id)),
+      (f.id, f.friend_id, f.inviter_id, public.friend_name(f.inviter_id), public.friend_said(f.id, f.inviter_id))
+    on conflict (user_id, other_id) do update
+      set id = excluded.id, name = excluded.name, messages = excluded.messages, ended_at = now();
+  end if;
+  delete from public.friendships where id = f.id;
+end;
+$$;
+
+-- The other person in a friendship of yours, also one that ended less than 30
+-- days ago. Internal.
+create or replace function public.friend_other(p_id uuid)
+returns uuid language sql stable security definer set search_path = public as $$
+  select coalesce(
+    (select case when inviter_id = auth.uid() then friend_id else inviter_id end
+      from public.friendships where id = p_id and auth.uid() in (inviter_id, friend_id)),
+    (select other_id from public.friend_ended
+      where id = p_id and user_id = auth.uid() and ended_at > now() - interval '30 days')
+  );
+$$;
+
 -- Remove a friend, turn a request down, or take your own back.
 create or replace function public.friend_remove(p_id uuid)
 returns void language sql security definer set search_path = public as $$
-  delete from public.friendships where id = p_id and auth.uid() in (inviter_id, friend_id);
+  select public.friend_end(p_id);
 $$;
 
 create or replace function public.friend_block(p_id uuid)
 returns boolean language plpgsql security definer set search_path = public as $$
 declare
-  other uuid;
+  other uuid := public.friend_other(p_id);
 begin
-  select case when inviter_id = auth.uid() then friend_id else inviter_id end into other
-    from public.friendships where id = p_id and auth.uid() in (inviter_id, friend_id);
   if other is null then
     return false;
   end if;
   insert into public.friend_blocks (blocker_id, blocked_id, name)
     values (auth.uid(), other, public.friend_name(other)) on conflict do nothing;
-  delete from public.friendships where id = p_id;
+  -- By person, not by id: they may have connected again since.
+  perform public.friend_end(id) from public.friendships
+    where auth.uid() in (inviter_id, friend_id) and other in (inviter_id, friend_id);
+  delete from public.friend_ended where user_id = auth.uid() and other_id = other;
   return true;
 end;
 $$;
@@ -1733,10 +1802,8 @@ $$;
 create or replace function public.friend_report(p_id uuid, p_reason text, p_note text default null)
 returns boolean language plpgsql security definer set search_path = public as $$
 declare
-  other uuid;
+  other uuid := public.friend_other(p_id);
 begin
-  select case when inviter_id = auth.uid() then friend_id else inviter_id end into other
-    from public.friendships where id = p_id and auth.uid() in (inviter_id, friend_id);
   if other is null then
     return false;
   end if;
@@ -1744,14 +1811,9 @@ begin
     raise exception 'too_many';
   end if;
   insert into public.friend_reports (reporter_id, reported_id, reported_name, reason, note, messages)
-    values (auth.uid(), other, public.friend_name(other), p_reason, nullif(left(trim(p_note), 500), ''), coalesce((
-      select jsonb_agg(jsonb_build_object('body', m.body, 'at', m.created_at) order by m.created_at)
-      from (
-        select body, created_at from public.friend_messages
-        where friendship_id = p_id and sender_id = other
-        order by created_at desc limit 20
-      ) m
-    ), '[]'::jsonb));
+    values (auth.uid(), other, public.friend_name(other), p_reason, nullif(left(trim(p_note), 500), ''), coalesce(
+      (select messages from public.friend_ended where id = p_id and user_id = auth.uid()),
+      public.friend_said(p_id, other)));
   return public.friend_block(p_id);
 end;
 $$;
@@ -2167,6 +2229,13 @@ returns json language sql stable security definer set search_path = public as $$
     ) order by m.created_at) from mine m), '[]'::json),
     'blocked', coalesce((select json_agg(json_build_object('id', b.blocked_id, 'name', b.name) order by b.created_at)
       from public.friend_blocks b where b.blocker_id = auth.uid()), '[]'::json),
+    -- Ended in the last 30 days, unless you're connected again or blocked them.
+    -- The same whether they removed or blocked you.
+    'past', coalesce((select json_agg(json_build_object('id', e.id, 'name', e.name) order by e.ended_at desc)
+      from public.friend_ended e
+      where e.user_id = auth.uid() and e.ended_at > now() - interval '30 days'
+        and not exists (select 1 from mine m where m.other = e.other_id)
+        and not exists (select 1 from public.friend_blocks b where b.blocker_id = auth.uid() and b.blocked_id = e.other_id)), '[]'::json),
     'open_invites', (select count(*) from public.friend_invites
       where from_id = auth.uid() and used_at is null and expires_at >= now())
   );
@@ -2197,9 +2266,7 @@ begin
   if not public.friend_member(p_id) then
     raise exception 'not_friends';
   end if;
-  if (select count(*) from public.friend_messages where sender_id = auth.uid() and created_at > now() - interval '1 minute') >= 30 then
-    raise exception 'too_fast';
-  end if;
+  -- At most 30 a minute: limit_sends, section 2n.
   insert into public.friend_messages (friendship_id, sender_id, body)
     values (p_id, auth.uid(), trim(p_body)) returning * into m;
   return m;
@@ -2259,8 +2326,19 @@ $$;
 --     does by hand. To change one, edit the number and run this file again.
 -- ---------------------------------------------------------------------------
 
+-- What was sent, kept apart from the rows themselves: deleting a message or a
+-- post doesn't make room for another. Only as long as a limit looks back. No
+-- policy: only the trigger below reads and writes it.
+create table if not exists public.send_log (
+  user_id uuid not null references auth.users(id) on delete cascade,
+  kind text not null,
+  sent_at timestamptz not null default now()
+);
+create index if not exists send_log_idx on public.send_log (user_id, kind, sent_at);
+alter table public.send_log enable row level security;
+
 -- At most N new rows per person in so many seconds. Used as a trigger with:
--- the column that says who, N, the seconds.
+-- N, the seconds.
 create or replace function public.limit_sends()
 returns trigger language plpgsql security definer set search_path = public as $$
 declare
@@ -2274,11 +2352,14 @@ begin
   new.created_at := now();
   -- One at a time per person, so many at once can't all see "none yet".
   perform pg_advisory_xact_lock(hashtextextended(tg_table_name || me::text, 0));
-  execute format('select count(*) from public.%I where %I = $1 and created_at > now() - make_interval(secs => $2)', tg_table_name, tg_argv[0])
-    into n using me, tg_argv[2]::int;
-  if n >= tg_argv[1]::int then
+  delete from public.send_log
+    where user_id = me and kind = tg_table_name and sent_at <= now() - make_interval(secs => tg_argv[1]::int);
+  select count(*) into n from public.send_log where user_id = me and kind = tg_table_name;
+  if n >= tg_argv[0]::int then
     raise exception 'too_fast';
   end if;
+  insert into public.send_log (user_id, kind) values (me, tg_table_name);
+  delete from public.friend_ended where ended_at < now() - interval '30 days'; -- tidied here too
   return new;
 end;
 $$;
@@ -2289,13 +2370,16 @@ create index if not exists post_comments_author_idx on public.post_comments (aut
 
 drop trigger if exists limit_sends on public.messages;
 create trigger limit_sends before insert on public.messages
-  for each row execute function public.limit_sends('sender_id', '30', '60'); -- 30 a minute
+  for each row execute function public.limit_sends('30', '60'); -- 30 a minute
+drop trigger if exists limit_sends on public.friend_messages;
+create trigger limit_sends before insert on public.friend_messages
+  for each row execute function public.limit_sends('30', '60'); -- 30 a minute
 drop trigger if exists limit_sends on public.community_posts;
 create trigger limit_sends before insert on public.community_posts
-  for each row execute function public.limit_sends('author_id', '10', '3600'); -- 10 an hour
+  for each row execute function public.limit_sends('10', '3600'); -- 10 an hour
 drop trigger if exists limit_sends on public.post_comments;
 create trigger limit_sends before insert on public.post_comments
-  for each row execute function public.limit_sends('author_id', '20', '60'); -- 20 a minute
+  for each row execute function public.limit_sends('20', '60'); -- 20 a minute
 
 -- Photos and videos in the coach chat: a client can send 40 files a day and keep
 -- 300 MB in all (deleting a message frees its file). The coach writes with

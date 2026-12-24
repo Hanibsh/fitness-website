@@ -67,6 +67,7 @@ export default function Account() {
   const [loading, setLoading] = useState(true)
   const [authOpen, setAuthOpen] = useState(false)
   const [switchOpen, setSwitchOpen] = useState(false)
+  const [leaving, setLeaving] = useState(false)
   const [saving, setSaving] = useState(false)
   const [saved, setSaved] = useState(false)
   // Changed since it was loaded or saved: the slide back is off until it's saved.
@@ -652,10 +653,11 @@ export default function Account() {
                     <ArrowLeftRight className="w-4 h-4" /> Switch account
                   </button>
                   <button
-                    onClick={signOut}
-                    className="inline-flex items-center gap-1.5 text-text-muted hover:text-text-primary bg-white border border-border hover:border-border-hover px-4 py-3 cursor-pointer text-[13px] transition-colors"
+                    onClick={async () => { setLeaving(true); await signOut(); setLeaving(false) }}
+                    disabled={leaving}
+                    className="inline-flex items-center gap-1.5 text-text-muted hover:text-text-primary bg-white border border-border hover:border-border-hover px-4 py-3 cursor-pointer text-[13px] transition-colors disabled:opacity-50"
                   >
-                    <LogOut className="w-4 h-4" /> Log out
+                    <LogOut className="w-4 h-4" /> {leaving ? 'Logging out…' : 'Log out'}
                   </button>
                 </div>
               </div>

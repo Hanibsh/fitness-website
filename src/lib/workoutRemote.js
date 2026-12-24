@@ -237,9 +237,14 @@ function migrateLegacyProgramShape(data) {
 // Your splits, with any your coach has sent merged in (lib/coachSync.js) and
 // saved back when that changed something. `coach: false` reads the row as it
 // is — the coach reading a CLIENT's splits must never merge or write.
-export async function fetchRemoteProgramsState(userId, { coach = true } = {}) {
+// `wait: true` waits for that save, and throws if it didn't land.
+export async function fetchRemoteProgramsState(userId, { coach = true, wait = false } = {}) {
   const { state, changed } = await loadProgramsState(userId, { coach })
-  if (changed) upsertRemoteProgramsState(userId, state).catch(() => {})
+  if (changed) {
+    const saved = upsertRemoteProgramsState(userId, state)
+    if (wait) await saved
+    else saved.catch(() => {})
+  }
   return state
 }
 

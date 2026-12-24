@@ -25,9 +25,9 @@ function useOnReturn(run) {
   }, [run])
 }
 
-// { friends, blocked, openInvites, loading, error: '' | 'missing' | 'failed', reload }
+// { friends, blocked, past, openInvites, loading, error: '' | 'missing' | 'failed', reload }
 export function useFriends(userId) {
-  const [state, setState] = useState({ friends: [], blocked: [], openInvites: 0, loading: true, error: '' })
+  const [state, setState] = useState({ friends: [], blocked: [], past: [], openInvites: 0, loading: true, error: '' })
   const tick = useFriendsTick(!!userId)
   const asked = useRef(0)
 
@@ -35,7 +35,7 @@ export function useFriends(userId) {
     const turn = ++asked.current
     try {
       const d = await fetchFriends()
-      if (turn === asked.current) setState({ friends: d.friends, blocked: d.blocked, openInvites: d.open_invites, loading: false, error: '' })
+      if (turn === asked.current) setState({ friends: d.friends, blocked: d.blocked, past: d.past || [], openInvites: d.open_invites, loading: false, error: '' })
     } catch (e) {
       // A list that's already on screen stays there.
       if (turn === asked.current) setState((s) => (s.loading ? { ...s, loading: false, error: e.missing ? 'missing' : 'failed' } : s))

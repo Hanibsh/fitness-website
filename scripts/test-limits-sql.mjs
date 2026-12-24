@@ -73,7 +73,7 @@ const words = [...list('SUBSTRING_BLOCK'), ...list('WORD_BLOCK')]
 const leet = (w) => w.replace(/o/g, '0').replace(/i/g, '1').replace(/e/g, '3').replace(/a/g, '4').replace(/s/g, '5')
 const names = [
   ...words, ...words.map(leet), ...words.map((w) => w.split('').join('.')), ...words.map((w) => `x${w}x`), ...words.map((w) => `Al ${w}`),
-  'Leon', 'LEON', 'Lеon', 'Léon', 'L3on', 'l e o n', 'Coach Leon', 'Leon Coach', 'leonlifts', 'Leon K', 'Leona', 'Leonard', 'Napoleon', 'Real Leon', 'Ｌeon',
+  'Leon', 'LEON', 'Lеon', 'Léon', 'L3on', 'l e o n', 'Coach Leon', 'Leon Coach', 'leonlifts', 'Leon K', 'Leona', 'Leonard', 'Napoleon', 'Real Leon', 'Ｌeon', 'Leonn', 'Leeon', 'Lleon', 'Leoո', 'Leøn', 'The Real Leon', 'Leon Coaching', 'Leon Official', 'Leon Иван', 'Леон', 'Lion', 'Lena', 'Leonne', 'Deon', 'Leo', 'Neon',
   'Anna', "O'Brien", 'Jean-Luc', 'J. R.', 'Zoë', 'Øyvind', 'Müller', 'هانی', 'محمد', 'Дмитрий', 'Ελένη', '李小龙', '田中', '김민수', 'user_99', '1234', 'Bo', 'B', '', 'x'.repeat(20), 'x'.repeat(21),
   'a<b', 'a&b', 'a@b.c', 'a/b', 'a\u200bb', 'a\u202eb', 'ㅤㅤ', '😀😀', 'a"b', 'Cassandra', 'Dickson', 'Scunthorpe', 'Assad',
 ].filter((n) => n.trim().length)
@@ -86,19 +86,25 @@ const wrong = db1.filter(({ n, p }) => {
   return a !== null && a !== nicknameError({ message: 'nickname_characters' })
 })
 check('app and database agree on names', wrong.length === 0, wrong.map((w) => [w.n, w.p, app(w.n)]).slice(0, 15))
+check('names close to Leon pass both', ['Leonard', 'Napoleon', 'Leon Иван', 'Lion', 'Lena', 'Leonne', 'Deon', 'Leo', 'Neon'].every((n) => !app(n) && !db1.find((x) => x.n === n).p))
 check('everyday names pass both', ['Anna', "O'Brien", 'Zoë', 'هانی', 'Дмитрий', '李小龙', '김민수', 'Leon K', 'Leona', 'Dickson'].every((n) => !app(n) && !db1.find((x) => x.n === n).p), ['Anna', "O'Brien", 'Zoë', 'هانی', 'Дмитрий', '李小龙', '김민수', 'Leon K', 'Leona', 'Dickson'].filter((n) => app(n) || db1.find((x) => x.n === n).p))
-check('lookalike Leons fail', ['Lеon', 'Léon', 'L3on', 'l e o n', 'Coach Leon'].every((n) => app(n) && db1.find((x) => x.n === n).p === 'reserved'))
+check('lookalike Leons fail', ['Lеon', 'Léon', 'L3on', 'l e o n', 'Coach Leon', 'Leonn', 'Leeon', 'Lleon', 'Leoո', 'Leøn', 'The Real Leon', 'Leon Coaching', 'Leon Official'].every((n) => app(n) && db1.find((x) => x.n === n).p === 'reserved'))
 
 // ---- Chat, community ------------------------------------------------------------
 const msg = (u, client = ANNA, at = null) => as(u, `insert into messages (coach_id, client_id, sender_id, body, created_at) values ($1, $2, $3, 'hi', coalesce($4::timestamptz, now()))`, [LEON, client, u, at])
 let r = await times(33, (i) => msg(ANNA, ANNA, i % 2 ? '2020-01-01' : null))
 check('30 messages a minute, back-dated or not', r.ok === 30 && r.why === 'too_fast', r)
 check('the others can still write', (await refused(msg(LEON))) === null && (await refused(msg(BO, BO))) === null)
-await db.query(`update messages set created_at = now() - interval '61 seconds' where sender_id = $1`, [ANNA])
+await as(ANNA, 'delete from messages where sender_id = $1', [ANNA])
+check('deleting them makes no room', (await db.query('select 1 from messages where sender_id = $1', [ANNA])).rows.length === 0 && (await refused(msg(ANNA))) === 'too_fast')
+check('nobody can touch the count', (await as(ANNA, 'select * from send_log')).length === 0 && (await as(ANNA, 'delete from send_log returning kind')).length === 0 && !!(await refused(as(ANNA, `insert into send_log (user_id, kind) values ($1, 'messages')`, [BO]))))
+await db.query(`update send_log set sent_at = now() - interval '61 seconds' where user_id = $1`, [ANNA])
 check('a minute later it works again', (await refused(msg(ANNA))) === null)
 const post = (u) => as(u, `insert into community_posts (coach_id, author_id, body) values ($1, $2, 'hey') returning id`, [LEON, u])
 r = await times(12, () => post(ANNA))
 check('10 posts an hour', r.ok === 10 && r.why === 'too_fast', r)
+await as(ANNA, 'delete from community_posts where author_id = $1 and id <> (select id from community_posts limit 1)', [ANNA])
+check('deleting posts makes no room', (await db.query('select 1 from community_posts')).rows.length === 1 && (await refused(post(ANNA))) === 'too_fast')
 const [{ id: P }] = (await db.query('select id from community_posts limit 1')).rows
 r = await times(22, () => as(BO, `insert into post_comments (post_id, author_id, body) values ($1, $2, 'nice')`, [P, BO]))
 check('20 comments a minute', r.ok === 20 && r.why === 'too_fast', r)

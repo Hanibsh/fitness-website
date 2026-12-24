@@ -329,6 +329,11 @@ check('no editing', (await as(BO, `update friend_messages set body = 'x' returni
 check('no deleting theirs', (await as(ANNA, 'delete from friend_messages where id = $1 returning id', [m.id])).length === 0)
 check('empty and huge are refused', !!(await refused(call(BO, 'friend_send', AB, '   '))) && !!(await refused(call(BO, 'friend_send', AB, 'x'.repeat(2001)))))
 check('deleting your own', (await as(BO, 'delete from friend_messages where id = $1 returning id', [m.id])).length === 1)
+await db.query('delete from send_log')
+for (let i = 0; i < 30; i++) await call(BO, 'friend_send', AB, `x${i}`)
+await as(BO, 'delete from friend_messages where sender_id = $1', [BO])
+check('deleting them makes no room', (await refused(call(BO, 'friend_send', AB, 'one more'))) === 'too_fast')
+await db.query('delete from send_log')
 for (let i = 0; i < 29; i++) await call(BO, 'friend_send', AB, `m${i}`)
 await call(BO, 'friend_send', AB, 'last')
 check('flooding is stopped', (await refused(call(BO, 'friend_send', AB, 'one more'))) === 'too_fast')
@@ -351,8 +356,42 @@ check('unblocked: starts from nothing', (await call(BO, 'friend_invite_accept', 
 check('both said yes: active at once', (await call(ANNA, 'friend_invite_accept', back)).status === 'active')
 const two = (await call(ANNA, 'friends_list')).friends[0]
 check('nothing shared from before', two.my_shares.length === 0 && two.their_shares.length === 0 && two.last === null && two.goal === null)
+await db.query('delete from send_log')
+await call(BO, 'friend_send', two.id, 'NASTY')
+await call(ANNA, 'friend_send', two.id, 'ANNA-SAID')
 await call(BO, 'friend_remove', two.id)
 check('removing ends it for both', (await call(ANNA, 'friends_list')).friends.length === 0)
+const past = async (u) => (await call(u, 'friends_list')).past
+check('both still see who it was', (await past(ANNA)).length === 1 && (await past(ANNA))[0].id === two.id && (await past(BO)).length === 1)
+check('…and nothing more than a name', Object.keys((await past(ANNA))[0]).join() === 'id,name' && (await as(ANNA, 'select * from friend_ended')).length === 0 && (await as(BO, 'select * from friend_ended')).length === 0)
+check('a stranger can’t use it', (await call(LEON, 'friend_block', two.id)) === false && (await call(LEON, 'friend_report', two.id, 'spam')) === false)
+check('it opens nothing', (await call(ANNA, 'friend_workouts', two.id)) === null && (await refused(call(ANNA, 'friend_send', two.id, 'x'))) === 'not_friends')
+check('the inside parts can’t be called', (await Promise.all(['friend_end', 'friend_other'].map((f) => refused(call(ANNA, f, two.id))))).every((e) => /permission denied/.test(e)))
+check('removed first, she can still report him', (await call(ANNA, 'friend_report', two.id, 'harassment')) === true)
+const after = (await db.query('select * from friend_reports order by created_at desc limit 1')).rows[0]
+check('…with what he wrote, not what she did', after.reported_id === BO && after.messages.length === 1 && after.messages[0].body === 'NASTY')
+check('…and he’s blocked', (await call(ANNA, 'friends_list')).blocked.length === 1 && (await past(ANNA)).length === 0)
+check('he can still report her, and isn’t told', (await past(BO)).length === 1 && (await call(BO, 'friends_list')).blocked.length === 0)
+await call(ANNA, 'friend_unblock', BO)
+const connect = async () => {
+  const f = await call(BO, 'friend_invite_accept', (await call(ANNA, 'friend_invite_create')).code)
+  await call(ANNA, 'friend_confirm', f.id)
+  return f.id
+}
+const three = await connect()
+check('friends again: off the list', (await past(BO)).length === 0 && (await past(ANNA)).length === 0)
+check('the old one still blocks the person', (await call(BO, 'friend_block', two.id)) === true && (await call(ANNA, 'friends_list')).friends.length === 0 && (await call(BO, 'friends_list')).blocked.length === 1)
+check('blocked first, she can still report him', (await past(ANNA))[0].id === three && (await call(ANNA, 'friend_report', three, 'other')) === true)
+await call(ANNA, 'friend_unblock', BO)
+await call(BO, 'friend_unblock', ANNA)
+const four = await connect()
+await call(BO, 'friend_remove', four)
+await db.query(`update friend_ended set ended_at = now() - interval '31 days'`)
+check('over after 30 days', (await past(ANNA)).length === 0 && (await call(ANNA, 'friend_block', four)) === false)
+const asked = await call(BO, 'friend_invite_accept', (await call(ANNA, 'friend_invite_create')).code)
+await call(ANNA, 'friend_remove', asked.id)
+check('a declined request leaves nothing', (await past(BO)).length === 0 && (await db.query('select * from friend_ended')).rows.length === 0)
+await call(BO, 'friend_remove', await connect())
 
 // ---- Odds and ends --------------------------------------------------------------------
 const old = (await call(ANNA, 'friend_invite_create')).code
@@ -365,7 +404,7 @@ for (let i = 0; i < 25; i++) await call(ANNA, 'friend_invite_create')
 check('at most 20 open links', (await call(ANNA, 'friends_list')).open_invites === 20)
 await call(BO, 'friend_invite_accept', (await call(ANNA, 'friend_invite_create')).code)
 await db.query('delete from auth.users where id = $1', [ANNA])
-const left = await Promise.all(['friend_invites', 'friendships', 'friend_messages', 'friend_blocks', 'friend_reports'].map(async (t) => (await db.query(`select * from ${t} where to_jsonb(${t})::text like '%${ANNA}%'`)).rows.length))
+const left = await Promise.all(['friend_invites', 'friendships', 'friend_messages', 'friend_blocks', 'friend_reports', 'friend_ended', 'send_log'].map(async (t) => (await db.query(`select * from ${t} where to_jsonb(${t})::text like '%${ANNA}%'`)).rows.length))
 check('deleting an account takes all of it', left.every((n) => n === 0), left)
 
 console.log(`${passed} passed${failed ? `, ${failed} failed` : ''}`)

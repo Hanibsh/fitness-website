@@ -51,9 +51,17 @@ function plain(s) {
   return mapLeet([...s.normalize('NFKD').replace(/[\u0300-\u036f]/g, '')].map((ch) => LOOKALIKE[ch] ?? ch).join('').toLowerCase())
 }
 
-// The coach's name, so nobody can pass for him where names are shown. "Leon K"
-// is fine: plenty of people are called Leon.
-const RESERVED = /^(the|real|official|coach)?[li]eon(coach|lifts|fitness|official)?$/
+// The coach's name, so nobody can pass for him where names are shown, doubled
+// letters ("Leeon") or not. "Leon K" is fine: plenty of people are called Leon.
+// In a name with our letters in it, any other letter counts as the one it
+// stands in for ("Leoո" with an Armenian letter): those arrive here as "?".
+const RESERVED = /^(the|real|of+icial|coach(ing)?)*[li?]+[e?]+[o?]+(n+|[?])(coach(ing)?|lifts|fitnes+|of+icial)*$/
+
+function isReserved(value) {
+  let shape = plain(value)
+  if (/[A-Za-z]/.test(value)) shape = shape.replace(/[^ -~]/gu, '?')
+  return RESERVED.test(shape.replace(/[^a-z?]/g, ''))
+}
 
 // Letters that take up no visible space: a name made of them looks empty.
 const INVISIBLE = /[\u115f\u1160\u3164\uffa0]/
@@ -106,6 +114,6 @@ export function validateNickname(input, { coach = false } = {}) {
   if (value.length > NICKNAME_MAX) return { ok: false, error: MESSAGES.long }
   if (!/^[\p{L}\p{N} ._'-]+$/u.test(value) || INVISIBLE.test(value)) return { ok: false, error: MESSAGES.characters }
   if (isBlocked(value)) return { ok: false, error: MESSAGES.blocked }
-  if (!coach && RESERVED.test(plain(value).replace(/[^a-z]/g, ''))) return { ok: false, error: MESSAGES.reserved }
+  if (!coach && isReserved(value)) return { ok: false, error: MESSAGES.reserved }
   return { ok: true, value }
 }

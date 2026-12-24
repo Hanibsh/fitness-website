@@ -9,7 +9,7 @@ import { applyChoices, cleanChoices, mergeChoices, onAnyChoice, readChoices } fr
 const SAVE_AFTER_MS = 800 // a few taps in a row make one save
 const LOOK_AGAIN_MS = 15000 // coming back into view, at most this often
 
-async function sync(userId) {
+export async function syncChoices(userId) {
   const { data, error } = await supabase.from('profiles').select('view_choices').eq('id', userId).maybeSingle()
   if (error) throw error
   // Mid-switch the choices here can still be the other account's: never mix them.
@@ -35,7 +35,7 @@ export function useChoicesSync(userId) {
       clearTimeout(timer)
       timer = null
       looked = Date.now()
-      queue = queue.then(() => (off ? null : sync(userId))).catch((e) => {
+      queue = queue.then(() => (off ? null : syncChoices(userId))).catch((e) => {
         if (e?.code === '42703' || e?.code === 'PGRST204') off = true
       })
     }

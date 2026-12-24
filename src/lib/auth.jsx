@@ -9,6 +9,8 @@ import { unsentSplitsKey } from './unsentSplits'
 import { deletedSplitsKey } from './deletedSplits'
 import { dropSnapshot, readSnapshot, saveSnapshotPart } from './snapshot'
 import { deleteAllPhotos, dropDevicePhotos } from './dashboardPhotos'
+import { applyClearing, planClearing, within } from './clearDevice'
+import { forgetLoginAsked } from './authLink'
 
 // Tracks the signed-in user across the app. If Supabase isn't configured
 // (no env vars), it stays "signed out" and everything runs anonymously.
@@ -254,14 +256,36 @@ export function AuthProvider({ children }) {
     if (user && profile && profile.id === user.id) saveSnapshotPart(user.id, 'profile', profile)
   }, [user, profile])
 
+  // Always ends with this device logged out, signal or not. With a signal the
+  // last edits go up and the device's copies are cleared first (lib/clearDevice),
+  // and the account is logged out on its other devices too, as it always was.
+  // Without one the copies stay put away for this account: they may be all
+  // there is.
   async function signOut() {
     if (!supabase) return
-    if (user) {
-      forgetAccount(user.id)
-      dropSnapshot(user.id)
-      await dropDevicePhotos(user.id)
+    const id = user?.id
+    if (id && navigator.onLine !== false) {
+      const plan = await within(5000, planClearing(id))
+      if (plan) applyClearing(id, plan)
+      // No answer just now: hardly worth a second wait.
+      await within(plan ? 3000 : 300, supabase.auth.getSession().then(({ data }) => data.session && supabase.auth.admin.signOut(data.session.access_token, 'global')))
     }
-    await supabase.auth.signOut()
+    if (id) {
+      forgetAccount(id)
+      saveCachedNickname(id, '')
+      forgetLoginAsked()
+      dropSnapshot(id)
+      await within(1000, dropDevicePhotos(id))
+    }
+    // "local" forgets the session before it asks the server anything. Only a
+    // login that has to be renewed first can hold it up, for up to half a minute.
+    await within(1000, supabase.auth.signOut({ scope: 'local' }))
+    if (id) forgetAccount(id) // a renewal on the way out would have put it back
+    if (savedUser()) {
+      try { localStorage.removeItem(supabase.auth.storageKey) } catch { /* no storage */ }
+      claimWorkoutSlots(null)
+      window.location.assign('/')
+    }
   }
 
   // Deletes the signed-in account for good (Profile → Privacy). Chat files the

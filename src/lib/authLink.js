@@ -63,6 +63,11 @@ export function rememberLoginAsked(what) {
   else writeAsked({ ...asked, emails: { ...asked.emails, [keyOf(what)]: Date.now() } })
 }
 
+// On logging out: the emails in there are nobody else's business.
+export function forgetLoginAsked() {
+  try { localStorage.removeItem(ASKED) } catch { /* no storage */ }
+}
+
 let expired = false
 let held = null
 if (typeof window !== 'undefined') {
