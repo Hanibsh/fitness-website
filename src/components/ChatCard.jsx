@@ -1,9 +1,9 @@
-import { useMemo, useState } from 'react'
+import { Component, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Dumbbell, CalendarRange, ClipboardCheck, Trophy, ChevronRight, Copy, Check } from 'lucide-react'
 import Modal from './Modal'
 import SessionSummary from './SessionSummary'
-import { isCard, splitShape } from '../lib/chatCards'
+import { CARD_TYPES, isCard, splitShape } from '../lib/chatCards'
 import { CHECKIN_QUESTIONS, weekLabel } from '../lib/checkins'
 import { intakeLine } from '../lib/weeklyLog'
 import { getFullExercise, primaryMuscles } from '../lib/exerciseBank'
@@ -114,17 +114,39 @@ function CheckinGrid({ answers, food }) {
   )
 }
 
+// A card that can't be drawn takes only itself down, never the page: the post
+// or message around it stays, delete button included.
+class CardGuard extends Component {
+  state = { broken: false }
+
+  static getDerivedStateFromError() {
+    return { broken: true }
+  }
+
+  render() {
+    return this.state.broken ? <Frame wide={this.props.wide} icon={Dumbbell} kicker="Shared" title="This can’t be shown" /> : this.props.children
+  }
+}
+
+export default function ChatCard(props) {
+  return (
+    <CardGuard wide={props.wide}>
+      <CardView {...props} />
+    </CardGuard>
+  )
+}
+
 // One shared thing in the chat (or a community post). `mine`: you sent it.
 // `saveSplit(program)` — keeps a copy of a split someone else shared,
 // resolving to where it lives now; `sentSplitPath(id)` — where a split the
 // coach sent sits on this side. `wide`: see Frame.
-export default function ChatCard({ card, mine, saveSplit, sentSplitPath, wide = false }) {
+function CardView({ card, mine, saveSplit, sentSplitPath, wide = false }) {
   const [open, setOpen] = useState(false)
   const [savedPath, setSavedPath] = useState(null)
   const [saveError, setSaveError] = useState('')
 
   if (!isCard(card)) {
-    return <Frame wide={wide} icon={Dumbbell} kicker="Shared" title="This needs a newer version of the app" />
+    return <Frame wide={wide} icon={Dumbbell} kicker="Shared" title={CARD_TYPES.includes(card?.type) ? 'This can’t be shown' : 'This needs a newer version of the app'} />
   }
 
   if (card.type === 'exercise') {

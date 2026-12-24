@@ -177,6 +177,19 @@ check('a narrow chart takes fewer, wider steps', ticks('2026-07-07T12:00', '2026
 check('a few days fall back to the ends', axis.timeTicks(new Date('2026-10-01').getTime(), new Date('2026-10-04').getTime(), 6) === null)
 
 // ---- Unknown -----------------------------------------------------------------------
+// A card someone made up: refused before it's drawn or kept.
+const broken = [
+  { type: 'workout' }, { type: 'workout', session: {} }, { type: 'workout', session: { exercises: [null] } },
+  { type: 'workout', session: { exercises: [{ name: 'Row' }] } }, { type: 'workout', session: { exercises: [{ name: 'Row', sets: [null] }] } },
+  { type: 'workout', session: { exercises: [{ name: 'Row', sets: [{ reps: { a: 1 } }] }] } }, { type: 'workout', session: { exercises: [], name: {} } },
+  { type: 'workout', session: { exercises: [] }, prs: 5 }, { type: 'exercise', name: { a: 1 } }, { type: 'exercise', id: ['x'], name: 'x' },
+  { type: 'split' }, { type: 'split', program: { days: 5 } }, { type: 'split', program: { days: [null] } }, { type: 'split', program: { name: {}, days: [] } },
+  { type: 'split', program: { days: [{ exercises: [{ name: 'Row', sets: 1e9 }] }] } }, { type: 'split', program: { days: [{ exercises: [{ sets: 3 }] }] } },
+  { type: 'split', program: { days: [{ exercises: [{ name: 'Row', sets: 3, repRange: { low: {} } }] }] } }, { type: 'checkin', answers: { note: {} } }, [], 'x', 5,
+]
+check('made-up cards are not cards', broken.every((c) => !cards.isCard(c)), JSON.stringify(broken.filter((c) => cards.isCard(c))))
+check('…and still label', broken.every((c) => cards.cardLabel(c) === 'Shared item'))
+check('real cards are', [ex, split, workout, ci, cards.communityCard(workout), cards.splitCard({ id: 'e', name: '', days: [] })].every(cards.isCard))
 check('unknown card is not a card', !cards.isCard({ type: 'poll' }) && !cards.isCard(null))
 check('unknown card still labels', cards.cardLabel({ type: 'poll' }) === 'Shared item')
 

@@ -8,15 +8,17 @@
 // In memory only: it never talks to Supabase. Exits 1 if a check failed.
 import { readFileSync } from 'node:fs'
 import { fileURLToPath, pathToFileURL } from 'node:url'
-import { dirname, join } from 'node:path'
+import { dirname, join as joinPath } from 'node:path'
+import { isDeepStrictEqual } from 'node:util'
+import { createServer } from 'vite'
 import { SUPABASE_STUB } from './supabase-stub.mjs'
 import { validateNickname, nicknameError } from '../src/lib/nickname.js'
 
-const from = process.env.PGLITE ? pathToFileURL(join(process.env.PGLITE, 'node_modules/@electric-sql/pglite/dist/index.js')).href : '@electric-sql/pglite'
+const from = process.env.PGLITE ? pathToFileURL(joinPath(process.env.PGLITE, 'node_modules/@electric-sql/pglite/dist/index.js')).href : '@electric-sql/pglite'
 const { PGlite } = await import(from)
 const db = new PGlite()
 await db.exec(SUPABASE_STUB)
-const schema = readFileSync(join(dirname(fileURLToPath(import.meta.url)), '../supabase/schema.sql'), 'utf8')
+const schema = readFileSync(joinPath(dirname(fileURLToPath(import.meta.url)), '../supabase/schema.sql'), 'utf8')
 for (const run of ['first', 'second']) {
   try { await db.exec(schema) } catch (e) {
     console.log(`FAIL  schema.sql, ${run} run: ${e.message}${e.position ? ` at: ${schema.slice(e.position - 1, Number(e.position) + 160)}` : ''}`)
@@ -65,7 +67,7 @@ check('the app explains it', !!nicknameError({ message: 'nickname_reserved' }) &
 
 // The app and the database agree. The app may be stricter about odd characters,
 // never the other way round: that would be an error nobody can explain.
-const src = readFileSync(join(dirname(fileURLToPath(import.meta.url)), '../src/lib/nickname.js'), 'utf8')
+const src = readFileSync(joinPath(dirname(fileURLToPath(import.meta.url)), '../src/lib/nickname.js'), 'utf8')
 const list = (n) => [...new RegExp(`const ${n} = \\[(.*?)\\]`, 's').exec(src)[1].matchAll(/'([a-z]+)'/g)].map((m) => m[1])
 const words = [...list('SUBSTRING_BLOCK'), ...list('WORD_BLOCK')]
 const leet = (w) => w.replace(/o/g, '0').replace(/i/g, '1').replace(/e/g, '3').replace(/a/g, '4').replace(/s/g, '5')
@@ -122,6 +124,53 @@ check('both sides can type', (await type(ANNA, topic)) === null && (await type(L
 check('nobody else can', !!(await type(BO, topic)) && !!(await type(null, topic)) && !!(await type(ANNA, 'typing:x:y')) && !!(await type(ANNA, 'other')))
 await db.query(`update coach_links set status = 'ended' where client_id = $1`, [ANNA]).catch(() => db.query('delete from coach_links where client_id = $1', [ANNA]))
 check('over when coaching is over', (await listen(ANNA, topic)) === 0 && !!(await type(ANNA, topic)))
+
+// ---- The join link ----------------------------------------------------------------
+const joinCode = (await as(LEON, 'select coach_join_code() c'))[0].c
+const join = (u, c = joinCode) => refused(as(u, 'select accept_coach_invite($1)', [c]))
+const state = async (u) => (await as(u, 'select invite_info($1) i', [joinCode]))[0].i.state
+const linkOf = async (u) => (await db.query(`select id from coach_links where client_id = $1 and status = 'active'`, [u])).rows[0]?.id
+check('a new client joins', (await state(CARL)) === 'open' && (await join(CARL)) === null && (await state(CARL)) === 'linked')
+await as(CARL, 'select end_coach_link($1)', [await linkOf(CARL)])
+check('someone who left can come back', (await state(CARL)) === 'open' && (await join(CARL)) === null)
+await as(LEON, 'select end_coach_link($1)', [await linkOf(CARL)])
+check('someone the coach removed can’t', (await state(CARL)) === 'removed' && (await join(CARL)) === 'Invite not valid' && !(await linkOf(CARL)))
+check('…and sees no community', (await as(CARL, 'select community_member($1) m', [LEON]))[0].m === false)
+check('signed out it still opens', (await state(null)) === 'open')
+check('it can’t be asked about others', /permission denied/.test(await refused(as(CARL, 'select removed_by_coach($1, $2)', [LEON, ANNA]))))
+const personal = (await as(LEON, `select (create_coach_invite('card-again')).code c`))[0].c
+check('a personal invite lets them back in', (await join(CARL, personal)) === null && !!(await linkOf(CARL)))
+await as(CARL, 'select end_coach_link($1)', [await linkOf(CARL)])
+check('…and after that they’re like anyone', (await state(CARL)) === 'open')
+
+// ---- Workouts in the community ----------------------------------------------------
+const vite = await createServer({ root: joinPath(dirname(fileURLToPath(import.meta.url)), '..'), server: { middlewareMode: true }, appType: 'custom', logLevel: 'error' })
+const { workoutCard, communityCard } = await vite.ssrLoadModule('/src/lib/chatCards.js')
+await vite.close()
+const DIP = (weight) => ({ id: 'e1', exerciseId: null, name: 'Dip', kind: 'strength', bodyweight: true, supersetId: 'ss1', note: 'my shoulder hurts', sets: [{ id: 's1', added: weight - 81.4, bw: 81.4, weight, reps: weight > 91 ? 9 : 8, rir: 1, doneAt: 5 }] })
+const BENCH = (weight) => ({ id: 'e2', exerciseId: 'barbell-bench-press', name: 'Bench Press', kind: 'strength', supersetId: 'ss1', sets: [{ id: 's2', type: 'warmup', weight: 40, reps: 5, rir: '' }, { id: 's3', weight, reps: 6, rir: '2' }] })
+const WORKOUT = {
+  id: 'w2', date: 2_000_000, name: 'Push', unit: 'kg', durationMs: 3_600_000, startedAt: 1_000_000, endedAt: 4_600_000,
+  exercises: [DIP(91.4), BENCH(100),
+    { id: 'e3', name: 'Lunge', kind: 'strength', sets: [{ id: 's4', left: { weight: 20, reps: 10, rir: 2 }, right: { weight: 20, reps: 9, rir: '' } }] },
+    { id: 'e4', name: 'Incline Walk', kind: 'cardio', cardio: { activity: 'walk', params: { speedKmh: 5 } }, sets: [{ id: 's5', duration: '20', distance: '1.6', speed: 5, incline: 10, hr: 140, kcal: 185 }] }],
+}
+const OLDER_LOG = [{ id: 'w1', date: 1_000_000, name: 'Push', unit: 'kg', exercises: [DIP(86.4), BENCH(95)] }]
+const full = workoutCard(WORKOUT, OLDER_LOG)
+check('the test workout has the private parts', ['my shoulder', '81.4', 'kcal', 'hr', 'startedAt', 'doneAt'].every((w) => JSON.stringify(full).includes(w)))
+await db.query('delete from community_posts')
+await db.query('alter table community_posts disable trigger clean_post_card')
+await db.query(`insert into community_posts (coach_id, author_id, card) values ($1, $1, $2)`, [LEON, full])
+await db.query('alter table community_posts enable trigger clean_post_card')
+await db.exec(schema)
+const old = (await db.query('select card from community_posts')).rows[0].card
+const sent = (await as(LEON, 'insert into community_posts (coach_id, author_id, card) values ($1, $1, $2) returning card', [LEON, full]))[0].card
+check('a post loses them, whatever app sent it', isDeepStrictEqual(sent, JSON.parse(JSON.stringify(communityCard(full)))), [sent, communityCard(full)])
+check('so do posts from before', isDeepStrictEqual(old, sent))
+check('nothing private is left', !/shoulder|81\.4|91\.4|kcal|"hr"|"bw"|note|startedAt|endedAt|doneAt/.test(JSON.stringify(sent)), sent)
+check('a card with nothing in it is harmless', isDeepStrictEqual((await as(LEON, `insert into community_posts (coach_id, author_id, card) values ($1, $1, '{"type":"workout"}') returning card`, [LEON]))[0].card, { type: 'workout', prs: [], session: { exercises: [] } }))
+const other = { type: 'exercise', id: 'x', name: 'Row', category: 'Back' }
+check('other cards pass untouched', isDeepStrictEqual((await as(LEON, 'insert into community_posts (coach_id, author_id, card) values ($1, $1, $2) returning card', [LEON, other]))[0].card, other))
 
 // ---- Shared lifts ---------------------------------------------------------------
 const lift = (u, o = {}, n = 1) => {

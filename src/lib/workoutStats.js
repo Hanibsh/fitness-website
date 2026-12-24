@@ -280,7 +280,10 @@ export function setSummary(set, unit, kind, distUnit, activity = null) {
     return `${tag}L ${sideSummary(set.left, unit)} · R ${sideSummary(set.right || {}, unit)}`
   }
   const hasRir = set.rir !== '' && set.rir != null
-  const base = set.weight ? `${set.weight}${unit} × ${set.reps}` : `${set.reps} reps`
+  // A shared bodyweight set comes with only what was added (chatCards.js).
+  const added = Number(set.added) || 0
+  const load = set.weight ? `${set.weight}${unit}` : added ? `${added > 0 ? '+' : ''}${added}${unit}` : ''
+  const base = load ? `${load} × ${set.reps}` : `${set.reps} reps`
   return tag + (hasRir ? `${base} · ${set.rir} RIR` : base)
 }
 

@@ -45,7 +45,7 @@ check('junk that isn\'t a card is refused', cleanPost({ body: 'hi', card: { type
 
 check('nothing to post is null', cleanPost({ body: '   ' }) === null)
 check('text only is fine', cleanPost({ body: ' New PR! ' })?.body === 'New PR!')
-check('card only is fine', cleanPost({ body: '', card: workout })?.card === workout && cleanPost({ body: '', card: workout }).body === null)
+check('card only is fine', cleanPost({ body: '', card: workout })?.card.session.name === 'Push' && cleanPost({ body: '', card: workout }).body === null)
 check('caption + card keeps both', (() => {
   const p = cleanPost({ body: 'Leg day', card: exercise })
   return p.body === 'Leg day' && p.card === exercise

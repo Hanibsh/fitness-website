@@ -1,3 +1,4 @@
+import './authLink' // first: decides about a login in the address before Supabase takes it
 import { createClient } from '@supabase/supabase-js'
 
 // These come from environment variables:

@@ -10,7 +10,7 @@
 //
 // Everything degrades to "no posts" until schema.sql has been run.
 import { supabase } from './supabase'
-import { isCard } from './chatCards'
+import { communityCard, isCard } from './chatCards'
 
 export const POST_MAX = 1000
 export const COMMENT_MAX = 1000
@@ -32,12 +32,13 @@ function newId() {
 export const canPostCard = (card) => isCard(card) && SHAREABLE_CARDS.includes(card.type)
 
 // What a post will hold — { body, card } — or null when there's nothing to
-// post, or the card is one that stays private (a check-in).
+// post, or the card is one that stays private (a check-in). A workout goes
+// without its private parts (communityCard).
 export function cleanPost({ body, card = null }) {
   if (card && !canPostCard(card)) return null
   const text = String(body || '').trim().slice(0, POST_MAX) || null
   if (!text && !card) return null
-  return { body: text, card: card || null }
+  return { body: text, card: card ? communityCard(card) : null }
 }
 
 export function cleanComment(body) {

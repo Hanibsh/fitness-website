@@ -196,6 +196,23 @@ await call(ANNA, 'friend_set_shares', AB, ['split'])
 const listed = async (u) => (await call(u, 'friends_list')).friends[0]
 check('next day in the list', JSON.stringify((await listed(BO)).next) === JSON.stringify({ name: 'Upper', rest: false, day: iso(0) }), (await listed(BO)).next)
 check('…only that way round', (await listed(ANNA)).next === null)
+// Whatever a friend's app saves, the other person's page has to open.
+await call(ANNA, 'friend_set_shares', AB, ['split', 'activity'])
+const broke = []
+for (const p of [{ pointer: '999999999999999' }, { pointer: 1e300 }, { pointer: -5 }, { pointer: 1.7 }, { pointer: {} }, { lastAdvancedAt: 99999999999999 }, { lastAdvancedAt: '000000000000' },
+  { days: [null] }, { days: [5, 'x'] }, { days: [{ name: { a: 1 } }] }, { days: {} }, { days: Array(7).fill([]) }, { schedule: {} }]) {
+  await setSplit({ ...split, ...p })
+  const e = await refused(listed(BO))
+  if (e) broke.push([p, e])
+}
+for (const date of ['infinity', '-infinity', '0001-01-01', '290000-01-01']) {
+  await db.query(`insert into sessions (id, user_id, date, exercises) values ('99999999-0000-4000-8000-000000000008', $1, $2, '[]')`, [ANNA, date])
+  const e = await refused(listed(BO))
+  if (e) broke.push([date, e])
+  await db.query(`delete from sessions where id = '99999999-0000-4000-8000-000000000008'`)
+}
+check('odd data never takes the friends page down', broke.length === 0, broke)
+await call(ANNA, 'friend_set_shares', AB, ['split'])
 await setSplit({ ...split, coach: { updatedAt: 1 } })
 check('…never from a coach’s split', (await listed(BO)).next === null)
 await setSplit(split)
@@ -268,6 +285,10 @@ check('cardio: …no calories, heart rate or weight in it', leaks(cardioNow).len
 const walk = (...d) => [null, { kind: 'cardio', sets: null }, { kind: 'strength', sets: [{ duration: '500' }] }, { kind: 'cardio', name: 'Walk', sets: d.map((duration) => ({ duration, kcal: 288 })) }]
 await log(BO, 0, 'Bo', walk('45.5', '44.6', '', 'abc', -10, null))
 check('cardio: intervals add up, junk and lifting don’t count', (await listed(ANNA)).cardio.their_minutes === 90, (await listed(ANNA)).cardio)
+await db.query(`insert into sessions (id, user_id, date, exercises) values ('99999999-0000-4000-8000-000000000009', $1, now(), $2)`, [BO, JSON.stringify([walk(...Array(3000).fill('999999'))[3]])])
+const flooded = await refused(listed(ANNA))
+check('cardio: absurd minutes don’t take the friends page down', flooded === null && (await listed(ANNA)).cardio.their_minutes === 100000, flooded)
+await db.query(`delete from sessions where id = '99999999-0000-4000-8000-000000000009'`)
 check('cardio: this week counts once you both made it', (await listed(ANNA)).cardio.weeks === 1)
 await db.query('update friendships set cardio_week = $1 where id = $2', [iso(weekday + 14), AB])
 await log(BO, 14, 'Bo', walk('90'))

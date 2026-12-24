@@ -608,6 +608,23 @@ $$;
 -- an email, and a card made from the join link needs something to be called.
 alter table public.coach_links add column if not exists client_name text;
 
+-- Who ended the link. A client the coach removed can't come back through the
+-- permanent join link, only through a new personal invite. Null on links that
+-- ended before 2026-12-25: nobody knows, so those people can still use it.
+alter table public.coach_links add column if not exists ended_by uuid references auth.users(id) on delete set null;
+
+-- True when the last thing that happened between the two is the coach ending it.
+-- Internal.
+create or replace function public.removed_by_coach(p_coach uuid, p_client uuid)
+returns boolean language sql stable security definer set search_path = public as $$
+  select coalesce((
+    select status = 'ended' and ended_by = coach_id from public.coach_links
+    where coach_id = p_coach and client_id = p_client
+    order by status = 'active' desc, ended_at desc nulls last limit 1
+  ), false);
+$$;
+revoke execute on function public.removed_by_coach(uuid, uuid) from public, anon, authenticated;
+
 -- COACH_JOIN_CODES — the coach's one permanent link (/join/<code>), for anyone.
 -- Whoever accepts it gets a brand-new card in the coach's list, already
 -- linked. Resetting replaces the code, so a link that got around stops
@@ -684,7 +701,7 @@ declare
   j public.coach_join_codes;
   coach_name text;
 begin
-  -- The coach's permanent join link: always open.
+  -- The coach's permanent join link: open, except to someone the coach removed.
   select * into j from public.coach_join_codes where code = p_code;
   if found then
     select display_name into coach_name from public.profiles where id = j.coach_id;
@@ -692,7 +709,7 @@ begin
       'state', case when exists (
         select 1 from public.coach_links
         where coach_id = j.coach_id and client_id = auth.uid() and status = 'active'
-      ) then 'linked' else 'open' end,
+      ) then 'linked' when public.removed_by_coach(j.coach_id, auth.uid()) then 'removed' else 'open' end,
       'coach_name', coalesce(nullif(coach_name, ''), 'Leon'),
       'is_self', auth.uid() is not null and j.coach_id = auth.uid()
     );
@@ -739,7 +756,10 @@ begin
     if found then
       return l;
     end if;
-    update public.coach_links set status = 'ended', ended_at = now()
+    if public.removed_by_coach(j.coach_id, auth.uid()) then
+      raise exception 'Invite not valid' using errcode = 'P0002';
+    end if;
+    update public.coach_links set status = 'ended', ended_at = now(), ended_by = auth.uid()
       where client_id = auth.uid() and status = 'active';
     insert into public.coach_links (coach_id, client_id, card_id, code, status, accepted_at, expires_at, client_name)
       values (j.coach_id, auth.uid(), 'join-' || replace(gen_random_uuid()::text, '-', ''),
@@ -755,7 +775,7 @@ begin
   if l.coach_id = auth.uid() then
     raise exception 'That is your own invite' using errcode = '22023';
   end if;
-  update public.coach_links set status = 'ended', ended_at = now()
+  update public.coach_links set status = 'ended', ended_at = now(), ended_by = auth.uid()
     where client_id = auth.uid() and status = 'active';
   update public.coach_links set client_id = auth.uid(), status = 'active', accepted_at = now(), client_name = me
     where id = l.id
@@ -767,7 +787,7 @@ $$;
 -- Either side ends a link (or the coach withdraws an open invite).
 create or replace function public.end_coach_link(p_id uuid)
 returns void language sql security definer set search_path = public as $$
-  update public.coach_links set status = 'ended', ended_at = now()
+  update public.coach_links set status = 'ended', ended_at = now(), ended_by = auth.uid()
     where id = p_id and status in ('pending', 'active')
       and (coach_id = auth.uid() or client_id = auth.uid());
 $$;
@@ -1158,6 +1178,72 @@ create table if not exists public.community_posts (
   created_at timestamptz not null default now(),
   check (body is not null or card is not null)
 );
+
+-- A shared workout is the whole saved session, so the private parts come off
+-- here whatever app sent it: notes, bodyweight, calories, heart rate, times of
+-- day. A bodyweight set keeps only what was added to it, and its weight records
+-- go, since both would give the bodyweight away. The app does the same first
+-- (lib/chatCards.js communityCard): change both.
+create or replace function public.card_pick(p jsonb, p_keys text[])
+returns jsonb language sql immutable set search_path = public as $$
+  select coalesce(jsonb_object_agg(k, v), '{}'::jsonb)
+  from jsonb_each(case when jsonb_typeof(p) = 'object' then p else '{}'::jsonb end) t(k, v)
+  where k = any (p_keys) and jsonb_typeof(v) in ('string', 'number', 'boolean');
+$$;
+
+create or replace function public.card_list(p jsonb)
+returns setof jsonb language sql immutable set search_path = public as $$
+  select v from jsonb_array_elements(case when jsonb_typeof(p) = 'array' then p else '[]'::jsonb end) with ordinality t(v, n)
+  where jsonb_typeof(v) = 'object' order by n;
+$$;
+
+create or replace function public.community_workout(p_card jsonb)
+returns jsonb language sql immutable set search_path = public as $$
+  with ex as (
+    select e, row_number() over () as n,
+      coalesce(e->>'bodyweight' = 'true', false) or exists (select 1 from public.card_list(e->'sets') s where s ? 'bw' or s ? 'added') as own
+    from public.card_list(p_card->'session'->'exercises') e
+  ), names as (
+    select coalesce(array_agg(e->>'name') filter (where own and e->>'name' is not null), '{}') as own from ex
+  )
+  select jsonb_build_object(
+    'type', 'workout',
+    'session', public.card_pick(p_card->'session', array['name', 'date', 'unit', 'durationMs']) || jsonb_build_object('exercises', (
+      select coalesce(jsonb_agg(
+        public.card_pick(e, array['id', 'exerciseId', 'name', 'kind', 'bodyweight', 'supersetId', 'linkedToPrev'])
+        || case when e->'cardio' ? 'activity' then jsonb_build_object('cardio', public.card_pick(e->'cardio', array['activity'])) else '{}'::jsonb end
+        || jsonb_build_object('sets', (
+          select coalesce(jsonb_agg(
+            public.card_pick(s, array['id', 'type', 'reps', 'rir', 'added', 'duration', 'distance', 'speed', 'incline', 'watts', 'level', 'stroke']
+              || case when e->>'name' = any (names.own) then '{}'::text[] else array['weight'] end)
+            || case when jsonb_typeof(s->'left') = 'object' then jsonb_build_object('left', public.card_pick(s->'left', array['weight', 'reps', 'rir'])) else '{}'::jsonb end
+            || case when jsonb_typeof(s->'right') = 'object' then jsonb_build_object('right', public.card_pick(s->'right', array['weight', 'reps', 'rir'])) else '{}'::jsonb end
+          ), '[]'::jsonb) from public.card_list(e->'sets') s))
+        order by n), '[]'::jsonb) from ex)),
+    'prs', (
+      select coalesce(jsonb_agg(public.card_pick(r, array['kind', 'name', 'value', 'previous', 'laterality'])), '[]'::jsonb)
+      from public.card_list(p_card->'prs') r
+      where r->>'kind' = 'reps' or not coalesce(r->>'name' = any (names.own), false))
+  ) from names;
+$$;
+
+create or replace function public.clean_post_card()
+returns trigger language plpgsql set search_path = public as $$
+begin
+  if new.card->>'type' = 'workout' then
+    new.card := public.community_workout(new.card);
+  end if;
+  return new;
+end;
+$$;
+drop trigger if exists clean_post_card on public.community_posts;
+create trigger clean_post_card before insert on public.community_posts
+  for each row execute function public.clean_post_card();
+
+-- Workouts posted before this (2026-12-25) lose the same parts. The workout in
+-- your own log keeps everything.
+update public.community_posts set card = public.community_workout(card)
+  where card->>'type' = 'workout' and card is distinct from public.community_workout(card);
 
 create index if not exists community_posts_feed_idx on public.community_posts (coach_id, created_at desc);
 
@@ -2005,10 +2091,12 @@ returns void language sql security definer set search_path = public as $$
     where id = p_id and auth.uid() in (inviter_id, friend_id);
 $$;
 
--- Minutes of cardio in one session's exercises. Internal.
+-- Minutes of cardio in one session's exercises, no more than a day a set: made-up
+-- numbers once added up to more than an int holds, and took the other person's
+-- whole friends page down. Internal.
 create or replace function public.friend_cardio_minutes(p_exercises jsonb)
 returns numeric language sql immutable set search_path = public as $$
-  select coalesce(sum(greatest(public.friend_num(s->>'duration'), 0)), 0)
+  select coalesce(sum(least(greatest(public.friend_num(s->>'duration'), 0), 1440)), 0)
   from jsonb_array_elements(case when jsonb_typeof(p_exercises) = 'array' then p_exercises else '[]'::jsonb end) e,
     jsonb_array_elements(case when jsonb_typeof(e->'sets') = 'array' then e->'sets' else '[]'::jsonb end) s
   where e->>'kind' = 'cardio';
@@ -2024,7 +2112,7 @@ returns json language sql stable security definer set search_path = public as $$
     where id = p_id and status = 'active' and auth.uid() in (inviter_id, friend_id) and cardio_by is not null
   ), counts as (
     select s.user_id, date_trunc('week', (s.date at time zone 'UTC')::date)::date as w,
-      round(sum(public.friend_cardio_minutes(s.exercises)))::int as n
+      least(round(sum(public.friend_cardio_minutes(s.exercises))), 100000)::int as n
     from f join public.sessions s on s.user_id in (f.inviter_id, f.friend_id)
     where (s.date at time zone 'UTC')::date between f.cardio_week and p_today
     group by 1, 2

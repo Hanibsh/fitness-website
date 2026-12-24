@@ -14,11 +14,44 @@
 import { sessionPRs } from './workoutStats'
 import { INTAKE_BOUNDS } from './weeklyLog'
 import { emptyProgram, shownDays } from './program'
+import { LOGGED_SETTING_FIELDS } from './cardio'
 
 export const CARD_TYPES = ['exercise', 'split', 'workout', 'checkin']
 
+// A card comes from someone else and could hold anything, so its shape is
+// checked before it's drawn or kept (ChatCard also catches what slips by).
+const SIDE_FIELDS = ['weight', 'reps', 'rir']
+const SET_FIELDS = ['id', 'type', ...SIDE_FIELDS, 'added', 'duration', 'distance', ...LOGGED_SETTING_FIELDS.filter((f) => f !== 'hr')]
+const PR_FIELDS = ['kind', 'name', 'value', 'previous', 'laterality']
+const FOOD_KEYS = Object.keys(INTAKE_BOUNDS)
+const isObj = (v) => !!v && typeof v === 'object' && !Array.isArray(v)
+const isText = (v) => v == null || typeof v === 'string'
+const isPlain = (v) => v == null || typeof v !== 'object'
+const listOf = (v, ok, max = 500) => Array.isArray(v) && v.length <= max && v.every((x) => isObj(x) && ok(x))
+const plainIn = (o, keys) => keys.every((k) => isPlain(o[k]))
+const maybe = (v, keys = []) => v == null || (isObj(v) && plainIn(v, keys))
+// Loops run once per planned set, so a made-up million has to stop here.
+const isCount = (v) => isPlain(v) && !(Number(v) > 100)
+
+const isLoggedExercise = (ex) =>
+  typeof ex.name === 'string' && isText(ex.kind) && isText(ex.note) && isText(ex.exerciseId) &&
+  listOf(ex.sets, (s) => plainIn(s, [...SET_FIELDS, 'kcal', 'hr']) && maybe(s.left, SIDE_FIELDS) && maybe(s.right, SIDE_FIELDS))
+const isPlannedExercise = (pe) =>
+  typeof pe.name === 'string' && isText(pe.kind) && isText(pe.note) && isText(pe.exerciseId) && isCount(pe.sets) && isCount(pe.warmupSets) &&
+  isPlain(pe.supersetId) && maybe(pe.repRange, ['low', 'high']) && maybe(pe.rirTarget, ['low', 'high']) && maybe(pe.slot, ['pattern', 'muscle', 'suggestedId']) &&
+  (pe.cardio == null || (maybe(pe.cardio, ['activity']) && maybe(pe.cardio.params) && maybe(pe.cardio.target, ['by', 'value'])))
+const isPlannedDay = (d) => isText(d.name) && isText(d.kind) && (d.exercises == null || listOf(d.exercises, isPlannedExercise, 100))
+
+const SHAPES = {
+  exercise: (c) => isText(c.id) && isText(c.name) && isText(c.category),
+  split: (c) => isObj(c.program) && isText(c.program.name) && listOf(c.program.days, isPlannedDay, 100) && maybe(c.program.settings),
+  workout: (c) => isObj(c.session) && isText(c.session.name) && isText(c.session.unit) && isPlain(c.session.date) && isPlain(c.session.durationMs) &&
+    listOf(c.session.exercises, isLoggedExercise, 200) && (c.prs == null || listOf(c.prs, (p) => typeof p.name === 'string' && plainIn(p, PR_FIELDS))),
+  checkin: (c) => isText(c.week_start) && maybe(c.answers, Object.keys(c.answers || {})) && maybe(c.food, FOOD_KEYS),
+}
+
 export function isCard(card) {
-  return !!card && typeof card === 'object' && CARD_TYPES.includes(card.type)
+  return isObj(card) && CARD_TYPES.includes(card.type) && SHAPES[card.type](card)
 }
 
 export function exerciseCard({ id, name, category = '' }) {
@@ -42,7 +75,34 @@ export function workoutCard(session, history = [], unit = 'kg') {
   }
 }
 
-const FOOD_KEYS = Object.keys(INTAKE_BOUNDS)
+// A workout as the community may see it: the exercises, sets, weights and
+// cardio, without your notes, bodyweight, calories, heart rate or the times of
+// day. A bodyweight set keeps only what was added to it, and its weight records
+// go, since both would give your bodyweight away. The database does the same to
+// every post (schema.sql community_workout): change both.
+const pick = (o, keys) => Object.fromEntries(keys.filter((k) => o?.[k] != null && typeof o[k] !== 'object').map((k) => [k, o[k]]))
+
+export function communityCard(card) {
+  if (card?.type !== 'workout') return card
+  const { session, prs } = card
+  const onBodyweight = new Set(session.exercises.filter((ex) => ex.bodyweight || ex.sets.some((s) => 'bw' in s || 'added' in s)).map((ex) => ex.name))
+  return {
+    type: 'workout',
+    session: {
+      ...pick(session, ['name', 'date', 'unit', 'durationMs']),
+      exercises: session.exercises.map((ex) => ({
+        ...pick(ex, ['id', 'exerciseId', 'name', 'kind', 'bodyweight', 'supersetId', 'linkedToPrev']),
+        ...(ex.cardio?.activity ? { cardio: pick(ex.cardio, ['activity']) } : {}),
+        sets: ex.sets.map((s) => ({
+          ...pick(s, onBodyweight.has(ex.name) ? SET_FIELDS.filter((f) => f !== 'weight') : SET_FIELDS),
+          ...(s.left ? { left: pick(s.left, SIDE_FIELDS) } : {}),
+          ...(s.right ? { right: pick(s.right, SIDE_FIELDS) } : {}),
+        })),
+      })),
+    },
+    prs: (prs || []).filter((p) => p.kind === 'reps' || !onBodyweight.has(p.name)).map((p) => pick(p, PR_FIELDS)),
+  }
+}
 
 export function checkinCard(row, { updated = false, food = null } = {}) {
   const keep = food && FOOD_KEYS.some((k) => food[k] != null)

@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { PASSWORD_MIN, friendlyAuthError, passwordProblem } from '../lib/password'
 import { captchaToken } from '../lib/turnstile'
+import { rememberLoginAsked } from '../lib/authLink'
 import Modal from './Modal'
 import PasswordInput from './PasswordInput'
 
@@ -40,6 +41,7 @@ export default function AuthModal({ onClose, startError = '' }) {
     if (busy) return
     setError('')
     setBusy(true)
+    rememberLoginAsked('google')
     // Redirect back to where the app actually lives — on GitHub Pages that's
     // /fitness-website/, not the origin root (which would 404).
     const { error } = await supabase.auth.signInWithOAuth({
@@ -68,6 +70,7 @@ export default function AuthModal({ onClose, startError = '' }) {
     try {
       // Proof this is a person, asked for by Supabase. Each one works once.
       const token = await captchaToken(botCheck.current)
+      if (mode !== 'login') rememberLoginAsked(email)
       if (mode === 'forgot') {
         const { error } = await supabase.auth.resetPasswordForEmail(email, { redirectTo: home, captchaToken: token })
         if (error) throw error
