@@ -632,6 +632,16 @@ body {
   background-color: #15161a;
 }
 
+/* A chat on a phone fills the screen with its own bar (ChatFrame.jsx): the LEON
+   bar steps aside and the page behind stays put. */
+html[data-chat-app],
+html[data-chat-app] body {
+  overflow: hidden;
+}
+html[data-chat-app] [data-top-bar] {
+  visibility: hidden;
+}
+
 ::-webkit-scrollbar {
   width: 6px;
 }

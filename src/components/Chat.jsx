@@ -1,6 +1,8 @@
-import { Fragment, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { Fragment, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Plus, SendHorizontal, X, Trash2, Loader2, Reply, Image as ImageIcon, ChevronRight } from 'lucide-react'
+import BackButton from './BackButton'
+import ChatFrame, { useChatApp } from './ChatFrame'
 import ConfirmModal from './ConfirmModal'
 import ChatCard from './ChatCard'
 import ChatProfile from './ChatProfile'
@@ -37,8 +39,9 @@ function snippet(m) {
 // ({ list, unit }) — each only offered when the page passes it. `saveSplit`
 // and `sentSplitPath`: see ChatCard.
 //
-// The page's title is drawn here: `title`, tapped, opens the profile panel
-// (ChatProfile) with `about` and this chat's photos and videos.
+// Back and the page's title are drawn here: `title`, tapped, opens the profile
+// panel (ChatProfile) with `about` and this chat's photos and videos. On phones
+// and tablets they're a bar that stays on screen (ChatFrame).
 export default function Chat({ coachId, clientId, ...props }) {
   const chat = useChat(coachId, clientId, props.meId)
   return <ChatScreen chat={chat} {...props} />
@@ -49,6 +52,7 @@ export default function Chat({ coachId, clientId, ...props }) {
 // own message offers Delete. `titleTo`: the title is a link there instead.
 export function ChatScreen({ chat, meId, otherName, title = otherName, titleTo = null, textOnly = false, maxLength = MESSAGE_MAX, about = null, splits = null, sessions = null, saveSplit = null, sentSplitPath = null, initialCard = null }) {
   const { messages, loading, error, send, remove, react, typing, otherTyping, urlFor } = chat
+  const app = useChatApp()
   const [text, setText] = useState('')
   // What goes with the text: { media } (a prepared file + preview URL) or { card }.
   // `initialCard`: shared from elsewhere in the app (SendToCoachButton).
@@ -64,7 +68,8 @@ export function ChatScreen({ chat, meId, otherName, title = otherName, titleTo =
   const fileRef = useRef(null)
   const inputRef = useRef(null)
   const lastCount = useRef(0)
-  const rootRef = useRef(null)
+  const contentRef = useRef(null)
+  const listRef = useRef(null) // what scrolls in ChatFrame; on a computer the page does
   const pinned = useRef(true) // at the newest message — the chat keeps you there
   const composerRef = useRef(null)
   const [composerH, setComposerH] = useState(80)
@@ -100,7 +105,7 @@ export function ChatScreen({ chat, meId, otherName, title = otherName, titleTo =
       ro?.disconnect()
       root.removeProperty('--composer-h')
     }
-  }, [])
+  }, [app])
 
   // Arrived with something attached: ready for the question that goes with it.
   useEffect(() => {
@@ -108,36 +113,54 @@ export function ChatScreen({ chat, meId, otherName, title = otherName, titleTo =
   }, [initialCard])
 
   // Land on the newest message, and follow new ones.
+  const toNewest = useCallback(() => {
+    const el = app ? listRef.current : document.documentElement
+    if (!el) return // leaving the chat
+    if (app) el.scrollTop = el.scrollHeight
+    else window.scrollTo(0, el.scrollHeight)
+  }, [app])
   useLayoutEffect(() => {
     if (messages.length !== lastCount.current) {
       lastCount.current = messages.length
-      window.scrollTo(0, document.documentElement.scrollHeight)
       pinned.current = true
     }
-  }, [messages.length])
+    if (pinned.current) toNewest()
+  }, [messages.length, toNewest])
 
   // Photos and videos load after the chat opens and push the bottom down —
-  // while you're at the newest message, stay there. Also keeps "typing…", an
-  // opened message's actions and a taller composer in view. Scroll up to read
-  // and it lets you be.
+  // while you're at the newest message, stay there. The same for "typing…", an
+  // opened message's actions, a taller composer and the keyboard opening. Scroll
+  // up to read and it lets you be.
   useEffect(() => {
-    const el = rootRef.current
+    const list = app ? listRef.current : null
+    const boxNow = () => (list ? list.clientHeight : window.innerHeight)
+    let box = boxNow()
     const onScroll = () => {
-      pinned.current = document.documentElement.scrollHeight - window.innerHeight - window.scrollY < 80
+      // Moved by the screen turning or the keyboard, not by you.
+      if (box !== boxNow()) {
+        box = boxNow()
+        return
+      }
+      const left = list
+        ? list.scrollHeight - list.clientHeight - list.scrollTop
+        : document.documentElement.scrollHeight - window.innerHeight - window.scrollY
+      pinned.current = left < 80
     }
-    window.addEventListener('scroll', onScroll, { passive: true })
+    const target = list || window
+    target.addEventListener('scroll', onScroll, { passive: true })
     let ro
-    if (el && typeof ResizeObserver !== 'undefined') {
+    if (typeof ResizeObserver !== 'undefined') {
       ro = new ResizeObserver(() => {
-        if (pinned.current) window.scrollTo(0, document.documentElement.scrollHeight)
+        if (pinned.current) toNewest()
       })
-      ro.observe(el)
+      ro.observe(contentRef.current)
+      if (list) ro.observe(list)
     }
     return () => {
-      window.removeEventListener('scroll', onScroll)
+      target.removeEventListener('scroll', onScroll)
       ro?.disconnect()
     }
-  }, [])
+  }, [app, toNewest])
 
   // The text box grows with what's typed, up to about five lines.
   useEffect(() => {
@@ -222,8 +245,281 @@ export function ChatScreen({ chat, meId, otherName, title = otherName, titleTo =
     ...cardMenuItems({ splits, sessions, open: setPicker }),
   ]
 
+  const messageList = (
+    <div ref={contentRef} className="space-y-1.5 pb-4">
+      {loading && <p className="text-[13px] text-text-muted">Loading…</p>}
+      {error && <p className="text-[13px] text-red-600">{error}</p>}
+      {!loading && !error && messages.length === 0 && (
+        <p className="text-[13px] text-text-muted text-center py-10">No messages yet. Say hi to {otherName}.</p>
+      )}
+      {messages.map((m, i) => {
+        const mine = m.sender_id === meId
+        const prev = messages[i - 1]
+        const newDay = !prev || new Date(prev.created_at).toDateString() !== new Date(m.created_at).toDateString()
+        const url = m.media_path ? urlFor(m) : null
+        const quoted = m.reply_to ? byId.get(m.reply_to) : null
+        const chips = reactionChips(m.reactions, meId)
+        const myReaction = (m.reactions || []).find((r) => r.user_id === meId)?.emoji || null
+        const isOpen = selected === m.id
+        const toggle = () => setSelected(isOpen ? null : m.id)
+        // Between friends, only your own messages have anything to offer.
+        const tappable = !textOnly || mine
+        return (
+          <Fragment key={m.id}>
+            {newDay && <p className="text-[11px] text-text-light text-center pt-4 pb-2">{dayLabel(m.created_at)}</p>}
+            <div id={`msg-${m.id}`} className={`flex ${mine ? 'justify-end' : 'justify-start'}`}>
+              <div className={`max-w-[80%] flex flex-col ${mine ? 'items-end' : 'items-start'}`}>
+                {m.reply_to && (
+                  <button
+                    type="button"
+                    onClick={() => jumpTo(m.reply_to)}
+                    className={`max-w-full text-left bg-transparent cursor-pointer px-2.5 py-1 mb-0.5 border-0 border-l-2 border-solid border-border-hover ${mine ? 'mr-0' : 'ml-0'}`}
+                  >
+                    <span className="block text-[11px] text-text-light">{nameOf(quoted)}</span>
+                    <span className="block text-[12px] text-text-muted truncate max-w-[14rem]">{snippet(quoted)}</span>
+                  </button>
+                )}
+                {/* Tap a message for its actions. Reactions sit on its
+                    bottom-right corner, like a sticker. */}
+                <div className={`relative max-w-full ${chips.length ? 'mb-4' : ''}`}>
+                <div
+                  {...(tappable ? {
+                    onClick: toggle,
+                    onKeyDown: (e) => e.key === 'Enter' && e.target === e.currentTarget && toggle(),
+                    role: 'button',
+                    tabIndex: 0,
+                    'aria-label': 'Message options',
+                    'aria-expanded': isOpen,
+                  } : {})}
+                  className={`flex flex-col ${tappable ? 'cursor-pointer' : ''} ${mine ? 'items-end' : 'items-start'} ${highlight === m.id ? 'ring-2 ring-text-primary' : ''}`}
+                >
+                  {m.media_type === 'image' && (
+                    url ? (
+                      <img src={url} alt="Photo" className="block max-w-[66vw] w-60 border border-border" loading="lazy" />
+                    ) : (
+                      <span className="block w-60 max-w-full h-40 border border-border bg-cream" aria-label="Photo loading" />
+                    )
+                  )}
+                  {m.media_type === 'video' && (
+                    url ? (
+                      <video src={url} controls playsInline preload="metadata" className="block max-w-[66vw] w-64 border border-border bg-black" onClick={(e) => e.stopPropagation()} />
+                    ) : (
+                      <span className="block w-64 max-w-full h-36 border border-border bg-cream" aria-label="Video loading" />
+                    )
+                  )}
+                  {m.card && (
+                    <div className={m.media_path ? 'mt-1' : ''}>
+                      <ChatCard card={m.card} mine={mine} saveSplit={saveSplit} sentSplitPath={sentSplitPath} />
+                    </div>
+                  )}
+                  {m.body && (
+                    <span
+                      className={`block px-3.5 py-2 text-[14px] leading-snug whitespace-pre-wrap break-words ${
+                        m.media_path || m.card ? 'mt-1' : ''
+                      } ${mine ? 'bg-text-primary text-cream' : 'bg-white border border-border text-text-primary'}`}
+                    >
+                      {m.body}
+                    </span>
+                  )}
+                </div>
+                {chips.length > 0 && (
+                  // 24px tall, 16px of it below the bubble — the rest only
+                  // covers the bubble's padding, never its text.
+                  <div className="absolute right-1.5 -bottom-4 z-[1] flex items-center gap-px p-px rounded-full bg-white border border-border shadow-sm">
+                    {chips.map((c) => (
+                      <button
+                        key={c.emoji}
+                        type="button"
+                        onClick={() => doReact(m, c.emoji)}
+                        aria-label={c.mine ? `Remove your ${c.emoji}` : `React ${c.emoji}`}
+                        className={`inline-flex items-center justify-center gap-0.5 h-5 min-w-5 px-1 rounded-full text-[13px] leading-none border cursor-pointer ${
+                          c.mine ? 'bg-cream border-text-primary' : 'bg-transparent border-transparent'
+                        }`}
+                      >
+                        {c.emoji}
+                        {c.count > 1 && <span className="text-[11px] text-text-muted tabular-nums">{c.count}</span>}
+                      </button>
+                    ))}
+                  </div>
+                )}
+                </div>
+                <span className="text-[10px] text-text-light mt-0.5 px-0.5">
+                  {timeLabel(m.created_at)}
+                  {mine && m.id === lastMineId && m.read_at && ' · Seen'}
+                </span>
+                {isOpen && (
+                  <div className={`flex flex-col gap-1.5 mt-1 ${mine ? 'items-end' : 'items-start'}`}>
+                    {!textOnly && <div className="flex flex-wrap bg-white border border-border">
+                      {REACTIONS.map((emoji) => (
+                        <button
+                          key={emoji}
+                          type="button"
+                          onClick={() => doReact(m, emoji)}
+                          aria-label={`React ${emoji}`}
+                          aria-pressed={myReaction === emoji}
+                          className={`w-9 h-9 inline-flex items-center justify-center text-[18px] leading-none border-none cursor-pointer ${
+                            myReaction === emoji ? 'bg-cream' : 'bg-transparent hover:bg-cream'
+                          }`}
+                        >
+                          {emoji}
+                        </button>
+                      ))}
+                    </div>}
+                    <div className="flex items-center gap-4">
+                      {!textOnly && <button
+                        type="button"
+                        onClick={() => startReply(m)}
+                        className="inline-flex items-center gap-1 text-[12px] text-text-muted hover:text-text-primary bg-transparent border-none cursor-pointer p-0"
+                      >
+                        <Reply className="w-3.5 h-3.5" /> Reply
+                      </button>}
+                      {mine && (
+                        <button
+                          type="button"
+                          onClick={() => setConfirmDelete(m)}
+                          className="inline-flex items-center gap-1 text-[12px] text-text-muted hover:text-red-600 bg-transparent border-none cursor-pointer p-0"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" /> Delete
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                )}
+              </div>
+            </div>
+          </Fragment>
+        )
+      })}
+      {otherTyping && <p className="text-[12px] text-text-muted pt-1" aria-live="polite">{otherName} is typing…</p>}
+    </div>
+  )
+  const composer = (
+    <form
+      ref={composerRef}
+      onSubmit={submit}
+      className={`${app ? 'relative z-10 shrink-0 group-data-[kb]/chat:touch-none' : 'fixed bottom-0 left-0 right-0 z-40'} bg-cream border-t border-border pt-3 px-6 pb-[max(0.75rem,env(safe-area-inset-bottom,0px))] group-data-[kb]/chat:pb-3`}
+    >
+      <div className="max-w-2xl mx-auto">
+      {replyTo && (
+        <div className="flex items-start gap-2 mb-2 pl-2.5 border-0 border-l-2 border-solid border-text-primary">
+          <div className="flex-1 min-w-0">
+            <p className="text-[11px] text-text-light">Replying to {nameOf(replyTo) === 'You' ? 'yourself' : otherName}</p>
+            <p className="text-[12px] text-text-muted truncate">{snippet(replyTo)}</p>
+          </div>
+          <button type="button" onClick={() => setReplyTo(null)} aria-label="Cancel reply" className="shrink-0 text-text-light hover:text-text-primary bg-transparent border-none cursor-pointer p-0.5">
+            <X className="w-4 h-4" />
+          </button>
+        </div>
+      )}
+      {attachment && (
+        <div className="relative inline-block mb-2 max-w-full">
+          {media ? (
+            media.type === 'image' ? (
+              <img src={media.preview} alt="Photo to send" className="block h-20 border border-border" />
+            ) : (
+              <video src={media.preview} className="block h-20 border border-border bg-black" muted playsInline />
+            )
+          ) : (
+            <p className="text-[13px] text-text-primary bg-white border border-border pl-3 pr-8 py-2 break-words">{cardLabel(attachment.card)}</p>
+          )}
+          <button
+            type="button"
+            onClick={() => setAttachment(null)}
+            aria-label="Remove attachment"
+            className="absolute -top-2 -right-2 w-6 h-6 rounded-full bg-text-primary text-cream border-none cursor-pointer flex items-center justify-center"
+          >
+            <X className="w-3.5 h-3.5" />
+          </button>
+        </div>
+      )}
+      {sendError && <p className="text-[12px] text-red-600 mb-2">{sendError}</p>}
+      <div className="relative flex items-end gap-2">
+        <input ref={fileRef} type="file" accept="image/*,video/*" onChange={pick} className="hidden" />
+        {menuOpen && <ShareMenu items={menu} onClose={() => setMenuOpen(false)} />}
+        {!textOnly && <button
+          type="button"
+          onClick={() => setMenuOpen((o) => !o)}
+          disabled={sending}
+          aria-label="Share something"
+          aria-expanded={menuOpen}
+          className="shrink-0 w-10 h-10 inline-flex items-center justify-center text-text-muted hover:text-text-primary bg-white border border-border cursor-pointer transition-colors disabled:opacity-40"
+        >
+          <Plus className="w-4 h-4" />
+        </button>}
+        <textarea
+          ref={inputRef}
+          value={text}
+          onChange={(e) => {
+            setText(e.target.value)
+            if (e.target.value.trim()) typing()
+          }}
+          onKeyDown={onKeyDown}
+          maxLength={maxLength}
+          rows={1}
+          placeholder="Message"
+          aria-label={`Message ${otherName}`}
+          // 16px: iOS zooms the page into any smaller text box.
+          className="flex-1 min-w-0 resize-none bg-white border border-border px-3 py-2 text-[16px] leading-snug text-text-primary outline-none focus:border-text-primary transition-colors"
+        />
+        <button
+          type="submit"
+          disabled={!canSend}
+          aria-label="Send"
+          className="shrink-0 w-10 h-10 inline-flex items-center justify-center bg-text-primary text-cream border-none cursor-pointer hover:bg-accent-hover transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
+        >
+          {sending ? <Loader2 className="w-4 h-4 animate-spin" /> : <SendHorizontal className="w-4 h-4" />}
+        </button>
+      </div>
+      {sending && media?.type === 'video' && <p className="text-[11px] text-text-light mt-1.5">Uploading video…</p>}
+      </div>
+    </form>
+  )
+  const popups = (
+    <>
+      {profileOpen && about && <ChatProfile name={title} about={about} media={sharedMedia} onClose={() => setProfileOpen(false)} />}
+      <SharePickers picker={picker} splits={splits} sessions={sessions} onPick={attachCard} onClose={() => setPicker(null)} />
+
+      {confirmDelete && (
+        <ConfirmModal
+          title="Delete this message?"
+          message={`It's removed for ${otherName} too.`}
+          confirmLabel="Delete"
+          onConfirm={() => {
+            remove(confirmDelete).catch(() => setSendError('Couldn’t delete — try again.'))
+            setSelected(null)
+            if (replyTo?.id === confirmDelete.id) setReplyTo(null)
+          }}
+          onClose={() => setConfirmDelete(null)}
+        />
+      )}
+    </>
+  )
+
+  if (app) {
+    return (
+      <>
+        <ChatFrame
+          title={title}
+          titleTo={titleTo}
+          onTitle={about ? () => setProfileOpen(true) : null}
+          note={about ? 'Progress, split, media' : ''}
+          listRef={listRef}
+          composer={composer}
+          onFit={() => { if (pinned.current) toNewest() }}
+        >
+          {messageList}
+          {/* Room for what floats over the messages: the pill (ChatTabs) and the
+              workout bubble. Both are gone while the keyboard is open. */}
+          <div className="h-[calc(var(--tabs-room,0px)_+_var(--bubble-room,0px))] group-data-[kb]/chat:hidden" aria-hidden="true" />
+        </ChatFrame>
+        {popups}
+      </>
+    )
+  }
+
   return (
-    <div ref={rootRef} className="flex flex-col">
+    <div className="flex flex-col">
+      <BackButton />
       {titleTo ? (
         <Link to={titleTo} className="self-start max-w-full mb-2 no-underline group">
           <span className="flex items-center gap-1 font-heading text-3xl font-medium text-text-primary">
@@ -244,253 +540,13 @@ export function ChatScreen({ chat, meId, otherName, title = otherName, titleTo =
       ) : (
         <h1 className="font-heading text-3xl font-medium text-text-primary mb-2 break-words">{title}</h1>
       )}
-      {profileOpen && about && <ChatProfile name={title} about={about} media={sharedMedia} onClose={() => setProfileOpen(false)} />}
-      <div className="space-y-1.5 pb-4">
-        {loading && <p className="text-[13px] text-text-muted">Loading…</p>}
-        {error && <p className="text-[13px] text-red-600">{error}</p>}
-        {!loading && !error && messages.length === 0 && (
-          <p className="text-[13px] text-text-muted text-center py-10">No messages yet. Say hi to {otherName}.</p>
-        )}
-        {messages.map((m, i) => {
-          const mine = m.sender_id === meId
-          const prev = messages[i - 1]
-          const newDay = !prev || new Date(prev.created_at).toDateString() !== new Date(m.created_at).toDateString()
-          const url = m.media_path ? urlFor(m) : null
-          const quoted = m.reply_to ? byId.get(m.reply_to) : null
-          const chips = reactionChips(m.reactions, meId)
-          const myReaction = (m.reactions || []).find((r) => r.user_id === meId)?.emoji || null
-          const isOpen = selected === m.id
-          const toggle = () => setSelected(isOpen ? null : m.id)
-          // Between friends, only your own messages have anything to offer.
-          const tappable = !textOnly || mine
-          return (
-            <Fragment key={m.id}>
-              {newDay && <p className="text-[11px] text-text-light text-center pt-4 pb-2">{dayLabel(m.created_at)}</p>}
-              <div id={`msg-${m.id}`} className={`flex ${mine ? 'justify-end' : 'justify-start'}`}>
-                <div className={`max-w-[80%] flex flex-col ${mine ? 'items-end' : 'items-start'}`}>
-                  {m.reply_to && (
-                    <button
-                      type="button"
-                      onClick={() => jumpTo(m.reply_to)}
-                      className={`max-w-full text-left bg-transparent cursor-pointer px-2.5 py-1 mb-0.5 border-0 border-l-2 border-solid border-border-hover ${mine ? 'mr-0' : 'ml-0'}`}
-                    >
-                      <span className="block text-[11px] text-text-light">{nameOf(quoted)}</span>
-                      <span className="block text-[12px] text-text-muted truncate max-w-[14rem]">{snippet(quoted)}</span>
-                    </button>
-                  )}
-                  {/* Tap a message for its actions. Reactions sit on its
-                      bottom-right corner, like a sticker. */}
-                  <div className={`relative max-w-full ${chips.length ? 'mb-4' : ''}`}>
-                  <div
-                    {...(tappable ? {
-                      onClick: toggle,
-                      onKeyDown: (e) => e.key === 'Enter' && e.target === e.currentTarget && toggle(),
-                      role: 'button',
-                      tabIndex: 0,
-                      'aria-label': 'Message options',
-                      'aria-expanded': isOpen,
-                    } : {})}
-                    className={`flex flex-col ${tappable ? 'cursor-pointer' : ''} ${mine ? 'items-end' : 'items-start'} ${highlight === m.id ? 'ring-2 ring-text-primary' : ''}`}
-                  >
-                    {m.media_type === 'image' && (
-                      url ? (
-                        <img src={url} alt="Photo" className="block max-w-[66vw] w-60 border border-border" loading="lazy" />
-                      ) : (
-                        <span className="block w-60 max-w-full h-40 border border-border bg-cream" aria-label="Photo loading" />
-                      )
-                    )}
-                    {m.media_type === 'video' && (
-                      url ? (
-                        <video src={url} controls playsInline preload="metadata" className="block max-w-[66vw] w-64 border border-border bg-black" onClick={(e) => e.stopPropagation()} />
-                      ) : (
-                        <span className="block w-64 max-w-full h-36 border border-border bg-cream" aria-label="Video loading" />
-                      )
-                    )}
-                    {m.card && (
-                      <div className={m.media_path ? 'mt-1' : ''}>
-                        <ChatCard card={m.card} mine={mine} saveSplit={saveSplit} sentSplitPath={sentSplitPath} />
-                      </div>
-                    )}
-                    {m.body && (
-                      <span
-                        className={`block px-3.5 py-2 text-[14px] leading-snug whitespace-pre-wrap break-words ${
-                          m.media_path || m.card ? 'mt-1' : ''
-                        } ${mine ? 'bg-text-primary text-cream' : 'bg-white border border-border text-text-primary'}`}
-                      >
-                        {m.body}
-                      </span>
-                    )}
-                  </div>
-                  {chips.length > 0 && (
-                    // 24px tall, 16px of it below the bubble — the rest only
-                    // covers the bubble's padding, never its text.
-                    <div className="absolute right-1.5 -bottom-4 z-[1] flex items-center gap-px p-px rounded-full bg-white border border-border shadow-sm">
-                      {chips.map((c) => (
-                        <button
-                          key={c.emoji}
-                          type="button"
-                          onClick={() => doReact(m, c.emoji)}
-                          aria-label={c.mine ? `Remove your ${c.emoji}` : `React ${c.emoji}`}
-                          className={`inline-flex items-center justify-center gap-0.5 h-5 min-w-5 px-1 rounded-full text-[13px] leading-none border cursor-pointer ${
-                            c.mine ? 'bg-cream border-text-primary' : 'bg-transparent border-transparent'
-                          }`}
-                        >
-                          {c.emoji}
-                          {c.count > 1 && <span className="text-[11px] text-text-muted tabular-nums">{c.count}</span>}
-                        </button>
-                      ))}
-                    </div>
-                  )}
-                  </div>
-                  <span className="text-[10px] text-text-light mt-0.5 px-0.5">
-                    {timeLabel(m.created_at)}
-                    {mine && m.id === lastMineId && m.read_at && ' · Seen'}
-                  </span>
-                  {isOpen && (
-                    <div className={`flex flex-col gap-1.5 mt-1 ${mine ? 'items-end' : 'items-start'}`}>
-                      {!textOnly && <div className="flex flex-wrap bg-white border border-border">
-                        {REACTIONS.map((emoji) => (
-                          <button
-                            key={emoji}
-                            type="button"
-                            onClick={() => doReact(m, emoji)}
-                            aria-label={`React ${emoji}`}
-                            aria-pressed={myReaction === emoji}
-                            className={`w-9 h-9 inline-flex items-center justify-center text-[18px] leading-none border-none cursor-pointer ${
-                              myReaction === emoji ? 'bg-cream' : 'bg-transparent hover:bg-cream'
-                            }`}
-                          >
-                            {emoji}
-                          </button>
-                        ))}
-                      </div>}
-                      <div className="flex items-center gap-4">
-                        {!textOnly && <button
-                          type="button"
-                          onClick={() => startReply(m)}
-                          className="inline-flex items-center gap-1 text-[12px] text-text-muted hover:text-text-primary bg-transparent border-none cursor-pointer p-0"
-                        >
-                          <Reply className="w-3.5 h-3.5" /> Reply
-                        </button>}
-                        {mine && (
-                          <button
-                            type="button"
-                            onClick={() => setConfirmDelete(m)}
-                            className="inline-flex items-center gap-1 text-[12px] text-text-muted hover:text-red-600 bg-transparent border-none cursor-pointer p-0"
-                          >
-                            <Trash2 className="w-3.5 h-3.5" /> Delete
-                          </button>
-                        )}
-                      </div>
-                    </div>
-                  )}
-                </div>
-              </div>
-            </Fragment>
-          )
-        })}
-        {otherTyping && <p className="text-[12px] text-text-muted pt-1" aria-live="polite">{otherName} is typing…</p>}
-      </div>
+      {messageList}
 
       {/* Room for the composer, which is fixed to the bottom of the screen —
           sticky would leave it mid-screen under a short chat. */}
       <div style={{ height: `calc(${composerH}px + var(--tabs-room, 0px))` }} aria-hidden="true" />
-      <form
-        ref={composerRef}
-        onSubmit={submit}
-        className="fixed bottom-0 left-0 right-0 z-40 bg-cream border-t border-border pt-3 px-6"
-        style={{ paddingBottom: 'max(0.75rem, env(safe-area-inset-bottom, 0px))' }}
-      >
-        <div className="max-w-2xl mx-auto">
-        {replyTo && (
-          <div className="flex items-start gap-2 mb-2 pl-2.5 border-0 border-l-2 border-solid border-text-primary">
-            <div className="flex-1 min-w-0">
-              <p className="text-[11px] text-text-light">Replying to {nameOf(replyTo) === 'You' ? 'yourself' : otherName}</p>
-              <p className="text-[12px] text-text-muted truncate">{snippet(replyTo)}</p>
-            </div>
-            <button type="button" onClick={() => setReplyTo(null)} aria-label="Cancel reply" className="shrink-0 text-text-light hover:text-text-primary bg-transparent border-none cursor-pointer p-0.5">
-              <X className="w-4 h-4" />
-            </button>
-          </div>
-        )}
-        {attachment && (
-          <div className="relative inline-block mb-2 max-w-full">
-            {media ? (
-              media.type === 'image' ? (
-                <img src={media.preview} alt="Photo to send" className="block h-20 border border-border" />
-              ) : (
-                <video src={media.preview} className="block h-20 border border-border bg-black" muted playsInline />
-              )
-            ) : (
-              <p className="text-[13px] text-text-primary bg-white border border-border pl-3 pr-8 py-2 break-words">{cardLabel(attachment.card)}</p>
-            )}
-            <button
-              type="button"
-              onClick={() => setAttachment(null)}
-              aria-label="Remove attachment"
-              className="absolute -top-2 -right-2 w-6 h-6 rounded-full bg-text-primary text-cream border-none cursor-pointer flex items-center justify-center"
-            >
-              <X className="w-3.5 h-3.5" />
-            </button>
-          </div>
-        )}
-        {sendError && <p className="text-[12px] text-red-600 mb-2">{sendError}</p>}
-        <div className="relative flex items-end gap-2">
-          <input ref={fileRef} type="file" accept="image/*,video/*" onChange={pick} className="hidden" />
-          {menuOpen && <ShareMenu items={menu} onClose={() => setMenuOpen(false)} />}
-          {!textOnly && <button
-            type="button"
-            onClick={() => setMenuOpen((o) => !o)}
-            disabled={sending}
-            aria-label="Share something"
-            aria-expanded={menuOpen}
-            className="shrink-0 w-10 h-10 inline-flex items-center justify-center text-text-muted hover:text-text-primary bg-white border border-border cursor-pointer transition-colors disabled:opacity-40"
-          >
-            <Plus className="w-4 h-4" />
-          </button>}
-          <textarea
-            ref={inputRef}
-            value={text}
-            onChange={(e) => {
-              setText(e.target.value)
-              if (e.target.value.trim()) typing()
-            }}
-            onKeyDown={onKeyDown}
-            maxLength={maxLength}
-            rows={1}
-            placeholder="Message"
-            aria-label={`Message ${otherName}`}
-            // 16px: iOS zooms the page into any smaller text box.
-            className="flex-1 min-w-0 resize-none bg-white border border-border px-3 py-2 text-[16px] leading-snug text-text-primary outline-none focus:border-text-primary transition-colors"
-          />
-          <button
-            type="submit"
-            disabled={!canSend}
-            aria-label="Send"
-            className="shrink-0 w-10 h-10 inline-flex items-center justify-center bg-text-primary text-cream border-none cursor-pointer hover:bg-accent-hover transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
-          >
-            {sending ? <Loader2 className="w-4 h-4 animate-spin" /> : <SendHorizontal className="w-4 h-4" />}
-          </button>
-        </div>
-        {sending && media?.type === 'video' && <p className="text-[11px] text-text-light mt-1.5">Uploading video…</p>}
-        </div>
-      </form>
-
-      <SharePickers picker={picker} splits={splits} sessions={sessions} onPick={attachCard} onClose={() => setPicker(null)} />
-
-      {confirmDelete && (
-        <ConfirmModal
-          title="Delete this message?"
-          message={`It's removed for ${otherName} too.`}
-          confirmLabel="Delete"
-          onConfirm={() => {
-            remove(confirmDelete).catch(() => setSendError('Couldn’t delete — try again.'))
-            setSelected(null)
-            if (replyTo?.id === confirmDelete.id) setReplyTo(null)
-          }}
-          onClose={() => setConfirmDelete(null)}
-        />
-      )}
+      {composer}
+      {popups}
     </div>
   )
 }

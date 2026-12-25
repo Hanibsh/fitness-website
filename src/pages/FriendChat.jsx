@@ -4,6 +4,7 @@ import { useFriendChat, useFriends } from '../lib/useFriends'
 import { FRIEND_MESSAGE_MAX, friendName } from '../lib/friends'
 import BackButton from '../components/BackButton'
 import { ChatScreen } from '../components/Chat'
+import { ChatLoading } from '../components/ChatFrame'
 
 // /friends/:id/chat — texting one friend. Text only.
 export default function FriendChat() {
@@ -16,11 +17,13 @@ export default function FriendChat() {
   return (
     <div className="pt-24 px-6">
       <div className="max-w-2xl mx-auto">
-        <BackButton />
-        {friend ? <Texts key={id} friend={friend} meId={user.id} /> : (
-          <p className="text-[13px] text-text-muted">
-            {loading || authLoading ? 'Loading…' : error ? 'Couldn’t load this. Pull down to try again.' : 'You’re not connected anymore.'}
-          </p>
+        {friend ? <Texts key={id} friend={friend} meId={user.id} /> : loading || authLoading ? <ChatLoading /> : (
+          <>
+            <BackButton />
+            <p className="text-[13px] text-text-muted">
+              {error ? 'Couldn’t load this. Pull down to try again.' : 'You’re not connected anymore.'}
+            </p>
+          </>
         )}
       </div>
     </div>

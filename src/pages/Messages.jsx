@@ -9,6 +9,7 @@ import { copyOfSharedSplit } from '../lib/chatCards'
 import { useMyCheckins } from '../lib/useCoachNotes'
 import { useMyProgressData } from '../lib/useMyProgressData'
 import BackButton from '../components/BackButton'
+import { ChatLoading } from '../components/ChatFrame'
 
 // A coached client's chat with their coach — /messages. Your splits and
 // workouts are there to share; a split the coach shares can be kept as a copy.
@@ -64,12 +65,8 @@ export default function Messages() {
   return (
     <div className="pt-24 px-6">
       <div className="max-w-2xl mx-auto">
-        <BackButton />
         {coachLoading ? (
-          <>
-            <h1 className="font-heading text-3xl font-medium text-text-primary mb-2">{name}</h1>
-            <p className="text-[13px] text-text-muted">Loading…</p>
-          </>
+          <ChatLoading title={name} />
         ) : coach?.coach_id ? (
           <Chat
             coachId={coach.coach_id}
@@ -85,6 +82,7 @@ export default function Messages() {
           />
         ) : (
           <>
+            <BackButton />
             <h1 className="font-heading text-3xl font-medium text-text-primary mb-2">{name}</h1>
             <p className="text-[13px] text-text-muted pb-24">Messages are for coaching clients. Link your account to a coach to chat.</p>
           </>

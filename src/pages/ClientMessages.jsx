@@ -57,7 +57,6 @@ export default function ClientMessages() {
 
   return (
     <>
-      <BackButton />
       {state === 'linked' ? (
         // -mb-24 cancels the coach frame's bottom padding, so the composer
         // sits on the bottom edge rather than floating above a gap.
@@ -74,6 +73,7 @@ export default function ClientMessages() {
         </div>
       ) : (
         <>
+          <BackButton />
           <h1 className="font-heading text-3xl font-medium text-text-primary mb-2 break-words">{name}</h1>
           <p className="text-[13px] text-text-muted">
             {client ? `Link ${name}’s account to message them.` : 'That client couldn’t be found.'}
