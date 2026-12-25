@@ -96,7 +96,7 @@ import RestTimer from '../components/RestTimer'
 import CardioTimer from '../components/CardioTimer'
 import SessionPhase from '../components/SessionPhase'
 import { startTimer, pauseTimer, timerMinutes, timerRunning } from '../lib/cardioTimer'
-import { PHASES, startPhase, pausePhase, finishPhase, pausePhases, setPhaseMinutes, settleWarmup, phaseMs, phaseFromMs, logItems, moveLogItem, dayPlaces, plannedPhaseMin, movedPhases } from '../lib/sessionPhases'
+import { PHASES, startPhase, pausePhase, finishPhase, pausePhases, setPhaseMinutes, settleWarmup, phaseMs, phaseFromMs, logItems, moveLogItem, dayPlaces, movedPhases } from '../lib/sessionPhases'
 import ProgressRing from '../components/ProgressRing'
 import HintBar from '../components/HintBar'
 import NumberField from '../components/NumberField'
@@ -1139,7 +1139,6 @@ export default function WorkoutTracker() {
         start={start}
         phase={draft[id]}
         live={liveSession}
-        planned={liveSession ? plannedPhaseMin(planDayForDraft, id) : null}
         onStart={() => setDraft((d) => startPhase(d, id))}
         onPause={() => setDraft((d) => pausePhase(d, id))}
         onDone={() => setDraft((d) => finishPhase(d, id))}

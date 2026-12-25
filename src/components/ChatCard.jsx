@@ -9,7 +9,7 @@ import { intakeLine } from '../lib/weeklyLog'
 import { getFullExercise, primaryMuscles } from '../lib/exerciseBank'
 import { sessionStats } from '../lib/workoutStore'
 import { formatDuration } from '../lib/dashboard'
-import { buildExportModel, partText, phaseText, dayLines, dayHeading, DEFAULT_EXPORT_PREFS } from '../lib/programExport'
+import { buildExportModel, partText, dayHeading, DEFAULT_EXPORT_PREFS } from '../lib/programExport'
 import { scheduleMode, hasRepeats, splitShapeLabel } from '../lib/program'
 
 const shortDate = (ts) => new Date(ts).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' })
@@ -74,11 +74,9 @@ export function SplitDays({ program, className = '' }) {
         <div key={day.id}>
           <h3 className="text-[13px] font-medium text-text-primary mb-2">{dayHeading(day)}</h3>
           <ol className="space-y-1.5 list-none p-0 m-0">
-            {dayLines(day).map(({ row, phase }) => (
-              <li key={phase?.id || row.number} className="text-[13px] text-text-secondary break-words">
-                {phase ? phaseText(phase) : (
-                  <><span className="text-text-light tabular-nums">{row.number}.</span> {row.parts.map((p) => partText(p, prefs)).join(' + ')}</>
-                )}
+            {day.rows.map((r) => (
+              <li key={r.number} className="text-[13px] text-text-secondary break-words">
+                <span className="text-text-light tabular-nums">{r.number}.</span> {r.parts.map((p) => partText(p, prefs)).join(' + ')}
               </li>
             ))}
           </ol>

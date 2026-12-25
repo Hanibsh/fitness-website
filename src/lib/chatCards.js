@@ -40,7 +40,7 @@ const isPlannedExercise = (pe) =>
   typeof pe.name === 'string' && isText(pe.kind) && isText(pe.note) && isText(pe.exerciseId) && isCount(pe.sets) && isCount(pe.warmupSets) &&
   isPlain(pe.supersetId) && maybe(pe.repRange, ['low', 'high']) && maybe(pe.rirTarget, ['low', 'high']) && maybe(pe.slot, ['pattern', 'muscle', 'suggestedId']) &&
   (pe.cardio == null || (maybe(pe.cardio, ['activity']) && maybe(pe.cardio.params) && maybe(pe.cardio.target, ['by', 'value'])))
-const isPlannedPhase = (p) => p == null || (maybe(p, ['min']) && maybe(p.place, ['cardio', 'lifts']))
+const isPlannedPhase = (p) => p == null || (isObj(p) && maybe(p.place, ['cardio', 'lifts']))
 const isPlannedDay = (d) => isText(d.name) && isText(d.kind) && isPlannedPhase(d.warmup) && isPlannedPhase(d.cooldown) && (d.exercises == null || listOf(d.exercises, isPlannedExercise, 100))
 
 const SHAPES = {

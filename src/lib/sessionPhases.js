@@ -95,8 +95,7 @@ export const phaseRestStop = (draft) =>
 //   draft.phaseAt  { warmup, cooldown }: the exercise the warm-up comes after
 //                  and the one the cool-down comes before; null = top / bottom.
 //                  Written once anything in this workout has been dragged.
-//   the split day  day.warmup / day.cooldown = { min, place }, both optional:
-//                  the minutes planned, and its place on that day.
+//   the split day  day.warmup / day.cooldown = { place }, once dragged there.
 //   the last place you gave it in the log (lib/choices.js).
 // A place is how many cardio and lifting blocks come above the warm-up, or
 // below the cool-down, so it survives a swap or a copied day.
@@ -176,12 +175,6 @@ export function moveLogItem(draft, places, from, to) {
 
 // ---- On a split day ----------------------------------------------------------
 
-// The minutes a split day plans for one, or null.
-export function plannedPhaseMin(day, id) {
-  const min = Math.round(Number(day?.[id]?.min))
-  return day?.kind !== 'rest' && min > 0 ? Math.min(PHASE_MAX_MIN, min) : null
-}
-
 // Where they go on this day: its own places, else the last ones (`places`).
 export const dayPlaces = (day, places = {}) => ({
   warmup: day?.warmup?.place || places.warmup,
@@ -189,18 +182,6 @@ export const dayPlaces = (day, places = {}) => ({
 })
 
 export const dayItems = (day, places) => logItems({ exercises: day.exercises }, dayPlaces(day, places))
-
-// The day's exercises in order for a read-only list, with a { phase, label, min }
-// where the warm-up or cool-down goes. Only one with minutes is worth saying,
-// and its place comes with them (setDayPhaseMinutes).
-export function dayRows(day) {
-  if (!PHASES.some((p) => plannedPhaseMin(day, p.id))) return day.exercises
-  return dayItems(day).flatMap(({ phase, block }) => {
-    if (block) return block
-    const min = plannedPhaseMin(day, phase)
-    return min ? [{ id: phase, phase, label: PHASES.find((p) => p.id === phase).label, min }] : []
-  })
-}
 
 const editDay = (program, dayId, fn) => ({ ...program, days: program.days.map((d) => (d.id === dayId ? fn(d) : d)) })
 
@@ -214,19 +195,9 @@ export function moveDayItem(program, dayId, places, from, to) {
     const without = dayItems(next, places)
     for (const { id } of PHASES) {
       const place = placeIn(now, id)
-      if (id === phase || !samePlace(place, placeIn(without, id))) next[id] = { ...day[id], place }
+      if (id === phase || !samePlace(place, placeIn(without, id))) next[id] = { place }
     }
     return next
-  })
-}
-
-// Planned minutes; '' takes them off. Its place is kept with them, so whoever
-// the split is shared with sees it where you do.
-export function setDayPhaseMinutes(program, dayId, places, id, value) {
-  return editDay(program, dayId, (day) => {
-    const { min: _min, ...rest } = day[id] || {}
-    if (!(Number(value) > 0)) return { ...day, [id]: rest }
-    return { ...day, [id]: { ...rest, place: rest.place || placeIn(dayItems(day, places), id), min: String(value) } }
   })
 }
 
@@ -236,7 +207,7 @@ export function placeOnDay(day, phaseAt) {
   if (!day.exercises.length) return day
   const items = logItems({ exercises: day.exercises, phaseAt })
   const next = { ...day }
-  for (const { id } of PHASES) if (id in phaseAt) next[id] = { ...day[id], place: placeIn(items, id) }
+  for (const { id } of PHASES) if (id in phaseAt) next[id] = { place: placeIn(items, id) }
   return next
 }
 

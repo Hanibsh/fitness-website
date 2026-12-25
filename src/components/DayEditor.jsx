@@ -8,7 +8,7 @@ import NumberWheel from './NumberWheel'
 import SlideClosed from './SlideClosed'
 import CardioFields from './CardioFields'
 import SessionPhase from './SessionPhase'
-import { PHASES, dayItems, moveDayItem, setDayPhaseMinutes, plannedPhaseMin } from '../lib/sessionPhases'
+import { PHASES, dayItems, moveDayItem } from '../lib/sessionPhases'
 import { usePhasePlaces } from '../lib/usePhasePlaces'
 import { supersetLabels, exerciseNumbers, exerciseBlocks, blockKeys } from '../lib/workoutStats'
 import { SortableList, SortableItem, DragHandle } from './Sortable'
@@ -139,17 +139,6 @@ export default function DayEditor({
   const items = phases ? dayItems(day, places) : exerciseBlocks(day.exercises).map((block) => ({ id: block[0].id, block }))
   const numbers = exerciseNumbers(day.exercises)
   const keys = blockKeys(items.map((i) => i.block || [i]))
-  const phaseRow = (id) => {
-    const { label, start } = PHASES.find((p) => p.id === id)
-    return (
-      <SessionPhase
-        label={label}
-        start={start}
-        phase={{ min: plannedPhaseMin(day, id) ?? '' }}
-        onMinutes={(v) => update((p) => setDayPhaseMinutes(p, day.id, places, id, v))}
-      />
-    )
-  }
   const strengthCount = day.exercises.filter((e) => e.kind !== 'cardio').length
 
   // A superset goes back and forth between its movements, so they want the same
@@ -171,7 +160,7 @@ export default function DayEditor({
       <div className="space-y-2 mb-3">
         {items.map(({ id: itemId, phase, block }, i) => (
         <SortableItem key={keys[i]} id={itemId} className="space-y-2">
-        {phase ? phaseRow(phase) : block.map((ex) => {
+        {phase ? <SessionPhase label={PHASES.find((p) => p.id === phase).label} /> : block.map((ex) => {
           // The shared store wins over this row's copy, so a note written
           // against this movement in another split (or in the logger) shows up
           // here too.

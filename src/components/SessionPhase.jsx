@@ -5,9 +5,9 @@ import { PHASE_MAX_MIN } from '../lib/sessionPhases'
 
 // One line in the log for the warm-up or the cool-down: a stopwatch, or minutes
 // put in by hand (all a past session offers). Sits in a SortableItem: the grip
-// moves it among the exercises. `planned`: the split day's minutes, in grey.
-// A split day uses the same line for the minutes it plans.
-export default function SessionPhase({ label, start, phase, live = false, planned = null, onStart, onPause, onDone, onMinutes }) {
+// moves it among the exercises. On a split day that's all it does: no `onMinutes`,
+// no stopwatch and no minutes.
+export default function SessionPhase({ label, start, phase, live = false, onStart, onPause, onDone, onMinutes }) {
   const timer = live ? phase?.timer : null
   const min = phase?.min ?? ''
   return (
@@ -20,13 +20,13 @@ export default function SessionPhase({ label, start, phase, live = false, planne
         {live && !min && (
           <CardioTimer timer={timer} name={label.toLowerCase()} onStart={onStart} onPause={onPause} onDone={onDone} />
         )}
-        {!timer && (
+        {onMinutes && !timer && (
           <NumberWheel
-            min={1} max={PHASE_MAX_MIN} start={planned || start}
+            min={1} max={PHASE_MAX_MIN} start={start}
             format={(n) => `${n} min`}
             value={min}
             onValueChange={onMinutes}
-            placeholder={planned ? `${planned} min` : 'Min'} placeholderClassName="text-text-hint"
+            placeholder="Min" placeholderClassName="text-text-hint"
             title={`${label} minutes`} aria-label={`${label} minutes`}
             className="rounded-xl w-[72px] min-h-[44px] bg-white border border-border px-2 text-text-primary text-[13px] text-center outline-none focus:border-text-primary transition-colors"
           />
