@@ -55,8 +55,9 @@ const AuthContext = createContext({
 
 // After deleting an account: drop this device's copy of its data (every
 // leon_* key). Kept: the other remembered accounts and the workouts they have
-// in progress, the theme, the install banner choice, and the dev tools' own keys.
-const KEEP_KEYS = new Set(['leon_accounts', 'leon_theme', 'leon_install_dismissed'])
+// in progress, the theme, the install banner choice, the keyboard's height, and
+// the dev tools' own keys.
+const KEEP_KEYS = new Set(['leon_accounts', 'leon_theme', 'leon_install_dismissed', 'leon_keyboard'])
 function clearDeviceData(userId) {
   const others = (k) =>
     (k.startsWith(parkedWorkoutKey('')) && k !== parkedWorkoutKey(userId)) ||

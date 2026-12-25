@@ -129,14 +129,14 @@ export function ChatScreen({ chat, meId, otherName, title = otherName, titleTo =
 
   // Photos and videos load after the chat opens and push the bottom down —
   // while you're at the newest message, stay there. The same for "typing…", an
-  // opened message's actions, a taller composer and the keyboard opening. Scroll
-  // up to read and it lets you be.
+  // opened message's actions and a taller composer. Scroll up to read and it
+  // lets you be. The keyboard is ChatFrame's business.
   useEffect(() => {
     const list = app ? listRef.current : null
     const boxNow = () => (list ? list.clientHeight : window.innerHeight)
     let box = boxNow()
     const onScroll = () => {
-      // Moved by the screen turning or the keyboard, not by you.
+      // Moved by the screen turning, not by you.
       if (box !== boxNow()) {
         box = boxNow()
         return
@@ -393,11 +393,13 @@ export function ChatScreen({ chat, meId, otherName, title = otherName, titleTo =
       {otherTyping && <p className="text-[12px] text-text-muted pt-1" aria-live="polite">{otherName} is typing…</p>}
     </div>
   )
+  // On a phone it's lifted onto the keyboard; the page's colour goes along
+  // under it, for what shows past the keyboard's round corners.
   const composer = (
     <form
       ref={composerRef}
       onSubmit={submit}
-      className={`${app ? 'relative z-10 shrink-0 group-data-[kb]/chat:touch-none' : 'fixed bottom-0 left-0 right-0 z-40'} bg-cream border-t border-border pt-3 px-6 pb-[max(0.75rem,env(safe-area-inset-bottom,0px))] group-data-[kb]/chat:pb-3`}
+      className={`${app ? 'relative z-10 shrink-0 group-data-[kb]/chat:touch-none after:absolute after:inset-x-0 after:top-full after:h-screen after:bg-cream' : 'fixed bottom-0 left-0 right-0 z-40'} bg-cream border-t border-border pt-3 px-6 pb-[max(0.75rem,env(safe-area-inset-bottom,0px))]`}
     >
       <div className="max-w-2xl mx-auto">
       {replyTo && (
@@ -505,12 +507,10 @@ export function ChatScreen({ chat, meId, otherName, title = otherName, titleTo =
           note={about ? 'Progress, split, media' : ''}
           listRef={listRef}
           composer={composer}
-          onFit={() => { if (pinned.current) toNewest() }}
+          composerRef={composerRef}
+          atNewest={() => pinned.current}
         >
           {messageList}
-          {/* Room for what floats over the messages: the pill (ChatTabs) and the
-              workout bubble. Both are gone while the keyboard is open. */}
-          <div className="h-[calc(var(--tabs-room,0px)_+_var(--bubble-room,0px))] group-data-[kb]/chat:hidden" aria-hidden="true" />
         </ChatFrame>
         {popups}
       </>

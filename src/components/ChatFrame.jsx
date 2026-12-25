@@ -4,6 +4,7 @@ import { Link } from 'react-router-dom'
 import { ArrowLeft, ChevronRight } from 'lucide-react'
 import BackButton from './BackButton'
 import { useGoBack } from '../lib/back'
+import { useKeyboardGlide } from '../lib/useKeyboardGlide'
 import { useMediaQuery } from '../lib/useMediaQuery'
 
 // Phones and tablets get a chat laid out like a chat app: one bar with back and
@@ -11,53 +12,16 @@ import { useMediaQuery } from '../lib/useMediaQuery'
 // and the message box. A computer keeps the ordinary page.
 export const useChatApp = () => useMediaQuery('(max-width: 767px), (pointer: coarse)')
 
-const KEYBOARD = 120 // px; anything less is a browser bar coming or going
-
-// A phone's keyboard doesn't make the page shorter: it covers the bottom and
-// slides the page up, taking the top off the screen. So while it's open the
-// frame follows the part you can see. Set straight on the element, with
-// `data-kb` for whatever looks different then; nothing re-renders.
-function useAboveKeyboard(onFit) {
-  const outer = useRef(null)
-  const inner = useRef(null)
-  const fitted = useRef(onFit)
-  useLayoutEffect(() => { fitted.current = onFit })
-  useLayoutEffect(() => {
-    const vv = window.visualViewport
-    if (!vv) return undefined
-    const fit = () => {
-      const el = inner.current
-      if (!el) return
-      // Zoomed in with two fingers, less is visible too; that's not a keyboard.
-      const open = Math.abs(vv.scale - 1) < 0.01 && outer.current.clientHeight - vv.height > KEYBOARD
-      const was = el.hasAttribute('data-kb')
-      el.toggleAttribute('data-kb', open)
-      el.toggleAttribute('data-no-pull', open) // a refresh would lose what's typed
-      el.style.top = open ? `${vv.offsetTop}px` : ''
-      el.style.height = open ? `${vv.height}px` : ''
-      fitted.current?.()
-      // iOS can leave the page slid up after the keyboard has gone.
-      if (was && !open && window.scrollY) window.scrollTo(0, 0)
-    }
-    fit()
-    vv.addEventListener('resize', fit)
-    vv.addEventListener('scroll', fit)
-    return () => {
-      vv.removeEventListener('resize', fit)
-      vv.removeEventListener('scroll', fit)
-    }
-  }, [])
-  return [outer, inner]
-}
-
 //   title     the name; `titleTo` makes it a link, `onTitle` a button
 //   note      a small line under it
 //   listRef   the element that scrolls
-//   composer  the message box, under the messages
-//   onFit     called right after the frame has followed the keyboard
-export default function ChatFrame({ title, titleTo = null, onTitle = null, note = '', listRef, composer = null, onFit = null, children }) {
+//   composer  the message box, under the messages; `composerRef` is its element
+//   atNewest  () => whether the list is kept at the newest message
+export default function ChatFrame({ title, titleTo = null, onTitle = null, note = '', listRef = null, composer = null, composerRef = null, atNewest = null, children }) {
   const goBack = useGoBack()
-  const [outer, inner] = useAboveKeyboard(onFit)
+  const ownList = useRef(null)
+  const list = listRef || ownList
+  const { outer, frame, clip, body, room } = useKeyboardGlide({ list, boxRef: composerRef, atNewest })
 
   // Hides the LEON bar and holds the page behind still (index.css).
   useLayoutEffect(() => {
@@ -83,7 +47,7 @@ export default function ChatFrame({ title, titleTo = null, onTitle = null, note 
   return createPortal(
     <div ref={outer} className="fixed inset-0 z-20 bg-surface-nav">
       <div className="absolute inset-x-0 top-1/2 bottom-0 bg-cream" aria-hidden="true" />
-      <div ref={inner} className="group/chat absolute inset-x-0 top-0 h-full flex flex-col bg-cream">
+      <div ref={frame} className="group/chat absolute inset-x-0 top-0 h-full flex flex-col bg-cream">
         <header className="shrink-0 bg-surface-nav border-b border-border group-data-[kb]/chat:touch-none">
           <div className="status-strip" aria-hidden="true" />
           <div className="max-w-2xl mx-auto h-14 pl-3 pr-6 flex items-center gap-1">
@@ -104,8 +68,13 @@ export default function ChatFrame({ title, titleTo = null, onTitle = null, note 
         </header>
         {/* A pixel taller than its box while the keyboard is open: a list with
             nothing to scroll hands the finger to the page behind, which moves. */}
-        <div ref={listRef} className="flex-1 min-h-0 overflow-y-auto overscroll-contain px-6">
-          <div className="max-w-2xl mx-auto pt-3 group-data-[kb]/chat:min-h-[calc(100%_+_1px)]">{children}</div>
+        <div ref={list} className="flex-1 min-h-0 overflow-y-auto overscroll-contain px-6">
+          <div ref={clip} className="max-w-2xl mx-auto pt-3 group-data-[kb]/chat:min-h-[calc(100%_+_1px)]">
+            <div ref={body}>{children}</div>
+            {/* For what floats over the messages: the pill (ChatTabs) and the
+                workout bubble, or the keyboard, which hides both. */}
+            <div ref={room} className="h-[calc(var(--tabs-room,0px)_+_var(--bubble-room,0px))]" aria-hidden="true" />
+          </div>
         </div>
         {composer}
       </div>
