@@ -56,7 +56,7 @@ export default function ChangeTodayDay({ program, currentDayId, onPick, onClose 
 export function SwapDayButton({ onClick, tone = 'dark' }) {
   const look =
     tone === 'cream'
-      ? 'bg-cream text-text-primary border-l border-border hover:bg-white'
+      ? 'bg-cream text-text-primary rounded-r-full border-l border-border hover:bg-white'
       : 'bg-text-primary text-cream rounded-r-full border-l border-cream-20 hover:bg-accent-hover'
   return (
     <button

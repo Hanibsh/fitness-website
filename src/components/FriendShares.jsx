@@ -35,7 +35,7 @@ export default function FriendShares({ friend, onSaved }) {
   }
 
   return (
-    <section className="bg-white border border-border p-5">
+    <section className="rounded-card bg-white border border-border p-5">
       <h2 className="text-[14px] font-medium text-text-primary mb-4 break-words">{friendName(friend)} sees your</h2>
       <div className="space-y-4">
         {SHARES.map((s) => (

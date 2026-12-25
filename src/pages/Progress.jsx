@@ -23,7 +23,7 @@ export default function Progress() {
       <div className="max-w-2xl mx-auto">
         <BackButton />
         <h1 className="font-heading text-3xl sm:text-4xl font-medium text-text-primary mb-6">General progress</h1>
-        <section className="bg-white border border-border p-5 sm:p-7">
+        <section className="rounded-card bg-white border border-border p-5 sm:p-7">
           {data.loading ? (
             <p className="text-[13px] text-text-muted">Loading…</p>
           ) : (

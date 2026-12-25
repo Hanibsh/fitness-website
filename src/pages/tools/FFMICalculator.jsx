@@ -157,7 +157,7 @@ export default function FFMICalculator() {
           <h1 className="font-heading text-4xl font-medium text-text-primary mb-3">FFMI calculator</h1>
           <p className="text-text-muted text-[15px] mb-10">How much muscle you're carrying, relative to your height.</p>
 
-          <div className="bg-white border border-border p-9 space-y-7">
+          <div className="rounded-card bg-white border border-border p-9 space-y-7">
             <div className="flex gap-3 items-center">
               <UnitSwitch value={unit} onChange={switchUnit} metric="Metric (kg/cm)" imperial="Imperial (lbs/in)" />
               <UnitHelp />
@@ -167,37 +167,37 @@ export default function FFMICalculator() {
 
             <div>
               <label className="text-[11px] text-text-muted uppercase tracking-wider block mb-3">Estimate your body fat %</label>
-              <img src={asset('images/bodyfat-chart.jpeg')} alt="Body fat percentage reference chart" className="w-full border border-border mb-5" />
+              <img src={asset('images/bodyfat-chart.jpeg')} alt="Body fat percentage reference chart" className="w-full rounded-box border border-border mb-5" />
               <BodyFatSlider sex={sex} value={bodyFat} onChange={(v) => { prefill.touch(); setBodyFat(v) }} />
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 items-end">
               <div>
                 <label className="text-[11px] text-text-muted uppercase tracking-wider block mb-2">Weight ({unit === 'metric' ? 'kg' : 'lbs'})</label>
-                <BodyweightWheel imperial={unit === 'imperial'} value={weight} onValueChange={setWeight} placeholder={unit === 'metric' ? '80' : '176'} className="w-full bg-cream border border-border px-4 py-3 text-text-primary text-[13px] outline-none focus:border-text-primary transition-colors" />
+                <BodyweightWheel imperial={unit === 'imperial'} value={weight} onValueChange={setWeight} placeholder={unit === 'metric' ? '80' : '176'} className="rounded-xl w-full bg-cream border border-border px-4 py-3 text-text-primary text-[13px] outline-none focus:border-text-primary transition-colors" />
               </div>
               <div>
                 <label className="text-[11px] text-text-muted uppercase tracking-wider block mb-2">Height ({unit === 'metric' ? 'cm' : 'ft / in'})</label>
-                <HeightField imperial={unit === 'imperial'} value={height} onValueChange={setHeight} className="w-full bg-cream border border-border px-4 py-3 text-text-primary text-[13px] outline-none focus:border-text-primary transition-colors" />
+                <HeightField imperial={unit === 'imperial'} value={height} onValueChange={setHeight} className="rounded-xl w-full bg-cream border border-border px-4 py-3 text-text-primary text-[13px] outline-none focus:border-text-primary transition-colors" />
               </div>
             </div>
 
             {error && <p className="text-[13px] text-red-600">{error}</p>}
 
-            <button onClick={calculate} className="w-full bg-text-primary text-cream font-medium py-3.5 border-none cursor-pointer text-[14px] hover:bg-accent-hover transition-colors">
+            <button onClick={calculate} className="rounded-full w-full bg-text-primary text-cream font-medium py-3.5 border-none cursor-pointer text-[14px] hover:bg-accent-hover transition-colors">
               Calculate FFMI
             </button>
           </div>
 
           {result && (
-            <motion.div initial={{ opacity: 0, y: 15 }} animate={{ opacity: 1, y: 0 }} className="mt-10 bg-white border border-border p-9">
+            <motion.div initial={{ opacity: 0, y: 15 }} animate={{ opacity: 1, y: 0 }} className="rounded-card mt-10 bg-white border border-border p-9">
               <h2 className="font-heading text-xl font-medium text-text-primary mb-6">Your FFMI</h2>
               <div className="grid grid-cols-2 gap-4 mb-3">
-                <div className="bg-cream border border-border p-5 text-center">
+                <div className="rounded-box bg-cream border border-border p-5 text-center">
                   <p className="text-[11px] text-text-muted uppercase tracking-wider mb-1.5">FFMI</p>
                   <p className="text-2xl font-medium text-text-primary">{result.ffmi}</p>
                 </div>
-                <div className="bg-text-primary p-5 text-center">
+                <div className="rounded-box bg-text-primary p-5 text-center">
                   <p className="text-[11px] text-cream-70 uppercase tracking-wider mb-1.5">Adjusted FFMI</p>
                   <p className="text-2xl font-medium text-cream">{result.adjustedFfmi}</p>
                 </div>
@@ -237,7 +237,7 @@ export default function FFMICalculator() {
             </motion.div>
           )}
 
-          <motion.div initial={{ opacity: 0, y: 15 }} animate={{ opacity: 1, y: 0 }} className="mt-10 bg-white border border-border p-9">
+          <motion.div initial={{ opacity: 0, y: 15 }} animate={{ opacity: 1, y: 0 }} className="rounded-card mt-10 bg-white border border-border p-9">
             <h2 className="font-heading text-xl font-medium text-text-primary mb-6">What FFMI is, and how it's calculated</h2>
             <div className="space-y-6">
               <div>
@@ -252,7 +252,7 @@ export default function FFMICalculator() {
             </div>
           </motion.div>
 
-          <motion.div initial={{ opacity: 0, y: 15 }} animate={{ opacity: 1, y: 0 }} className="mt-10 bg-white border border-border p-9">
+          <motion.div initial={{ opacity: 0, y: 15 }} animate={{ opacity: 1, y: 0 }} className="rounded-card mt-10 bg-white border border-border p-9">
             <h2 className="font-heading text-xl font-medium text-text-primary mb-6">Is there a "natural limit"?</h2>
             <div className="space-y-4">
               <p className="text-[13px] text-text-muted leading-relaxed">You'll often hear that an adjusted FFMI above 25 (for men) means someone is using steroids. That comes from real research — Kouri et al. (1995) measured 157 male athletes and found drug-free bodybuilders topped out around FFMI 25.4, while steroid users averaged notably higher (mid-to-high 20s and up), with FFMI above 25 showing up in fewer than 0.3% of the natural athletes studied.</p>
@@ -260,7 +260,7 @@ export default function FFMICalculator() {
             </div>
           </motion.div>
 
-          <motion.div initial={{ opacity: 0, y: 15 }} animate={{ opacity: 1, y: 0 }} className="mt-10 bg-white border border-border p-9">
+          <motion.div initial={{ opacity: 0, y: 15 }} animate={{ opacity: 1, y: 0 }} className="rounded-card mt-10 bg-white border border-border p-9">
             <p className="text-[13px] text-text-muted leading-relaxed">Note: the category match above considers both your FFMI and body fat % together, since the same FFMI can describe very different physiques depending on leanness (a lean, muscular athlete and a bigger, softer lifter can land on similar raw FFMI numbers). If your combination doesn't cleanly fit one row, we show the closest match by FFMI alone.</p>
           </motion.div>
         </motion.div>

@@ -24,17 +24,17 @@ const MEASURE_WORDS = { e1rm: 'est. 1RM', volume: 'volume' }
 const CHIPS_SHOWN = MAX_LINES
 const DAY = 86400000
 
-const CHIP = 'inline-flex items-center gap-1.5 max-w-full px-2.5 py-1 text-[12px] border cursor-pointer transition-colors disabled:opacity-40 disabled:cursor-not-allowed'
+const CHIP = 'rounded-full inline-flex items-center gap-1.5 max-w-full px-2.5 py-1 text-[12px] border cursor-pointer transition-colors disabled:opacity-40 disabled:cursor-not-allowed'
 const CHIP_ON = 'bg-white border-text-primary text-text-primary'
 const CHIP_OFF = 'bg-cream border-border text-text-muted hover:text-text-primary'
-const TEXT_CHIP = 'px-2 py-1 text-[12px] bg-transparent border border-transparent text-text-muted underline underline-offset-2 hover:text-text-primary cursor-pointer transition-colors'
+const TEXT_CHIP = 'rounded-full px-2 py-1 text-[12px] bg-transparent border border-transparent text-text-muted underline underline-offset-2 hover:text-text-primary cursor-pointer transition-colors'
 
 const startOfDay = (ts) => new Date(ts).setHours(0, 0, 0, 0)
 
 // The splits to pick from (splitStats comparableSplits).
 export function SplitList({ splits, current = null, onPick }) {
   return (
-    <ul aria-label="Splits" className="list-none m-0 mb-3 p-0 border border-border divide-y divide-border max-h-64 overflow-y-auto">
+    <ul aria-label="Splits" className="rounded-box list-none m-0 mb-3 p-0 border border-border divide-y divide-border max-h-64 overflow-y-auto">
       {splits.map(({ program, sessions, ongoing }) => (
         <li key={program.id}>
           <button

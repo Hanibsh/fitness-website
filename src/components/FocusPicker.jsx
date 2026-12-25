@@ -91,7 +91,7 @@ export default function FocusPicker({ value, onChange }) {
               onClick={() => toggle(m)}
               disabled={!on && full}
               aria-pressed={on}
-              className={`px-2.5 py-1.5 text-[12px] font-medium border cursor-pointer transition-colors ${
+              className={`rounded-full px-2.5 py-1.5 text-[12px] font-medium border cursor-pointer transition-colors ${
                 on
                   ? 'bg-text-primary text-cream border-text-primary'
                   : 'bg-white text-text-muted border-border hover:border-border-hover disabled:opacity-40 disabled:cursor-not-allowed'

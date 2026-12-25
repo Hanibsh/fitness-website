@@ -15,7 +15,7 @@ import { activityById, strokeById, speedUnitFor, kmhToMph } from '../lib/cardio'
 //
 // Compact: it sits under a row on a 320px phone and wraps.
 
-const inputCls = 'w-12 min-w-0 bg-white border border-border px-1 py-1 text-center text-text-primary text-[12px] outline-none focus:border-text-primary transition-colors'
+const inputCls = 'rounded-xl w-12 min-w-0 bg-white border border-border px-1 py-1 text-center text-text-primary text-[12px] outline-none focus:border-text-primary transition-colors'
 const tagCls = 'text-[11px] uppercase tracking-wider text-text-light'
 const blank = (v) => v === '' || v == null
 
@@ -25,7 +25,7 @@ function Chip({ active, suggested, onClick, children }) {
       type="button"
       aria-pressed={active}
       onClick={onClick}
-      className={`px-1.5 py-0.5 text-[11px] font-medium border cursor-pointer leading-tight ${
+      className={`rounded-full px-1.5 py-0.5 text-[11px] font-medium border cursor-pointer leading-tight ${
         active
           ? 'bg-text-primary text-cream border-text-primary'
           : suggested

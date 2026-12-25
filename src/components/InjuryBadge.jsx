@@ -27,7 +27,7 @@ export default function InjuryBadge({ hit, compact = false, asLink = true }) {
   const flagged = injury.verdicts?.[hit.exerciseId] === 'hurts'
   const text = compact ? title : `${flagged ? 'You marked this' : TIER_LABEL[tier]} · ${title}`
 
-  const className = `inline-flex items-center gap-1 shrink-0 text-[10px] uppercase tracking-wider px-1.5 py-0.5 border no-underline ${TONE[tier] || TONE.low}`
+  const className = `rounded-full inline-flex items-center gap-1 shrink-0 text-[10px] uppercase tracking-wider px-1.5 py-0.5 border no-underline ${TONE[tier] || TONE.low}`
 
   const body = (
     <>

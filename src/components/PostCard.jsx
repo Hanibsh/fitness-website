@@ -11,7 +11,7 @@ function Name({ names, id }) {
     <span className="inline-flex items-center gap-1.5 min-w-0">
       <span className="text-[14px] font-medium text-text-primary truncate">{memberName(names, id)}</span>
       {names?.[id]?.isCoach && (
-        <span className="shrink-0 text-[10px] uppercase tracking-wider text-text-muted border border-border px-1.5 py-px">Coach</span>
+        <span className="rounded-full shrink-0 text-[10px] uppercase tracking-wider text-text-muted border border-border px-1.5 py-px">Coach</span>
       )}
     </span>
   )
@@ -74,7 +74,7 @@ export default function PostCard({ post, names, meId, canModerate, comments, onR
   }
 
   return (
-    <article data-slide-item={post.id} className="bg-white border border-border">
+    <article data-slide-item={post.id} className="rounded-card bg-white border border-border">
       <header className="flex items-start justify-between gap-3 px-4 pt-3.5">
         <div className="min-w-0">
           <Name names={names} id={post.author_id} />
@@ -137,7 +137,7 @@ export default function PostCard({ post, names, meId, canModerate, comments, onR
 
       {reacting && (
         <div className="px-4 pb-3 -mt-1">
-          <div className="inline-flex flex-wrap bg-white border border-border">
+          <div className="inline-flex flex-wrap rounded-[19px] overflow-hidden bg-white border border-border">
             {REACTIONS.map((emoji) => (
               <button
                 key={emoji}
@@ -160,7 +160,7 @@ export default function PostCard({ post, names, meId, canModerate, comments, onR
 
       <SlideClosed ids={(comments || []).map((c) => c.id)} />
       {open && (
-        <div className="border-t border-border px-4 py-3 space-y-3 bg-cream">
+        <div className="border-t border-border px-4 py-3 space-y-3 rounded-b-[19px] bg-cream">
           {loadingComments && !comments && <p className="text-[13px] text-text-muted">Loading…</p>}
           {(comments || []).map((c) => (
             <div key={c.id} data-slide-item={c.id} className="flex items-start gap-2">
@@ -192,13 +192,13 @@ export default function PostCard({ post, names, meId, canModerate, comments, onR
                 placeholder="Add a comment"
                 aria-label="Add a comment"
                 // 16px: iOS zooms the page into any smaller text box.
-                className="flex-1 min-w-0 bg-white border border-border px-3 py-2 text-[16px] leading-snug text-text-primary outline-none focus:border-text-primary transition-colors"
+                className="rounded-xl flex-1 min-w-0 bg-white border border-border px-3 py-2 text-[16px] leading-snug text-text-primary outline-none focus:border-text-primary transition-colors"
               />
               <button
                 type="submit"
                 disabled={sending || !text.trim()}
                 aria-label="Send comment"
-                className="shrink-0 w-10 h-10 inline-flex items-center justify-center bg-text-primary text-cream border-none cursor-pointer hover:bg-accent-hover transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
+                className="rounded-full shrink-0 w-10 h-10 inline-flex items-center justify-center bg-text-primary text-cream border-none cursor-pointer hover:bg-accent-hover transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
               >
                 {sending ? <Loader2 className="w-4 h-4 animate-spin" /> : <SendHorizontal className="w-4 h-4" />}
               </button>

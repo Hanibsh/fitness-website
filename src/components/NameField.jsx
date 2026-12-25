@@ -40,12 +40,12 @@ export default function NameField({ onSaved }) {
           onChange={(e) => { setValue(e.target.value); setError('') }}
           maxLength={NICKNAME_MAX}
           placeholder="e.g. Alex"
-          className="flex-1 min-w-0 bg-white border border-border px-3 py-2 text-[16px] leading-snug text-text-primary outline-none focus:border-text-primary transition-colors"
+          className="rounded-xl flex-1 min-w-0 bg-white border border-border px-3 py-2 text-[16px] leading-snug text-text-primary outline-none focus:border-text-primary transition-colors"
         />
         <button
           type="submit"
           disabled={saving || !value.trim()}
-          className="shrink-0 h-10 px-4 bg-text-primary text-cream text-[13px] font-medium border-none cursor-pointer hover:bg-accent-hover transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
+          className="rounded-full shrink-0 h-10 px-4 bg-text-primary text-cream text-[13px] font-medium border-none cursor-pointer hover:bg-accent-hover transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
         >
           {saving ? 'Saving…' : 'Save'}
         </button>

@@ -4,7 +4,7 @@ import { timerElapsedMs, timerRunning, formatTimer } from '../lib/cardioTimer'
 
 // Start / Pause / Done for one cardio entry, the warm-up or the cool-down. Owns its own one-second tick, like
 // RestTimer, so a running stopwatch doesn't re-render the whole log.
-const BASE = 'min-h-[44px] inline-flex items-center justify-center gap-1.5 px-2.5 text-[12px] font-medium border cursor-pointer'
+const BASE = 'rounded-full min-h-[44px] inline-flex items-center justify-center gap-1.5 px-2.5 text-[12px] font-medium border cursor-pointer'
 const BTN = `${BASE} bg-white text-text-primary border-border hover:border-border-hover`
 const BTN_DONE = `${BASE} bg-text-primary text-cream border-text-primary hover:bg-accent-hover`
 

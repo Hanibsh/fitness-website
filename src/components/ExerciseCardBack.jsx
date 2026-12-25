@@ -25,7 +25,7 @@ export default function ExerciseCardBack({ exercise, onBack }) {
       {muscles.length > 0 && (
         <ul className="flex flex-wrap gap-1.5">
           {muscles.map(([m, w]) => (
-            <li key={m} className="bg-white border border-border px-2 py-1 text-text-primary">
+            <li key={m} className="rounded-box bg-white border border-border px-2 py-1 text-text-primary">
               {m} <span className="text-text-light">· {tierLabel(w).toLowerCase()}</span>
             </li>
           ))}

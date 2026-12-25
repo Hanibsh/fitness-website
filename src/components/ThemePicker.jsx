@@ -37,18 +37,18 @@ export default function ThemePicker() {
             type="button"
             onClick={(e) => pick(t.id, e)}
             aria-pressed={on}
-            className={`text-left p-0 cursor-pointer bg-white border transition-colors ${
+            className={`rounded-box overflow-hidden text-left p-0 cursor-pointer bg-white border transition-colors ${
               on ? 'border-text-primary' : 'border-border hover:border-border-hover'
             }`}
             style={on ? { boxShadow: '0 0 0 1px var(--color-text-primary)' } : undefined}
           >
             <span className="block p-2.5" style={{ background: page }} aria-hidden="true">
-              <span className="block px-2.5 py-2" style={{ background: card, border: `1px solid ${ink}22` }}>
-                <span className="block h-1.5 w-2/3 mb-1.5" style={{ background: ink }} />
-                <span className="block h-1 w-full mb-1" style={{ background: ink, opacity: 0.45 }} />
-                <span className="block h-1 w-4/5" style={{ background: ink, opacity: 0.45 }} />
+              <span className="block rounded-lg px-2.5 py-2" style={{ background: card, border: `1px solid ${ink}22` }}>
+                <span className="block h-1.5 w-2/3 mb-1.5 rounded-full" style={{ background: ink }} />
+                <span className="block h-1 w-full mb-1 rounded-full" style={{ background: ink, opacity: 0.45 }} />
+                <span className="block h-1 w-4/5 rounded-full" style={{ background: ink, opacity: 0.45 }} />
                 <span className="flex items-center justify-between mt-2">
-                  <span className="inline-block h-3 w-10" style={{ background: ink }} />
+                  <span className="inline-block h-3 w-10 rounded-full" style={{ background: ink }} />
                   <span className="flex gap-1">
                     {t.chart.map((c) => (
                       <span key={c} className="inline-block w-2.5 h-2.5 rounded-full" style={{ background: c }} />

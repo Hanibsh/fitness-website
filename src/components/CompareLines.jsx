@@ -78,9 +78,9 @@ export default function CompareLines({ picked, chart, span = null, over = 'this 
   return (
     <>
       {!picked.length ? (
-        <p className="text-[13px] text-text-muted py-8 text-center border border-dashed border-border">Pick a line.</p>
+        <p className="rounded-box text-[13px] text-text-muted py-8 text-center border border-dashed border-border">Pick a line.</p>
       ) : !chart.lines.length ? (
-        <p className="text-[13px] text-text-muted py-8 text-center border border-dashed border-border">Nothing logged in {over}.</p>
+        <p className="rounded-box text-[13px] text-text-muted py-8 text-center border border-dashed border-border">Nothing logged in {over}.</p>
       ) : stacked ? (
         <Strips chart={chart} span={span} hovered={hover?.date ?? null} onHover={(date) => setHover(date == null ? null : { date, id: null })} />
       ) : (
@@ -281,7 +281,7 @@ function Bubble({ over, line, point, x, y }) {
   return (
     <div
       role="status"
-      className="absolute z-10 pointer-events-none w-max max-w-[210px] bg-white border border-border-hover shadow-lg px-3 py-2 text-[12px] leading-snug"
+      className="rounded-box absolute z-10 pointer-events-none w-max max-w-[210px] bg-white border border-border-hover shadow-lg px-3 py-2 text-[12px] leading-snug"
       style={{ left: `${x * 100}%`, top: y, transform: `translate(${-x * 100}%, ${below ? '14px' : 'calc(-100% - 14px)'})` }}
     >
       <p className="flex items-center gap-1.5 text-text-muted">

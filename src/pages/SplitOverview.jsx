@@ -41,7 +41,7 @@ function SplitVolumeDonut({ program, isWeekly }) {
       : week.map((x) => ({ ...x, value: Math.round(x.value * WEEKS_PER_MONTH) })).filter((x) => x.value > 0)
   const span = range === 'week' ? 'week' : 'month'
   return (
-    <div className="bg-white border border-border p-5 sm:p-6 mt-6">
+    <div className="rounded-card bg-white border border-border p-5 sm:p-6 mt-6">
       <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 mb-4">
         <p className="text-[11px] uppercase tracking-wider text-text-light">
           {isWeekly ? `Every ${span}` : hasRepeats(program) ? `Average ${span}` : `Average ${span} · ${program.days.length}-day rotation`}
@@ -146,21 +146,21 @@ export default function SplitOverview() {
 
       <motion.div initial={{ opacity: 0, y: 15 }} animate={{ opacity: 1, y: 0 }}>
         {/* Split header */}
-        <div className="bg-white border border-border p-5 sm:p-6 mb-6">
+        <div className="rounded-card bg-white border border-border p-5 sm:p-6 mb-6">
           <div className="flex items-center justify-between gap-3 mb-2">
             <label className="text-[11px] uppercase tracking-wider text-text-light">Split name</label>
             {!own ? (
               client && (
-                <span className="text-[10px] font-semibold uppercase tracking-wider text-text-muted border border-border px-1.5 py-0.5 truncate max-w-[50%]">
+                <span className="rounded-full text-[10px] font-semibold uppercase tracking-wider text-text-muted border border-border px-2 py-0.5 truncate max-w-[50%]">
                   For {client.name}{liveOnAccount ? ' · live' : ''}
                 </span>
               )
             ) : isActive ? (
-              <span className="text-[10px] font-semibold uppercase tracking-wider text-cream bg-text-primary px-1.5 py-0.5">Active split</span>
+              <span className="rounded-full text-[10px] font-semibold uppercase tracking-wider text-cream bg-text-primary px-2 py-0.5">Active split</span>
             ) : (
               <button
                 onClick={() => setActiveRoutine(program.id)}
-                className="text-[11px] font-medium text-text-muted hover:text-text-primary bg-white border border-border hover:border-border-hover px-2 py-1 cursor-pointer transition-colors"
+                className="rounded-full text-[11px] font-medium text-text-muted hover:text-text-primary bg-white border border-border hover:border-border-hover px-2 py-1 cursor-pointer transition-colors"
               >
                 Set as active
               </button>
@@ -172,15 +172,15 @@ export default function SplitOverview() {
             <input
               value={program.name}
               onChange={(e) => update((p) => setProgramName(p, e.target.value))}
-              className="w-full bg-cream border border-border px-3 py-2.5 text-text-primary text-[15px] font-heading font-medium outline-none focus:border-text-primary transition-colors"
+              className="rounded-xl w-full bg-cream border border-border px-3 py-2.5 text-text-primary text-[15px] font-heading font-medium outline-none focus:border-text-primary transition-colors"
             />
           )}
           {locked && (
-            <div className="flex items-center justify-between gap-3 flex-wrap bg-cream border border-border px-3 py-2.5 mt-3">
+            <div className="rounded-box flex items-center justify-between gap-3 flex-wrap bg-cream border border-border px-3 py-2.5 mt-3">
               <p className="text-[12px] text-text-secondary">From Leon. He keeps it up to date.</p>
               <button
                 onClick={makeOwnCopy}
-                className="inline-flex items-center gap-1.5 text-[12px] font-medium text-text-muted hover:text-text-primary bg-white border border-border hover:border-border-hover px-3 py-1.5 cursor-pointer transition-colors"
+                className="rounded-full inline-flex items-center gap-1.5 text-[12px] font-medium text-text-muted hover:text-text-primary bg-white border border-border hover:border-border-hover px-3 py-1.5 cursor-pointer transition-colors"
               >
                 <Copy className="w-3.5 h-3.5" /> Make my own copy
               </button>
@@ -194,7 +194,7 @@ export default function SplitOverview() {
           {trainingDays > 0 && (
             <button
               onClick={() => setExporting(true)}
-              className="inline-flex items-center gap-1.5 text-[12px] font-medium text-text-muted hover:text-text-primary bg-white border border-border hover:border-border-hover px-3 py-1.5 mt-4 cursor-pointer transition-colors"
+              className="rounded-full inline-flex items-center gap-1.5 text-[12px] font-medium text-text-muted hover:text-text-primary bg-white border border-border hover:border-border-hover px-3 py-1.5 mt-4 cursor-pointer transition-colors"
             >
               <FileOutput className="w-3.5 h-3.5" /> Export as text or Excel
             </button>
@@ -242,7 +242,7 @@ export default function SplitOverview() {
                       <Link to={dayHref} className="flex-1 min-w-0 flex items-center gap-2 no-underline group">
                         {day.kind === 'rest' ? <Moon className="w-4 h-4 text-text-light shrink-0" /> : <Dumbbell className="w-4 h-4 text-text-primary shrink-0" />}
                         {isWeekly && (
-                          <span className="shrink-0 text-[9px] font-medium uppercase tracking-wider text-text-muted border border-border bg-white px-1.5 py-0.5">
+                          <span className="rounded-full shrink-0 text-[9px] font-medium uppercase tracking-wider text-text-muted border border-border bg-white px-2 py-0.5">
                             {WEEKDAY_NAMES[dayIndex]}
                           </span>
                         )}
@@ -252,10 +252,10 @@ export default function SplitOverview() {
                       </Link>
                       {isWeekly ? (
                         dayIndex === todayWeekdayIndex && (
-                          <span className="shrink-0 text-[9px] font-semibold uppercase tracking-wider text-cream bg-text-primary px-1.5 py-0.5">Today</span>
+                          <span className="rounded-full shrink-0 text-[9px] font-semibold uppercase tracking-wider text-cream bg-text-primary px-2 py-0.5">Today</span>
                         )
                       ) : dayIndex === upNextIndex ? (
-                        <span className="shrink-0 text-[9px] font-semibold uppercase tracking-wider text-cream bg-text-primary px-1.5 py-0.5">Up next</span>
+                        <span className="rounded-full shrink-0 text-[9px] font-semibold uppercase tracking-wider text-cream bg-text-primary px-2 py-0.5">Up next</span>
                       ) : !own ? null : (
                         <button
                           onClick={() => update((p) => setPointerToDay(p, day.id))}
@@ -289,10 +289,10 @@ export default function SplitOverview() {
         {!locked && (
           <>
             <div className="flex flex-wrap gap-3 mt-5">
-              <button onClick={() => addDay('train')} className="inline-flex items-center gap-1.5 text-[13px] font-medium text-cream bg-text-primary px-4 py-2.5 border-none cursor-pointer hover:bg-accent-hover transition-colors">
+              <button onClick={() => addDay('train')} className="rounded-full inline-flex items-center gap-1.5 text-[13px] font-medium text-cream bg-text-primary px-4 py-2.5 border-none cursor-pointer hover:bg-accent-hover transition-colors">
                 <Plus className="w-4 h-4" /> Training day
               </button>
-              <button onClick={() => addDay('rest')} className="inline-flex items-center gap-1.5 text-[13px] font-medium text-text-muted hover:text-text-primary bg-white border border-border hover:border-border-hover px-4 py-2.5 cursor-pointer transition-colors">
+              <button onClick={() => addDay('rest')} className="rounded-full inline-flex items-center gap-1.5 text-[13px] font-medium text-text-muted hover:text-text-primary bg-white border border-border hover:border-border-hover px-4 py-2.5 cursor-pointer transition-colors">
                 <Plus className="w-4 h-4" /> Rest day
               </button>
             </div>

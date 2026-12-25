@@ -64,11 +64,11 @@ export default function FriendInvite({ openInvites, onChange }) {
   const canShare = typeof navigator !== 'undefined' && typeof navigator.share === 'function'
   const share = () => navigator.share({ title: 'Leon', text: 'Add me on Leon:', url }).catch(() => {})
 
-  const btn = 'shrink-0 inline-flex items-center gap-1.5 text-[13px] font-medium text-text-muted hover:text-text-primary bg-white border border-border hover:border-border-hover px-3 py-2 cursor-pointer transition-colors'
+  const btn = 'rounded-full shrink-0 inline-flex items-center gap-1.5 text-[13px] font-medium text-text-muted hover:text-text-primary bg-white border border-border hover:border-border-hover px-3 py-2 cursor-pointer transition-colors'
   const quiet = 'text-[12px] text-text-muted hover:text-text-primary bg-transparent border-none cursor-pointer p-0 transition-colors disabled:opacity-50'
 
   return (
-    <section className="bg-white border border-border p-5">
+    <section className="rounded-card bg-white border border-border p-5">
       <h2 className="text-[14px] font-medium text-text-primary mb-1">Add a friend</h2>
       <p className="text-[13px] text-text-muted mb-4">Send them a link. It works once, for 7 days, and you confirm them here.</p>
 
@@ -80,7 +80,7 @@ export default function FriendInvite({ openInvites, onChange }) {
               value={url}
               onFocus={(e) => e.target.select()}
               aria-label="Friend link"
-              className="flex-1 min-w-0 bg-cream border border-border px-3 py-2 text-text-primary text-[12px] outline-none"
+              className="rounded-box flex-1 min-w-0 bg-cream border border-border px-3 py-2 text-text-primary text-[12px] outline-none"
             />
             <button type="button" onClick={copy} className={btn} aria-label="Copy link">
               {copied ? <Check className="w-4 h-4" /> : <Copy className="w-4 h-4" />}
@@ -100,8 +100,8 @@ export default function FriendInvite({ openInvites, onChange }) {
           {showQr && (
             <div className="mt-4 flex justify-center">
               {qr
-                ? <img src={qr} alt="QR code for your friend link" width={224} height={224} className="block border border-border" style={{ background: '#ffffff' }} />
-                : <div className="w-56 h-56 border border-border" aria-hidden="true" />}
+                ? <img src={qr} alt="QR code for your friend link" width={224} height={224} className="block rounded-box border border-border" style={{ background: '#ffffff' }} />
+                : <div className="w-56 h-56 rounded-box border border-border" aria-hidden="true" />}
             </div>
           )}
         </>
@@ -110,7 +110,7 @@ export default function FriendInvite({ openInvites, onChange }) {
           type="button"
           onClick={make}
           disabled={busy}
-          className="inline-flex items-center gap-2 bg-text-primary text-cream text-[14px] font-medium px-5 py-3 border-none cursor-pointer hover:bg-accent-hover transition-colors disabled:opacity-50"
+          className="rounded-full inline-flex items-center gap-2 bg-text-primary text-cream text-[14px] font-medium px-5 py-3 border-none cursor-pointer hover:bg-accent-hover transition-colors disabled:opacity-50"
         >
           <UserPlus className="w-4 h-4" /> Make a link
         </button>

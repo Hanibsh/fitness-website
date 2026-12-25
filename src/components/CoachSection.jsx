@@ -37,7 +37,7 @@ export default function CoachSection({ coach, onStop, sectionProps }) {
       </ul>
       <button
         onClick={() => setConfirm(true)}
-        className="inline-flex items-center gap-1.5 text-[13px] font-medium text-text-muted hover:text-red-600 bg-white border border-border hover:border-border-hover px-4 py-2.5 cursor-pointer transition-colors"
+        className="rounded-full inline-flex items-center gap-1.5 text-[13px] font-medium text-text-muted hover:text-red-600 bg-white border border-border hover:border-border-hover px-4 py-2.5 cursor-pointer transition-colors"
       >
         <Link2Off className="w-4 h-4" /> Stop sharing
       </button>

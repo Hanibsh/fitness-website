@@ -58,7 +58,7 @@ export default function PatternPicker({ planned, program, dayId, sessions = [], 
   }
 
   return (
-    <div className="border border-border bg-white mb-2">
+    <div className="rounded-box overflow-hidden border border-border bg-white mb-2">
       <div className="px-3 py-2.5 border-b border-border">
         <p className="flex items-center gap-1.5 text-[11px] uppercase tracking-wider text-text-primary">
           <Route className="w-3.5 h-3.5 shrink-0" />

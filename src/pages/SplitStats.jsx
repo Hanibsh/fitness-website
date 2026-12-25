@@ -113,7 +113,7 @@ export default function SplitStats() {
                 <button
                   type="button"
                   onClick={() => setAllLifts((v) => !v)}
-                  className="mt-3 min-h-[44px] text-[13px] text-text-primary bg-white border border-border hover:border-border-hover px-4 cursor-pointer transition-colors"
+                  className="rounded-full mt-3 min-h-[44px] text-[13px] text-text-primary bg-white border border-border hover:border-border-hover px-4 cursor-pointer transition-colors"
                 >
                   {allLifts ? 'Show less' : `Show all ${stats.lifts.length}`}
                 </button>
@@ -134,7 +134,7 @@ export default function SplitStats() {
                     <p className="text-[13px] text-text-primary break-words min-w-0">{m.muscle}</p>
                     <p className="text-[13px] text-text-primary shrink-0">{m.perWeek}</p>
                   </div>
-                  <div className="h-1.5 bg-cream-dark mt-1">
+                  <div className="h-1.5 rounded-full overflow-hidden bg-cream-dark mt-1">
                     <div className="h-full bg-text-primary" style={{ width: `${(m.perWeek / maxSets) * 100}%` }} />
                   </div>
                 </li>

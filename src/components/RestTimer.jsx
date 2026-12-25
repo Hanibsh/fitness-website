@@ -148,7 +148,7 @@ export default function RestTimer({
             exit={{ opacity: 0, scale: 0.94, y: 8 }}
             transition={{ duration: 0.14 }}
             style={{ transformOrigin: 'bottom left' }}
-            className="fixed bottom-[max(1rem,env(safe-area-inset-bottom))] left-[max(1rem,env(safe-area-inset-left))] z-[80] w-60 max-w-[calc(100vw-2rem)] bg-white border border-border shadow-xl outline-none"
+            className="fixed bottom-[max(1rem,env(safe-area-inset-bottom))] left-[max(1rem,env(safe-area-inset-left))] z-[80] w-60 max-w-[calc(100vw-2rem)] rounded-card overflow-hidden bg-white border border-border shadow-xl outline-none"
           >
             <div className="flex items-start justify-between gap-2 px-3 pt-2.5 pb-2">
               <div className="min-w-0 flex-1">
@@ -171,7 +171,7 @@ export default function RestTimer({
             <div className="px-3 pb-3">
               {targetLabel ? (
                 <>
-                  <div className="h-0.5 bg-border">
+                  <div className="h-0.5 rounded-full overflow-hidden bg-border">
                     <div
                       // Width only, never `transition-all`: this element is
                       // re-rendered once a second, and a colour transition

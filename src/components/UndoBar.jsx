@@ -13,7 +13,7 @@ export default function UndoBar({ label, onUndo, onClose }) {
   return createPortal(
     <div
       role="status"
-      className="fixed left-4 right-4 z-[90] mx-auto max-w-sm flex items-center bg-text-primary text-cream shadow-xl pl-4"
+      className="fixed left-4 right-4 z-[90] mx-auto max-w-sm flex items-center rounded-full bg-text-primary text-cream shadow-xl pl-5 pr-1"
       style={{ bottom: 'calc(8.5rem + env(safe-area-inset-bottom, 0px))' }}
     >
       <span className="flex-1 min-w-0 truncate text-[14px] py-3">{label}</span>

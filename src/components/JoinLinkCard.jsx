@@ -70,10 +70,10 @@ export default function JoinLinkCard({ user }) {
     setBusy(false)
   }
 
-  const btn = 'inline-flex items-center gap-1.5 text-[13px] font-medium text-text-muted hover:text-text-primary bg-white border border-border hover:border-border-hover px-3 py-2 cursor-pointer transition-colors disabled:opacity-40 disabled:cursor-not-allowed'
+  const btn = 'rounded-full inline-flex items-center gap-1.5 text-[13px] font-medium text-text-muted hover:text-text-primary bg-white border border-border hover:border-border-hover px-3 py-2 cursor-pointer transition-colors disabled:opacity-40 disabled:cursor-not-allowed'
 
   return (
-    <section className="bg-white border border-border p-5 sm:p-6 mb-6">
+    <section className="rounded-card bg-white border border-border p-5 sm:p-6 mb-6">
       <h2 className="text-[11px] uppercase tracking-wider text-text-light mb-1">Your invite link</h2>
       <p className="text-[13px] text-text-muted mb-3">Anyone who accepts joins your list.</p>
 
@@ -85,7 +85,7 @@ export default function JoinLinkCard({ user }) {
               value={url}
               onFocus={(e) => e.target.select()}
               aria-label="Invite link"
-              className="flex-1 min-w-0 bg-cream border border-border px-3 py-2 text-text-primary text-[12px] outline-none"
+              className="rounded-box flex-1 min-w-0 bg-cream border border-border px-3 py-2 text-text-primary text-[12px] outline-none"
             />
             <button onClick={copy} className={`shrink-0 ${btn}`} aria-label="Copy link">
               {copied ? <Check className="w-4 h-4" /> : <Copy className="w-4 h-4" />}
@@ -106,9 +106,9 @@ export default function JoinLinkCard({ user }) {
           {showQr && (
             <div className="mt-4 flex flex-col items-center gap-3">
               {qr ? (
-                <img src={qr} alt="QR code for your invite link" width={224} height={224} className="block border border-border" style={{ background: '#ffffff' }} />
+                <img src={qr} alt="QR code for your invite link" width={224} height={224} className="block rounded-box border border-border" style={{ background: '#ffffff' }} />
               ) : (
-                <div className="w-56 h-56 border border-border" aria-hidden="true" />
+                <div className="w-56 h-56 rounded-box border border-border" aria-hidden="true" />
               )}
               {qr && (
                 <a href={qr} download="leon-invite-qr.png" className={`${btn} no-underline`}>

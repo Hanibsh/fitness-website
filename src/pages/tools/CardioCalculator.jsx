@@ -250,7 +250,7 @@ export default function CardioCalculator() {
   const maxOther = Math.max(...others.map(o => o.value), 1)
 
   const fieldLabel = 'text-[11px] text-text-muted uppercase tracking-wider block mb-2'
-  const fieldInput = 'w-full bg-cream border border-border px-4 py-3 text-text-primary text-[13px] outline-none focus:border-text-primary transition-colors'
+  const fieldInput = 'rounded-xl w-full bg-cream border border-border px-4 py-3 text-text-primary text-[13px] outline-none focus:border-text-primary transition-colors'
   const hint = 'text-[11px] text-text-light mt-2 leading-relaxed'
 
   const effortLevels = activity.kind === 'stroke' ? strokeById(activity, stroke).levels : activity.levels
@@ -264,7 +264,7 @@ export default function CardioCalculator() {
           <h1 className="font-heading text-4xl font-medium text-text-primary mb-3">Cardio calculator</h1>
           <p className="text-text-muted text-[15px] mb-10">How long a walk, run, ride or swim takes to burn the calories you're after — or what a session you've done actually burned.</p>
 
-          <div className="bg-white border border-border p-5 sm:p-9 space-y-7">
+          <div className="rounded-card bg-white border border-border p-5 sm:p-9 space-y-7">
             <div className="flex gap-3 items-center">
               <UnitSwitch value={unit} onChange={pickUnit} metric="Metric (kg, km/h)" imperial="Imperial (lbs, mph)" />
               <UnitHelp />
@@ -297,7 +297,7 @@ export default function CardioCalculator() {
               <p className={fieldLabel}>Activity</p>
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
                 {CARDIO_ACTIVITIES.map(a => (
-                  <button key={a.id} type="button" aria-pressed={activityId === a.id} onClick={() => pickActivity(a)} className={`px-2 py-3 text-[13px] font-medium border cursor-pointer transition-colors ${activityId === a.id ? 'bg-text-primary text-cream border-text-primary' : 'bg-white text-text-muted border-border hover:border-border-hover'}`}>{a.label}</button>
+                  <button key={a.id} type="button" aria-pressed={activityId === a.id} onClick={() => pickActivity(a)} className={`rounded-full px-2 py-3 text-[13px] font-medium border cursor-pointer transition-colors ${activityId === a.id ? 'bg-text-primary text-cream border-text-primary' : 'bg-white text-text-muted border-border hover:border-border-hover'}`}>{a.label}</button>
                 ))}
               </div>
             </div>
@@ -408,7 +408,7 @@ export default function CardioCalculator() {
                       <p className={fieldLabel}>Stroke</p>
                       <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
                         {activity.strokes.map(s => (
-                          <button key={s.id} type="button" aria-pressed={stroke === s.id} onClick={() => pickStroke(s.id)} className={`px-2 py-2.5 text-[13px] font-medium border cursor-pointer transition-colors ${stroke === s.id ? 'bg-text-primary text-cream border-text-primary' : 'bg-white text-text-muted border-border hover:border-border-hover'}`}>{s.label}</button>
+                          <button key={s.id} type="button" aria-pressed={stroke === s.id} onClick={() => pickStroke(s.id)} className={`rounded-full px-2 py-2.5 text-[13px] font-medium border cursor-pointer transition-colors ${stroke === s.id ? 'bg-text-primary text-cream border-text-primary' : 'bg-white text-text-muted border-border hover:border-border-hover'}`}>{s.label}</button>
                         ))}
                       </div>
                     </div>
@@ -432,27 +432,27 @@ export default function CardioCalculator() {
 
           {!error && (
             <>
-              <motion.div initial={{ opacity: 0, y: 15 }} animate={{ opacity: 1, y: 0 }} className="mt-10 bg-white border border-border p-5 sm:p-9">
+              <motion.div initial={{ opacity: 0, y: 15 }} animate={{ opacity: 1, y: 0 }} className="rounded-card mt-10 bg-white border border-border p-5 sm:p-9">
                 <h2 className="font-heading text-xl font-medium text-text-primary mb-6">Your result</h2>
-                <div className="bg-text-primary p-5 text-center mb-4">
+                <div className="rounded-box bg-text-primary p-5 text-center mb-4">
                   <p className="text-[11px] uppercase tracking-wider mb-1.5 text-cream-70">{mode === 'burn' ? `To burn ${Math.round(burned)} cal` : `In ${formatDuration(minutes)}`}</p>
                   <p className="text-4xl font-medium text-cream">{mode === 'burn' ? timeShown.value : Math.round(burned)}</p>
                   <p className="text-[11px] text-cream-50">{mode === 'burn' ? (timeShown.unit === 'hr' ? 'hr:min' : 'minutes') : 'extra calories burned'}</p>
                 </div>
                 <div className={`grid gap-2 sm:gap-4 ${distanceKm != null ? 'grid-cols-3' : 'grid-cols-1'}`}>
-                  <div className="bg-cream border border-border px-2 py-4 sm:p-4 text-center">
+                  <div className="rounded-box bg-cream border border-border px-2 py-4 sm:p-4 text-center">
                     <p className="text-[10px] sm:text-[11px] uppercase sm:tracking-wider text-text-muted mb-1">Burn rate</p>
                     <p className="text-xl font-medium text-text-primary">{round1(perMin)}</p>
                     <p className="text-[10px] text-text-light">cal/min</p>
                   </div>
                   {distanceKm != null && (
                     <>
-                      <div className="bg-cream border border-border px-2 py-4 sm:p-4 text-center">
+                      <div className="rounded-box bg-cream border border-border px-2 py-4 sm:p-4 text-center">
                         <p className="text-[10px] sm:text-[11px] uppercase sm:tracking-wider text-text-muted mb-1">Distance</p>
                         <p className="text-xl font-medium text-text-primary">{round1(unit === 'imperial' ? kmhToMph(distanceKm) : distanceKm)}</p>
                         <p className="text-[10px] text-text-light">{unit === 'imperial' ? 'miles' : 'km'}</p>
                       </div>
-                      <div className="bg-cream border border-border px-2 py-4 sm:p-4 text-center">
+                      <div className="rounded-box bg-cream border border-border px-2 py-4 sm:p-4 text-center">
                         <p className="text-[10px] sm:text-[11px] uppercase sm:tracking-wider text-text-muted mb-1">Speed</p>
                         <p className="text-xl font-medium text-text-primary">{round1(kmhToMs(speedKmh))}</p>
                         <p className="text-[10px] text-text-light">m/s</p>
@@ -463,7 +463,7 @@ export default function CardioCalculator() {
                 <p className="text-[12px] text-text-light mt-4 leading-relaxed">These are extra calories, on top of what you'd burn sitting still — the number to add to your day. Machine and watch displays usually show the bigger, total number.</p>
               </motion.div>
 
-              <motion.div initial={{ opacity: 0, y: 15 }} animate={{ opacity: 1, y: 0 }} className="mt-10 bg-white border border-border p-5 sm:p-9">
+              <motion.div initial={{ opacity: 0, y: 15 }} animate={{ opacity: 1, y: 0 }} className="rounded-card mt-10 bg-white border border-border p-5 sm:p-9">
                 <h2 className="font-heading text-xl font-medium text-text-primary mb-2">{mode === 'burn' ? 'Same burn, other ways' : 'The same time, other ways'}</h2>
                 <p className="text-text-muted text-[13px] mb-6">{mode === 'burn' ? `Time to burn ${Math.round(burned)} cal` : `Calories burned in ${formatDuration(mins)}`} at an easy, typical setting for each.</p>
                 <div className="space-y-4">
@@ -473,7 +473,7 @@ export default function CardioCalculator() {
                         <span className="text-text-primary">{a.label} <span className="text-text-light text-[11px]">· {typicalLabel(a, unit)}</span></span>
                         <span className="text-text-muted shrink-0">{mode === 'burn' ? formatDuration(value) : `${value} cal`}</span>
                       </div>
-                      <div className="w-full h-2 bg-cream border border-border overflow-hidden">
+                      <div className="rounded-full w-full h-2 bg-cream border border-border overflow-hidden">
                         <div className={`h-full ${a.id === activityId ? 'bg-series-2' : 'bg-series-1'}`} style={{ width: `${(value / maxOther) * 100}%` }} />
                       </div>
                     </div>
@@ -483,7 +483,7 @@ export default function CardioCalculator() {
             </>
           )}
 
-          <motion.div initial={{ opacity: 0, y: 15 }} animate={{ opacity: 1, y: 0 }} className="mt-10 bg-white border border-border p-5 sm:p-9">
+          <motion.div initial={{ opacity: 0, y: 15 }} animate={{ opacity: 1, y: 0 }} className="rounded-card mt-10 bg-white border border-border p-5 sm:p-9">
             <h2 className="font-heading text-xl font-medium text-text-primary mb-6">How this calculator works</h2>
             <div className="space-y-6">
               <div>

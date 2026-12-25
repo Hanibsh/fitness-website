@@ -46,7 +46,7 @@ export default function CoachInbox() {
         <h1 className="font-heading text-4xl font-medium text-text-primary mb-8">Messages</h1>
 
         {chats.length === 0 ? (
-          <div className="bg-white border border-border p-7 text-center">
+          <div className="rounded-card bg-white border border-border p-7 text-center">
             <MessagesSquare className="w-5 h-5 text-text-light mx-auto mb-3" />
             <p className="text-[13px] text-text-muted">
               No linked clients yet. Share your join link on{' '}
@@ -56,7 +56,7 @@ export default function CoachInbox() {
         ) : latest == null ? (
           <p className="text-[13px] text-text-muted">Loading…</p>
         ) : (
-          <div className="bg-white border border-border divide-y divide-border">
+          <div className="rounded-box overflow-hidden bg-white border border-border divide-y divide-border">
             {rows.map(({ client, userId }) => {
               const last = latest[userId]
               const count = unread[userId] || 0

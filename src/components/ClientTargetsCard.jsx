@@ -49,7 +49,7 @@ export default function ClientTargetsCard({ clientName, clientUserId, unit = 'kg
   }
 
   const labelCls = 'text-[11px] text-text-muted uppercase tracking-wider block mb-2'
-  const inputCls = 'w-full bg-cream border border-border px-3 py-2.5 text-text-primary text-[13px] outline-none focus:border-text-primary transition-colors'
+  const inputCls = 'rounded-xl w-full bg-cream border border-border px-3 py-2.5 text-text-primary text-[13px] outline-none focus:border-text-primary transition-colors'
   const field = (key, label, decimal = false) => (
     <div>
       <label className={labelCls} htmlFor={`target-${key}`}>{label}</label>
@@ -58,7 +58,7 @@ export default function ClientTargetsCard({ clientName, clientUserId, unit = 'kg
   )
 
   return (
-    <section className="bg-white border border-border p-5 sm:p-7">
+    <section className="rounded-card bg-white border border-border p-5 sm:p-7">
       <h2 className="font-heading text-xl font-medium text-text-primary mb-1">For {name}</h2>
       <p className="text-[12px] text-text-light mb-6">Shows on their dashboard.</p>
 
@@ -80,7 +80,7 @@ export default function ClientTargetsCard({ clientName, clientUserId, unit = 'kg
             <button
               onClick={save}
               disabled={saving}
-              className="inline-flex items-center gap-1.5 bg-text-primary text-cream font-medium px-4 py-2.5 border-none cursor-pointer text-[13px] hover:bg-accent-hover transition-colors disabled:opacity-50"
+              className="rounded-full inline-flex items-center gap-1.5 bg-text-primary text-cream font-medium px-4 py-2.5 border-none cursor-pointer text-[13px] hover:bg-accent-hover transition-colors disabled:opacity-50"
             >
               {saved && <Check className="w-4 h-4" />}
               {saving ? 'Saving…' : saved ? 'Saved' : 'Save targets'}

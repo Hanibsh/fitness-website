@@ -38,8 +38,8 @@ export default function Friends() {
   const requests = friends.filter((f) => f.status === 'confirm')
   const active = friends.filter((f) => f.status === 'active')
   const waiting = friends.filter((f) => f.status === 'waiting')
-  const primary = 'bg-text-primary text-cream text-[13px] font-medium px-4 py-2.5 border border-text-primary cursor-pointer hover:bg-accent-hover transition-colors disabled:opacity-50'
-  const secondary = 'bg-white text-text-muted hover:text-text-primary text-[13px] px-4 py-2.5 border border-border hover:border-border-hover cursor-pointer transition-colors disabled:opacity-50'
+  const primary = 'rounded-full bg-text-primary text-cream text-[13px] font-medium px-4 py-2.5 border border-text-primary cursor-pointer hover:bg-accent-hover transition-colors disabled:opacity-50'
+  const secondary = 'rounded-full bg-white text-text-muted hover:text-text-primary text-[13px] px-4 py-2.5 border border-border hover:border-border-hover cursor-pointer transition-colors disabled:opacity-50'
   const quiet = 'shrink-0 text-[12px] text-text-muted hover:text-text-primary bg-transparent border-none cursor-pointer py-2 px-0 transition-colors disabled:opacity-50'
 
   let body
@@ -61,7 +61,7 @@ export default function Friends() {
         {problem && <p className="text-[13px] text-red-600">{problem}</p>}
 
         {requests.map((f) => (
-          <section key={f.id} data-slide-item={f.id} className="bg-white border border-text-primary p-5">
+          <section key={f.id} data-slide-item={f.id} className="rounded-card bg-white border border-text-primary p-5">
             <h2 className="text-[15px] font-medium text-text-primary mb-1 break-words">{friendName(f)} wants to connect</h2>
             <p className="text-[13px] text-text-muted mb-4">Only confirm if you gave them your link. Nothing is shared until you switch it on.</p>
             <div className="flex gap-3">
@@ -74,7 +74,7 @@ export default function Friends() {
         ))}
 
         {active.length + waiting.length > 0 && (
-          <div className="bg-white border border-border divide-y divide-border">
+          <div className="rounded-box overflow-hidden bg-white border border-border divide-y divide-border">
             {active.map((f) => (
               <div key={f.id} data-slide-item={f.id} className="flex items-stretch">
                 <Link to={`/friends/${f.id}`} className="group flex-1 min-w-0 flex items-center gap-2 pl-4 py-3.5 no-underline">
@@ -114,7 +114,7 @@ export default function Friends() {
         {/* Keyed: someone new means the link on screen is used up. */}
         {nickname?.trim()
           ? <FriendInvite key={friends.length} openInvites={openInvites} onChange={reload} />
-          : <section className="bg-white border border-border p-5"><NameField /></section>}
+          : <section className="rounded-card bg-white border border-border p-5"><NameField /></section>}
 
         {past.length > 0 && (
           <section>

@@ -52,7 +52,7 @@ export default function SetMenu({ label, ariaLabel, items, className = '', butto
             ref={menuRef}
             role="menu"
             aria-label={ariaLabel}
-            className="absolute left-0 top-full z-30 mt-1 w-52 max-w-[calc(100vw-3rem)] bg-white border border-border shadow-lg py-1"
+            className="rounded-box absolute left-0 top-full z-30 mt-1 w-52 max-w-[calc(100vw-3rem)] bg-white border border-border shadow-lg py-1.5"
           >
             {items.map((it, i) =>
               it.divider ? (

@@ -27,7 +27,7 @@ export default function SessionNamePicker({ value, onChange }) {
 
   return (
     <div ref={boxRef} className="relative">
-      <div className="flex items-center gap-2 bg-cream border border-border px-3 focus-within:border-text-primary transition-colors">
+      <div className="rounded-xl flex items-center gap-2 bg-cream border border-border px-3 focus-within:border-text-primary transition-colors">
         <Tag className="w-4 h-4 text-text-light shrink-0" />
         <input
           value={value}
@@ -40,7 +40,7 @@ export default function SessionNamePicker({ value, onChange }) {
       </div>
 
       {open && matches.length > 0 && (
-        <div className="absolute z-30 left-0 right-0 mt-1 bg-white border border-border max-h-56 overflow-y-auto shadow-lg">
+        <div className="absolute z-30 left-0 right-0 mt-1 rounded-box bg-white border border-border max-h-56 overflow-y-auto shadow-lg">
           {matches.map((t) => (
             <button
               key={t}

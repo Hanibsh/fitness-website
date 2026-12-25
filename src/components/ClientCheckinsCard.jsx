@@ -17,7 +17,7 @@ export default function ClientCheckinsCard({ clientName, clientUserId, weekly = 
   const shown = all ? checkins : checkins.slice(0, SHOWN)
 
   return (
-    <section className="bg-white border border-border p-5 sm:p-7">
+    <section className="rounded-card bg-white border border-border p-5 sm:p-7">
       <h2 className="font-heading text-xl font-medium text-text-primary mb-1 flex items-center gap-2">
         <ClipboardCheck className="w-4 h-4" /> Check-ins
       </h2>
@@ -30,7 +30,7 @@ export default function ClientCheckinsCard({ clientName, clientUserId, weekly = 
               <p className="text-[13px] font-medium text-text-primary mb-2">{weekLabel(c.week_start)}</p>
               <div className="grid grid-cols-3 sm:grid-cols-6 gap-1.5 mb-2">
                 {CHECKIN_QUESTIONS.map((q) => (
-                  <div key={q.key} className="bg-cream border border-border px-2 py-1.5 text-center">
+                  <div key={q.key} className="rounded-box bg-cream border border-border px-2 py-1.5 text-center">
                     <p className="text-[9px] uppercase tracking-wider text-text-light truncate">{q.label}</p>
                     <p className="text-[15px] font-medium text-text-primary">{c.answers?.[q.key] ?? '—'}</p>
                   </div>

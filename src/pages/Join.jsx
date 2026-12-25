@@ -56,8 +56,8 @@ export default function Join() {
   }
 
   const coach = info?.coach_name || 'Leon'
-  const primary = 'inline-flex items-center justify-center gap-2 bg-text-primary text-cream font-medium px-7 py-3 border-none cursor-pointer text-[14px] hover:bg-accent-hover transition-colors disabled:opacity-50 no-underline'
-  const secondary = 'inline-flex items-center justify-center px-5 py-3 text-text-muted hover:text-text-primary bg-white border border-border hover:border-border-hover cursor-pointer text-[13px] transition-colors'
+  const primary = 'rounded-full inline-flex items-center justify-center gap-2 bg-text-primary text-cream font-medium px-7 py-3 border-none cursor-pointer text-[14px] hover:bg-accent-hover transition-colors disabled:opacity-50 no-underline'
+  const secondary = 'rounded-full inline-flex items-center justify-center px-5 py-3 text-text-muted hover:text-text-primary bg-white border border-border hover:border-border-hover cursor-pointer text-[13px] transition-colors'
 
   let body
   if (!info) {
@@ -111,7 +111,7 @@ export default function Join() {
       <>
         <p className="text-[11px] uppercase tracking-wider text-text-light mb-3">1:1 coaching</p>
         <h1 className="font-heading text-3xl sm:text-4xl font-medium text-text-primary mb-6">{coach} wants to coach you</h1>
-        <div className="bg-white border border-border p-5 sm:p-6 mb-6">
+        <div className="rounded-card bg-white border border-border p-5 sm:p-6 mb-6">
           <p className="text-[13px] font-medium text-text-primary mb-3">{coach} will see:</p>
           <ul className="space-y-2 m-0 p-0 list-none">
             {COACH_SEES.map((line) => (

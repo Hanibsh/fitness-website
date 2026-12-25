@@ -22,7 +22,7 @@ export default function StartSplitChoices({ onBuild, onImport, onManual, onHisto
       <button
         type="button"
         onClick={onBuild}
-        className="flex items-center gap-4 text-left p-6 sm:p-7 bg-text-primary border border-text-primary cursor-pointer hover:bg-accent-hover transition-colors"
+        className="rounded-card flex items-center gap-4 text-left p-6 sm:p-7 bg-text-primary border border-text-primary cursor-pointer hover:bg-accent-hover transition-colors"
       >
         <span className="min-w-0 flex-1">
           <span className="block text-[10px] uppercase tracking-[2px] text-cream-70 mb-2">Recommended</span>
@@ -32,7 +32,7 @@ export default function StartSplitChoices({ onBuild, onImport, onManual, onHisto
         <ChevronRight className="w-5 h-5 shrink-0 text-cream" aria-hidden="true" />
       </button>
 
-      <div className="bg-white border border-border divide-y divide-border">
+      <div className="rounded-box overflow-hidden bg-white border border-border divide-y divide-border">
         {rows.map(({ key, title, text }) => (
           <button
             key={key}

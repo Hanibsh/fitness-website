@@ -53,7 +53,7 @@ function Composer({ onPost, splits, sessions, initialCard, nameGate }) {
   }
 
   return (
-    <div className="bg-white border border-border p-4">
+    <div className="rounded-card bg-white border border-border p-4">
       {nameGate || (
         <form onSubmit={submit}>
           <textarea
@@ -64,11 +64,11 @@ function Composer({ onPost, splits, sessions, initialCard, nameGate }) {
             rows={2}
             placeholder="Share a win…"
             aria-label="Write a post"
-            className="block w-full resize-none bg-white border border-border px-3 py-2 text-[16px] leading-snug text-text-primary outline-none focus:border-text-primary transition-colors"
+            className="rounded-xl block w-full resize-none bg-white border border-border px-3 py-2 text-[16px] leading-snug text-text-primary outline-none focus:border-text-primary transition-colors"
           />
           {card && (
             <div className="relative inline-block mt-3 max-w-full">
-              <p className="text-[13px] text-text-primary bg-cream border border-border pl-3 pr-8 py-2 break-words">{cardLabel(card)}</p>
+              <p className="rounded-box text-[13px] text-text-primary bg-cream border border-border pl-3 pr-8 py-2 break-words">{cardLabel(card)}</p>
               <button
                 type="button"
                 onClick={() => setCard(null)}
@@ -86,7 +86,7 @@ function Composer({ onPost, splits, sessions, initialCard, nameGate }) {
                 type="button"
                 onClick={() => setMenuOpen((o) => !o)}
                 aria-expanded={menuOpen}
-                className="inline-flex items-center gap-1.5 h-10 px-3 text-[13px] text-text-muted hover:text-text-primary bg-white border border-border hover:border-border-hover cursor-pointer transition-colors"
+                className="rounded-full inline-flex items-center gap-1.5 h-10 px-3 text-[13px] text-text-muted hover:text-text-primary bg-white border border-border hover:border-border-hover cursor-pointer transition-colors"
               >
                 <Plus className="w-4 h-4" /> Attach
               </button>
@@ -95,7 +95,7 @@ function Composer({ onPost, splits, sessions, initialCard, nameGate }) {
             <button
               type="submit"
               disabled={posting || (!text.trim() && !card)}
-              className="inline-flex items-center gap-2 h-10 px-5 bg-text-primary text-cream text-[13px] font-medium border-none cursor-pointer hover:bg-accent-hover transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
+              className="rounded-full inline-flex items-center gap-2 h-10 px-5 bg-text-primary text-cream text-[13px] font-medium border-none cursor-pointer hover:bg-accent-hover transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
             >
               {posting && <Loader2 className="w-4 h-4 animate-spin" />} Post
             </button>
@@ -249,7 +249,7 @@ export default function Community() {
             <p className="text-[14px] text-text-muted mb-6">A private space for Leon’s clients to share wins.</p>
             <Link
               to="/contact"
-              className="inline-flex items-center bg-text-primary text-cream text-[14px] font-medium px-5 py-3 no-underline hover:bg-accent-hover transition-colors"
+              className="rounded-full inline-flex items-center bg-text-primary text-cream text-[14px] font-medium px-5 py-3 no-underline hover:bg-accent-hover transition-colors"
             >
               Book an intro chat
             </Link>

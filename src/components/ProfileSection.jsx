@@ -8,7 +8,7 @@ import { ChevronDown } from 'lucide-react'
 export default function ProfileSection({ id, title, summary, open, onToggle, children }) {
   const bodyId = `${id}-body`
   return (
-    <section id={id} className="bg-white border border-border" style={{ scrollMarginTop: 'calc(5rem + env(safe-area-inset-top, 0px))' }}>
+    <section id={id} className="rounded-card bg-white border border-border" style={{ scrollMarginTop: 'calc(5rem + env(safe-area-inset-top, 0px))' }}>
       <h2>
         <button
           type="button"

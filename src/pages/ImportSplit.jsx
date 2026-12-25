@@ -51,7 +51,7 @@ export default function ImportSplit() {
             you choose which profile details to keep.
           </p>
 
-          <div className="bg-white border border-border p-5 sm:p-7">
+          <div className="rounded-card bg-white border border-border p-5 sm:p-7">
             {loading ? (
               <p className="text-[13px] text-text-muted">Loading…</p>
             ) : (

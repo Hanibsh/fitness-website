@@ -51,13 +51,13 @@ export default function ClientHeader({ client, edit, links, invite, unlink, unre
     navigator.share({ title: 'Train with Leon', text: 'Link your account so I can coach you:', url }).catch(() => {})
   }
 
-  const btn = 'inline-flex items-center gap-1.5 text-[13px] font-medium text-text-muted hover:text-text-primary bg-white border border-border hover:border-border-hover px-3 py-2 cursor-pointer transition-colors disabled:opacity-40 disabled:cursor-not-allowed'
-  const square = 'relative w-9 h-9 shrink-0 inline-flex items-center justify-center bg-white border border-border hover:border-border-hover text-text-muted hover:text-text-primary cursor-pointer no-underline transition-colors disabled:opacity-40 disabled:cursor-not-allowed'
+  const btn = 'rounded-full inline-flex items-center gap-1.5 text-[13px] font-medium text-text-muted hover:text-text-primary bg-white border border-border hover:border-border-hover px-3 py-2 cursor-pointer transition-colors disabled:opacity-40 disabled:cursor-not-allowed'
+  const square = 'rounded-full relative w-9 h-9 shrink-0 inline-flex items-center justify-center bg-white border border-border hover:border-border-hover text-text-muted hover:text-text-primary cursor-pointer no-underline transition-colors disabled:opacity-40 disabled:cursor-not-allowed'
   const labelCls = 'text-[11px] text-text-muted uppercase tracking-wider block mb-2'
-  const inputCls = 'w-full bg-cream border border-border px-3 py-2.5 text-text-primary text-[13px] outline-none focus:border-text-primary transition-colors'
+  const inputCls = 'rounded-xl w-full bg-cream border border-border px-3 py-2.5 text-text-primary text-[13px] outline-none focus:border-text-primary transition-colors'
 
   return (
-    <section className="bg-white border border-border p-5 sm:p-7">
+    <section className="rounded-card bg-white border border-border p-5 sm:p-7">
       <input
         value={client.name}
         maxLength={CLIENT_NAME_MAX}
@@ -103,7 +103,7 @@ export default function ClientHeader({ client, edit, links, invite, unlink, unre
           <button
             onClick={() => run(() => invite(client.id))}
             disabled={busy}
-            className="shrink-0 inline-flex items-center gap-1.5 bg-text-primary text-cream font-medium px-4 py-2.5 border-none cursor-pointer text-[13px] hover:bg-accent-hover transition-colors disabled:opacity-40"
+            className="rounded-full shrink-0 inline-flex items-center gap-1.5 bg-text-primary text-cream font-medium px-4 py-2.5 border-none cursor-pointer text-[13px] hover:bg-accent-hover transition-colors disabled:opacity-40"
           >
             <Link2 className="w-4 h-4" /> Link account
           </button>
@@ -118,7 +118,7 @@ export default function ClientHeader({ client, edit, links, invite, unlink, unre
               value={url}
               onFocus={(e) => e.target.select()}
               aria-label="Invite link"
-              className="flex-1 min-w-0 bg-cream border border-border px-3 py-2 text-text-primary text-[12px] outline-none"
+              className="rounded-box flex-1 min-w-0 bg-cream border border-border px-3 py-2 text-text-primary text-[12px] outline-none"
             />
             <button onClick={copy} className={`shrink-0 ${btn}`} aria-label="Copy link">
               {copied ? <Check className="w-4 h-4" /> : <Copy className="w-4 h-4" />}

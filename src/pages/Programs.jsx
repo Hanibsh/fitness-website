@@ -112,7 +112,7 @@ export default function Programs() {
             </p>
             <Link
               to="/contact"
-              className="inline-flex items-center justify-center gap-2 bg-text-primary text-cream font-medium px-7 py-2.5 no-underline hover:bg-accent-hover transition-colors text-[13px]"
+              className="rounded-full inline-flex items-center justify-center gap-2 bg-text-primary text-cream font-medium px-7 py-2.5 no-underline hover:bg-accent-hover transition-colors text-[13px]"
             >
               Book an intro chat
               <ArrowRight className="w-3.5 h-3.5" />

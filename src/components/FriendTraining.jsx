@@ -22,7 +22,7 @@ export default function FriendTraining({ friend, unit }) {
   const [picked, setPicked] = useStoredState('leon_friend_tab', null)
   if (!parts.length) {
     return friend.their_shares.length ? null : (
-      <p className="bg-white border border-border p-5 text-[13px] text-text-muted">{friendName(friend)} isn’t sharing anything with you yet.</p>
+      <p className="rounded-card bg-white border border-border p-5 text-[13px] text-text-muted">{friendName(friend)} isn’t sharing anything with you yet.</p>
     )
   }
   const { value, label, Part } = parts.find((p) => p.value === picked) || parts[0]
@@ -51,7 +51,7 @@ function useAsk(ask) {
 }
 
 function Note({ children }) {
-  return <p className="bg-white border border-border p-5 text-[13px] text-text-muted">{children}</p>
+  return <p className="rounded-card bg-white border border-border p-5 text-[13px] text-text-muted">{children}</p>
 }
 
 function waitingFor({ data, failed }) {
@@ -88,7 +88,7 @@ function Workouts({ friend, unit }) {
 
   return (
     <>
-      <div className="bg-white border border-border divide-y divide-border">
+      <div className="rounded-box overflow-hidden bg-white border border-border divide-y divide-border">
         {list.slice(0, shown).map((w) => {
           const rows = workoutRows(w, unit)
           const isOpen = opened === w.id
@@ -140,7 +140,7 @@ function Records({ friend, unit }) {
   if (wait) return wait
   if (!got.data.length) return <Note>No records yet.</Note>
   return (
-    <div className="bg-white border border-border divide-y divide-border">
+    <div className="rounded-box overflow-hidden bg-white border border-border divide-y divide-border">
       {got.data.map((r) => (
         <div key={`${r.name} ${r.one_side}`} className="flex items-center justify-between gap-4 px-4 py-3">
           <div className="min-w-0">
@@ -167,7 +167,7 @@ function Split({ friend }) {
   }
   const next = shownDay(split, split.days[s.next?.index])?.id
   return (
-    <div className="bg-white border border-border">
+    <div className="rounded-card bg-white border border-border">
       <p className="px-4 pt-4 pb-3 text-[14px] font-medium text-text-primary break-words">{s.name || 'Split'}</p>
       <div className="divide-y divide-border border-t border-border">
         {shownDays(split).map((d, i) => (

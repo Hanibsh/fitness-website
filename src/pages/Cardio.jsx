@@ -47,7 +47,7 @@ const RANGE_IDS = BAR_RANGES.map((r) => r.id)
 const METRIC_IDS = METRICS.map((m) => m.id)
 const SWITCH_ITEM = 'flex-1 py-1.5 text-[12px]'
 const arrowCls =
-  'w-8 h-8 inline-flex items-center justify-center bg-white border border-border hover:border-border-hover cursor-pointer transition-colors disabled:opacity-40 disabled:cursor-default disabled:hover:border-border'
+  'rounded-full w-8 h-8 inline-flex items-center justify-center bg-white border border-border hover:border-border-hover cursor-pointer transition-colors disabled:opacity-40 disabled:cursor-default disabled:hover:border-border'
 
 export default function Cardio() {
   const data = useWorkoutLog()
@@ -91,7 +91,7 @@ export default function Cardio() {
     <Link
       to="/log"
       state={hasPlannedWork(today.day) ? { startPlannedDay: today.day.id } : { logCardio: true }}
-      className="inline-flex items-center gap-1.5 bg-text-primary text-cream font-medium px-4 py-2 border border-text-primary no-underline text-[13px] hover:bg-accent-hover transition-colors"
+      className="rounded-full inline-flex items-center gap-1.5 bg-text-primary text-cream font-medium px-4 py-2 border border-text-primary no-underline text-[13px] hover:bg-accent-hover transition-colors"
     >
       <Activity className="w-3.5 h-3.5" /> Start cardio
     </Link>
@@ -120,7 +120,7 @@ export default function Cardio() {
           <Link
             to="/log"
             state={{ logCardio: true }}
-            className="inline-flex items-center gap-1.5 bg-text-primary text-cream font-medium px-4 py-2 no-underline text-[13px] hover:bg-accent-hover transition-colors"
+            className="rounded-full inline-flex items-center gap-1.5 bg-text-primary text-cream font-medium px-4 py-2 no-underline text-[13px] hover:bg-accent-hover transition-colors"
           >
             <Activity className="w-3.5 h-3.5" /> Log cardio
           </Link>
@@ -195,7 +195,7 @@ export default function Cardio() {
                       <p className="text-[13px] font-medium text-text-primary break-words min-w-0">{a.name}</p>
                       <p className="text-[13px] text-text-primary shrink-0">{a.share}%</p>
                     </div>
-                    <div className="h-1.5 bg-cream-dark mt-1.5 mb-1.5">
+                    <div className="h-1.5 rounded-full overflow-hidden bg-cream-dark mt-1.5 mb-1.5">
                       <div className="h-full bg-text-primary" style={{ width: `${a.share}%` }} />
                     </div>
                     <p className="text-[12px] text-text-muted">

@@ -108,7 +108,7 @@ function Key({ items }) {
     <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-1.5 mt-3">
       {items.map((i) => (
         <span key={i.label} className="inline-flex items-center gap-1.5 text-[11px] text-text-muted">
-          <span className="w-3 h-3 border border-border" style={{ background: i.fill }} />
+          <span className="w-3 h-3 rounded-[4px] border border-border" style={{ background: i.fill }} />
           {i.label}
         </span>
       ))}

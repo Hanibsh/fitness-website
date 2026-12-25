@@ -21,7 +21,7 @@ import {
 //
 // Compact on purpose: it sits inside a DayEditor row on a 320px phone.
 
-const inputCls = 'bg-cream border border-border px-1 py-1.5 text-center text-text-primary text-[13px] outline-none focus:border-text-primary transition-colors'
+const inputCls = 'rounded-xl bg-cream border border-border px-1 py-1.5 text-center text-text-primary text-[13px] outline-none focus:border-text-primary transition-colors'
 const tagCls = 'text-[10px] uppercase tracking-wider text-text-light'
 const round1 = (n) => Math.round(n * 10) / 10
 
@@ -38,7 +38,7 @@ function Chip({ active, onClick, children }) {
       type="button"
       aria-pressed={active}
       onClick={onClick}
-      className={`px-2 py-1 text-[11px] font-medium border cursor-pointer transition-colors leading-tight ${
+      className={`rounded-full px-2 py-1 text-[11px] font-medium border cursor-pointer transition-colors leading-tight ${
         active ? 'bg-text-primary text-cream border-text-primary' : 'bg-white text-text-muted border-border hover:border-border-hover'
       }`}
     >

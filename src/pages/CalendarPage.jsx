@@ -48,7 +48,7 @@ function fullDate(ts) {
 // with it. No tracking on the small label: it has ~52px to fit "SKIPPED" in.
 function MiniStat({ label, value, small = false }) {
   return (
-    <div className={`bg-cream border border-border text-center ${small ? 'px-1.5 py-2' : 'px-3 py-3'}`}>
+    <div className={`rounded-box bg-cream border border-border text-center ${small ? 'px-1.5 py-2' : 'px-3 py-3'}`}>
       <p className={`uppercase text-text-light mb-1 ${small ? 'text-[9px]' : 'text-[10px] tracking-wider'}`}>{label}</p>
       <p className={`font-medium text-text-primary break-words ${small ? 'text-[13px]' : 'text-[15px]'}`}>{value}</p>
     </div>
@@ -226,7 +226,7 @@ export default function CalendarPage() {
             a rotating split is ordinary. Reasons are only there if you wrote
             them down. */}
         {breakInfo && breakInfo.days >= 3 && (
-          <div className="mb-6 bg-amber-50 border border-amber-300 dark:bg-amber-500/10 dark:border-amber-500/30 px-4 py-3 flex items-center gap-2.5">
+          <div className="mb-6 rounded-box bg-amber-50 border border-amber-300 dark:bg-amber-500/10 dark:border-amber-500/30 px-4 py-3 flex items-center gap-2.5">
             <BatteryCharging className="w-4 h-4 text-amber-700 dark:text-amber-400 shrink-0" />
             <p className="text-[13px] text-amber-700 dark:text-amber-400">
               {breakInfo.days} days off{breakInfo.reasons.length ? ` (${breakInfo.reasons.map(reasonLabel).join(', ').toLowerCase()})` : ''} — ease back in when you're ready.
@@ -280,7 +280,7 @@ export default function CalendarPage() {
                         key={r.id}
                         onClick={() => setReasonDraft(reasonDraft === r.id ? null : r.id)}
                         aria-pressed={reasonDraft === r.id}
-                        className={`px-2.5 py-1 text-[11px] font-medium border cursor-pointer transition-colors ${
+                        className={`rounded-full px-2.5 py-1 text-[11px] font-medium border cursor-pointer transition-colors ${
                           reasonDraft === r.id
                             ? 'bg-text-primary text-cream border-text-primary'
                             : 'bg-white text-text-muted border-border hover:border-border-hover'
@@ -296,14 +296,14 @@ export default function CalendarPage() {
                       onChange={(e) => setNoteDraft(e.target.value)}
                       placeholder="Note (optional) — what happened, how you're feeling, anything worth remembering…"
                       rows={2}
-                      className="w-full bg-cream border border-border px-2.5 py-2 text-text-primary text-[12px] outline-none focus:border-text-primary transition-colors resize-none mb-2.5"
+                      className="rounded-xl w-full bg-cream border border-border px-2.5 py-2 text-text-primary text-[12px] outline-none focus:border-text-primary transition-colors resize-none mb-2.5"
                     />
                   )}
                   <div className="flex gap-1.5">
                     <button
                       onClick={saveAnnotation}
                       disabled={!reasonDraft || saving}
-                      className="text-[11px] font-medium text-cream bg-text-primary px-3 py-1.5 border-none cursor-pointer hover:bg-accent-hover transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
+                      className="rounded-full text-[11px] font-medium text-cream bg-text-primary px-3 py-1.5 border-none cursor-pointer hover:bg-accent-hover transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
                     >
                       Save
                     </button>

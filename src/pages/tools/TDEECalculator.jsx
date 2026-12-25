@@ -226,7 +226,7 @@ export default function TDEECalculator() {
   const targetCard = (id, title, sub) => {
     const on = selected?.id === id
     return (
-      <button key={id} type="button" aria-pressed={on} onClick={() => setTargetId(id)} className={`px-1.5 py-4 sm:p-4 text-center border cursor-pointer transition-colors ${on ? 'bg-text-primary border-text-primary' : 'bg-cream border-border hover:border-border-hover'}`}>
+      <button key={id} type="button" aria-pressed={on} onClick={() => setTargetId(id)} className={`rounded-box px-1.5 py-4 sm:p-4 text-center border cursor-pointer transition-colors ${on ? 'bg-text-primary border-text-primary' : 'bg-cream border-border hover:border-border-hover'}`}>
         <p className={`text-[10px] sm:text-[11px] uppercase sm:tracking-wider mb-2 ${on ? 'text-cream-70' : 'text-text-muted'}`}>{title}{sub && <><br /><span className={on ? 'text-cream-50' : 'text-text-light'}>{sub}</span></>}</p>
         <p className={`text-xl font-medium ${on ? 'text-cream' : 'text-text-primary'}`}>{targets[id].kcal}</p>
         <p className={`text-[10px] ${on ? 'text-cream-50' : 'text-text-light'}`}>cal/day</p>
@@ -275,7 +275,7 @@ export default function TDEECalculator() {
           <h1 className="font-heading text-4xl font-medium text-text-primary mb-3">TDEE calculator</h1>
           <p className="text-text-muted text-[15px] mb-10">Find out how many calories you burn per day, and how to adjust intake and split it into protein, fat and carbs to hit your goal.</p>
 
-          <div className="bg-white border border-border p-5 sm:p-9 space-y-7">
+          <div className="rounded-card bg-white border border-border p-5 sm:p-9 space-y-7">
             <div className="flex gap-3 items-center">
               <UnitSwitch value={unit} onChange={switchUnit} metric="Metric (kg/cm)" imperial="Imperial (lbs/in)" />
               <UnitHelp />
@@ -285,7 +285,7 @@ export default function TDEECalculator() {
 
             <div>
               <label className="text-[11px] text-text-muted uppercase tracking-wider block mb-3">Estimate your body fat %</label>
-              <img src={asset('images/bodyfat-chart.jpeg')} alt="Body fat percentage reference chart" className="w-full border border-border mb-5" />
+              <img src={asset('images/bodyfat-chart.jpeg')} alt="Body fat percentage reference chart" className="w-full rounded-box border border-border mb-5" />
               <BodyFatSlider sex={sex} value={bodyFat} onChange={(v) => { prefill.touch(); setBodyFat(v) }} />
             </div>
 
@@ -294,13 +294,13 @@ export default function TDEECalculator() {
                 <div key={label} className={label === 'Height' ? 'col-span-2 sm:col-span-1' : undefined}>
                   <label className="text-[11px] text-text-muted uppercase tracking-wider block mb-2">{label}{label !== 'Age' ? ` (${label === 'Weight' ? (unit === 'metric' ? 'kg' : 'lbs') : (unit === 'metric' ? 'cm' : 'ft / in')})` : ''}</label>
                   {label === 'Height' ? (
-                    <HeightField imperial={unit === 'imperial'} value={val} onValueChange={set} className="w-full bg-cream border border-border px-4 py-3 text-text-primary text-[13px] outline-none focus:border-text-primary transition-colors" />
+                    <HeightField imperial={unit === 'imperial'} value={val} onValueChange={set} className="rounded-xl w-full bg-cream border border-border px-4 py-3 text-text-primary text-[13px] outline-none focus:border-text-primary transition-colors" />
                   ) : label === 'Weight' ? (
-                    <BodyweightWheel imperial={unit === 'imperial'} value={val} onValueChange={set} placeholder={ph} className="w-full bg-cream border border-border px-4 py-3 text-text-primary text-[13px] outline-none focus:border-text-primary transition-colors" />
+                    <BodyweightWheel imperial={unit === 'imperial'} value={val} onValueChange={set} placeholder={ph} className="rounded-xl w-full bg-cream border border-border px-4 py-3 text-text-primary text-[13px] outline-none focus:border-text-primary transition-colors" />
                   ) : label === 'Age' ? (
-                    <NumberWheel min={min} max={max} value={val} onValueChange={set} placeholder={ph} title="Age" aria-label="Age" className="w-full bg-cream border border-border px-4 py-3 text-text-primary text-[13px] outline-none focus:border-text-primary transition-colors" />
+                    <NumberWheel min={min} max={max} value={val} onValueChange={set} placeholder={ph} title="Age" aria-label="Age" className="rounded-xl w-full bg-cream border border-border px-4 py-3 text-text-primary text-[13px] outline-none focus:border-text-primary transition-colors" />
                   ) : (
-                    <input type="number" min={min} max={max} value={val} onChange={e => set(e.target.value)} placeholder={ph} className="w-full bg-cream border border-border px-4 py-3 text-text-primary text-[13px] outline-none focus:border-text-primary transition-colors" />
+                    <input type="number" min={min} max={max} value={val} onChange={e => set(e.target.value)} placeholder={ph} className="rounded-xl w-full bg-cream border border-border px-4 py-3 text-text-primary text-[13px] outline-none focus:border-text-primary transition-colors" />
                   )}
                 </div>
               ))}
@@ -309,28 +309,28 @@ export default function TDEECalculator() {
             <div className="grid grid-cols-2 gap-4 items-end">
               <div>
                 <label className="text-[11px] text-text-muted uppercase tracking-wider block mb-2">Workout (hrs/week)</label>
-                <NumberWheel min={inputBounds.workoutHours.min} max={inputBounds.workoutHours.max} step={0.5} suffix=" h" title="Workout hours a week" aria-label="Workout hours a week" value={workoutHours} onValueChange={setWorkoutHours} placeholder="4" className="w-full bg-cream border border-border px-4 py-3 text-text-primary text-[13px] outline-none focus:border-text-primary transition-colors" />
+                <NumberWheel min={inputBounds.workoutHours.min} max={inputBounds.workoutHours.max} step={0.5} suffix=" h" title="Workout hours a week" aria-label="Workout hours a week" value={workoutHours} onValueChange={setWorkoutHours} placeholder="4" className="rounded-xl w-full bg-cream border border-border px-4 py-3 text-text-primary text-[13px] outline-none focus:border-text-primary transition-colors" />
               </div>
               <div>
                 <label className="text-[11px] text-text-muted uppercase tracking-wider block mb-2">Steps (per day)</label>
-                <StepsField value={stepsPerDay} onValueChange={setStepsPerDay} start={10000} title="Steps per day" className="w-full bg-cream border border-border px-4 py-3 text-text-primary text-[13px] outline-none focus:border-text-primary transition-colors" />
+                <StepsField value={stepsPerDay} onValueChange={setStepsPerDay} start={10000} title="Steps per day" className="rounded-xl w-full bg-cream border border-border px-4 py-3 text-text-primary text-[13px] outline-none focus:border-text-primary transition-colors" />
               </div>
             </div>
 
             {error && <p className="text-[13px] text-red-600">{error}</p>}
 
-            <button onClick={calculate} className="w-full bg-text-primary text-cream font-medium py-3.5 border-none cursor-pointer text-[14px] hover:bg-accent-hover transition-colors">
+            <button onClick={calculate} className="rounded-full w-full bg-text-primary text-cream font-medium py-3.5 border-none cursor-pointer text-[14px] hover:bg-accent-hover transition-colors">
               Calculate TDEE
             </button>
           </div>
 
           {result && (
             <>
-              <motion.div initial={{ opacity: 0, y: 15 }} animate={{ opacity: 1, y: 0 }} className="mt-10 bg-white border border-border p-5 sm:p-9">
+              <motion.div initial={{ opacity: 0, y: 15 }} animate={{ opacity: 1, y: 0 }} className="rounded-card mt-10 bg-white border border-border p-5 sm:p-9">
                 <h2 className="font-heading text-xl font-medium text-text-primary mb-6">Your results</h2>
                 <div className="grid grid-cols-3 gap-2 sm:gap-4">
                   {[['LBM', result.lbm], ['BMR', result.bmr], ['TDEE', result.tdee]].map(([label, val], i) => (
-                    <div key={label} className={`px-2 py-4 sm:p-5 text-center ${i === 2 ? 'bg-text-primary' : 'bg-cream border border-border'}`}>
+                    <div key={label} className={`rounded-box px-2 py-4 sm:p-5 text-center ${i === 2 ? 'bg-text-primary' : 'bg-cream border border-border'}`}>
                       <p className={`text-[11px] uppercase tracking-wider mb-1.5 ${i === 2 ? 'text-cream-70' : 'text-text-muted'}`}>{label}</p>
                       <p className={`text-2xl sm:text-3xl font-medium ${i === 2 ? 'text-cream' : 'text-text-primary'}`}>{val}</p>
                       <p className={`text-[11px] ${i === 2 ? 'text-cream-50' : 'text-text-light'}`}>{label === 'LBM' ? 'kg' : 'cal/day'}</p>
@@ -342,7 +342,7 @@ export default function TDEECalculator() {
                 )}
               </motion.div>
 
-              <motion.div initial={{ opacity: 0, y: 15 }} animate={{ opacity: 1, y: 0 }} className="mt-10 bg-white border border-border p-5 sm:p-9">
+              <motion.div initial={{ opacity: 0, y: 15 }} animate={{ opacity: 1, y: 0 }} className="rounded-card mt-10 bg-white border border-border p-5 sm:p-9">
                 <h2 className="font-heading text-xl font-medium text-text-primary mb-2">Lose weight</h2>
                 <p className="text-text-muted text-[13px] mb-3">Deficits scaled to your bodyweight — a fixed kcal number doesn't make sense for everyone at the same rate. Tap any target on this page to see its macros below.</p>
                 <p className="text-text-muted text-[13px] mb-6 leading-relaxed">Want it faster? <strong className="text-text-primary">Move more rather than eat less.</strong> Walking more and adding some cardio keeps your food — and your protein, energy and training — intact while the deficit grows.</p>
@@ -352,7 +352,7 @@ export default function TDEECalculator() {
                 {floorNote(loseSpeeds)}
               </motion.div>
 
-              <motion.div initial={{ opacity: 0, y: 15 }} animate={{ opacity: 1, y: 0 }} className="mt-10 bg-white border border-border p-5 sm:p-9">
+              <motion.div initial={{ opacity: 0, y: 15 }} animate={{ opacity: 1, y: 0 }} className="rounded-card mt-10 bg-white border border-border p-5 sm:p-9">
                 <h2 className="font-heading text-xl font-medium text-text-primary mb-2">Burn more instead of eating less</h2>
                 <p className="text-text-muted text-[13px] mb-6 leading-relaxed">{burnBy === 'kcal' ? 'How long it takes you, at your weight, to burn a little extra.' : 'What a session burns at your weight.'} These are extra calories on top of your normal day, so they add straight to your deficit.</p>
                 <ToolSwitch options={[{ value: 'kcal', label: 'Calories → time' }, { value: 'time', label: 'Time → calories' }]} value={burnBy} onChange={setBurnBy} label="Work out" className="mb-3" />
@@ -377,7 +377,7 @@ export default function TDEECalculator() {
                 <p className="text-[13px] text-text-muted mt-6 leading-relaxed">More activities, your own speed and incline, or what a session burned: <Link to="/tools/cardio" className="text-text-primary underline">cardio calculator</Link>.</p>
               </motion.div>
 
-              <motion.div initial={{ opacity: 0, y: 15 }} animate={{ opacity: 1, y: 0 }} className="mt-10 bg-white border border-border p-5 sm:p-9">
+              <motion.div initial={{ opacity: 0, y: 15 }} animate={{ opacity: 1, y: 0 }} className="rounded-card mt-10 bg-white border border-border p-5 sm:p-9">
                 <h2 className="font-heading text-xl font-medium text-text-primary mb-2">Gain weight</h2>
                 <p className="text-text-muted text-[13px] mb-6">Pick how much fat gain you're willing to trade for faster muscle growth.</p>
                 <div className="grid grid-cols-2 gap-2 sm:gap-4">
@@ -385,7 +385,7 @@ export default function TDEECalculator() {
                 </div>
               </motion.div>
 
-              <motion.div initial={{ opacity: 0, y: 15 }} animate={{ opacity: 1, y: 0 }} className="mt-10 bg-white border border-border p-5 sm:p-9">
+              <motion.div initial={{ opacity: 0, y: 15 }} animate={{ opacity: 1, y: 0 }} className="rounded-card mt-10 bg-white border border-border p-5 sm:p-9">
                 <h2 className="font-heading text-xl font-medium text-text-primary mb-2">Recomp</h2>
                 <p className="text-text-muted text-[13px] mb-6 leading-relaxed">Eating close to maintenance while training hard and eating enough protein lets you build muscle and lose fat at the same time — no dedicated cut/bulk cycling needed. Pick a lean depending on what you want more of: hold steady, lean into muscle with a very clean bulk, or lean into fat loss at a slow, sustainable pace.</p>
                 <div className="grid grid-cols-3 gap-2 sm:gap-4">
@@ -394,12 +394,12 @@ export default function TDEECalculator() {
                 {floorNote(recompOptions, true)}
               </motion.div>
 
-              <motion.div initial={{ opacity: 0, y: 15 }} animate={{ opacity: 1, y: 0 }} className="mt-10 bg-white border border-border p-5 sm:p-9">
+              <motion.div initial={{ opacity: 0, y: 15 }} animate={{ opacity: 1, y: 0 }} className="rounded-card mt-10 bg-white border border-border p-5 sm:p-9">
                 <h2 className="font-heading text-xl font-medium text-text-primary mb-2">Your macros</h2>
                 <p className="text-text-muted text-[13px] mb-6 leading-relaxed">For <strong className="text-text-primary">{selected.name}</strong> at {selected.kcal} cal/day{selected.floored && ' (held at the floor, with the rest of the deficit coming from extra steps)'}. Tap any calorie target above to switch. Aim for the big number; anywhere in the range underneath works.</p>
                 <div className="grid grid-cols-3 gap-2 sm:gap-4">
                   {macros.map(m => (
-                    <div key={m.key} className="bg-cream border border-border px-2 py-4 sm:p-5 text-center">
+                    <div key={m.key} className="rounded-box bg-cream border border-border px-2 py-4 sm:p-5 text-center">
                       <span className={`block w-6 h-1 mx-auto mb-2.5 ${m.color}`} />
                       <p className="text-[10px] sm:text-[11px] uppercase sm:tracking-wider text-text-muted mb-1.5">{m.label}</p>
                       <p className="text-2xl sm:text-3xl font-medium text-text-primary">{m.target}<span className="text-[13px] font-normal text-text-muted">g</span></p>
@@ -433,14 +433,14 @@ export default function TDEECalculator() {
                   <div className="space-y-2">
                     {macros.map(m => {
                       const isLocked = locked.includes(m.key)
-                      const stepBtn = 'w-8 h-8 sm:w-9 sm:h-9 shrink-0 flex items-center justify-center border border-border bg-white text-text-primary cursor-pointer hover:border-border-hover transition-colors disabled:opacity-40 disabled:cursor-not-allowed'
+                      const stepBtn = 'rounded-full w-8 h-8 sm:w-9 sm:h-9 shrink-0 flex items-center justify-center border border-border bg-white text-text-primary cursor-pointer hover:border-border-hover transition-colors disabled:opacity-40 disabled:cursor-not-allowed'
                       return (
                         <div key={m.key} className="flex items-center gap-2">
                           <span className={`w-2.5 h-2.5 rounded-full ${m.color} shrink-0`} />
                           <span className="flex-1 min-w-0 text-[13px] text-text-primary">{m.label}{m.diff !== 0 && <span className="text-[11px] text-text-muted ml-1.5 whitespace-nowrap">{m.diff > 0 ? '+' : '−'}{Math.abs(m.diff)}g</span>}</span>
                           <button type="button" aria-label={`Less ${m.label.toLowerCase()}`} disabled={!nudged(m.key, -1)} onClick={() => nudge(m.key, -1)} className={stepBtn}><Minus className="w-3.5 h-3.5" /></button>
                           <button type="button" aria-label={`More ${m.label.toLowerCase()}`} disabled={!nudged(m.key, 1)} onClick={() => nudge(m.key, 1)} className={stepBtn}><Plus className="w-3.5 h-3.5" /></button>
-                          <button type="button" aria-pressed={isLocked} aria-label={`${isLocked ? 'Unlock' : 'Lock'} ${m.label.toLowerCase()}`} onClick={() => toggleLock(m.key)} className={`w-8 h-8 sm:w-9 sm:h-9 shrink-0 flex items-center justify-center border cursor-pointer transition-colors ${isLocked ? 'bg-text-primary text-cream border-text-primary' : 'bg-white text-text-muted border-border hover:border-border-hover'}`}>{isLocked ? <Lock className="w-3.5 h-3.5" /> : <LockOpen className="w-3.5 h-3.5" />}</button>
+                          <button type="button" aria-pressed={isLocked} aria-label={`${isLocked ? 'Unlock' : 'Lock'} ${m.label.toLowerCase()}`} onClick={() => toggleLock(m.key)} className={`rounded-full w-8 h-8 sm:w-9 sm:h-9 shrink-0 flex items-center justify-center border cursor-pointer transition-colors ${isLocked ? 'bg-text-primary text-cream border-text-primary' : 'bg-white text-text-muted border-border hover:border-border-hover'}`}>{isLocked ? <Lock className="w-3.5 h-3.5" /> : <LockOpen className="w-3.5 h-3.5" />}</button>
                         </div>
                       )
                     })}
@@ -460,7 +460,7 @@ export default function TDEECalculator() {
                 </p>
               </motion.div>
 
-              <motion.div initial={{ opacity: 0, y: 15 }} animate={{ opacity: 1, y: 0 }} className="mt-10 bg-white border border-border p-5 sm:p-9">
+              <motion.div initial={{ opacity: 0, y: 15 }} animate={{ opacity: 1, y: 0 }} className="rounded-card mt-10 bg-white border border-border p-5 sm:p-9">
                 <h2 className="font-heading text-xl font-medium text-text-primary mb-2">Foods to build it from</h2>
                 <p className="text-text-muted text-[13px] mb-6 leading-relaxed">A few ideas per macro, grouped by what each food is mostly known for. Most foods carry more than one — lentils bring real protein alongside their carbs, and peanut butter is mostly fat, not protein.</p>
                 <div className="space-y-8">
@@ -492,7 +492,7 @@ export default function TDEECalculator() {
                 <p className="text-[11px] text-text-light mt-6">Grams per serving (P protein, C carbs, F fat), rounded from USDA FoodData Central. Packaged foods vary, so check the label.</p>
               </motion.div>
 
-              <motion.div initial={{ opacity: 0, y: 15 }} animate={{ opacity: 1, y: 0 }} className="mt-10 bg-white border border-border p-5 sm:p-9">
+              <motion.div initial={{ opacity: 0, y: 15 }} animate={{ opacity: 1, y: 0 }} className="rounded-card mt-10 bg-white border border-border p-5 sm:p-9">
                 <h2 className="font-heading text-xl font-medium text-text-primary mb-2">Where your calories go</h2>
                 <p className="text-text-muted text-[13px] mb-6">Your {result.tdee} cal/day TDEE breaks down into:</p>
                 {/* Segments grow rather than take a percentage width, so the 2px
@@ -516,7 +516,7 @@ export default function TDEECalculator() {
                 </div>
               </motion.div>
 
-              <motion.div initial={{ opacity: 0, y: 15 }} animate={{ opacity: 1, y: 0 }} className="mt-10 bg-white border border-border p-5 sm:p-9">
+              <motion.div initial={{ opacity: 0, y: 15 }} animate={{ opacity: 1, y: 0 }} className="rounded-card mt-10 bg-white border border-border p-5 sm:p-9">
                 <h2 className="font-heading text-xl font-medium text-text-primary mb-2">Boost your NEAT</h2>
                 <p className="text-text-muted text-[13px] mb-6 leading-relaxed">NEAT (non-exercise activity thermogenesis) is the energy you burn on everything that isn't sleeping, eating, or deliberate exercise — walking, standing, fidgeting. It's currently <strong className="text-text-primary">{result.neat} cal/day</strong>, and it's the easiest lever to adjust without extra gym time.</p>
                 <div className="space-y-4">
@@ -529,7 +529,7 @@ export default function TDEECalculator() {
                           <span className="text-text-primary">{lever.label}</span>
                           <span className="text-text-muted">+{extra} cal/day</span>
                         </div>
-                        <div className="w-full h-2 bg-cream border border-border overflow-hidden">
+                        <div className="rounded-full w-full h-2 bg-cream border border-border overflow-hidden">
                           <div className="h-full bg-series-1" style={{ width: `${(extra / maxExtra) * 100}%` }} />
                         </div>
                       </div>
@@ -540,7 +540,7 @@ export default function TDEECalculator() {
             </>
           )}
 
-          <motion.div initial={{ opacity: 0, y: 15 }} animate={{ opacity: 1, y: 0 }} className="mt-10 bg-white border border-border p-5 sm:p-9">
+          <motion.div initial={{ opacity: 0, y: 15 }} animate={{ opacity: 1, y: 0 }} className="rounded-card mt-10 bg-white border border-border p-5 sm:p-9">
             <h2 className="font-heading text-xl font-medium text-text-primary mb-6">How this calculator works</h2>
             <div className="space-y-6">
               <div>
@@ -578,7 +578,7 @@ export default function TDEECalculator() {
             </div>
           </motion.div>
 
-          <motion.div initial={{ opacity: 0, y: 15 }} animate={{ opacity: 1, y: 0 }} className="mt-10 bg-white border border-border p-5 sm:p-9">
+          <motion.div initial={{ opacity: 0, y: 15 }} animate={{ opacity: 1, y: 0 }} className="rounded-card mt-10 bg-white border border-border p-5 sm:p-9">
             <h2 className="font-heading text-xl font-medium text-text-primary mb-4">One more thing</h2>
             <div className="space-y-4">
               <p className="text-[13px] text-text-muted leading-relaxed">No matter how many formulas and citations go into this, it's still an estimate. Your real metabolism, digestion, hormones, sleep, and stress all move the actual number around in ways no calculator can fully capture. Treat everything above as a good place to start your journey, not a verdict — give it a few weeks, then adjust based on what the scale and the mirror are actually telling you, rather than assuming the number was wrong from day one.</p>

@@ -98,7 +98,7 @@ export default function Clients() {
 
         <JoinLinkCard user={user} />
 
-        <form onSubmit={add} className="bg-white border border-border p-5 sm:p-6 mb-6">
+        <form onSubmit={add} className="rounded-card bg-white border border-border p-5 sm:p-6 mb-6">
           <label htmlFor="new-client" className="text-[11px] uppercase tracking-wider text-text-light block mb-2">
             New client
           </label>
@@ -109,12 +109,12 @@ export default function Clients() {
               maxLength={CLIENT_NAME_MAX}
               onChange={(e) => setName(e.target.value)}
               placeholder="Their name"
-              className="flex-1 min-w-0 bg-cream border border-border px-3 py-2.5 text-text-primary text-[14px] outline-none focus:border-text-primary transition-colors"
+              className="rounded-xl flex-1 min-w-0 bg-cream border border-border px-3 py-2.5 text-text-primary text-[14px] outline-none focus:border-text-primary transition-colors"
             />
             <button
               type="submit"
               disabled={!name.trim()}
-              className="shrink-0 inline-flex items-center gap-1.5 bg-text-primary text-cream font-medium px-4 py-2.5 border-none cursor-pointer text-[13px] hover:bg-accent-hover transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
+              className="rounded-full shrink-0 inline-flex items-center gap-1.5 bg-text-primary text-cream font-medium px-4 py-2.5 border-none cursor-pointer text-[13px] hover:bg-accent-hover transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
             >
               <Plus className="w-4 h-4" /> Add
             </button>
@@ -122,12 +122,12 @@ export default function Clients() {
         </form>
 
         {clients.length === 0 ? (
-          <div className="bg-white border border-border p-7 text-center">
+          <div className="rounded-card bg-white border border-border p-7 text-center">
             <Users className="w-5 h-5 text-text-light mx-auto mb-3" />
             <p className="text-[13px] text-text-muted">No clients yet — add someone above to start their program.</p>
           </div>
         ) : (
-          <div className="bg-white border border-border divide-y divide-border">
+          <div className="rounded-box overflow-hidden bg-white border border-border divide-y divide-border">
             {sorted.map((c) => {
               const status = clientStatus(c)
               const linked = !!linkedIds[c.id]

@@ -51,8 +51,8 @@ const WHERE = {
 const TIME_LINES = ['hours', 'length', 'rest']
 const LEAN_HINT = 'Needs body fat and a weigh-in in the same week.'
 
-const TEXT_CHIP = 'px-2 py-1 text-[12px] bg-transparent border border-transparent text-text-muted underline underline-offset-2 hover:text-text-primary cursor-pointer transition-colors'
-const ADD_CHIP = 'inline-flex items-center gap-1 px-2.5 py-1 text-[12px] bg-cream border border-dashed border-border text-text-muted hover:text-text-primary cursor-pointer transition-colors disabled:opacity-40 disabled:cursor-not-allowed'
+const TEXT_CHIP = 'rounded-full px-2 py-1 text-[12px] bg-transparent border border-transparent text-text-muted underline underline-offset-2 hover:text-text-primary cursor-pointer transition-colors'
+const ADD_CHIP = 'rounded-full inline-flex items-center gap-1 px-2.5 py-1 text-[12px] bg-cream border border-dashed border-border text-text-muted hover:text-text-primary cursor-pointer transition-colors disabled:opacity-40 disabled:cursor-not-allowed'
 const liftId = (name) => `lift:${name}`
 
 // One entry per colour slot: an id or null. null = never picked here.
@@ -203,7 +203,7 @@ function Compare({ metrics, lifts, idle = [], liftSeries, unit, log = {}, storeK
                 type="button"
                 onClick={() => setHint((h) => (h === c.id ? null : c.id))}
                 aria-expanded={hint === c.id}
-                className="inline-flex items-center max-w-full px-2.5 py-1 text-[12px] bg-transparent border border-dashed border-border text-text-light cursor-pointer transition-colors hover:text-text-muted"
+                className="rounded-full inline-flex items-center max-w-full px-2.5 py-1 text-[12px] bg-transparent border border-dashed border-border text-text-light cursor-pointer transition-colors hover:text-text-muted"
               >
                 <span className="truncate">{c.label}</span>
               </button>
@@ -216,7 +216,7 @@ function Compare({ metrics, lifts, idle = [], liftSeries, unit, log = {}, storeK
               onClick={() => toggle(c.id)}
               disabled={!on && full}
               aria-pressed={on}
-              className={`inline-flex items-center gap-1.5 max-w-full px-2.5 py-1 text-[12px] border cursor-pointer transition-colors disabled:opacity-40 disabled:cursor-not-allowed ${
+              className={`rounded-full inline-flex items-center gap-1.5 max-w-full px-2.5 py-1 text-[12px] border cursor-pointer transition-colors disabled:opacity-40 disabled:cursor-not-allowed ${
                 on ? 'bg-white border-text-primary text-text-primary' : 'bg-cream border-border text-text-muted hover:text-text-primary'
               }`}
             >

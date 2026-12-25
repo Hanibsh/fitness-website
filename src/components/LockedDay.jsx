@@ -10,13 +10,13 @@ export default function LockedDay({ day, unit = 'kg', weightKg = null }) {
   const numbers = exerciseNumbers(day.exercises)
   if (day.exercises.length === 0) {
     return (
-      <div className="bg-white border border-border p-5 sm:p-6">
+      <div className="rounded-card bg-white border border-border p-5 sm:p-6">
         <p className="text-[13px] text-text-muted">{day.kind === 'rest' ? 'Rest.' : 'Nothing planned for this day yet.'}</p>
       </div>
     )
   }
   return (
-    <div className="bg-white border border-border divide-y divide-border">
+    <div className="rounded-box overflow-hidden bg-white border border-border divide-y divide-border">
       {day.exercises.map((ex) => {
         const cardio = ex.kind === 'cardio' ? cardioOf(ex) : null
         const badge = groups.get(ex.id)?.label
@@ -26,7 +26,7 @@ export default function LockedDay({ day, unit = 'kg', weightKg = null }) {
           <div key={ex.id} className="px-5 sm:px-6 py-3.5">
             <div className="flex items-center gap-2">
               {badge && (
-                <span className="shrink-0 inline-flex items-center justify-center text-[9px] font-semibold text-cream bg-text-primary px-1.5 py-0.5 tracking-wide">
+                <span className="rounded-full shrink-0 inline-flex items-center justify-center text-[9px] font-semibold text-cream bg-text-primary px-1.5 py-0.5 tracking-wide">
                   {badge}
                 </span>
               )}

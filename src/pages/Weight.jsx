@@ -39,7 +39,7 @@ export default function Weight() {
         <h1 className="font-heading text-3xl sm:text-4xl font-medium text-text-primary mb-6">
           {weekly.enabled ? 'Weight & food' : 'Bodyweight'}
         </h1>
-        <div className="bg-white border border-border p-5 sm:p-6">
+        <div className="rounded-card bg-white border border-border p-5 sm:p-6">
           <BodyweightTracker page user={user} unit={unit} weekly={weekly.enabled ? weekly : null} targets={targets} sex={own.p.sex} />
         </div>
       </div>

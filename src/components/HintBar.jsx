@@ -70,7 +70,7 @@ export default function HintBar({ label, onTake, steps, unit, onStep }) {
                     {...keepFocus}
                     onClick={() => onStep(step)}
                     aria-label={`Add ${step} ${unit}`}
-                    className="bg-white text-text-primary border border-border cursor-pointer shadow-lg py-2.5 px-2 text-[14px] font-medium tabular-nums"
+                    className="rounded-full bg-white text-text-primary border border-border cursor-pointer shadow-lg py-2.5 px-2 text-[14px] font-medium tabular-nums"
                   >
                     +{step} <span className="text-text-muted text-[12px] font-normal">{unit}</span>
                   </button>
@@ -82,7 +82,7 @@ export default function HintBar({ label, onTake, steps, unit, onStep }) {
                 type="button"
                 {...keepFocus}
                 onClick={onTake}
-                className="w-full inline-flex items-center justify-center gap-2 bg-text-primary text-cream border-none cursor-pointer shadow-lg py-3 px-4 text-[13px] font-medium"
+                className="rounded-full w-full inline-flex items-center justify-center gap-2 bg-text-primary text-cream border-none cursor-pointer shadow-lg py-3 px-4 text-[13px] font-medium"
               >
                 <Repeat className="w-4 h-4 shrink-0" />
                 <span className="truncate">Use {label}</span>

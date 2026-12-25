@@ -110,15 +110,17 @@ function layerIn(el) {
 }
 
 // A box that got shorter does so at once. A strip of it stays below and slides
-// up, so it closes instead of losing its bottom.
+// up, so it closes instead of losing its bottom. It starts above the box's round
+// corners, to cover them, and ends in the same ones.
 function closeUp(el, lost) {
   const css = getComputedStyle(el)
   const [t, r, b, l] = ['Top', 'Right', 'Bottom', 'Left'].map((s) => css[`border${s}Width`])
   const colours = `background:${css.backgroundColor};border:solid ${css.borderBottomColor};border-width:0 ${r} ${b} ${l};border-left-color:${css.borderLeftColor}`
-  const height = boxOf(el).height
+  const round = Math.min(parseFloat(css.borderBottomLeftRadius) || 0, 24)
+  const height = boxOf(el).height - round
   const { layer, tidy } = layerIn(el)
   const strip = document.createElement('div')
-  strip.style.cssText = `position:absolute;box-sizing:border-box;left:-${l};right:-${r};top:calc(${height - 1}px - ${t});height:${lost + 1}px;${colours}`
+  strip.style.cssText = `position:absolute;box-sizing:border-box;left:-${l};right:-${r};top:calc(${height - 1}px - ${t});height:${lost + 1 + round}px;border-radius:0 0 ${round}px ${round}px;${colours}`
   layer.append(strip)
   move(strip, [REST, { transform: `translateY(${-lost}px)` }], { fill: 'both' }).onfinish = tidy
 }

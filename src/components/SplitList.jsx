@@ -79,7 +79,7 @@ export default function SplitList({ programs }) {
       {/* Archiving moves a split from the first list to the second. */}
       <SlideClosed ids={shown.map((p) => p.id)} />
       <SlideClosed ids={archived.map((p) => p.id)} />
-      <div className="bg-white border border-border p-5 sm:p-6">
+      <div className="rounded-card bg-white border border-border p-5 sm:p-6">
         <p className="text-[11px] uppercase tracking-wider text-text-light mb-1">Your splits</p>
         <p className="text-[12px] text-text-muted mb-4 leading-relaxed">
           The active one is what your log follows — it surfaces today’s session and pre-fills what you planned.
@@ -94,19 +94,19 @@ export default function SplitList({ programs }) {
                 key={p.id}
                 id={p.id}
                 data-slide-item={p.id}
-                className="bg-white border border-border hover:border-border-hover cursor-pointer transition-colors"
+                className="rounded-box bg-white border border-border hover:border-border-hover cursor-pointer transition-colors"
                 onClick={() => navigate(`/split/${p.id}`)}
               >
-                <SwipeRow hold={p.name} actions={slideActions(p)} bodyClass={ROW}>
+                <SwipeRow hold={p.name} actions={slideActions(p)} className="rounded-[13px]" bodyClass={ROW}>
                 <div className="min-w-[6rem] flex-1">
                   <div className="flex items-center gap-2">
                     <span className="text-[13px] font-medium text-text-primary break-words">{p.name}</span>
                     {isActive && (
-                      <span className="shrink-0 text-[9px] font-semibold uppercase tracking-wider text-cream bg-text-primary px-1.5 py-0.5">Active</span>
+                      <span className="rounded-full shrink-0 text-[9px] font-semibold uppercase tracking-wider text-cream bg-text-primary px-1.5 py-0.5">Active</span>
                     )}
                     {/* Sent by your coach, who keeps it up to date (lib/coachSync.js). */}
                     {isLockedProgram(p) && (
-                      <span className="shrink-0 text-[9px] font-semibold uppercase tracking-wider text-text-muted border border-border px-1.5 py-0.5">From Leon</span>
+                      <span className="rounded-full shrink-0 text-[9px] font-semibold uppercase tracking-wider text-text-muted border border-border px-1.5 py-0.5">From Leon</span>
                     )}
                   </div>
                   <p className="text-[11px] text-text-light mt-0.5 truncate">{splitShapeLabel(p)}</p>
@@ -117,7 +117,7 @@ export default function SplitList({ programs }) {
                   {!isActive && (
                     <button
                       onClick={(e) => { e.stopPropagation(); setActive(p.id) }}
-                      className="text-[11px] font-medium text-text-muted hover:text-text-primary bg-white border border-border hover:border-border-hover px-2 py-1 cursor-pointer transition-colors"
+                      className="rounded-full text-[11px] font-medium text-text-muted hover:text-text-primary bg-white border border-border hover:border-border-hover px-2 py-1 cursor-pointer transition-colors"
                     >
                       Set active
                     </button>
@@ -154,9 +154,9 @@ export default function SplitList({ programs }) {
                     key={p.id}
                     data-slide-item={p.id}
                     onClick={() => navigate(`/split/${p.id}`)}
-                    className="bg-white border border-border hover:border-border-hover cursor-pointer transition-colors"
+                    className="rounded-box bg-white border border-border hover:border-border-hover cursor-pointer transition-colors"
                   >
-                    <SwipeRow hold={p.name} actions={slideActions(p)} bodyClass={ROW}>
+                    <SwipeRow hold={p.name} actions={slideActions(p)} className="rounded-[13px]" bodyClass={ROW}>
                     <div className="min-w-[6rem] flex-1">
                       <span className="text-[13px] font-medium text-text-muted break-words">{p.name}</span>
                       <p className="text-[11px] text-text-light mt-0.5 truncate">{splitShapeLabel(p)}</p>

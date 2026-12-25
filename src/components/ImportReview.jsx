@@ -131,7 +131,7 @@ export default function ImportReview({ currentProfile = null, canSaveProfile = t
           onChange={(e) => load(e.target.value)}
           rows={text ? 6 : 10}
           placeholder={'Gym 15\nFor Sara · 2 Oct 2026\n\nUpper A (Monday)\n\n1. Hack Squat 6-10 6-10 (1-2 RIR)\n…'}
-          className="w-full bg-cream border border-border px-3 py-2.5 text-text-primary text-[13px] outline-none focus:border-text-primary transition-colors resize-y"
+          className="rounded-xl w-full bg-cream border border-border px-3 py-2.5 text-text-primary text-[13px] outline-none focus:border-text-primary transition-colors resize-y"
         />
         <label className="inline-flex items-center gap-1.5 text-[12px] font-medium text-text-muted hover:text-text-primary cursor-pointer mt-2 transition-colors">
           <FileInput className="w-3.5 h-3.5" /> Or open a .txt file
@@ -154,14 +154,14 @@ export default function ImportReview({ currentProfile = null, canSaveProfile = t
             id="import-name"
             value={program.name}
             onChange={(e) => setName(e.target.value)}
-            className="w-full bg-cream border border-border px-3 py-2 text-text-primary text-[14px] font-heading font-medium outline-none focus:border-text-primary transition-colors mb-2"
+            className="rounded-xl w-full bg-cream border border-border px-3 py-2 text-text-primary text-[14px] font-heading font-medium outline-none focus:border-text-primary transition-colors mb-2"
           />
           <p className="text-[11px] text-text-light mb-3">
             {weekly ? 'Fixed week' : `${program.days.length}-day rotation`} ·{' '}
             {program.days.filter((d) => d.kind !== 'rest').length} training days
             {!weekly && ' — a rotation comes back without its rest days, which the text leaves out (except ones holding cardio).'}
           </p>
-          <div className="border border-border divide-y divide-border">
+          <div className="rounded-box border border-border divide-y divide-border">
             {program.days.map((d, dayIndex) => {
               // A rest day shows only when it holds cardio.
               if (d.kind === 'rest' && !d.exercises.length) return null
@@ -180,7 +180,7 @@ export default function ImportReview({ currentProfile = null, canSaveProfile = t
                         <li key={e.id} className="text-[12px]">
                           <div className="flex items-baseline gap-2">
                             {pairs.get(e.id) && (
-                              <span className="shrink-0 text-[9px] font-semibold text-cream bg-text-primary px-1 py-0.5">{pairs.get(e.id).label}</span>
+                              <span className="rounded-full shrink-0 text-[9px] font-semibold text-cream bg-text-primary px-1 py-0.5">{pairs.get(e.id).label}</span>
                             )}
                             <span className={`min-w-0 break-words ${missing ? 'text-amber-600' : 'text-text-secondary'}`}>
                               {e.name}
@@ -219,7 +219,7 @@ export default function ImportReview({ currentProfile = null, canSaveProfile = t
         <div>
           <span className={labelCls}>Profile</span>
           {canSaveProfile ? (
-            <div className="border border-border px-3 divide-y divide-border">
+            <div className="rounded-box border border-border px-3 divide-y divide-border">
               {changing.map((f) =>
                 tick(
                   f.ticked,
@@ -241,7 +241,7 @@ export default function ImportReview({ currentProfile = null, canSaveProfile = t
       {hasExtras && (
         <div>
           <span className={labelCls}>Also bring in</span>
-          <div className="border border-border px-3 divide-y divide-border">
+          <div className="rounded-box border border-border px-3 divide-y divide-border">
             {parsed.extra.length > 0 &&
               tick(bring.extra, () => setBring((b) => ({ ...b, extra: !b.extra })), 'Their own lines', parsed.extra.map((x) => (x.label ? `${x.label}: ${x.value}` : x.value)).join(' · '))}
             {parsed.injuries && tick(bring.injuries, () => setBring((b) => ({ ...b, injuries: !b.injuries })), 'Injuries', parsed.injuries)}
@@ -256,7 +256,7 @@ export default function ImportReview({ currentProfile = null, canSaveProfile = t
           <button
             onClick={submit}
             disabled={unresolved.length > 0}
-            className="w-full inline-flex items-center justify-center gap-2 bg-text-primary text-cream font-medium py-3 border-none cursor-pointer text-[14px] hover:bg-accent-hover transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
+            className="rounded-full w-full inline-flex items-center justify-center gap-2 bg-text-primary text-cream font-medium py-3 border-none cursor-pointer text-[14px] hover:bg-accent-hover transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
           >
             <FileInput className="w-4 h-4" /> {importLabel}
           </button>

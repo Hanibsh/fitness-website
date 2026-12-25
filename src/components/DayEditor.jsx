@@ -162,13 +162,13 @@ export default function DayEditor({
           const mismatch = setsMismatch(ex)
           const number = numbers.has(ex.id) && <span className="text-text-light tabular-nums">{numbers.get(ex.id)}. </span>
           return (
-            <div key={ex.id} data-slide-item={ex.id} className="bg-white border border-border px-3 py-3">
+            <div key={ex.id} data-slide-item={ex.id} className="rounded-box bg-white border border-border px-3 py-3">
               {/* The name gets the whole width — nothing else shares its line
                   but the remove button. */}
               <div className="flex items-start justify-between gap-2">
                 <div className="min-w-0 flex items-start gap-1.5">
                   {groups.get(ex.id) && (
-                    <span className="shrink-0 mt-0.5 text-[9px] font-semibold text-cream bg-text-primary px-1 py-0.5">{groups.get(ex.id).label}</span>
+                    <span className="rounded-full shrink-0 mt-0.5 text-[9px] font-semibold text-cream bg-text-primary px-1 py-0.5">{groups.get(ex.id).label}</span>
                   )}
                   <div className="min-w-0">
                     {/* What the day wants here, above what is doing it. A pinned
@@ -238,7 +238,7 @@ export default function DayEditor({
                     placeholder="0" title="Warm-up sets"
                     onValueChange={(v) => update((p) => setExerciseWarmups(p, day.id, ex.id, v))}
                     aria-label={`${ex.name} warm-up sets`}
-                    className="w-12 bg-cream border border-border px-1 py-1.5 text-center text-text-primary text-[13px] outline-none focus:border-text-primary transition-colors"
+                    className="rounded-xl w-12 bg-cream border border-border px-1 py-1.5 text-center text-text-primary text-[13px] outline-none focus:border-text-primary transition-colors"
                   />
                 </div>
                 <div className="flex items-center gap-1.5">
@@ -248,7 +248,7 @@ export default function DayEditor({
                     value={ex.sets} title="Sets"
                     onValueChange={(v) => update((p) => setExerciseSets(p, day.id, ex.id, v))}
                     aria-label={`${ex.name} target sets`}
-                    className="w-12 bg-cream border border-border px-1 py-1.5 text-center text-text-primary text-[13px] outline-none focus:border-text-primary transition-colors"
+                    className="rounded-xl w-12 bg-cream border border-border px-1 py-1.5 text-center text-text-primary text-[13px] outline-none focus:border-text-primary transition-colors"
                   />
                 </div>
                 <div className="flex items-center gap-1.5">
@@ -258,7 +258,7 @@ export default function DayEditor({
                     value={ex.repRange?.low ?? ''}
                     onValueChange={(v) => update((p) => setExerciseRep(p, day.id, ex.id, 'low', v))}
                     aria-label={`${ex.name} rep low`}
-                    className="w-12 bg-cream border border-border px-1 py-1.5 text-center text-text-primary text-[13px] outline-none focus:border-text-primary transition-colors"
+                    className="rounded-xl w-12 bg-cream border border-border px-1 py-1.5 text-center text-text-primary text-[13px] outline-none focus:border-text-primary transition-colors"
                   />
                   <span className="text-text-light text-[12px]">–</span>
                   <NumberWheel
@@ -266,7 +266,7 @@ export default function DayEditor({
                     value={ex.repRange?.high ?? ''}
                     onValueChange={(v) => update((p) => setExerciseRep(p, day.id, ex.id, 'high', v))}
                     aria-label={`${ex.name} rep high`}
-                    className="w-12 bg-cream border border-border px-1 py-1.5 text-center text-text-primary text-[13px] outline-none focus:border-text-primary transition-colors"
+                    className="rounded-xl w-12 bg-cream border border-border px-1 py-1.5 text-center text-text-primary text-[13px] outline-none focus:border-text-primary transition-colors"
                   />
                 </div>
                 {/* Effort target: how many reps to leave in the tank. The
@@ -280,7 +280,7 @@ export default function DayEditor({
                       value={ex.rirTarget?.low ?? ''}
                       onValueChange={(v) => update((p) => setExerciseRir(p, day.id, ex.id, 'low', v))}
                       aria-label={`${ex.name} RIR target low`}
-                      className="w-12 bg-cream border border-border px-1 py-1.5 text-center text-text-primary text-[13px] outline-none focus:border-text-primary transition-colors"
+                      className="rounded-xl w-12 bg-cream border border-border px-1 py-1.5 text-center text-text-primary text-[13px] outline-none focus:border-text-primary transition-colors"
                     />
                     <span className="text-text-light text-[12px]">–</span>
                     <NumberWheel
@@ -288,7 +288,7 @@ export default function DayEditor({
                       value={ex.rirTarget?.high ?? ''}
                       onValueChange={(v) => update((p) => setExerciseRir(p, day.id, ex.id, 'high', v))}
                       aria-label={`${ex.name} RIR target high`}
-                      className="w-12 bg-cream border border-border px-1 py-1.5 text-center text-text-primary text-[13px] outline-none focus:border-text-primary transition-colors"
+                      className="rounded-xl w-12 bg-cream border border-border px-1 py-1.5 text-center text-text-primary text-[13px] outline-none focus:border-text-primary transition-colors"
                     />
                   </div>
                 )}
@@ -401,7 +401,7 @@ export default function DayEditor({
                   placeholder="Note — form cue, machine setting, anything worth remembering…"
                   aria-label={`Note for ${ex.name}`}
                   rows={2}
-                  className="w-full mt-2 bg-cream border border-border px-2 py-1.5 text-text-primary text-[12px] outline-none focus:border-text-primary transition-colors resize-none"
+                  className="rounded-xl w-full mt-2 bg-cream border border-border px-2 py-1.5 text-text-primary text-[12px] outline-none focus:border-text-primary transition-colors resize-none"
                 />
               )}
               {swapOpenFor === ex.id && (
@@ -416,7 +416,7 @@ export default function DayEditor({
                 </div>
               )}
               {supersetMenuFor === ex.id && (
-                <div className="mt-2 border border-border bg-white">
+                <div className="mt-2 rounded-box overflow-hidden border border-border bg-white">
                   <p className="px-3 py-2 text-[10px] uppercase tracking-wider text-text-light border-b border-border">Superset with</p>
                   {day.exercises.filter((o) => o.id !== ex.id && o.kind !== 'cardio').map((o) => {
                     const og = groups.get(o.id)
@@ -429,7 +429,7 @@ export default function DayEditor({
                       >
                         <span className="text-[12px] text-text-primary break-words">{o.name}</span>
                         {(og || together) && (
-                          <span className="shrink-0 text-[9px] font-semibold text-cream bg-text-primary px-1 py-0.5">{together ? 'paired' : og.label}</span>
+                          <span className="rounded-full shrink-0 text-[9px] font-semibold text-cream bg-text-primary px-1 py-0.5">{together ? 'paired' : og.label}</span>
                         )}
                       </button>
                     )

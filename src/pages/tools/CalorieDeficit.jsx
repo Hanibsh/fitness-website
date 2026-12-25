@@ -126,7 +126,7 @@ export default function CalorieDeficit() {
           <h1 className="font-heading text-4xl font-medium text-text-primary mb-3">Calorie deficit guide</h1>
           <p className="text-text-muted text-[15px] mb-10">How long will it actually take to reach your goal?</p>
 
-          <div className="bg-white border border-border p-9 space-y-7">
+          <div className="rounded-card bg-white border border-border p-9 space-y-7">
             <div className="flex gap-3 items-center">
               <UnitSwitch value={unit} onChange={switchUnit} metric="Metric (kg)" imperial="Imperial (lbs)" />
               <UnitHelp />
@@ -136,7 +136,7 @@ export default function CalorieDeficit() {
 
             <div>
               <label className="text-[11px] text-text-muted uppercase tracking-wider block mb-3">Your current body fat %</label>
-              <img src={asset('images/bodyfat-chart.jpeg')} alt="Body fat percentage reference chart" className="w-full border border-border mb-5" />
+              <img src={asset('images/bodyfat-chart.jpeg')} alt="Body fat percentage reference chart" className="w-full rounded-box border border-border mb-5" />
               <BodyFatSlider sex={sex} value={bodyFat} onChange={(v) => { prefill.touch(); setBodyFat(v) }} label="Current body fat percentage" />
             </div>
 
@@ -148,11 +148,11 @@ export default function CalorieDeficit() {
             <div className="grid grid-cols-2 gap-4 items-end">
               <div>
                 <label className="text-[11px] text-text-muted uppercase tracking-wider block mb-2">Weight ({unit === 'metric' ? 'kg' : 'lbs'})</label>
-                <BodyweightWheel imperial={unit === 'imperial'} value={weight} onValueChange={setWeight} placeholder={unit === 'metric' ? '80' : '176'} className="w-full bg-cream border border-border px-4 py-3 text-text-primary text-[13px] outline-none focus:border-text-primary transition-colors" />
+                <BodyweightWheel imperial={unit === 'imperial'} value={weight} onValueChange={setWeight} placeholder={unit === 'metric' ? '80' : '176'} className="rounded-xl w-full bg-cream border border-border px-4 py-3 text-text-primary text-[13px] outline-none focus:border-text-primary transition-colors" />
               </div>
               <div>
                 <label className="text-[11px] text-text-muted uppercase tracking-wider block mb-2">TDEE (cal/day)</label>
-                <input type="number" min={inputBounds.tdee.min} max={inputBounds.tdee.max} value={tdee} onChange={e => setTdee(e.target.value)} placeholder="2500" className="w-full bg-cream border border-border px-4 py-3 text-text-primary text-[13px] outline-none focus:border-text-primary transition-colors" />
+                <input type="number" min={inputBounds.tdee.min} max={inputBounds.tdee.max} value={tdee} onChange={e => setTdee(e.target.value)} placeholder="2500" className="rounded-xl w-full bg-cream border border-border px-4 py-3 text-text-primary text-[13px] outline-none focus:border-text-primary transition-colors" />
               </div>
             </div>
             {tdeeFromProfile ? (
@@ -168,26 +168,26 @@ export default function CalorieDeficit() {
 
             {error && <p className="text-[13px] text-red-600">{error}</p>}
 
-            <button onClick={calculate} className="w-full bg-text-primary text-cream font-medium py-3.5 border-none cursor-pointer text-[14px] hover:bg-accent-hover transition-colors">
+            <button onClick={calculate} className="rounded-full w-full bg-text-primary text-cream font-medium py-3.5 border-none cursor-pointer text-[14px] hover:bg-accent-hover transition-colors">
               Calculate timeline
             </button>
           </div>
 
           {result && (
-            <motion.div initial={{ opacity: 0, y: 15 }} animate={{ opacity: 1, y: 0 }} className="mt-10 bg-white border border-border p-9">
+            <motion.div initial={{ opacity: 0, y: 15 }} animate={{ opacity: 1, y: 0 }} className="rounded-card mt-10 bg-white border border-border p-9">
               <h2 className="font-heading text-xl font-medium text-text-primary mb-6">Your timeline</h2>
               <div className="grid grid-cols-2 gap-4">
-                <div className="bg-text-primary p-5 text-center">
+                <div className="rounded-box bg-text-primary p-5 text-center">
                   <p className="text-[11px] text-cream-70 uppercase tracking-wider mb-1.5">Duration</p>
                   <p className="text-2xl font-medium text-cream">{result.weeks} weeks</p>
                   <p className="text-[11px] text-cream-50">({result.days} days)</p>
                 </div>
-                <div className="bg-cream border border-border p-5 text-center">
+                <div className="rounded-box bg-cream border border-border p-5 text-center">
                   <p className="text-[11px] text-text-muted uppercase tracking-wider mb-1.5">Daily calories</p>
                   <p className="text-2xl font-medium text-text-primary">{result.dailyCals}</p>
                   <p className="text-[11px] text-text-light">cal/day</p>
                 </div>
-                <div className="bg-cream border border-border p-5 text-center col-span-2">
+                <div className="rounded-box bg-cream border border-border p-5 text-center col-span-2">
                   <p className="text-[11px] text-text-muted uppercase tracking-wider mb-1.5">Weight to lose</p>
                   <p className="text-2xl font-medium text-text-primary">{result.weightToLose} {unit === 'metric' ? 'kg' : 'lbs'}</p>
                 </div>
@@ -198,7 +198,7 @@ export default function CalorieDeficit() {
             </motion.div>
           )}
 
-          <motion.div initial={{ opacity: 0, y: 15 }} animate={{ opacity: 1, y: 0 }} className="mt-10 bg-white border border-border p-9">
+          <motion.div initial={{ opacity: 0, y: 15 }} animate={{ opacity: 1, y: 0 }} className="rounded-card mt-10 bg-white border border-border p-9">
             <h2 className="font-heading text-xl font-medium text-text-primary mb-6">How long can you actually stay in a deficit?</h2>
             <div className="space-y-4">
               <p className="text-[13px] text-text-muted leading-relaxed">Technically, there's no fixed universal time limit — you can stay in a deficit for as long as a few conditions keep holding up: your genetics allow you to keep losing fat (and ideally retain or even build some muscle) without your body fighting back too hard, your sleep stays normal, and your hormones stay stable. The moment any of those start to break down, that's your body telling you to stop the cut regardless of what the calculator above says, not something to push through.</p>
@@ -206,7 +206,7 @@ export default function CalorieDeficit() {
             </div>
           </motion.div>
 
-          <motion.div initial={{ opacity: 0, y: 15 }} animate={{ opacity: 1, y: 0 }} className="mt-10 bg-white border border-border p-9">
+          <motion.div initial={{ opacity: 0, y: 15 }} animate={{ opacity: 1, y: 0 }} className="rounded-card mt-10 bg-white border border-border p-9">
             <h2 className="font-heading text-xl font-medium text-text-primary mb-6">Why it gets harder the leaner you get</h2>
             <div className="space-y-4">
               <p className="text-[13px] text-text-muted leading-relaxed">This isn't just in your head. A widely-cited sports nutrition review (Trexler et al., 2014, Journal of the International Society of Sports Nutrition) documents that as you diet, leptin (the hormone that signals fullness and long-term energy status) drops, thyroid hormone (T3) drops, and resting heart rate drops — all of which increase hunger and cravings while your body actively tries to defend its previous weight. Your total energy expenditure also decreases by more than what's predicted just from losing body mass, a phenomenon called adaptive thermogenesis or "metabolic adaptation" — your body gets more efficient at running on less, which slows further fat loss and explains why the same deficit that worked at 20% body fat stops working as well at 12%.</p>
@@ -214,7 +214,7 @@ export default function CalorieDeficit() {
             </div>
           </motion.div>
 
-          <motion.div initial={{ opacity: 0, y: 15 }} animate={{ opacity: 1, y: 0 }} className="mt-10 bg-white border border-border p-9">
+          <motion.div initial={{ opacity: 0, y: 15 }} animate={{ opacity: 1, y: 0 }} className="rounded-card mt-10 bg-white border border-border p-9">
             <h2 className="font-heading text-xl font-medium text-text-primary mb-6">There's a real floor: essential fat</h2>
             <div className="space-y-4">
               <p className="text-[13px] text-text-muted leading-relaxed">Everyone has a minimum amount of "essential fat" needed for basic hormonal and organ function — roughly 2-5% for men and 10-13% for women (higher for women due to the fat tissue's role in estrogen production and reproductive function). Below that, the body starts sacrificing function to keep going: in men, testosterone can drop sharply, bringing muscle loss, low libido, and fatigue with it. In women, low body fat commonly causes hypothalamic amenorrhea (loss of the menstrual cycle) along with dropping estrogen, which accelerates bone density loss and disrupts sleep, mood, and immune function.</p>
@@ -222,7 +222,7 @@ export default function CalorieDeficit() {
             </div>
           </motion.div>
 
-          <motion.div initial={{ opacity: 0, y: 15 }} animate={{ opacity: 1, y: 0 }} className="mt-10 bg-white border border-border p-9">
+          <motion.div initial={{ opacity: 0, y: 15 }} animate={{ opacity: 1, y: 0 }} className="rounded-card mt-10 bg-white border border-border p-9">
             <p className="text-[13px] text-text-muted leading-relaxed">Quick disclaimer: I'm not a doctor or nutritionist. This is general information based on the research cited and my own coaching experience, not personalized medical advice. If your cycle stops, your sleep is falling apart, or something just feels off, that's worth a conversation with an actual doctor — not something to push through for the sake of a number on this calculator.</p>
           </motion.div>
         </motion.div>

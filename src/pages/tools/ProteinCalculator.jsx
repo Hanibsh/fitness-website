@@ -142,7 +142,7 @@ export default function ProteinCalculator() {
           <h1 className="font-heading text-4xl font-medium text-text-primary mb-3">Protein calculator</h1>
           <p className="text-text-muted text-[15px] mb-10">How much protein do you actually need — and how much is too much?</p>
 
-          <div className="bg-white border border-border p-9 space-y-7">
+          <div className="rounded-card bg-white border border-border p-9 space-y-7">
             <div className="flex gap-3 items-center">
               <UnitSwitch value={unit} onChange={switchUnit} metric="Metric (kg)" imperial="Imperial (lbs)" />
               <UnitHelp />
@@ -152,41 +152,41 @@ export default function ProteinCalculator() {
 
             <div>
               <label className="text-[11px] text-text-muted uppercase tracking-wider block mb-3">Estimate your body fat %</label>
-              <img src={asset('images/bodyfat-chart.jpeg')} alt="Body fat percentage reference chart" className="w-full border border-border mb-5" />
+              <img src={asset('images/bodyfat-chart.jpeg')} alt="Body fat percentage reference chart" className="w-full rounded-box border border-border mb-5" />
               <BodyFatSlider sex={sex} value={bodyFat} onChange={(v) => { prefill.touch(); setBodyFat(v) }} />
             </div>
 
             <div className="grid grid-cols-2 gap-4 items-end">
               <div>
                 <label className="text-[11px] text-text-muted uppercase tracking-wider block mb-2">Age</label>
-                <NumberWheel min={inputBounds.age.min} max={inputBounds.age.max} title="Age" aria-label="Age" value={age} onValueChange={setAge} placeholder="25" className="w-full bg-cream border border-border px-4 py-3 text-text-primary text-[13px] outline-none focus:border-text-primary transition-colors" />
+                <NumberWheel min={inputBounds.age.min} max={inputBounds.age.max} title="Age" aria-label="Age" value={age} onValueChange={setAge} placeholder="25" className="rounded-xl w-full bg-cream border border-border px-4 py-3 text-text-primary text-[13px] outline-none focus:border-text-primary transition-colors" />
               </div>
               <div>
                 <label className="text-[11px] text-text-muted uppercase tracking-wider block mb-2">Weight ({unit === 'metric' ? 'kg' : 'lbs'})</label>
-                <BodyweightWheel imperial={unit === 'imperial'} value={weight} onValueChange={setWeight} placeholder={unit === 'metric' ? '80' : '176'} className="w-full bg-cream border border-border px-4 py-3 text-text-primary text-[13px] outline-none focus:border-text-primary transition-colors" />
+                <BodyweightWheel imperial={unit === 'imperial'} value={weight} onValueChange={setWeight} placeholder={unit === 'metric' ? '80' : '176'} className="rounded-xl w-full bg-cream border border-border px-4 py-3 text-text-primary text-[13px] outline-none focus:border-text-primary transition-colors" />
               </div>
             </div>
 
             <div>
               <label className="text-[11px] text-text-muted uppercase tracking-wider block mb-2">Training (hrs/week)</label>
-              <NumberWheel min={inputBounds.trainingHours.min} max={inputBounds.trainingHours.max} step={0.5} suffix=" h" title="Training hours a week" aria-label="Training hours a week" value={trainingHours} onValueChange={setTrainingHours} placeholder="5" className="w-full bg-cream border border-border px-4 py-3 text-text-primary text-[13px] outline-none focus:border-text-primary transition-colors" />
+              <NumberWheel min={inputBounds.trainingHours.min} max={inputBounds.trainingHours.max} step={0.5} suffix=" h" title="Training hours a week" aria-label="Training hours a week" value={trainingHours} onValueChange={setTrainingHours} placeholder="5" className="rounded-xl w-full bg-cream border border-border px-4 py-3 text-text-primary text-[13px] outline-none focus:border-text-primary transition-colors" />
             </div>
 
             <ToolSwitch options={[{ value: false, label: 'Omnivore' }, { value: true, label: 'Vegan' }]} value={vegan} onChange={(next) => { prefill.touch(); setVegan(next) }} label="Diet" />
 
             {error && <p className="text-[13px] text-red-600">{error}</p>}
 
-            <button onClick={calculate} className="w-full bg-text-primary text-cream font-medium py-3.5 border-none cursor-pointer text-[14px] hover:bg-accent-hover transition-colors">
+            <button onClick={calculate} className="rounded-full w-full bg-text-primary text-cream font-medium py-3.5 border-none cursor-pointer text-[14px] hover:bg-accent-hover transition-colors">
               Calculate protein
             </button>
           </div>
 
           {result && (
-            <motion.div initial={{ opacity: 0, y: 15 }} animate={{ opacity: 1, y: 0 }} className="mt-10 bg-white border border-border p-9">
+            <motion.div initial={{ opacity: 0, y: 15 }} animate={{ opacity: 1, y: 0 }} className="rounded-card mt-10 bg-white border border-border p-9">
               <h2 className="font-heading text-xl font-medium text-text-primary mb-6">Your daily protein</h2>
               <div className="grid grid-cols-3 gap-4">
                 {[['Minimum', result.min, false], ['Optimal', result.optimal, true], ['Maximum', result.max, false]].map(([label, val, highlight]) => (
-                  <div key={label} className={`p-4 text-center ${highlight ? 'bg-text-primary' : 'bg-cream border border-border'}`}>
+                  <div key={label} className={`rounded-box p-4 text-center ${highlight ? 'bg-text-primary' : 'bg-cream border border-border'}`}>
                     <p className={`text-[11px] uppercase tracking-wider mb-1.5 ${highlight ? 'text-cream-70' : 'text-text-muted'}`}>{label}</p>
                     <p className={`text-2xl font-medium ${highlight ? 'text-cream' : 'text-text-primary'}`}>{val}</p>
                     <p className={`text-[11px] ${highlight ? 'text-cream-50' : 'text-text-light'}`}>grams/day</p>
@@ -205,7 +205,7 @@ export default function ProteinCalculator() {
             </motion.div>
           )}
 
-          <motion.div initial={{ opacity: 0, y: 15 }} animate={{ opacity: 1, y: 0 }} className="mt-10 bg-white border border-border p-9">
+          <motion.div initial={{ opacity: 0, y: 15 }} animate={{ opacity: 1, y: 0 }} className="rounded-card mt-10 bg-white border border-border p-9">
             <h2 className="font-heading text-xl font-medium text-text-primary mb-6">Why protein, and why these inputs?</h2>
             <div className="space-y-6">
               <div>
@@ -243,7 +243,7 @@ export default function ProteinCalculator() {
             </div>
           </motion.div>
 
-          <motion.div initial={{ opacity: 0, y: 15 }} animate={{ opacity: 1, y: 0 }} className="mt-10 bg-white border border-border p-9">
+          <motion.div initial={{ opacity: 0, y: 15 }} animate={{ opacity: 1, y: 0 }} className="rounded-card mt-10 bg-white border border-border p-9">
             <h2 className="font-heading text-xl font-medium text-text-primary mb-6">Is chasing more protein actually worth it?</h2>
             <div className="space-y-4">
               <p className="text-[13px] text-text-muted leading-relaxed">Honestly, protein gets more attention than it probably deserves relative to the rest of your diet. The research this calculator is built on (Morton et al. 2018) already found that muscle gains from added protein plateau — going past your maximum here doesn't build extra muscle, it just gets used for energy or excreted. And in endurance research, tripling protein intake (1.5g/kg to 3.0g/kg) while holding carbs constant produced no extra performance benefit at all.</p>
@@ -252,12 +252,12 @@ export default function ProteinCalculator() {
             </div>
           </motion.div>
 
-          <motion.div initial={{ opacity: 0, y: 15 }} animate={{ opacity: 1, y: 0 }} className="mt-10 bg-white border border-border p-9">
+          <motion.div initial={{ opacity: 0, y: 15 }} animate={{ opacity: 1, y: 0 }} className="rounded-card mt-10 bg-white border border-border p-9">
             <h2 className="font-heading text-xl font-medium text-text-primary mb-2">Where to actually get this much protein</h2>
             <p className="text-text-muted text-[13px] mb-6">Grams of protein per typical serving — mix and match to hit your number.</p>
             <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
               {topSources.map(s => (
-                <div key={s.food} className="bg-cream border border-border p-3">
+                <div key={s.food} className="rounded-box bg-cream border border-border p-3">
                   <p className="text-[13px] font-medium text-text-primary">{s.food}</p>
                   <p className="text-[11px] text-text-light mb-1">{s.serving}</p>
                   <p className="text-lg font-medium text-text-primary">{s.grams}g</p>
@@ -266,12 +266,12 @@ export default function ProteinCalculator() {
             </div>
           </motion.div>
 
-          <motion.div initial={{ opacity: 0, y: 15 }} animate={{ opacity: 1, y: 0 }} className="mt-10 bg-white border border-border p-9">
+          <motion.div initial={{ opacity: 0, y: 15 }} animate={{ opacity: 1, y: 0 }} className="rounded-card mt-10 bg-white border border-border p-9">
             <h2 className="font-heading text-xl font-medium text-text-primary mb-2">Don't sleep on rice, pasta, and other "carb" foods</h2>
             <p className="text-text-muted text-[13px] mb-6 leading-relaxed">These get filed away as pure carbs, but a normal plate built around them adds up to real, uncounted protein.</p>
             <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
               {overlookedCarbs.map(s => (
-                <div key={s.food} className="bg-cream border border-border p-3">
+                <div key={s.food} className="rounded-box bg-cream border border-border p-3">
                   <p className="text-[13px] font-medium text-text-primary">{s.food}</p>
                   <p className="text-[11px] text-text-light mb-1">{s.serving}</p>
                   <p className="text-lg font-medium text-text-primary">{s.grams}g</p>
@@ -280,7 +280,7 @@ export default function ProteinCalculator() {
             </div>
           </motion.div>
 
-          <motion.div initial={{ opacity: 0, y: 15 }} animate={{ opacity: 1, y: 0 }} className="mt-10 bg-white border border-border p-9">
+          <motion.div initial={{ opacity: 0, y: 15 }} animate={{ opacity: 1, y: 0 }} className="rounded-card mt-10 bg-white border border-border p-9">
             <h2 className="font-heading text-xl font-medium text-text-primary mb-6">Essential amino acids and plant-based combos</h2>
             <div className="space-y-4 mb-6">
               <p className="text-[13px] text-text-muted leading-relaxed">There are 9 essential amino acids your body can't make on its own and has to get from food: histidine, isoleucine, leucine, lysine, methionine, phenylalanine, threonine, tryptophan, and valine. Of these, leucine matters most for building muscle specifically — it's the trigger that switches on muscle protein synthesis. Research (Layman, Phillips) puts the threshold at roughly 2.5-3g of leucine per meal to fully trigger it, with older adults needing closer to 3-3.5g due to the same anabolic resistance mentioned above.</p>
@@ -288,7 +288,7 @@ export default function ProteinCalculator() {
             </div>
             <div className="space-y-3">
               {aminoCombos.map(c => (
-                <div key={c.combo} className="bg-cream border border-border p-4">
+                <div key={c.combo} className="rounded-box bg-cream border border-border p-4">
                   <p className="text-[13px] font-medium text-text-primary mb-1">{c.combo}</p>
                   <p className="text-[12px] text-text-muted leading-relaxed">{c.covers}</p>
                 </div>

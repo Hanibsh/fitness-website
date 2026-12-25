@@ -30,7 +30,7 @@ export default function ClientTrainingSummary({ clientId, data, loading, hideOpe
   const Trend = trend?.dir ? TREND_ICON[trend.dir] : null
 
   return (
-    <section className="bg-white border border-border p-5 sm:p-7">
+    <section className="rounded-card bg-white border border-border p-5 sm:p-7">
       <div className="flex items-center justify-between gap-3 mb-4">
         <h2 className="font-heading text-xl font-medium text-text-primary">{hideOpen ? 'At a glance' : 'Their training'}</h2>
         {!hideOpen && (

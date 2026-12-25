@@ -18,7 +18,7 @@ const shortDate = (ts) => new Date(ts).toLocaleDateString('en-GB', { weekday: 's
 // `wide`: fills its column (the community feed) instead of a chat bubble's width.
 function Frame({ icon: Icon, kicker, title, line, children, action, wide = false }) {
   return (
-    <div className={`${wide ? 'w-full sm:max-w-sm' : 'w-64 max-w-[66vw] rounded-[14px] overflow-hidden'} bg-white border border-border text-left`}>
+    <div className={`${wide ? 'w-full sm:max-w-sm' : 'w-64 max-w-[66vw]'} rounded-box overflow-hidden bg-white border border-border text-left`}>
       <div className="px-3.5 pt-3 pb-2.5">
         <p className="inline-flex items-center gap-1.5 text-[10px] uppercase tracking-wider text-text-light">
           <Icon className="w-3.5 h-3.5" /> {kicker}
@@ -233,7 +233,7 @@ function CardView({ card, mine, saveSplit, sentSplitPath, wide = false }) {
         <button
           type="button"
           onClick={save}
-          className="inline-flex items-center gap-2 bg-text-primary text-cream font-medium px-4 py-2.5 border-none cursor-pointer text-[13px] hover:bg-accent-hover transition-colors"
+          className="rounded-full inline-flex items-center gap-2 bg-text-primary text-cream font-medium px-4 py-2.5 border-none cursor-pointer text-[13px] hover:bg-accent-hover transition-colors"
         >
           <Copy className="w-4 h-4" /> Save a copy
         </button>

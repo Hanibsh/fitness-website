@@ -528,7 +528,7 @@ function Wizard({ base, client = null, onCreate = null, onStartOver }) {
   }
 
   const labelCls = 'text-[11px] text-text-muted uppercase tracking-wider block mb-2'
-  const cardCls = 'bg-white border border-border p-6 sm:p-8'
+  const cardCls = 'rounded-card bg-white border border-border p-6 sm:p-8'
   // The open card's heading: where a screen reader lands on a new card.
   const head = { ref: heading, tabIndex: -1, className: 'font-heading text-xl font-medium text-text-primary mb-1 outline-none' }
   // The same with nothing under it but the answers.
@@ -542,7 +542,7 @@ function Wizard({ base, client = null, onCreate = null, onStartOver }) {
       type="button"
       onClick={onClick}
       aria-pressed={active}
-      className={`px-2 py-2.5 text-[13px] font-medium border cursor-pointer transition-colors text-center leading-tight ${
+      className={`rounded-box px-2 py-2.5 text-[13px] font-medium border cursor-pointer transition-colors text-center leading-tight ${
         active ? 'bg-text-primary text-cream border-text-primary' : 'bg-white text-text-muted border-border hover:border-border-hover'
       }`}
     >
@@ -715,7 +715,7 @@ function Wizard({ base, client = null, onCreate = null, onStartOver }) {
               <button
                 type="button"
                 onClick={() => goTo(next.id)}
-                className="w-full inline-flex items-center justify-center gap-2 min-h-12 bg-text-primary text-cream font-medium px-7 py-3 border-none cursor-pointer hover:bg-accent-hover transition-colors text-[14px]"
+                className="rounded-full w-full inline-flex items-center justify-center gap-2 min-h-12 bg-text-primary text-cream font-medium px-7 py-3 border-none cursor-pointer hover:bg-accent-hover transition-colors text-[14px]"
               >
                 {next.id === LAST_STEP ? `See ${client ? 'the' : 'my'} split` : `Next: ${next.label}`}
                 <ArrowRight className="w-4 h-4" />
@@ -753,7 +753,7 @@ function StepBar({ step, onStep }) {
             aria-current={i === at ? 'step' : undefined}
             className="flex-1 min-w-0 h-10 flex items-center p-0 bg-transparent border-none cursor-pointer"
           >
-            <span className={`block w-full h-1.5 transition-colors ${i <= at ? 'bg-text-primary' : 'bg-border'}`} />
+            <span className={`block w-full h-1.5 rounded-full transition-colors ${i <= at ? 'bg-text-primary' : 'bg-border'}`} />
           </button>
         ))}
       </div>
@@ -776,7 +776,7 @@ function RefreshNote({ refresh }) {
   const emphasis = focus == null ? null : focus.length ? `${focus.join(' + ')} focus` : 'balanced'
   const last = [emphasis, shape?.name].filter(Boolean).join(', on ')
   return (
-    <div className="bg-white border border-border p-4 sm:p-5">
+    <div className="rounded-card bg-white border border-border p-4 sm:p-5">
       <div className="flex items-start gap-3">
         <RefreshCw className="w-4 h-4 text-text-light shrink-0 mt-0.5" />
         <div className="min-w-0 flex-1">
@@ -810,13 +810,13 @@ function CardioSection({ head, plan, onChange, program, person, client, signedIn
   const hasDays = { lifting: program.days.some((d) => d.kind !== 'rest'), rest: program.days.some((d) => d.kind === 'rest') }
 
   return (
-    <section className="bg-white border border-border p-6 sm:p-8">
+    <section className="rounded-card bg-white border border-border p-6 sm:p-8">
       <h2 {...head}>Cardio</h2>
       <div className="space-y-3">
         {CARDIO_HALVES.map(({ kind, title }) => {
           const half = plan[kind]
           return (
-            <div key={kind} className="border border-border p-4">
+            <div key={kind} className="rounded-box border border-border p-4">
               <div className="flex items-center justify-between gap-3">
                 <p className="text-[13px] font-medium text-text-primary">{title}</p>
                 {hasDays[kind] && (
@@ -923,7 +923,7 @@ function Preview({ head, base, program, summary, history, edited, update, onSwap
   const days = new Map(program.days.map((d) => [d.id, d]))
   const rows = new Map(program.days.flatMap((d) => d.exercises.map((e) => [e.id, e])))
   const proposed = new Map(base.days.flatMap((d) => d.exercises.map((e) => [e.id, e.exerciseId])))
-  const cardCls = 'bg-white border border-border p-6 sm:p-8'
+  const cardCls = 'rounded-card bg-white border border-border p-6 sm:p-8'
   const trained = summary.volume.filter((v) => v.sets > 0)
   const maxSets = Math.max(1, ...trained.map((v) => v.sets))
   // Two different reasons a planned muscle can end up with nothing, and they
@@ -957,7 +957,7 @@ function Preview({ head, base, program, summary, history, edited, update, onSwap
       {/* Days and rest days move by holding the ⋮⋮ grip (components/
           Sortable.jsx), as on the split page. On a fixed week the weekday
           follows the slot. */}
-      <div className="border border-border divide-y divide-border mb-7">
+      <div className="rounded-box overflow-hidden border border-border divide-y divide-border mb-7">
         <SortableList ids={listed.map((d) => d.id)} onMove={(from, to) => update((p) => moveDayTo(p, from, to))}>
         {listed.map((d, i) => (
           <SortableItem key={d.id} id={d.id} className="px-3 py-3 bg-white">
@@ -1021,7 +1021,7 @@ function Preview({ head, base, program, summary, history, edited, update, onSwap
                             {/* A1/A2: the abs paired with the day's lightest
                                 movement — the same badge the split page shows. */}
                             {pairs.get(d.id)?.get(e.id) && (
-                              <span className="shrink-0 text-[9px] font-semibold text-cream bg-text-primary px-1 py-0.5">
+                              <span className="rounded-full shrink-0 text-[9px] font-semibold text-cream bg-text-primary px-1 py-0.5">
                                 {pairs.get(d.id).get(e.id).label}
                               </span>
                             )}
@@ -1134,7 +1134,7 @@ function Preview({ head, base, program, summary, history, edited, update, onSwap
                       id={`day-name-${d.id}`}
                       value={days.get(d.id).name}
                       onChange={(ev) => update((p) => setDayName(p, d.id, ev.target.value))}
-                      className="w-full bg-cream border border-border px-3 py-2 text-text-primary text-[14px] outline-none focus:border-text-primary transition-colors mb-3"
+                      className="rounded-xl w-full bg-cream border border-border px-3 py-2 text-text-primary text-[14px] outline-none focus:border-text-primary transition-colors mb-3"
                     />
                   </>
                 )}
@@ -1293,12 +1293,12 @@ function Preview({ head, base, program, summary, history, edited, update, onSwap
         value={name}
         placeholder={summary.focus.length ? `${summary.focus.slice(0, 2).join(' + ')} focus` : `${summary.daysPerWeek}-day split`}
         onChange={(e) => setName(e.target.value.slice(0, 60))}
-        className="w-full bg-cream border border-border px-3 py-2 text-text-primary text-[14px] outline-none focus:border-text-primary transition-colors mb-5"
+        className="rounded-xl w-full bg-cream border border-border px-3 py-2 text-text-primary text-[14px] outline-none focus:border-text-primary transition-colors mb-5"
       />
 
       <button
         onClick={onCreate}
-        className="w-full inline-flex items-center justify-center gap-2 bg-text-primary text-cream font-medium py-3 border-none cursor-pointer text-[14px] hover:bg-accent-hover transition-colors"
+        className="rounded-full w-full inline-flex items-center justify-center gap-2 bg-text-primary text-cream font-medium py-3 border-none cursor-pointer text-[14px] hover:bg-accent-hover transition-colors"
       >
         <Wand2 className="w-4 h-4" /> {client ? `Save to ${client.name || 'this client'}` : 'Create this split'}
       </button>
@@ -1306,7 +1306,7 @@ function Preview({ head, base, program, summary, history, edited, update, onSwap
           split just to send it to someone. */}
       <button
         onClick={() => setExporting(true)}
-        className="w-full inline-flex items-center justify-center gap-2 bg-white text-text-muted hover:text-text-primary font-medium py-2.5 mt-2 border border-border hover:border-border-hover cursor-pointer text-[13px] transition-colors"
+        className="rounded-full w-full inline-flex items-center justify-center gap-2 bg-white text-text-muted hover:text-text-primary font-medium py-2.5 mt-2 border border-border hover:border-border-hover cursor-pointer text-[13px] transition-colors"
       >
         <FileOutput className="w-4 h-4" /> Export as text or Excel
       </button>

@@ -123,7 +123,7 @@ export default function MuscleGainPotential() {
           <h1 className="font-heading text-4xl font-medium text-text-primary mb-3">Muscle gain potential calculator</h1>
           <p className="text-text-muted text-[15px] mb-10">Estimate your natural genetic ceiling from your frame size.</p>
 
-          <div className="bg-white border border-border p-9 space-y-7">
+          <div className="rounded-card bg-white border border-border p-9 space-y-7">
             <div className="flex gap-3 items-center">
               <UnitSwitch value={unit} onChange={switchUnit} metric="Metric (cm)" imperial="Imperial (in)" />
               <UnitHelp />
@@ -134,53 +134,53 @@ export default function MuscleGainPotential() {
             <div className="grid grid-cols-2 sm:grid-cols-3 gap-4 items-end">
               <div className="col-span-2 sm:col-span-1">
                 <label className="text-[11px] text-text-muted uppercase tracking-wider block mb-2">Height ({unit === 'metric' ? 'cm' : 'ft / in'})</label>
-                <HeightField imperial={unit === 'imperial'} value={height} onValueChange={setHeight} className="w-full bg-cream border border-border px-4 py-3 text-text-primary text-[13px] outline-none focus:border-text-primary transition-colors" />
+                <HeightField imperial={unit === 'imperial'} value={height} onValueChange={setHeight} className="rounded-xl w-full bg-cream border border-border px-4 py-3 text-text-primary text-[13px] outline-none focus:border-text-primary transition-colors" />
               </div>
               <div>
                 <label className="text-[11px] text-text-muted uppercase tracking-wider block mb-2">Wrist ({unit === 'metric' ? 'cm' : 'in'})</label>
-                <NumberWheel min={inputBounds.wrist[unit].min} max={inputBounds.wrist[unit].max} step={0.1} suffix={unit === 'metric' ? ' cm' : ' in'} title="Wrist" aria-label="Wrist" value={wrist} onValueChange={setWrist} placeholder={unit === 'metric' ? '17' : '6.7'} className="w-full bg-cream border border-border px-4 py-3 text-text-primary text-[13px] outline-none focus:border-text-primary transition-colors" />
+                <NumberWheel min={inputBounds.wrist[unit].min} max={inputBounds.wrist[unit].max} step={0.1} suffix={unit === 'metric' ? ' cm' : ' in'} title="Wrist" aria-label="Wrist" value={wrist} onValueChange={setWrist} placeholder={unit === 'metric' ? '17' : '6.7'} className="rounded-xl w-full bg-cream border border-border px-4 py-3 text-text-primary text-[13px] outline-none focus:border-text-primary transition-colors" />
               </div>
               <div>
                 <label className="text-[11px] text-text-muted uppercase tracking-wider block mb-2">Ankle ({unit === 'metric' ? 'cm' : 'in'})</label>
-                <NumberWheel min={inputBounds.ankle[unit].min} max={inputBounds.ankle[unit].max} step={0.1} suffix={unit === 'metric' ? ' cm' : ' in'} title="Ankle" aria-label="Ankle" value={ankle} onValueChange={setAnkle} placeholder={unit === 'metric' ? '22' : '8.7'} className="w-full bg-cream border border-border px-4 py-3 text-text-primary text-[13px] outline-none focus:border-text-primary transition-colors" />
+                <NumberWheel min={inputBounds.ankle[unit].min} max={inputBounds.ankle[unit].max} step={0.1} suffix={unit === 'metric' ? ' cm' : ' in'} title="Ankle" aria-label="Ankle" value={ankle} onValueChange={setAnkle} placeholder={unit === 'metric' ? '22' : '8.7'} className="rounded-xl w-full bg-cream border border-border px-4 py-3 text-text-primary text-[13px] outline-none focus:border-text-primary transition-colors" />
               </div>
             </div>
             <p className="text-[12px] text-text-light -mt-4">Measure your wrist just past the bony bump (styloid process), and your ankle at its narrowest point — see below for details. Small measurement errors meaningfully change the result.</p>
 
             <div>
               <label className="text-[11px] text-text-muted uppercase tracking-wider block mb-3">Target body fat % for this estimate</label>
-              <img src={asset('images/bodyfat-chart.jpeg')} alt="Body fat percentage reference chart" className="w-full border border-border mb-5" />
+              <img src={asset('images/bodyfat-chart.jpeg')} alt="Body fat percentage reference chart" className="w-full rounded-box border border-border mb-5" />
               <BodyFatSlider sex={sex} value={targetBf} onChange={setTargetBf} label="Target body fat percentage" />
             </div>
 
             <div>
               <label className="text-[11px] text-text-muted uppercase tracking-wider block mb-2">Years of consistent training</label>
-              <NumberWheel min={inputBounds.years.min} max={inputBounds.years.max} suffix=" yr" title="Years training" aria-label="Years training" value={years} onValueChange={setYears} placeholder="2" className="w-full bg-cream border border-border px-4 py-3 text-text-primary text-[13px] outline-none focus:border-text-primary transition-colors" />
+              <NumberWheel min={inputBounds.years.min} max={inputBounds.years.max} suffix=" yr" title="Years training" aria-label="Years training" value={years} onValueChange={setYears} placeholder="2" className="rounded-xl w-full bg-cream border border-border px-4 py-3 text-text-primary text-[13px] outline-none focus:border-text-primary transition-colors" />
             </div>
 
             {error && <p className="text-[13px] text-red-600">{error}</p>}
 
-            <button onClick={calculate} className="w-full bg-text-primary text-cream font-medium py-3.5 border-none cursor-pointer text-[14px] hover:bg-accent-hover transition-colors">
+            <button onClick={calculate} className="rounded-full w-full bg-text-primary text-cream font-medium py-3.5 border-none cursor-pointer text-[14px] hover:bg-accent-hover transition-colors">
               Calculate potential
             </button>
           </div>
 
           {result && (
-            <motion.div initial={{ opacity: 0, y: 15 }} animate={{ opacity: 1, y: 0 }} className="mt-10 bg-white border border-border p-9">
+            <motion.div initial={{ opacity: 0, y: 15 }} animate={{ opacity: 1, y: 0 }} className="rounded-card mt-10 bg-white border border-border p-9">
               <h2 className="font-heading text-xl font-medium text-text-primary mb-6">Your estimated natural ceiling</h2>
               <div className="grid grid-cols-2 gap-4 mb-6">
-                <div className="bg-text-primary p-5 text-center">
+                <div className="rounded-box bg-text-primary p-5 text-center">
                   <p className="text-[11px] text-cream-70 uppercase tracking-wider mb-1.5">Max bodyweight at {targetBf}% BF</p>
                   <p className="text-2xl font-medium text-cream">{result.maxBodyweight}</p>
                   <p className="text-[11px] text-cream-50">{unit === 'metric' ? 'kg' : 'lbs'}</p>
                 </div>
-                <div className="bg-cream border border-border p-5 text-center">
+                <div className="rounded-box bg-cream border border-border p-5 text-center">
                   <p className="text-[11px] text-text-muted uppercase tracking-wider mb-1.5">Implied lean mass</p>
                   <p className="text-2xl font-medium text-text-primary">{result.leanMass}</p>
                   <p className="text-[11px] text-text-light">{unit === 'metric' ? 'kg' : 'lbs'}</p>
                 </div>
               </div>
-              <div className="bg-cream border border-border p-5">
+              <div className="rounded-box bg-cream border border-border p-5">
                 <p className="text-[11px] text-text-muted uppercase tracking-wider mb-1.5">Your training status: {result.tier.label}</p>
                 <p className="text-[13px] text-text-primary">Typical pace right now: <strong>{sex === 'male' ? result.tier.male : result.tier.female}</strong></p>
               </div>
@@ -190,7 +190,7 @@ export default function MuscleGainPotential() {
             </motion.div>
           )}
 
-          <motion.div initial={{ opacity: 0, y: 15 }} animate={{ opacity: 1, y: 0 }} className="mt-10 bg-white border border-border p-9">
+          <motion.div initial={{ opacity: 0, y: 15 }} animate={{ opacity: 1, y: 0 }} className="rounded-card mt-10 bg-white border border-border p-9">
             <h2 className="font-heading text-xl font-medium text-text-primary mb-6">Why wrist and ankle size, and how to measure them</h2>
             <div className="space-y-4">
               <p className="text-[13px] text-text-muted leading-relaxed">Your wrist and ankle are the boniest, leanest points on your body — almost no muscle or fat sits over the bone there, which makes them a clean proxy for your overall skeletal frame size. This matters because, at the same height, someone with a bigger frame has more surface area for muscle to attach to and generally more genetic capacity to build size. This isn't a fringe idea — it's the basis of Casey Butt's formula, built from measurements of 300 natural bodybuilding champions (1947-2010), and remains the most cited approach for this kind of estimate.</p>
@@ -198,7 +198,7 @@ export default function MuscleGainPotential() {
             </div>
           </motion.div>
 
-          <motion.div initial={{ opacity: 0, y: 15 }} animate={{ opacity: 1, y: 0 }} className="mt-10 bg-white border border-border p-9">
+          <motion.div initial={{ opacity: 0, y: 15 }} animate={{ opacity: 1, y: 0 }} className="rounded-card mt-10 bg-white border border-border p-9">
             <h2 className="font-heading text-xl font-medium text-text-primary mb-6">A real limitation worth knowing about</h2>
             <div className="space-y-4">
               <p className="text-[13px] text-text-muted leading-relaxed">Casey Butt's dataset spans bodybuilding champions from 1947 to 2010. Steroid use became widespread in competitive bodybuilding from the 1960s onward, and it's genuinely unclear whether every champion in that historical dataset was actually drug-free. If some weren't, the formula's "natural ceiling" is likely calibrated somewhat higher than what a truly natural lifter can reach. It remains the best publicly available formula for this — independent reviewers (including evidence-based coaches who are otherwise critical of weaker alternatives) still consider it the most sensible option out there — but treat the number as a rough ceiling estimate, not a guarantee.</p>
@@ -206,17 +206,17 @@ export default function MuscleGainPotential() {
             </div>
           </motion.div>
 
-          <motion.div initial={{ opacity: 0, y: 15 }} animate={{ opacity: 1, y: 0 }} className="mt-10 bg-white border border-border p-9">
+          <motion.div initial={{ opacity: 0, y: 15 }} animate={{ opacity: 1, y: 0 }} className="rounded-card mt-10 bg-white border border-border p-9">
             <h2 className="font-heading text-xl font-medium text-text-primary mb-6">Why "years of training" doesn't feed into the ceiling formula</h2>
             <p className="text-[13px] text-text-muted leading-relaxed">Casey Butt's formula and training-age muscle-gain-rate data come from two completely separate bodies of research — there's no validated formula that converts "years trained" into "% of your genetic ceiling reached," so we're not going to make one up. Instead, your years of training are used to show you the actual, separately-cited expected muscle gain rate for your training status (via the Aragon & Helms model) — useful context for how fast you should realistically expect to be progressing right now, kept clearly separate from the ceiling estimate above rather than mashed into one invented number.</p>
           </motion.div>
 
-          <motion.div initial={{ opacity: 0, y: 15 }} animate={{ opacity: 1, y: 0 }} className="mt-10 bg-white border border-border p-9">
+          <motion.div initial={{ opacity: 0, y: 15 }} animate={{ opacity: 1, y: 0 }} className="rounded-card mt-10 bg-white border border-border p-9">
             <h2 className="font-heading text-xl font-medium text-text-primary mb-2">The Aragon & Helms muscle gain rate model</h2>
             <p className="text-text-muted text-[13px] mb-6 leading-relaxed">Realistic expected pace of lean mass gain, by training status — assumes training each major muscle group at least twice a week, adequate protein, and 7-9 hours of sleep.</p>
             <div className="space-y-2">
               {trainingRates.map(t => (
-                <div key={t.label} className="bg-cream border border-border p-4">
+                <div key={t.label} className="rounded-box bg-cream border border-border p-4">
                   <p className="text-[13px] font-medium text-text-primary mb-1.5">{t.label}</p>
                   <div className="flex justify-between text-[12px] text-text-muted">
                     <span>Men: {t.male}</span>

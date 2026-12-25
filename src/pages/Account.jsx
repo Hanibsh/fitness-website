@@ -296,7 +296,7 @@ export default function Account() {
       key={label}
       type="button"
       onClick={() => { onClick(); edited() }}
-      className={`px-2 py-3 text-[13px] font-medium border cursor-pointer transition-colors text-center leading-tight ${
+      className={`rounded-box px-2 py-3 text-[13px] font-medium border cursor-pointer transition-colors text-center leading-tight ${
         active ? 'bg-text-primary text-cream border-text-primary' : 'bg-white text-text-muted border-border hover:border-border-hover'
       }`}
     >
@@ -308,7 +308,7 @@ export default function Account() {
   const startYears = trainingYearsFromStart(trainingStart)
 
   const labelCls = 'text-[11px] text-text-muted uppercase tracking-wider block mb-2'
-  const inputCls = 'w-full bg-cream border border-border px-4 py-3 text-text-primary text-[13px] outline-none focus:border-text-primary transition-colors'
+  const inputCls = 'rounded-xl w-full bg-cream border border-border px-4 py-3 text-text-primary text-[13px] outline-none focus:border-text-primary transition-colors'
 
   const subHeadCls = 'font-heading text-base font-medium text-text-primary mb-1'
   const anchorStyle = { scrollMarginTop: 'calc(5rem + env(safe-area-inset-top, 0px))' }
@@ -371,7 +371,7 @@ export default function Account() {
                 <button
                   type="button"
                   onClick={() => setAuthOpen(true)}
-                  className="shrink-0 bg-text-primary text-cream font-medium px-6 py-3 border-none cursor-pointer text-[14px] hover:bg-accent-hover transition-colors"
+                  className="rounded-full shrink-0 bg-text-primary text-cream font-medium px-6 py-3 border-none cursor-pointer text-[14px] hover:bg-accent-hover transition-colors"
                 >
                   Log in
                 </button>
@@ -388,7 +388,7 @@ export default function Account() {
           ) : (
             <>
               {(coach || coachingStatus === 'client') && (
-                <span className="inline-block text-[11px] font-medium text-cream bg-text-primary px-2 py-0.5">Coaching client</span>
+                <span className="rounded-full inline-block text-[11px] font-medium text-cream bg-text-primary px-2 py-0.5">Coaching client</span>
               )}
               <div className="space-y-3 mt-5">
                 {/* ---- Coach (linked clients only) ---------------------------------- */}
@@ -480,7 +480,7 @@ export default function Account() {
                             {showBfChart ? 'Hide the chart' : 'Not sure? See the chart'}
                           </button>
                           {showBfChart && (
-                            <img src={asset('images/bodyfat-chart.jpeg')} alt="Body fat percentage reference chart" className="w-full border border-border mt-3" />
+                            <img src={asset('images/bodyfat-chart.jpeg')} alt="Body fat percentage reference chart" className="w-full rounded-box border border-border mt-3" />
                           )}
                         </div>
 
@@ -627,14 +627,14 @@ export default function Account() {
               </div>
 
               {loadFailed && (
-                <div className="mt-8 border border-border bg-white p-4">
+                <div className="rounded-card mt-8 border border-border bg-white p-4">
                   <p className="text-[13px] text-text-primary font-medium">We couldn't load your profile.</p>
                   <p className="text-[13px] text-text-muted mt-1 leading-relaxed">
                     Saving is off until it loads. Nothing has been lost.
                   </p>
                   <button
                     onClick={() => { setLoading(true); setReloadKey((k) => k + 1) }}
-                    className="mt-3 text-[13px] text-text-primary bg-white border border-border hover:border-border-hover px-4 py-2 cursor-pointer transition-colors"
+                    className="rounded-full mt-3 text-[13px] text-text-primary bg-white border border-border hover:border-border-hover px-4 py-2 cursor-pointer transition-colors"
                   >
                     Try again
                   </button>
@@ -648,14 +648,14 @@ export default function Account() {
                 <div className="flex gap-3">
                   <button
                     onClick={() => setSwitchOpen(true)}
-                    className="inline-flex items-center gap-1.5 text-text-muted hover:text-text-primary bg-white border border-border hover:border-border-hover px-4 py-3 cursor-pointer text-[13px] transition-colors"
+                    className="rounded-full inline-flex items-center gap-1.5 text-text-muted hover:text-text-primary bg-white border border-border hover:border-border-hover px-4 py-3 cursor-pointer text-[13px] transition-colors"
                   >
                     <ArrowLeftRight className="w-4 h-4" /> Switch account
                   </button>
                   <button
                     onClick={async () => { setLeaving(true); await signOut(); setLeaving(false) }}
                     disabled={leaving}
-                    className="inline-flex items-center gap-1.5 text-text-muted hover:text-text-primary bg-white border border-border hover:border-border-hover px-4 py-3 cursor-pointer text-[13px] transition-colors disabled:opacity-50"
+                    className="rounded-full inline-flex items-center gap-1.5 text-text-muted hover:text-text-primary bg-white border border-border hover:border-border-hover px-4 py-3 cursor-pointer text-[13px] transition-colors disabled:opacity-50"
                   >
                     <LogOut className="w-4 h-4" /> {leaving ? 'Logging out…' : 'Log out'}
                   </button>

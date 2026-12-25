@@ -71,7 +71,7 @@ function PainScale({ value, onPick }) {
           type="button"
           onClick={() => onPick(n)}
           aria-label={`Pain ${n} out of 10`}
-          className={`w-8 h-8 border cursor-pointer text-[12px] tabular-nums transition-colors ${
+          className={`rounded-full w-8 h-8 border cursor-pointer text-[12px] tabular-nums transition-colors ${
             value === n
               ? 'border-text-primary bg-text-primary text-cream'
               : 'border-border bg-cream text-text-muted hover:border-text-primary hover:text-text-primary'
@@ -117,7 +117,7 @@ function OpenInjuryCard({ injury }) {
   return (
     <Link
       to={`/injuries/${injury.id}`}
-      className="block bg-white border border-border hover:border-border-hover p-4 no-underline transition-colors"
+      className="rounded-card block bg-white border border-border hover:border-border-hover p-4 no-underline transition-colors"
     >
       <div className="flex items-center gap-2 flex-wrap mb-2">
         <Bandage className="w-4 h-4 text-text-muted shrink-0" />
@@ -191,7 +191,7 @@ function InjuryList({ injuries, onNew }) {
           right={
             <button
               onClick={onNew}
-              className="inline-flex items-center gap-1.5 bg-text-primary text-cream font-medium px-3 py-1.5 border-none cursor-pointer text-[12px] hover:bg-accent-hover transition-colors"
+              className="rounded-full inline-flex items-center gap-1.5 bg-text-primary text-cream font-medium px-3 py-1.5 border-none cursor-pointer text-[12px] hover:bg-accent-hover transition-colors"
             >
               <Plus className="w-3.5 h-3.5" /> Track an injury
             </button>
@@ -291,7 +291,7 @@ function RehabCard({ injury, onLog, onRemove }) {
         maxLength={300}
         onChange={(e) => setNote(e.target.value)}
         placeholder="Optional note — what you did, how it went"
-        className="w-full bg-cream border border-border px-2.5 py-2 text-text-primary text-[13px] outline-none focus:border-text-primary transition-colors mb-2"
+        className="rounded-xl w-full bg-cream border border-border px-2.5 py-2 text-text-primary text-[13px] outline-none focus:border-text-primary transition-colors mb-2"
       />
       <div className="flex flex-wrap gap-1.5">
         {REHAB_KINDS.map((k) => (
@@ -299,7 +299,7 @@ function RehabCard({ injury, onLog, onRemove }) {
             key={k.id}
             type="button"
             onClick={() => log(k.id)}
-            className="px-2.5 py-1 text-[11px] font-medium border border-border bg-white text-text-muted hover:border-text-primary hover:text-text-primary cursor-pointer transition-colors"
+            className="rounded-full px-2.5 py-1 text-[11px] font-medium border border-border bg-white text-text-muted hover:border-text-primary hover:text-text-primary cursor-pointer transition-colors"
           >
             + {k.label}
           </button>
@@ -378,7 +378,7 @@ function Movements({ injury, onVerdict }) {
           onClick={() => onVerdict(row.db.id, row.verdict === 'hurts' ? null : 'hurts')}
           aria-label={`Mark ${row.db.name} as painful`}
           title="This hurts"
-          className={`w-7 h-7 inline-flex items-center justify-center border cursor-pointer transition-colors ${
+          className={`rounded-full w-7 h-7 inline-flex items-center justify-center border cursor-pointer transition-colors ${
             row.verdict === 'hurts'
               ? 'border-red-300 bg-red-50 text-red-600 dark:border-red-500/30 dark:bg-red-500/10 dark:text-red-400'
               : 'border-border bg-cream text-text-light hover:border-text-primary hover:text-text-primary'
@@ -391,7 +391,7 @@ function Movements({ injury, onVerdict }) {
           onClick={() => onVerdict(row.db.id, row.verdict === 'ok' ? null : 'ok')}
           aria-label={`Mark ${row.db.name} as fine`}
           title="This is fine"
-          className={`w-7 h-7 inline-flex items-center justify-center border cursor-pointer transition-colors ${
+          className={`rounded-full w-7 h-7 inline-flex items-center justify-center border cursor-pointer transition-colors ${
             row.verdict === 'ok'
               ? 'border-green-300 bg-green-50 text-green-700 dark:border-green-500/30 dark:bg-green-500/10 dark:text-green-400'
               : 'border-border bg-cream text-text-light hover:border-text-primary hover:text-text-primary'
@@ -463,14 +463,14 @@ function InjuryDetail({ injury, save, remove, checkin, logRehab, unlogRehab }) {
             <button
               onClick={() => setEditing(true)}
               aria-label="Edit injury"
-              className="w-8 h-8 inline-flex items-center justify-center bg-transparent border border-border hover:border-border-hover text-text-muted hover:text-text-primary cursor-pointer transition-colors"
+              className="rounded-full w-8 h-8 inline-flex items-center justify-center bg-transparent border border-border hover:border-border-hover text-text-muted hover:text-text-primary cursor-pointer transition-colors"
             >
               <Pencil className="w-3.5 h-3.5" />
             </button>
             <button
               onClick={() => setConfirmDelete(true)}
               aria-label="Delete injury"
-              className="w-8 h-8 inline-flex items-center justify-center bg-transparent border border-border hover:border-red-300 text-text-light hover:text-red-600 cursor-pointer transition-colors"
+              className="rounded-full w-8 h-8 inline-flex items-center justify-center bg-transparent border border-border hover:border-red-300 text-text-light hover:text-red-600 cursor-pointer transition-colors"
             >
               <Trash2 className="w-3.5 h-3.5" />
             </button>
@@ -497,7 +497,7 @@ function InjuryDetail({ injury, save, remove, checkin, logRehab, unlogRehab }) {
                 onClick={() => save(setInjuryStatus(injury, s.id))}
                 aria-pressed={injury.status === s.id}
                 title={s.blurb}
-                className={`px-2.5 py-1 text-[11px] font-medium border cursor-pointer transition-colors ${
+                className={`rounded-full px-2.5 py-1 text-[11px] font-medium border cursor-pointer transition-colors ${
                   injury.status === s.id
                     ? 'bg-text-primary text-cream border-text-primary'
                     : 'bg-white text-text-muted border-border hover:border-border-hover'

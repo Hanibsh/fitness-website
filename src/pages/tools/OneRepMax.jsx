@@ -87,7 +87,7 @@ export default function OneRepMax() {
           <h1 className="font-heading text-4xl font-medium text-text-primary mb-3">One rep max calculator</h1>
           <p className="text-text-muted text-[15px] mb-10">Estimate your true max without actually testing it.</p>
 
-          <div className="bg-white border border-border p-9 space-y-7">
+          <div className="rounded-card bg-white border border-border p-9 space-y-7">
             <div className="flex gap-3 items-center">
               <UnitSwitch value={unit} onChange={switchUnit} metric="Metric (kg)" imperial="Imperial (lbs)" />
               <UnitHelp />
@@ -95,30 +95,30 @@ export default function OneRepMax() {
             <div className="grid grid-cols-2 gap-4 items-end">
               <div>
                 <label className="text-[11px] text-text-muted uppercase tracking-wider block mb-2">Weight lifted ({unit === 'metric' ? 'kg' : 'lbs'})</label>
-                <input type="number" min={inputBounds.weight[unit].min} max={inputBounds.weight[unit].max} value={weight} onChange={e => setWeight(e.target.value)} placeholder={unit === 'metric' ? '100' : '225'} className="w-full bg-cream border border-border px-4 py-3 text-text-primary text-[13px] outline-none focus:border-text-primary transition-colors" />
+                <input type="number" min={inputBounds.weight[unit].min} max={inputBounds.weight[unit].max} value={weight} onChange={e => setWeight(e.target.value)} placeholder={unit === 'metric' ? '100' : '225'} className="rounded-xl w-full bg-cream border border-border px-4 py-3 text-text-primary text-[13px] outline-none focus:border-text-primary transition-colors" />
               </div>
               <div>
                 <label className="text-[11px] text-text-muted uppercase tracking-wider block mb-2">Reps completed</label>
-                <NumberWheel min={inputBounds.reps.min} max={inputBounds.reps.max} title="Reps" aria-label="Reps" value={reps} onValueChange={setReps} placeholder="5" className="w-full bg-cream border border-border px-4 py-3 text-text-primary text-[13px] outline-none focus:border-text-primary transition-colors" />
+                <NumberWheel min={inputBounds.reps.min} max={inputBounds.reps.max} title="Reps" aria-label="Reps" value={reps} onValueChange={setReps} placeholder="5" className="rounded-xl w-full bg-cream border border-border px-4 py-3 text-text-primary text-[13px] outline-none focus:border-text-primary transition-colors" />
               </div>
             </div>
 
             {error && <p className="text-[13px] text-red-600">{error}</p>}
 
-            <button onClick={calculate} className="w-full bg-text-primary text-cream font-medium py-3.5 border-none cursor-pointer text-[14px] hover:bg-accent-hover transition-colors">
+            <button onClick={calculate} className="rounded-full w-full bg-text-primary text-cream font-medium py-3.5 border-none cursor-pointer text-[14px] hover:bg-accent-hover transition-colors">
               Calculate 1RM
             </button>
           </div>
 
           {result && (
-            <motion.div initial={{ opacity: 0, y: 15 }} animate={{ opacity: 1, y: 0 }} className="mt-10 bg-white border border-border p-9">
+            <motion.div initial={{ opacity: 0, y: 15 }} animate={{ opacity: 1, y: 0 }} className="rounded-card mt-10 bg-white border border-border p-9">
               <div className="text-center mb-8">
                 <p className="text-[11px] text-text-muted uppercase tracking-wider mb-1.5">Estimated one rep max</p>
                 <p className="text-4xl font-medium text-text-primary">{result.oneRM} <span className="text-lg text-text-light">{unit === 'metric' ? 'kg' : 'lbs'}</span></p>
               </div>
               <div className="space-y-2">
                 {result.table.map(row => (
-                  <div key={row.pct} className={`flex items-center justify-between px-4 py-3 text-[13px] ${row.pct === 100 ? 'bg-text-primary text-cream' : 'bg-cream border border-border'}`}>
+                  <div key={row.pct} className={`rounded-xl flex items-center justify-between px-4 py-3 text-[13px] ${row.pct === 100 ? 'bg-text-primary text-cream' : 'bg-cream border border-border'}`}>
                     <span className={row.pct === 100 ? 'text-cream-70 font-medium' : 'text-text-muted'}>{row.pct}%</span>
                     <span className={row.pct === 100 ? 'text-cream font-medium' : 'text-text-primary font-medium'}>{row.weight} {unit === 'metric' ? 'kg' : 'lbs'}</span>
                     <span className={row.pct === 100 ? 'text-cream-50' : 'text-text-muted'}>~{row.reps} reps</span>
@@ -129,12 +129,12 @@ export default function OneRepMax() {
             </motion.div>
           )}
 
-          <motion.div initial={{ opacity: 0, y: 15 }} animate={{ opacity: 1, y: 0 }} className="mt-10 bg-white border border-border p-9">
+          <motion.div initial={{ opacity: 0, y: 15 }} animate={{ opacity: 1, y: 0 }} className="rounded-card mt-10 bg-white border border-border p-9">
             <h2 className="font-heading text-xl font-medium text-text-primary mb-6">What a 1-rep max actually is, and why it's worth knowing</h2>
             <p className="text-[13px] text-text-muted leading-relaxed">Your one-rep max (1RM) is the heaviest weight you can lift for a single, full rep of a given exercise. It's the standard reference point lifters, bodybuilders, and powerlifters use to track real strength progress over time — if your estimated 1RM is trending up, your training is working and you're getting stronger, regardless of what the scale says.</p>
           </motion.div>
 
-          <motion.div initial={{ opacity: 0, y: 15 }} animate={{ opacity: 1, y: 0 }} className="mt-10 bg-white border border-border p-9">
+          <motion.div initial={{ opacity: 0, y: 15 }} animate={{ opacity: 1, y: 0 }} className="rounded-card mt-10 bg-white border border-border p-9">
             <h2 className="font-heading text-xl font-medium text-text-primary mb-6">The right way to test it</h2>
             <p className="text-[13px] text-text-muted leading-relaxed mb-5">Loading up a bar with your best guess and just going for one all-out rep isn't safe, and it's not even that accurate. You'll get a better, safer estimate by testing a 3-6 rep max instead and letting the calculator do the math. Here's the process:</p>
             <ol className="space-y-2.5 list-decimal list-inside">
@@ -144,7 +144,7 @@ export default function OneRepMax() {
             </ol>
           </motion.div>
 
-          <motion.div initial={{ opacity: 0, y: 15 }} animate={{ opacity: 1, y: 0 }} className="mt-10 bg-white border border-border p-9">
+          <motion.div initial={{ opacity: 0, y: 15 }} animate={{ opacity: 1, y: 0 }} className="rounded-card mt-10 bg-white border border-border p-9">
             <h2 className="font-heading text-xl font-medium text-text-primary mb-6">The formula, and why we use Brzycki</h2>
             <div className="space-y-4">
               <p className="text-[13px] text-text-muted leading-relaxed">There are several common formulas for estimating 1RM from a submaximal set:</p>
@@ -158,7 +158,7 @@ export default function OneRepMax() {
             </div>
           </motion.div>
 
-          <motion.div initial={{ opacity: 0, y: 15 }} animate={{ opacity: 1, y: 0 }} className="mt-10 bg-white border border-border p-9">
+          <motion.div initial={{ opacity: 0, y: 15 }} animate={{ opacity: 1, y: 0 }} className="rounded-card mt-10 bg-white border border-border p-9">
             <h2 className="font-heading text-xl font-medium text-text-primary mb-6">The further you get from 1 rep, the less you can trust the number</h2>
             <p className="text-[13px] text-text-muted leading-relaxed">Every 1RM formula, Brzycki included, is really just a mathematical curve fit through average results — it doesn't know your individual muscular endurance. That research comparison found these formulas stay within about 2-3% of each other (and of reality) at 1-5 reps, but at 15+ reps they can disagree by 10% or more, and accuracy drops off substantially above roughly 10 reps for all of them. Practically: a set of 3-5 reps will give you a trustworthy estimate. A set of 15-20 reps will give you a rough guess at best — good enough to know the ballpark, not something to program your next training block around.</p>
           </motion.div>

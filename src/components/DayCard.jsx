@@ -56,7 +56,7 @@ export default function DayCard({ header, stats, chips = [], to, linkLabel, onOp
               <span>Cardio</span>
             )}
             {lifts > 0 && (
-              <span className="text-[10px] font-medium uppercase tracking-wider text-text-muted bg-cream border border-border px-1.5 py-0.5">
+              <span className="rounded-full text-[10px] font-medium uppercase tracking-wider text-text-muted bg-cream border border-border px-1.5 py-0.5">
                 {stats.load.label}
               </span>
             )}
@@ -76,7 +76,7 @@ export default function DayCard({ header, stats, chips = [], to, linkLabel, onOp
           {!compact && chips.length > 0 && (
             <div className="flex flex-wrap gap-1.5 mt-3">
               {chips.map((c) => (
-                <span key={c.key} className="text-[11px] text-text-muted bg-cream border border-border px-2 py-0.5">
+                <span key={c.key} className="rounded-full text-[11px] text-text-muted bg-cream border border-border px-2 py-0.5">
                   {c.label}
                   {c.suffix && <span className="text-text-light"> · {c.suffix}</span>}
                 </span>
@@ -87,7 +87,7 @@ export default function DayCard({ header, stats, chips = [], to, linkLabel, onOp
           {openable && (
             // Drawn as a button (the whole card is the link): at 11px grey it
             // didn't read as something to tap.
-            <span className="inline-flex items-center gap-1.5 mt-3 px-3.5 py-2 text-[13px] font-medium text-text-primary bg-cream border border-border">
+            <span className="rounded-full inline-flex items-center gap-1.5 mt-3 px-3.5 py-2 text-[13px] font-medium text-text-primary bg-cream border border-border">
               {cta} <ChevronRight className="w-3.5 h-3.5" />
             </span>
           )}
@@ -99,13 +99,13 @@ export default function DayCard({ header, stats, chips = [], to, linkLabel, onOp
   // Named explicitly on both: left to their contents, either would announce
   // itself as the whole stats blob.
   return (
-    <div className={`border bg-white ${highlight ? 'border-text-primary' : 'border-border'}`}>
-      {header && <div className="flex items-center gap-2 px-4 py-3 border-b border-border bg-cream">{header}</div>}
+    <div className={`rounded-card border bg-white ${highlight ? 'border-text-primary' : 'border-border'}`}>
+      {header && <div className="flex items-center gap-2 rounded-t-[19px] px-4 py-3 border-b border-border bg-cream">{header}</div>}
       {onOpen ? (
         <button
           onClick={onOpen}
           aria-label={linkLabel || cta}
-          className="block w-full text-left px-4 py-3 bg-transparent border-none cursor-pointer hover:bg-cream transition-colors"
+          className="block w-full text-left rounded-b-[19px] px-4 py-3 bg-transparent border-none cursor-pointer hover:bg-cream transition-colors"
         >
           {body}
         </button>

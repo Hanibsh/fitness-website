@@ -42,7 +42,7 @@ const RANGE_OPTIONS = BAR_RANGES.map((r) => ({ value: r.id, label: r.label, word
 const SORTS = [{ value: 'sets', label: 'Most sets' }, { value: 'off', label: 'Most off' }]
 const SWITCH_ITEM = 'flex-1 py-1.5 text-[12px]'
 const arrowCls =
-  'w-8 h-8 inline-flex items-center justify-center bg-white border border-border hover:border-border-hover cursor-pointer transition-colors disabled:opacity-40 disabled:cursor-default disabled:hover:border-border'
+  'rounded-full w-8 h-8 inline-flex items-center justify-center bg-white border border-border hover:border-border-hover cursor-pointer transition-colors disabled:opacity-40 disabled:cursor-default disabled:hover:border-border'
 
 const REST_CHIP = { short: ['amber', 'Short'], ok: ['green', 'In range'], long: ['muted', 'Long'] }
 const restRange = (lo, hi) => (lo === hi ? formatRest(lo) : `${formatRest(lo)}–${formatRest(hi)}`)
@@ -193,7 +193,7 @@ export default function TrainingTime() {
                       <p className="text-[13px] font-medium text-text-primary break-words min-w-0">{w.name}</p>
                       <p className="text-[13px] text-text-primary shrink-0">{minutes(w.avgMin)}</p>
                     </div>
-                    <div className="h-1.5 bg-cream-dark mt-1.5 mb-1.5">
+                    <div className="h-1.5 rounded-full overflow-hidden bg-cream-dark mt-1.5 mb-1.5">
                       <div className="h-full bg-text-primary" style={{ width: `${(100 * w.avgMin) / longest}%` }} />
                     </div>
                     <p className="text-[12px] text-text-muted">

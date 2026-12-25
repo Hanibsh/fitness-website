@@ -27,7 +27,7 @@ export default function UnitHelp({ align = 'left' }) {
       </button>
       {open && (
         <span
-          className={`absolute z-40 top-full mt-1.5 w-60 bg-white border border-border shadow-lg p-3 normal-case tracking-normal ${align === 'right' ? 'right-0' : 'left-0'}`}
+          className={`rounded-box absolute z-40 top-full mt-1.5 w-60 bg-white border border-border shadow-lg p-3 normal-case tracking-normal ${align === 'right' ? 'right-0' : 'left-0'}`}
         >
           <span className="block text-[12px] text-text-secondary leading-relaxed">
             <span className="font-medium text-text-primary">Metric</span> — weight in kilograms (kg), height in centimetres (cm), distance in kilometres (km).

@@ -69,7 +69,7 @@ export default function ClientTraining() {
       ) : tab === 'log' ? (
         <ClientLog data={data} clientUserId={link.client_id} />
       ) : tab === 'progress' ? (
-        <section className="bg-white border border-border p-5 sm:p-7">
+        <section className="rounded-card bg-white border border-border p-5 sm:p-7">
           <ProgressView
             sessions={data.sessions}
             bodyweight={data.bodyweight}
@@ -148,7 +148,7 @@ function MuscleVolume({ sessions, now }) {
                   <span className="text-text-light"> sets · {v.tier?.label}</span>
                 </span>
               </div>
-              <div className="w-full h-2 bg-cream border border-border overflow-hidden">
+              <div className="rounded-full w-full h-2 bg-cream border border-border overflow-hidden">
                 <div className={`h-full ${TIER_BAR[v.status] || 'bg-amber-400'}`} style={{ width: `${Math.min(100, Math.round((v.sets / v.landmarks.high) * 100))}%` }} />
               </div>
             </div>
@@ -177,7 +177,7 @@ function Recovery({ sessions, now }) {
                   {m.recoveryPct}%{m.readyAt && <span className="text-text-light"> · ready {formatReadyIn(m.readyAt, now)}</span>}
                 </span>
               </div>
-              <div className="w-full h-2 bg-cream border border-border overflow-hidden">
+              <div className="rounded-full w-full h-2 bg-cream border border-border overflow-hidden">
                 <div className="h-full bg-amber-400" style={{ width: `${m.recoveryPct}%` }} />
               </div>
             </div>

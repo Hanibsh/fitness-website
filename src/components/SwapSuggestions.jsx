@@ -42,7 +42,7 @@ export default function SwapSuggestions({ planned, program, dayId, sessions, onP
   ].filter((g) => g.rows.length)
 
   return (
-    <div className="border border-border bg-white mb-2">
+    <div className="rounded-box overflow-hidden border border-border bg-white mb-2">
       {groups.map((g) => (
         <div key={g.key}>
           <p className="flex items-center gap-1.5 px-3 py-2 text-[10px] uppercase tracking-wider text-text-light border-b border-border">

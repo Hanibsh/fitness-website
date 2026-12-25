@@ -126,9 +126,9 @@ export default function ClientDetail() {
   }
 
   const labelCls = 'text-[11px] text-text-muted uppercase tracking-wider block mb-2'
-  const fieldCls = 'bg-cream border border-border px-3 py-2.5 text-text-primary text-[13px] outline-none focus:border-text-primary transition-colors'
+  const fieldCls = 'rounded-xl bg-cream border border-border px-3 py-2.5 text-text-primary text-[13px] outline-none focus:border-text-primary transition-colors'
   const inputCls = `w-full ${fieldCls}`
-  const cardCls = 'bg-white border border-border p-5 sm:p-7'
+  const cardCls = 'rounded-card bg-white border border-border p-5 sm:p-7'
   const headCls = 'font-heading text-xl font-medium text-text-primary mb-1'
   // Tap a picked option again to clear it — the same convention as the profile.
   // A field their account filled in is theirs to change, not yours.
@@ -146,7 +146,7 @@ export default function ClientDetail() {
             onClick={() => setField(key, on ? '' : o.value)}
             aria-pressed={on}
             disabled={locked(key)}
-            className={`px-2 py-2.5 text-[13px] font-medium border cursor-pointer transition-colors text-center leading-tight disabled:cursor-not-allowed disabled:opacity-60 ${
+            className={`rounded-box px-2 py-2.5 text-[13px] font-medium border cursor-pointer transition-colors text-center leading-tight disabled:cursor-not-allowed disabled:opacity-60 ${
               on ? 'bg-text-primary text-cream border-text-primary' : 'bg-white text-text-muted border-border hover:border-border-hover'
             }`}
           >
@@ -214,7 +214,7 @@ export default function ClientDetail() {
           </p>
           <SlideClosed ids={client.programs.map((p) => p.id)} scope={client.id} />
           {client.programs.length > 0 && (
-            <div className="border border-border divide-y divide-border mb-4">
+            <div className="rounded-box overflow-hidden border border-border divide-y divide-border mb-4">
               {client.programs.map((prog) => (
                 <div key={prog.id} data-slide-item={prog.id} className="flex items-center gap-2 px-3 py-2.5">
                   <Link to={`/coach/${client.id}/split/${prog.id}`} className="flex-1 min-w-0 no-underline group">
@@ -259,19 +259,19 @@ export default function ClientDetail() {
           <div className="flex flex-wrap gap-2">
             <Link
               to={`/coach/${client.id}/generate`}
-              className="inline-flex items-center gap-1.5 bg-text-primary text-cream font-medium px-4 py-2.5 no-underline text-[13px] hover:bg-accent-hover transition-colors"
+              className="rounded-full inline-flex items-center gap-1.5 bg-text-primary text-cream font-medium px-4 py-2.5 no-underline text-[13px] hover:bg-accent-hover transition-colors"
             >
               <Sparkles className="w-4 h-4" /> Generate a program
             </Link>
             <button
               onClick={newBlank}
-              className="inline-flex items-center gap-1.5 text-[13px] font-medium text-text-muted hover:text-text-primary bg-white border border-border hover:border-border-hover px-4 py-2.5 cursor-pointer transition-colors"
+              className="rounded-full inline-flex items-center gap-1.5 text-[13px] font-medium text-text-muted hover:text-text-primary bg-white border border-border hover:border-border-hover px-4 py-2.5 cursor-pointer transition-colors"
             >
               <Plus className="w-4 h-4" /> Blank program
             </button>
             <button
               onClick={() => setImporting(true)}
-              className="inline-flex items-center gap-1.5 text-[13px] font-medium text-text-muted hover:text-text-primary bg-white border border-border hover:border-border-hover px-4 py-2.5 cursor-pointer transition-colors"
+              className="rounded-full inline-flex items-center gap-1.5 text-[13px] font-medium text-text-muted hover:text-text-primary bg-white border border-border hover:border-border-hover px-4 py-2.5 cursor-pointer transition-colors"
             >
               <FileInput className="w-4 h-4" /> Import from text
             </button>
@@ -297,7 +297,7 @@ export default function ClientDetail() {
                     onClick={() => switchUnit(o.value)}
                     aria-pressed={unit === o.value}
                     disabled={!!account}
-                    className={`px-2 py-2.5 text-[13px] font-medium border cursor-pointer transition-colors disabled:cursor-not-allowed disabled:opacity-60 ${
+                    className={`rounded-full px-2 py-2.5 text-[13px] font-medium border cursor-pointer transition-colors disabled:cursor-not-allowed disabled:opacity-60 ${
                       unit === o.value ? 'bg-text-primary text-cream border-text-primary' : 'bg-white text-text-muted border-border hover:border-border-hover'
                     }`}
                   >

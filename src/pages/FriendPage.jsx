@@ -54,7 +54,7 @@ export default function FriendPage() {
               </div>
               <Link
                 to={`/friends/${id}/chat`}
-                className="relative shrink-0 inline-flex items-center gap-2 bg-text-primary text-cream text-[13px] font-medium px-4 py-2.5 no-underline hover:bg-accent-hover transition-colors"
+                className="rounded-full relative shrink-0 inline-flex items-center gap-2 bg-text-primary text-cream text-[13px] font-medium px-4 py-2.5 no-underline hover:bg-accent-hover transition-colors"
               >
                 <MessageCircle className="w-4 h-4" /> Message{friend.unread > 0 && ` (${friend.unread > 9 ? '9+' : friend.unread})`}
               </Link>

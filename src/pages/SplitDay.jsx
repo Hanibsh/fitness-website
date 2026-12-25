@@ -66,18 +66,18 @@ export default function SplitDay() {
 
       <motion.div initial={{ opacity: 0, y: 15 }} animate={{ opacity: 1, y: 0 }}>
         {/* Day header */}
-        <div className="bg-white border border-border p-5 sm:p-6 mb-4">
+        <div className="rounded-card bg-white border border-border p-5 sm:p-6 mb-4">
           <div className="flex items-center gap-2 mb-2">
             <label className="text-[11px] uppercase tracking-wider text-text-light">
               {day.kind === 'rest' ? 'Rest day' : 'Training day'}
             </label>
             {isWeekly && (
-              <span className="text-[9px] font-medium uppercase tracking-wider text-text-muted border border-border bg-cream px-1.5 py-0.5">
+              <span className="rounded-full text-[9px] font-medium uppercase tracking-wider text-text-muted border border-border bg-cream px-2 py-0.5">
                 {WEEKDAY_NAMES[dayIndex]}
               </span>
             )}
             {isToday && (
-              <span className="text-[9px] font-semibold uppercase tracking-wider text-cream bg-text-primary px-1.5 py-0.5">
+              <span className="rounded-full text-[9px] font-semibold uppercase tracking-wider text-cream bg-text-primary px-2 py-0.5">
                 {isWeekly ? 'Today' : 'Up next'}
               </span>
             )}
@@ -89,7 +89,7 @@ export default function SplitDay() {
               value={day.name}
               onChange={(e) => update((p) => setDayName(p, day.id, e.target.value))}
               aria-label="Day name"
-              className="w-full bg-cream border border-border px-3 py-2.5 text-text-primary text-[15px] font-heading font-medium outline-none focus:border-text-primary transition-colors"
+              className="rounded-xl w-full bg-cream border border-border px-3 py-2.5 text-text-primary text-[15px] font-heading font-medium outline-none focus:border-text-primary transition-colors"
             />
           )}
 
@@ -111,7 +111,7 @@ export default function SplitDay() {
                   </span>
                   {setCap != null && stats.coreSets > 0 && ` + ${stats.coreSets} abs`}
                 </span>
-                <span className="text-[10px] font-medium uppercase tracking-wider text-text-muted bg-cream border border-border px-1.5 py-0.5">
+                <span className="rounded-full text-[10px] font-medium uppercase tracking-wider text-text-muted bg-cream border border-border px-2 py-0.5">
                   {stats.load.label}
                 </span>
               </div>
@@ -139,7 +139,7 @@ export default function SplitDay() {
 
           {/* A note for the whole day: read-only on a split your coach sent. */}
           {locked ? (
-            day.note && <p className="text-[13px] text-text-secondary bg-cream border border-border px-3 py-2.5 mt-4 break-words whitespace-pre-line">{day.note}</p>
+            day.note && <p className="rounded-box text-[13px] text-text-secondary bg-cream border border-border px-3 py-2.5 mt-4 break-words whitespace-pre-line">{day.note}</p>
           ) : (
             <textarea
               data-slide-item="day-note"
@@ -149,7 +149,7 @@ export default function SplitDay() {
               rows={2}
               aria-label="Day note"
               placeholder="Note for this day"
-              className="w-full bg-cream border border-border px-3 py-2.5 mt-4 text-text-primary text-[13px] outline-none focus:border-text-primary transition-colors resize-y"
+              className="rounded-xl w-full bg-cream border border-border px-3 py-2.5 mt-4 text-text-primary text-[13px] outline-none focus:border-text-primary transition-colors resize-y"
             />
           )}
 
@@ -161,7 +161,7 @@ export default function SplitDay() {
               data-slide-item="day-start"
               to="/log"
               state={{ startPlannedDay: isWeekly ? day.id : upNext.id }}
-              className="inline-flex items-center gap-1.5 bg-text-primary text-cream font-medium px-4 py-2.5 mt-4 text-[13px] no-underline hover:bg-accent-hover transition-colors"
+              className="rounded-full inline-flex items-center gap-1.5 bg-text-primary text-cream font-medium px-4 py-2.5 mt-4 text-[13px] no-underline hover:bg-accent-hover transition-colors"
             >
               <Play className="w-3.5 h-3.5" />
               {rest ? 'Start cardio' : isWeekly ? 'Start today’s session' : 'Start this session'}

@@ -63,8 +63,8 @@ export default function FriendJoin() {
   }
 
   const name = info?.name || 'Your friend'
-  const primary = 'inline-flex items-center justify-center bg-text-primary text-cream font-medium px-7 py-3 border-none cursor-pointer text-[14px] hover:bg-accent-hover transition-colors disabled:opacity-50 no-underline'
-  const secondary = 'inline-flex items-center justify-center px-5 py-3 text-text-muted hover:text-text-primary bg-white border border-border hover:border-border-hover cursor-pointer text-[13px] transition-colors no-underline'
+  const primary = 'rounded-full inline-flex items-center justify-center bg-text-primary text-cream font-medium px-7 py-3 border-none cursor-pointer text-[14px] hover:bg-accent-hover transition-colors disabled:opacity-50 no-underline'
+  const secondary = 'rounded-full inline-flex items-center justify-center px-5 py-3 text-text-muted hover:text-text-primary bg-white border border-border hover:border-border-hover cursor-pointer text-[13px] transition-colors no-underline'
   const title = 'font-heading text-3xl font-medium text-text-primary mb-3 break-words'
   const says = 'text-text-muted text-[15px] mb-8'
 
@@ -78,7 +78,7 @@ export default function FriendJoin() {
         <p className={says}>You can text, and each choose what the other sees. Nothing is shared until you switch it on.</p>
         {error && <p className="text-[13px] text-red-600 mb-4">{error}</p>}
         {user && !nickname?.trim() ? (
-          <div className="bg-white border border-border p-5"><NameField /></div>
+          <div className="rounded-card bg-white border border-border p-5"><NameField /></div>
         ) : (
           <div className="flex flex-wrap gap-3">
             {user
