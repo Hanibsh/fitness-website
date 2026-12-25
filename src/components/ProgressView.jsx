@@ -48,7 +48,7 @@ function Chart({ title, points, unit, empty, target = null, sub = null }) {
       {points.length ? (
         <ProgressChart points={points} hoveredIndex={hovered} onHover={setHovered} target={target} />
       ) : (
-        <p className="text-[13px] text-text-muted py-8 text-center border border-dashed border-border">{empty}</p>
+        <p className="rounded-box text-[13px] text-text-muted py-8 text-center border border-dashed border-border">{empty}</p>
       )}
     </div>
   )

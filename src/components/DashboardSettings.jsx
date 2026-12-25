@@ -17,7 +17,7 @@ import { SortableList, SortableItem, DragHandle } from './Sortable'
 // a PC only, so it isn't listed. Cards are full width here, so only one that
 // changes shape (Photos) has a size to pick, and on a tablet only: on a phone
 // it's always small.
-const BTN = 'inline-flex items-center gap-1.5 text-[13px] font-medium text-text-muted hover:text-text-primary bg-white border border-border hover:border-border-hover px-4 py-2 no-underline cursor-pointer transition-colors'
+const BTN = 'rounded-full inline-flex items-center gap-1.5 text-[13px] font-medium text-text-muted hover:text-text-primary bg-white border border-border hover:border-border-hover px-4 py-2 no-underline cursor-pointer transition-colors'
 
 export default function DashboardSettings() {
   const { layout, save, reset } = useDashboardLayout()

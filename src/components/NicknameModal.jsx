@@ -45,7 +45,7 @@ export default function NicknameModal({ current = '', onSave, onClose }) {
           onKeyDown={(e) => { if (e.key === 'Enter' && !saving) save() }}
           placeholder="e.g. Leo"
           aria-label="Nickname"
-          className="w-full bg-cream border border-border px-4 py-3 text-text-primary text-[14px] outline-none focus:border-text-primary transition-colors"
+          className="rounded-xl w-full bg-cream border border-border px-4 py-3 text-text-primary text-[14px] outline-none focus:border-text-primary transition-colors"
         />
         <div className="flex justify-between items-center mt-1.5 min-h-[16px]">
           {error ? <span className="text-[12px] text-red-600">{error}</span> : <span />}
@@ -56,13 +56,13 @@ export default function NicknameModal({ current = '', onSave, onClose }) {
           <button
             onClick={save}
             disabled={saving}
-            className="flex-1 bg-text-primary text-cream font-medium py-3 border-none cursor-pointer text-[14px] hover:bg-accent-hover transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+            className="rounded-full flex-1 bg-text-primary text-cream font-medium py-3 border-none cursor-pointer text-[14px] hover:bg-accent-hover transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
           >
             {saving ? 'Saving…' : 'Save'}
           </button>
           <button
             onClick={onClose}
-            className="px-5 text-text-muted hover:text-text-primary bg-white border border-border hover:border-border-hover cursor-pointer text-[13px] transition-colors"
+            className="rounded-full px-5 text-text-muted hover:text-text-primary bg-white border border-border hover:border-border-hover cursor-pointer text-[13px] transition-colors"
           >
             Cancel
           </button>

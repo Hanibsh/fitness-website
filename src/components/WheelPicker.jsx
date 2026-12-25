@@ -189,7 +189,7 @@ function WheelPopup({ anchor, title, columns, onDone, onCancel, onClear }) {
   const wheels = (
     <div className="relative flex gap-2">
       <div
-        className="absolute left-0 right-0 bg-cream-dark border-y border-border pointer-events-none"
+        className="absolute left-0 right-0 rounded-xl bg-cream-dark pointer-events-none"
         style={{ top: ITEM * 2, height: ITEM }}
         aria-hidden="true"
       />
@@ -217,7 +217,7 @@ function WheelPopup({ anchor, title, columns, onDone, onCancel, onClear }) {
       />
       {phone ? (
         <div
-          className="fixed left-0 right-0 bottom-0 bg-white border-t border-border px-4 pt-3"
+          className="fixed left-0 right-0 bottom-0 rounded-t-card bg-white border-t border-border px-4 pt-3"
           style={{ paddingBottom: 'calc(1rem + env(safe-area-inset-bottom, 0px))' }}
         >
           {header}
@@ -226,7 +226,7 @@ function WheelPopup({ anchor, title, columns, onDone, onCancel, onClear }) {
       ) : (
         <div
           ref={panelRef}
-          className="fixed bg-white border border-border shadow-xl px-4 pt-3 pb-3"
+          className="rounded-card fixed bg-white border border-border shadow-xl px-4 pt-3 pb-3"
           style={{ top: pos?.top ?? -9999, left: pos?.left ?? -9999, minWidth: 220 }}
         >
           {header}

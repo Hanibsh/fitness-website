@@ -50,7 +50,7 @@ export default function BlockModal({ block, onSave, onDelete, onClose }) {
   }
 
   const canSave = focus.size > 0
-  const dateInput = 'bg-cream border border-border px-3 py-2 text-text-primary text-[13px] outline-none focus:border-text-primary transition-colors'
+  const dateInput = 'rounded-xl bg-cream border border-border px-3 py-2 text-text-primary text-[13px] outline-none focus:border-text-primary transition-colors'
 
   return (
     <Modal onClose={onClose} maxWidth="max-w-md">
@@ -77,7 +77,7 @@ export default function BlockModal({ block, onSave, onDelete, onClose }) {
                 type="button"
                 onClick={() => toggleMuscle(m)}
                 aria-pressed={focus.has(m)}
-                className={`px-3 py-1.5 text-[12px] font-medium border cursor-pointer transition-colors ${
+                className={`rounded-full px-3 py-1.5 text-[12px] font-medium border cursor-pointer transition-colors ${
                   focus.has(m) ? 'bg-text-primary text-cream border-text-primary' : 'bg-white text-text-muted border-border hover:border-border-hover'
                 }`}
               >
@@ -109,7 +109,7 @@ export default function BlockModal({ block, onSave, onDelete, onClose }) {
           <button
             onClick={save}
             disabled={!canSave}
-            className="flex-1 bg-text-primary text-cream font-medium py-3 border-none cursor-pointer text-[14px] hover:bg-accent-hover transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
+            className="rounded-full flex-1 bg-text-primary text-cream font-medium py-3 border-none cursor-pointer text-[14px] hover:bg-accent-hover transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
           >
             {block ? 'Save block' : 'Start block'}
           </button>
@@ -117,14 +117,14 @@ export default function BlockModal({ block, onSave, onDelete, onClose }) {
             <button
               onClick={() => onDelete(block.id)}
               aria-label="Delete block"
-              className="px-4 text-text-light hover:text-red-600 bg-white border border-border hover:border-border-hover cursor-pointer transition-colors"
+              className="rounded-full px-4 text-text-light hover:text-red-600 bg-white border border-border hover:border-border-hover cursor-pointer transition-colors"
             >
               <Trash2 className="w-4 h-4" />
             </button>
           )}
           <button
             onClick={onClose}
-            className="px-5 text-text-muted hover:text-text-primary bg-white border border-border hover:border-border-hover cursor-pointer text-[13px] transition-colors"
+            className="rounded-full px-5 text-text-muted hover:text-text-primary bg-white border border-border hover:border-border-hover cursor-pointer text-[13px] transition-colors"
           >
             Cancel
           </button>

@@ -54,7 +54,7 @@ export default function HoldToDelete({ label = 'Hold to delete', busyLabel = 'De
       onBlur={stop}
       onContextMenu={(e) => e.preventDefault()}
       aria-label={`${label} (hold for ${ms / 1000} seconds)`}
-      className="relative w-full sm:w-auto min-h-11 px-6 py-3 bg-white border border-red-300 text-red-600 font-medium text-[14px] cursor-pointer select-none overflow-hidden disabled:cursor-wait"
+      className="rounded-full relative w-full sm:w-auto min-h-11 px-6 py-3 bg-white border border-red-300 text-red-600 font-medium text-[14px] cursor-pointer select-none overflow-hidden disabled:cursor-wait"
       data-no-slide=""
       style={{ WebkitTouchCallout: 'none', touchAction: 'manipulation' }}
     >

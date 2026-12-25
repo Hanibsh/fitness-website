@@ -16,7 +16,7 @@ export function PickerList({ title, empty, items, onClose }) {
       <div className="p-6">
         <h3 className="font-heading text-xl font-medium text-text-primary mb-4 pr-8">{title}</h3>
         {items.length ? (
-          <div className="border border-border divide-y divide-border">
+          <div className="rounded-box overflow-hidden border border-border divide-y divide-border">
             {items.map((it) => (
               <button
                 key={it.key}

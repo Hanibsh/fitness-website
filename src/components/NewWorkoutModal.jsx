@@ -28,7 +28,7 @@ export default function NewWorkoutModal({ program, todayId = null, onClose }) {
   }
 
   const card = (key, Icon, title, text, onClick, extra = null) => (
-    <div key={key} className="border border-border">
+    <div key={key} className="rounded-box overflow-hidden border border-border">
       <button
         type="button"
         onClick={onClick}
@@ -71,7 +71,7 @@ export default function NewWorkoutModal({ program, todayId = null, onClose }) {
                         <span className="min-w-0 text-[13px] font-medium text-text-primary break-words">{d.name}</span>
                         <span className="shrink-0 flex items-center gap-2">
                           {d.id === listedToday && (
-                            <span className="text-[9px] font-semibold uppercase tracking-wider text-cream bg-text-primary px-1.5 py-0.5">Today</span>
+                            <span className="rounded-full text-[9px] font-semibold uppercase tracking-wider text-cream bg-text-primary px-2 py-0.5">Today</span>
                           )}
                           <span className="text-[11px] text-text-light">
                             {d.exercises.length} exercise{d.exercises.length === 1 ? '' : 's'}

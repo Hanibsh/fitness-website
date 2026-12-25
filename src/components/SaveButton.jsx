@@ -33,7 +33,7 @@ export default function SaveButton({ saving, saved, disabled, onClick }) {
       type="button"
       onClick={onClick}
       disabled={disabled || state === 'saving'}
-      className={`inline-grid bg-text-primary text-cream font-medium px-7 py-3 border-none cursor-pointer text-[14px] hover:bg-accent-hover transition-colors disabled:cursor-not-allowed ${disabled ? 'opacity-50' : ''}`}
+      className={`rounded-full inline-grid bg-text-primary text-cream font-medium px-7 py-3 border-none cursor-pointer text-[14px] hover:bg-accent-hover transition-colors disabled:cursor-not-allowed ${disabled ? 'opacity-50' : ''}`}
     >
       <span {...face('idle')}>Save</span>
       <span {...face('saving')}>

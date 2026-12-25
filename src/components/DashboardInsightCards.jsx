@@ -154,7 +154,7 @@ export function StrengthLevelCard({ sessions, sex, bodyweightKg, unit, now, sign
               </div>
               <div className="flex gap-0.5">
                 {Array.from({ length: r.count }, (_, i) => (
-                  <span key={i} className={`h-1.5 flex-1 ${i <= r.index ? 'bg-text-primary' : 'bg-border'}`} />
+                  <span key={i} className={`h-1.5 flex-1 rounded-full ${i <= r.index ? 'bg-text-primary' : 'bg-border'}`} />
                 ))}
               </div>
               <p className="text-[11px] text-text-muted mt-1">
@@ -246,7 +246,7 @@ export function InjuriesCard({ injuries, now }) {
                 {checks.length > 1 && (
                   <div className="flex items-end gap-0.5 h-6 shrink-0" aria-hidden="true">
                     {checks.map((c) => (
-                      <span key={c.id || c.date} className="w-1.5 bg-text-primary" style={{ height: `${Math.max(8, c.pain * 10)}%` }} />
+                      <span key={c.id || c.date} className="w-1.5 rounded-t-full bg-text-primary" style={{ height: `${Math.max(8, c.pain * 10)}%` }} />
                     ))}
                   </div>
                 )}
@@ -332,7 +332,7 @@ export function TrainingTimeCard({ sessions, now, own = false }) {
           <div className="flex items-end gap-1.5 h-16">
             {t.weeks.map((w) => (
               <div key={w.start} className="flex-1 h-full flex flex-col justify-end" title={`${w.hours} h`}>
-                <span className="block bg-text-primary" style={{ height: `${(100 * w.hours) / max}%`, minHeight: w.hours > 0 ? 2 : 0 }} />
+                <span className="block rounded-t-[4px] bg-text-primary" style={{ height: `${(100 * w.hours) / max}%`, minHeight: w.hours > 0 ? 2 : 0 }} />
               </div>
             ))}
           </div>

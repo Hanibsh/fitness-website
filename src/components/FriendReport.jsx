@@ -44,14 +44,14 @@ export default function FriendReport({ friend, onDone, onClose }) {
           rows={3}
           placeholder="Anything to add? (optional)"
           aria-label="Anything to add?"
-          className="w-full resize-none bg-white border border-border px-3 py-2 text-[16px] leading-snug text-text-primary outline-none focus:border-text-primary transition-colors mb-4"
+          className="rounded-xl w-full resize-none bg-white border border-border px-3 py-2 text-[16px] leading-snug text-text-primary outline-none focus:border-text-primary transition-colors mb-4"
         />
         {error && <p className="text-[12px] text-red-600 mb-3">{error}</p>}
         <div className="flex gap-3">
-          <button type="submit" disabled={!reason || busy} className="flex-1 bg-red-600 text-[#fff] font-medium py-3 border-none cursor-pointer text-[14px] hover:bg-red-700 transition-colors disabled:opacity-40 disabled:cursor-not-allowed">
+          <button type="submit" disabled={!reason || busy} className="rounded-full flex-1 bg-red-600 text-[#fff] font-medium py-3 border-none cursor-pointer text-[14px] hover:bg-red-700 transition-colors disabled:opacity-40 disabled:cursor-not-allowed">
             {busy ? 'Sending…' : 'Report'}
           </button>
-          <button type="button" onClick={onClose} className="px-5 text-text-muted hover:text-text-primary bg-white border border-border hover:border-border-hover cursor-pointer text-[13px] transition-colors">
+          <button type="button" onClick={onClose} className="rounded-full px-5 text-text-muted hover:text-text-primary bg-white border border-border hover:border-border-hover cursor-pointer text-[13px] transition-colors">
             Cancel
           </button>
         </div>

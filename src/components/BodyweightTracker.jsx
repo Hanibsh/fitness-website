@@ -235,14 +235,14 @@ export default function BodyweightTracker({ user, unit = 'kg', entries: given = 
               onValueChange={setInput}
               placeholder="Today"
               title="Today's weight" aria-label={`Today's weight in ${unit}`}
-              className="w-full bg-cream border border-border px-3 py-2 pr-10 text-[13px] text-text-primary outline-none focus:border-text-primary transition-colors"
+              className="rounded-xl w-full bg-cream border border-border px-3 py-2 pr-10 text-[13px] text-text-primary outline-none focus:border-text-primary transition-colors"
             />
             <span className="absolute right-3 top-1/2 -translate-y-1/2 text-[12px] text-text-light pointer-events-none">{unit}</span>
           </div>
           <button
             onClick={addEntry}
             disabled={!(Number(input) > 0) || saving}
-            className="inline-flex items-center gap-1.5 bg-text-primary text-cream text-[13px] font-medium px-4 py-2 border-none cursor-pointer hover:bg-accent-hover transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
+            className="rounded-full inline-flex items-center gap-1.5 bg-text-primary text-cream text-[13px] font-medium px-4 py-2 border-none cursor-pointer hover:bg-accent-hover transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
           >
             <Plus className="w-3.5 h-3.5" /> Add
           </button>
@@ -264,7 +264,7 @@ export default function BodyweightTracker({ user, unit = 'kg', entries: given = 
       )}
 
       {series.length === 0 ? (
-        <div className="text-center py-10 border border-dashed border-border">
+        <div className="rounded-box text-center py-10 border border-dashed border-border">
           <p className="text-[13px] text-text-muted">No weigh-ins in this range yet.</p>
           {!readOnly && !entries.length && <p className="text-[12px] text-text-light mt-1">Add today's weight above to start your chart.</p>}
         </div>
@@ -272,7 +272,7 @@ export default function BodyweightTracker({ user, unit = 'kg', entries: given = 
         <>
           {/* summary */}
           {wk && (
-            <div className="bg-cream border border-border px-3 py-2.5 mb-3">
+            <div className="rounded-box bg-cream border border-border px-3 py-2.5 mb-3">
               <p className="text-[10px] uppercase tracking-wider text-text-light mb-1">{wkName} · avg</p>
               <p className="text-[15px] font-medium text-text-primary flex flex-wrap items-baseline gap-x-2">
                 {fmt(wk.current.avg, unit)}
@@ -281,15 +281,15 @@ export default function BodyweightTracker({ user, unit = 'kg', entries: given = 
             </div>
           )}
           <div className="grid grid-cols-3 gap-3 mb-4">
-            <div className="bg-cream border border-border px-3 py-2.5">
+            <div className="rounded-box bg-cream border border-border px-3 py-2.5">
               <p className="text-[10px] uppercase tracking-wider text-text-light mb-1">Latest</p>
               <p className="text-[15px] font-medium text-text-primary">{fmt(series[series.length - 1].value, unit)}</p>
             </div>
-            <div className="bg-cream border border-border px-3 py-2.5">
+            <div className="rounded-box bg-cream border border-border px-3 py-2.5">
               <p className="text-[10px] uppercase tracking-wider text-text-light mb-1">Start</p>
               <p className="text-[15px] font-medium text-text-primary">{fmt(series[0].value, unit)}</p>
             </div>
-            <div className="bg-cream border border-border px-3 py-2.5">
+            <div className="rounded-box bg-cream border border-border px-3 py-2.5">
               <p className="text-[10px] uppercase tracking-wider text-text-light mb-1">Change</p>
               <p className={`text-[15px] font-medium flex items-center gap-1 ${trendColor}`}>
                 <Trend className="w-3.5 h-3.5" />
@@ -356,7 +356,7 @@ export default function BodyweightTracker({ user, unit = 'kg', entries: given = 
     )
   }
 
-  const tileCls = 'block w-full text-left bg-white border border-border p-5 sm:p-6 hover:border-border-hover transition-colors cursor-pointer no-underline'
+  const tileCls = 'rounded-card block w-full text-left bg-white border border-border p-5 sm:p-6 hover:border-border-hover transition-colors cursor-pointer no-underline'
   const tileBody = (
     <>
       <div className="flex items-center justify-between">
@@ -437,7 +437,7 @@ function TargetBar({ label, value, target, unit }) {
           <span className="text-text-primary font-medium">{value.toLocaleString('en-US')}</span> / {target.toLocaleString('en-US')} {unit}
         </span>
       </div>
-      <div className="w-full h-2 bg-cream border border-border overflow-hidden">
+      <div className="rounded-full w-full h-2 bg-cream border border-border overflow-hidden">
         <div className="h-full bg-text-primary" style={{ width: `${pct}%` }} />
       </div>
     </div>
@@ -488,7 +488,7 @@ function FoodBlock({ weekly, targets, sex }) {
           type="button"
           onClick={save}
           disabled={state === 'saving'}
-          className="bg-text-primary text-cream text-[13px] font-medium px-4 py-2 border-none cursor-pointer hover:bg-accent-hover transition-colors disabled:opacity-40"
+          className="rounded-full bg-text-primary text-cream text-[13px] font-medium px-4 py-2 border-none cursor-pointer hover:bg-accent-hover transition-colors disabled:opacity-40"
         >
           {state === 'saving' ? 'Saving…' : 'Save'}
         </button>

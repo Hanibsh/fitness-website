@@ -200,7 +200,7 @@ export default function DashboardGrid({ ids, cards, layout, save, reset, editing
         {target && (
           <div
             aria-hidden="true"
-            className="absolute border border-dashed border-text-light"
+            className="rounded-card absolute border border-dashed border-text-light"
             style={{ left: target.col * colStep, top: target.y, width: target.w * colStep - GRID_GAP, height: target.h }}
           />
         )}
@@ -306,7 +306,7 @@ function GridCard({ id, size, height, turn, editing, busy, glide, left, top, wid
         // Outside the shake, so the buttons hold still.
         <div
           data-card-bar=""
-          className={`absolute top-0 left-1/2 -translate-x-1/2 -translate-y-1/2 z-10 flex items-center gap-1 bg-white border border-border-hover rounded-md pl-1 pr-0.5 py-0.5 ${
+          className={`absolute top-0 left-1/2 -translate-x-1/2 -translate-y-1/2 z-10 flex items-center gap-1 bg-white border border-border-hover rounded-full pl-2 pr-0.5 py-0.5 ${
             busy && !isDragging ? 'pointer-events-none' : ''
           }`}
         >

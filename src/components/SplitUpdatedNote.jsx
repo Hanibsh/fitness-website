@@ -5,7 +5,7 @@ import { Check, X } from 'lucide-react'
 // after saving an edit. A write you can't see or take back isn't a feature.
 export default function SplitUpdatedNote({ dayName, count, onUndo, onDismiss, className = '' }) {
   return (
-    <div className={`w-full flex items-center gap-2 bg-cream border border-border py-2 px-3 ${className}`}>
+    <div className={`rounded-box w-full flex items-center gap-2 bg-cream border border-border py-2 px-3 ${className}`}>
       <Check className="w-3.5 h-3.5 text-text-light shrink-0" />
       <span className="text-[12px] text-text-secondary min-w-0">
         <span className="text-text-primary">{dayName}</span> updated —{' '}

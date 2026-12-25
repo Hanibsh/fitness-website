@@ -28,7 +28,7 @@ export default function GetStarted({ hasProgram, coachName = null, messaged = fa
     <>
       <section>
         <h2 className="text-[11px] uppercase tracking-wider text-text-light mb-3">{remainingOnly ? 'Finish setting up' : 'Get started'}</h2>
-        <ol className="bg-white border border-border divide-y divide-border list-none m-0 p-0">
+        <ol className="rounded-box overflow-hidden bg-white border border-border divide-y divide-border list-none m-0 p-0">
           {steps.map((s, i) => (
             <li key={s.title}>
               <Link
@@ -63,7 +63,7 @@ export default function GetStarted({ hasProgram, coachName = null, messaged = fa
             <Link
               key={t.to}
               to={t.to}
-              className="flex items-center gap-2.5 bg-white border border-border px-4 py-3.5 no-underline hover:border-border-hover transition-colors"
+              className="rounded-full flex items-center gap-2.5 bg-white border border-border px-4 py-3.5 no-underline hover:border-border-hover transition-colors"
             >
               <t.icon className="w-4 h-4 text-text-primary shrink-0" />
               <span className="text-[13px] font-medium text-text-primary">{t.title}</span>

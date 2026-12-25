@@ -36,11 +36,11 @@ export default function SendProgramModal({ program, clientName, isSent, onSend, 
               <button
                 onClick={() => run(onStop)}
                 disabled={busy}
-                className="flex-1 bg-white text-red-600 font-medium py-3 border border-border hover:border-red-300 cursor-pointer text-[14px] transition-colors disabled:opacity-50"
+                className="rounded-full flex-1 bg-white text-red-600 font-medium py-3 border border-border hover:border-red-300 cursor-pointer text-[14px] transition-colors disabled:opacity-50"
               >
                 Stop sending
               </button>
-              <button onClick={onClose} className="px-5 text-text-muted hover:text-text-primary bg-white border border-border hover:border-border-hover cursor-pointer text-[13px] transition-colors">
+              <button onClick={onClose} className="rounded-full px-5 text-text-muted hover:text-text-primary bg-white border border-border hover:border-border-hover cursor-pointer text-[13px] transition-colors">
                 Close
               </button>
             </div>
@@ -58,11 +58,11 @@ export default function SendProgramModal({ program, clientName, isSent, onSend, 
               <button
                 onClick={() => run(() => onSend(makeActive))}
                 disabled={busy}
-                className="flex-1 inline-flex items-center justify-center gap-2 bg-text-primary text-cream font-medium py-3 border-none cursor-pointer text-[14px] hover:bg-accent-hover transition-colors disabled:opacity-50"
+                className="rounded-full flex-1 inline-flex items-center justify-center gap-2 bg-text-primary text-cream font-medium py-3 border-none cursor-pointer text-[14px] hover:bg-accent-hover transition-colors disabled:opacity-50"
               >
                 <Send className="w-4 h-4" /> {busy ? 'Sending…' : 'Send'}
               </button>
-              <button onClick={onClose} className="px-5 text-text-muted hover:text-text-primary bg-white border border-border hover:border-border-hover cursor-pointer text-[13px] transition-colors">
+              <button onClick={onClose} className="rounded-full px-5 text-text-muted hover:text-text-primary bg-white border border-border hover:border-border-hover cursor-pointer text-[13px] transition-colors">
                 Cancel
               </button>
             </div>

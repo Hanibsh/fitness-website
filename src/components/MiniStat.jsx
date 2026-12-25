@@ -6,7 +6,7 @@
 // lines of markup.
 export default function MiniStat({ label, value, sub }) {
   return (
-    <div className="bg-cream border border-border px-3 py-3 text-center">
+    <div className="rounded-box bg-cream border border-border px-3 py-3 text-center">
       <p className="text-[10px] uppercase tracking-wider text-text-light mb-1">{label}</p>
       <p className="text-[15px] font-medium text-text-primary break-words">{value}</p>
       {sub && <p className="text-[10px] text-text-muted mt-0.5">{sub}</p>}

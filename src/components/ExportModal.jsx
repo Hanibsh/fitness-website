@@ -140,7 +140,7 @@ export default function ExportModal({ program, client = null, onClose }) {
       type="button"
       onClick={onClick}
       aria-pressed={on}
-      className={`px-2.5 py-1.5 text-[12px] font-medium border cursor-pointer leading-tight ${
+      className={`rounded-full px-2.5 py-1.5 text-[12px] font-medium border cursor-pointer leading-tight ${
         on ? 'bg-text-primary text-cream border-text-primary' : 'bg-white text-text-muted border-border hover:border-border-hover'
       }`}
     >
@@ -149,7 +149,7 @@ export default function ExportModal({ program, client = null, onClose }) {
   )
   const labelCls = 'text-[11px] uppercase tracking-wider text-text-light block mb-2'
   const actionCls =
-    'inline-flex items-center justify-center gap-1.5 text-[13px] font-medium py-2.5 px-2 border cursor-pointer transition-colors'
+    'rounded-full inline-flex items-center justify-center gap-1.5 text-[13px] font-medium py-2.5 px-2 border cursor-pointer transition-colors'
 
   return (
     <Modal onClose={onClose} maxWidth="max-w-2xl">
@@ -184,7 +184,7 @@ export default function ExportModal({ program, client = null, onClose }) {
         </div>
 
         <pre
-          className="whitespace-pre-wrap break-words bg-cream border border-border p-3 sm:p-4 text-[12px] leading-relaxed text-text-secondary max-h-[45vh] overflow-y-auto mb-5"
+          className="rounded-box whitespace-pre-wrap break-words bg-cream border border-border p-3 sm:p-4 text-[12px] leading-relaxed text-text-secondary max-h-[45vh] overflow-y-auto mb-5"
           style={{ fontFamily: 'inherit' }}
           aria-label="Export preview"
         >

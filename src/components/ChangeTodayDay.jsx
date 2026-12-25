@@ -28,7 +28,7 @@ export default function ChangeTodayDay({ program, currentDayId, onPick, onClose 
                   if (!current) onPick(day.id)
                   onClose()
                 }}
-                className={`w-full flex items-center gap-2.5 text-left text-[13px] px-3 py-2.5 border cursor-pointer transition-colors ${
+                className={`rounded-box w-full flex items-center gap-2.5 text-left text-[13px] px-3 py-2.5 border cursor-pointer transition-colors ${
                   current
                     ? 'bg-text-primary text-cream border-text-primary'
                     : 'bg-white text-text-primary border-border hover:border-border-hover'
@@ -57,7 +57,7 @@ export function SwapDayButton({ onClick, tone = 'dark' }) {
   const look =
     tone === 'cream'
       ? 'bg-cream text-text-primary border-l border-border hover:bg-white'
-      : 'bg-text-primary text-cream border-l border-cream-20 hover:bg-accent-hover'
+      : 'bg-text-primary text-cream rounded-r-full border-l border-cream-20 hover:bg-accent-hover'
   return (
     <button
       type="button"

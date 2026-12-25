@@ -31,13 +31,13 @@ export default function SplitRating({ review, onSave, saveLabel = 'Save' }) {
         placeholder="Note (optional)"
         rows={2}
         aria-label="Note on this split"
-        className="w-full mt-2 bg-cream border border-border px-3 py-2 text-text-primary text-[14px] outline-none focus:border-text-primary transition-colors resize-y"
+        className="rounded-xl w-full mt-2 bg-cream border border-border px-3 py-2 text-text-primary text-[14px] outline-none focus:border-text-primary transition-colors resize-y"
       />
       <button
         type="button"
         disabled={!rating || !dirty}
         onClick={() => onSave({ rating, note: note.trim() })}
-        className="mt-2 min-h-[44px] px-5 bg-text-primary text-cream font-medium border-none cursor-pointer text-[13px] hover:bg-accent-hover transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
+        className="rounded-full mt-2 min-h-[44px] px-5 bg-text-primary text-cream font-medium border-none cursor-pointer text-[13px] hover:bg-accent-hover transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
       >
         {saveLabel}
       </button>

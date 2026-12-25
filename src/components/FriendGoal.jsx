@@ -6,8 +6,8 @@ import {
   acceptFriendCardio, acceptFriendGoal, askFriendCardio, askFriendGoal, friendName, goalAskText, stopFriendCardio, stopFriendGoal,
 } from '../lib/friends'
 
-const PRIMARY = 'bg-text-primary text-cream text-[13px] font-medium px-4 py-2.5 border border-text-primary cursor-pointer hover:bg-accent-hover transition-colors disabled:opacity-50'
-const SECONDARY = 'bg-white text-text-muted hover:text-text-primary text-[13px] px-4 py-2.5 border border-border hover:border-border-hover cursor-pointer transition-colors disabled:opacity-50'
+const PRIMARY = 'rounded-full bg-text-primary text-cream text-[13px] font-medium px-4 py-2.5 border border-text-primary cursor-pointer hover:bg-accent-hover transition-colors disabled:opacity-50'
+const SECONDARY = 'rounded-full bg-white text-text-muted hover:text-text-primary text-[13px] px-4 py-2.5 border border-border hover:border-border-hover cursor-pointer transition-colors disabled:opacity-50'
 const QUIET = 'text-[12px] text-text-muted hover:text-text-primary bg-transparent border-none cursor-pointer py-2 px-0 transition-colors disabled:opacity-50'
 
 const KINDS = {
@@ -54,7 +54,7 @@ export default function FriendGoal({ friend, reload, kind = 'workouts' }) {
   const stop = act(() => k.stop(friend.id))
 
   return (
-    <section className={`bg-white border p-5 ${goal?.state === 'asked' ? 'border-text-primary' : 'border-border'}`}>
+    <section className={`rounded-card bg-white border p-5 ${goal?.state === 'asked' ? 'border-text-primary' : 'border-border'}`}>
       {goal?.state === 'on' ? (
         <>
           <GoalWeek friend={friend} kind={kind} />
@@ -76,7 +76,7 @@ export default function FriendGoal({ friend, reload, kind = 'workouts' }) {
                     <NumberWheel
                       {...k.wheel} value={value} onValueChange={set} clearable={false}
                       aria-label={`${k.wheel.title}, ${who}`}
-                      className="w-full bg-white border border-border px-3 py-2.5 text-[16px] sm:text-[14px] text-text-primary"
+                      className="rounded-box w-full bg-white border border-border px-3 py-2.5 text-[16px] sm:text-[14px] text-text-primary"
                     />
                   </div>
                 ))}

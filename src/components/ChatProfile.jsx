@@ -104,7 +104,7 @@ function CheckinsTab({ checkins, replyPath }) {
         </tbody>
       </table>
       {latest.answers?.note && (
-        <p className="text-[13px] text-text-secondary mt-4 bg-cream border border-border px-3 py-2.5 break-words whitespace-pre-line">{latest.answers.note}</p>
+        <p className="rounded-box text-[13px] text-text-secondary mt-4 bg-cream border border-border px-3 py-2.5 break-words whitespace-pre-line">{latest.answers.note}</p>
       )}
       {replyPath && (
         <Link to={replyPath} className="inline-flex items-center gap-1 mt-4 text-[13px] font-medium text-text-secondary hover:text-text-primary no-underline">
@@ -125,7 +125,7 @@ function MediaTab({ media, onOpen }) {
           type="button"
           onClick={() => onOpen(m)}
           aria-label={m.type === 'video' ? 'Open video' : 'Open photo'}
-          className="relative block aspect-square overflow-hidden bg-cream border-none p-0 cursor-pointer"
+          className="relative block aspect-square rounded-xl overflow-hidden bg-cream border-none p-0 cursor-pointer"
         >
           {m.url &&
             (m.type === 'video' ? (
@@ -173,7 +173,7 @@ export default function ChatProfile({ name, about, media, onClose }) {
             {viewing.type === 'video' ? (
               <video src={viewing.url} controls playsInline autoPlay className="block w-full max-h-[70vh] bg-black" />
             ) : (
-              <img src={viewing.url} alt="Shared photo" className="block w-full max-h-[70vh] object-contain bg-cream" />
+              <img src={viewing.url} alt="Shared photo" className="block w-full max-h-[70vh] rounded-box object-contain bg-cream" />
             )}
             <p className="text-[11px] text-text-light mt-2">{longDate(viewing.date)}</p>
           </>

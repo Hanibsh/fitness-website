@@ -108,7 +108,7 @@ export default function AuthModal({ onClose, startError = '' }) {
   }
 
   const inputClass =
-    'w-full bg-cream border border-border px-4 py-3 text-text-primary text-[13px] outline-none focus:border-text-primary transition-colors'
+    'rounded-xl w-full bg-cream border border-border px-4 py-3 text-text-primary text-[13px] outline-none focus:border-text-primary transition-colors'
 
   return (
     <Modal onClose={onClose} maxWidth="max-w-sm">
@@ -125,7 +125,7 @@ export default function AuthModal({ onClose, startError = '' }) {
           <button
             onClick={google}
             disabled={busy}
-            className="w-full flex items-center justify-center gap-2.5 bg-white border border-border text-text-primary font-medium py-3 cursor-pointer text-[13px] hover:border-border-hover transition-colors mb-5 disabled:opacity-50 disabled:cursor-not-allowed"
+            className="rounded-full w-full flex items-center justify-center gap-2.5 bg-white border border-border text-text-primary font-medium py-3 cursor-pointer text-[13px] hover:border-border-hover transition-colors mb-5 disabled:opacity-50 disabled:cursor-not-allowed"
           >
             <GoogleIcon /> Continue with Google
           </button>
@@ -167,7 +167,7 @@ export default function AuthModal({ onClose, startError = '' }) {
           <button
             type="submit"
             disabled={busy}
-            className="w-full bg-text-primary text-cream font-medium py-3.5 border-none cursor-pointer text-[14px] hover:bg-accent-hover transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+            className="rounded-full w-full bg-text-primary text-cream font-medium py-3.5 border-none cursor-pointer text-[14px] hover:bg-accent-hover transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
           >
             {busy ? 'Please wait…' : ACTION[mode]}
           </button>

@@ -40,7 +40,7 @@ export default function DashboardEditBar({ layout, isEmpty, open, setOpen, onAdd
     <>
       <div ref={box} className="fixed bottom-6 left-1/2 -translate-x-1/2 z-40 flex flex-col items-center gap-3">
         {adding && (
-          <div role="dialog" aria-label="Add cards" className="w-[640px] max-w-[calc(100vw-3rem)] bg-white border border-border-hover shadow-xl">
+          <div role="dialog" aria-label="Add cards" className="w-[640px] max-w-[calc(100vw-3rem)] rounded-card overflow-hidden bg-white border border-border-hover shadow-xl">
             <div className="flex items-center justify-between pl-5 pr-2 py-2 border-b border-border">
               <h2 className="font-heading text-base font-medium text-text-primary">Add cards</h2>
               <button
@@ -63,7 +63,7 @@ export default function DashboardEditBar({ layout, isEmpty, open, setOpen, onAdd
                         type="button"
                         onClick={() => (on ? onRemove(card.id) : onAdd(card.id))}
                         aria-label={`${on ? 'Remove' : 'Add'} ${card.label}`}
-                        className="w-full h-full flex items-start gap-3 text-left px-3 py-2.5 bg-white hover:bg-cream border-none cursor-pointer transition-colors"
+                        className="rounded-box w-full h-full flex items-start gap-3 text-left px-3 py-2.5 bg-white hover:bg-cream border-none cursor-pointer transition-colors"
                       >
                         <Icon className="mt-0.5 w-4 h-4 shrink-0 text-text-muted" />
                         <span className="min-w-0">
@@ -83,7 +83,7 @@ export default function DashboardEditBar({ layout, isEmpty, open, setOpen, onAdd
             )}
           </div>
         )}
-        <div className="flex items-stretch bg-white border border-border-hover shadow-xl divide-x divide-border">
+        <div className="flex items-stretch rounded-full overflow-hidden bg-white border border-border-hover shadow-xl divide-x divide-border">
           <button ref={addRef} type="button" aria-expanded={adding} onClick={() => setOpen(adding ? null : 'add')} className={QUIET}>
             <Plus className="w-4 h-4" /> Add cards
           </button>

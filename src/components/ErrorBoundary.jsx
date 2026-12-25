@@ -29,7 +29,7 @@ export default class ErrorBoundary extends Component {
 
     return (
       <div className="min-h-screen bg-cream flex items-center justify-center p-6">
-        <div className="w-full max-w-md bg-white border border-border shadow-xl p-6">
+        <div className="rounded-card w-full max-w-md bg-white border border-border shadow-xl p-6">
           <h1 className="font-heading text-xl font-medium text-text-primary mb-2">Something broke</h1>
           <p className="text-[13px] text-text-secondary mb-4">
             The page hit an error and stopped. Your workout is saved — reloading will pick it back up
@@ -37,7 +37,7 @@ export default class ErrorBoundary extends Component {
           </p>
           <button
             onClick={() => window.location.reload()}
-            className="w-full inline-flex items-center justify-center gap-2 bg-text-primary text-cream font-medium py-3 border-none cursor-pointer text-[14px] hover:bg-accent-hover transition-colors"
+            className="rounded-full w-full inline-flex items-center justify-center gap-2 bg-text-primary text-cream font-medium py-3 border-none cursor-pointer text-[14px] hover:bg-accent-hover transition-colors"
           >
             <RotateCw className="w-4 h-4" /> Reload
           </button>

@@ -51,7 +51,7 @@ export default function SplitSyncModal({ dayName, changes, mode = 'finish', onAp
                 >
                   <span
                     aria-hidden="true"
-                    className={`mt-0.5 shrink-0 w-4 h-4 border flex items-center justify-center transition-colors ${
+                    className={`mt-0.5 shrink-0 w-4 h-4 rounded-[5px] border flex items-center justify-center transition-colors ${
                       on ? 'bg-text-primary border-text-primary' : 'bg-white border-border'
                     }`}
                   >
@@ -72,13 +72,13 @@ export default function SplitSyncModal({ dayName, changes, mode = 'finish', onAp
           <button
             onClick={() => onApply(accepted)}
             disabled={accepted.length === 0}
-            className="flex-1 bg-text-primary text-cream font-medium py-3 border-none cursor-pointer text-[14px] hover:bg-accent-hover transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
+            className="rounded-full flex-1 bg-text-primary text-cream font-medium py-3 border-none cursor-pointer text-[14px] hover:bg-accent-hover transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
           >
             {swaps ? 'Save & finish' : 'Update split & finish'}
           </button>
           <button
             onClick={onSkip}
-            className="px-5 py-3 text-text-muted hover:text-text-primary bg-white border border-border hover:border-border-hover cursor-pointer text-[13px] transition-colors"
+            className="rounded-full px-5 py-3 text-text-muted hover:text-text-primary bg-white border border-border hover:border-border-hover cursor-pointer text-[13px] transition-colors"
           >
             {swaps ? 'Just this session' : 'Finish without updating'}
           </button>

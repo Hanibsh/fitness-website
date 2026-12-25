@@ -109,6 +109,10 @@
   --color-cream-10: rgba(250, 249, 246, 0.1);
   --color-border-soft: rgba(232, 230, 225, 0.6);
   --color-accent-soft: rgba(26, 26, 26, 0.4);
+  /* Corners: a card or pop-up, and a box inside one. Fields are rounded-xl,
+     buttons and tags rounded-full. */
+  --radius-card: 20px;
+  --radius-box: 14px;
   --font-heading: 'Space Grotesk', sans-serif;
   --font-body: 'Inter', sans-serif;
 }

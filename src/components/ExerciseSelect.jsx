@@ -92,14 +92,14 @@ export default function ExerciseSelect({ value, options, onChange, ariaLabel = '
         aria-haspopup="listbox"
         aria-expanded={open}
         aria-label={`${ariaLabel}: ${value || 'none'}`}
-        className={`w-full flex items-center justify-between gap-2 ${tone === 'white' ? 'bg-white' : 'bg-cream'} border border-border px-3 py-2 text-[13px] text-text-primary text-left cursor-pointer outline-none focus:border-text-primary hover:border-border-hover transition-colors`}
+        className={`rounded-xl w-full flex items-center justify-between gap-2 ${tone === 'white' ? 'bg-white' : 'bg-cream'} border border-border px-3 py-2 text-[13px] text-text-primary text-left cursor-pointer outline-none focus:border-text-primary hover:border-border-hover transition-colors`}
       >
         <span className="min-w-0 truncate">{value || placeholder}</span>
         <ChevronDown className={`w-4 h-4 text-text-light shrink-0 transition-transform ${open ? 'rotate-180' : ''}`} />
       </button>
 
       {open && (
-        <div className="absolute z-30 left-0 mt-1 w-full min-w-[16rem] max-w-[calc(100vw-2rem)] bg-white border border-border shadow-lg">
+        <div className="absolute z-30 left-0 mt-1 w-full min-w-[16rem] max-w-[calc(100vw-2rem)] rounded-box overflow-hidden bg-white border border-border shadow-lg">
           <div className="p-2 border-b border-border">
             <SearchField
               value={query}

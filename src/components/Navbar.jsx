@@ -100,7 +100,7 @@ export default function Navbar() {
   // One solid colour, no backdrop-blur or see-through: iOS 26 matches the clock
   // area to it, and lays its own blur over the bar when it can't.
   return (
-    <nav data-top-bar className="fixed top-0 left-0 right-0 z-50 bg-surface-nav border-b border-border">
+    <nav data-top-bar className={`fixed top-0 left-0 right-0 z-50 bg-surface-nav border-b border-border ${isOpen ? 'rounded-b-card shadow-lg lg:rounded-none lg:shadow-none' : ''}`}>
       <div className="status-strip" aria-hidden="true" />
       <div className="relative isolate max-w-5xl mx-auto px-6 h-14 flex items-center justify-between">
         <NavPill active={lit} />
@@ -175,7 +175,7 @@ export default function Navbar() {
           {supabase && !user && (
             <button
               onClick={() => setAuthOpen(true)}
-              className="text-[13px] font-medium text-text-primary bg-transparent border border-border px-3.5 py-1.5 cursor-pointer hover:border-border-hover transition-colors"
+              className="rounded-full text-[13px] font-medium text-text-primary bg-transparent border border-border px-3.5 py-1.5 cursor-pointer hover:border-border-hover transition-colors"
             >
               Log in
             </button>
@@ -199,7 +199,7 @@ export default function Navbar() {
             initial={{ opacity: 0, height: 0 }}
             animate={{ opacity: 1, height: 'auto' }}
             exit={{ opacity: 0, height: 0 }}
-            className="lg:hidden bg-cream-dark border-b border-border overflow-hidden"
+            className="lg:hidden overflow-hidden"
           >
             <div className="px-6 py-4 flex flex-col gap-4">
               {navLinks.map((link) => (

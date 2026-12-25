@@ -6,7 +6,7 @@ import { LATERALITY_LABELS } from '../lib/workoutStats'
 export default function RecordRow({ pr, unit }) {
   const when = daysAgoLabel(pr.date) || new Date(pr.date).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })
   return (
-    <div className="flex items-center justify-between border border-border bg-cream px-4 py-2.5">
+    <div className="rounded-box flex items-center justify-between border border-border bg-cream px-4 py-2.5">
       <div className="min-w-0">
         <p className="text-[13px] font-medium text-text-primary break-words">{pr.name}</p>
         <p className="text-[11px] text-text-muted">

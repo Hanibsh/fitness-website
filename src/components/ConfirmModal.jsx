@@ -12,13 +12,13 @@ export default function ConfirmModal({ title, message, confirmLabel = 'Delete', 
         <div className="flex gap-3">
           <button
             onClick={() => { onConfirm(); onClose() }}
-            className="flex-1 bg-red-600 text-[#fff] font-medium py-3 border-none cursor-pointer text-[14px] hover:bg-red-700 transition-colors"
+            className="rounded-full flex-1 bg-red-600 text-[#fff] font-medium py-3 border-none cursor-pointer text-[14px] hover:bg-red-700 transition-colors"
           >
             {confirmLabel}
           </button>
           <button
             onClick={onClose}
-            className="px-5 text-text-muted hover:text-text-primary bg-white border border-border hover:border-border-hover cursor-pointer text-[13px] transition-colors"
+            className="rounded-full px-5 text-text-muted hover:text-text-primary bg-white border border-border hover:border-border-hover cursor-pointer text-[13px] transition-colors"
           >
             Cancel
           </button>

@@ -1,7 +1,7 @@
 import { useLayoutEffect, useRef } from 'react'
 
 const LOOKS = {
-  box: 'text-[13px] text-text-primary bg-white border border-border hover:border-border-hover px-4 py-2',
+  box: 'rounded-full text-[13px] text-text-primary bg-white border border-border hover:border-border-hover px-4 py-2',
   text: 'py-1 text-[13px] font-medium text-text-muted hover:text-text-primary bg-transparent border-none px-0',
   row: 'w-full text-left px-3 py-2 bg-transparent border-none text-[11px] text-text-light hover:text-text-primary',
 }

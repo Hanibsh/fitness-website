@@ -57,7 +57,7 @@ export default function PhotosModal({ album, urls, ratio, onClose }) {
               <ul className="list-none m-0 p-0 divide-y divide-border">
                 {photos.map((p, i) => (
                   <SortableItem key={p.path} id={p.path} as="li" data-slide-item={p.path} className="flex items-center gap-2.5 sm:gap-4 py-2 bg-white">
-                    <span className="relative w-12 h-12 shrink-0 overflow-hidden bg-cream">
+                    <span className="relative w-12 h-12 shrink-0 rounded-xl overflow-hidden bg-cream">
                       {urls[p.path] && <img src={urls[p.path]} alt="" draggable={false} className="absolute inset-0 w-full h-full" style={cropStyle(p)} />}
                     </span>
                     <span className="flex-1 min-w-0 flex items-center gap-2.5 min-[375px]:gap-4">
@@ -75,7 +75,7 @@ export default function PhotosModal({ album, urls, ratio, onClose }) {
                 type="button"
                 disabled={busy}
                 onClick={() => pick(null)}
-                className="mt-4 w-full inline-flex items-center justify-center gap-2 text-[13px] font-medium text-text-primary bg-white border border-border hover:border-border-hover py-3 cursor-pointer disabled:cursor-default transition-colors"
+                className="rounded-full mt-4 w-full inline-flex items-center justify-center gap-2 text-[13px] font-medium text-text-primary bg-white border border-border hover:border-border-hover py-3 cursor-pointer disabled:cursor-default transition-colors"
               >
                 {busy && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
                 {busy ? 'Adding photo…' : 'Add photos'}

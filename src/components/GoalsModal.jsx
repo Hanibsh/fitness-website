@@ -40,7 +40,7 @@ export default function GoalsModal({ goals, exerciseNames, unit, onSave, onClose
   // input ballooned to fill the row while the exercise picker got squeezed to
   // almost nothing.)
   const inputBase =
-    'min-w-0 bg-cream border border-border px-3 py-2 text-text-primary text-[13px] outline-none focus:border-text-primary transition-colors'
+    'rounded-xl min-w-0 bg-cream border border-border px-3 py-2 text-text-primary text-[13px] outline-none focus:border-text-primary transition-colors'
   const METRICS = [
     { id: 'weight', label: 'Weight', unitLabel: (u) => u },
     { id: 'e1rm', label: 'Est. 1RM', unitLabel: (u) => u },
@@ -85,7 +85,7 @@ export default function GoalsModal({ goals, exerciseNames, unit, onSave, onClose
             {lifts.map((l) => {
               const metric = METRICS.find((m) => m.id === l.metric) || METRICS[0]
               return (
-                <div key={l.id} data-slide-item={l.id} className="bg-cream border border-border p-2.5 space-y-2">
+                <div key={l.id} data-slide-item={l.id} className="rounded-box bg-cream border border-border p-2.5 space-y-2">
                   <div className="flex items-center gap-2">
                     <ExerciseSelect
                       value={l.exercise}
@@ -109,7 +109,7 @@ export default function GoalsModal({ goals, exerciseNames, unit, onSave, onClose
                       value={metric.id}
                       onChange={(e) => updateLift(l.id, { metric: e.target.value })}
                       aria-label="Goal stat"
-                      className="bg-white border border-border px-2 py-2 text-text-primary text-[13px] outline-none focus:border-text-primary cursor-pointer shrink-0"
+                      className="rounded-xl bg-white border border-border px-2 py-2 text-text-primary text-[13px] outline-none focus:border-text-primary cursor-pointer shrink-0"
                     >
                       {METRICS.map((m) => (
                         <option key={m.id} value={m.id}>{m.label}</option>
@@ -144,13 +144,13 @@ export default function GoalsModal({ goals, exerciseNames, unit, onSave, onClose
         <div className="flex gap-3">
           <button
             onClick={save}
-            className="flex-1 bg-text-primary text-cream font-medium py-3 border-none cursor-pointer text-[14px] hover:bg-accent-hover transition-colors"
+            className="rounded-full flex-1 bg-text-primary text-cream font-medium py-3 border-none cursor-pointer text-[14px] hover:bg-accent-hover transition-colors"
           >
             Save goals
           </button>
           <button
             onClick={onClose}
-            className="px-5 text-text-muted hover:text-text-primary bg-white border border-border hover:border-border-hover cursor-pointer text-[13px] transition-colors"
+            className="rounded-full px-5 text-text-muted hover:text-text-primary bg-white border border-border hover:border-border-hover cursor-pointer text-[13px] transition-colors"
           >
             Cancel
           </button>

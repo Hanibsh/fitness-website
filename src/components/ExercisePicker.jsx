@@ -61,7 +61,7 @@ export default function ExercisePicker({ onSelect, recentNames = null, onlyCateg
       />
 
       {open && (
-        <div className="absolute z-30 left-0 right-0 mt-1 bg-white border border-border max-h-64 overflow-y-auto shadow-lg">
+        <div className="absolute z-30 left-0 right-0 mt-1 rounded-box bg-white border border-border max-h-64 overflow-y-auto shadow-lg">
           {matches.map((m) => (
             <button
               key={m.name}

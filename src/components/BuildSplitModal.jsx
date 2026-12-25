@@ -26,7 +26,7 @@ export default function BuildSplitModal({ sessions, onCreate, onClose }) {
           </p>
           <button
             onClick={onClose}
-            className="w-full bg-text-primary text-cream font-medium py-3 border-none cursor-pointer text-[14px] hover:bg-accent-hover transition-colors"
+            className="rounded-full w-full bg-text-primary text-cream font-medium py-3 border-none cursor-pointer text-[14px] hover:bg-accent-hover transition-colors"
           >
             Got it
           </button>
@@ -58,7 +58,7 @@ export default function BuildSplitModal({ sessions, onCreate, onClose }) {
           id="split-name"
           value={name}
           onChange={(e) => setName(e.target.value.slice(0, 60))}
-          className="w-full bg-cream border border-border px-3 py-2 text-text-primary text-[14px] outline-none focus:border-text-primary transition-colors mb-5"
+          className="rounded-xl w-full bg-cream border border-border px-3 py-2 text-text-primary text-[14px] outline-none focus:border-text-primary transition-colors mb-5"
         />
 
         <div className="flex items-center gap-2 text-[12px] text-text-muted mb-3">
@@ -68,7 +68,7 @@ export default function BuildSplitModal({ sessions, onCreate, onClose }) {
 
         {/* The days as they'll be created. Rest days are shown too — they're
             what makes the schedule land on the right calendar days. */}
-        <div className="border border-border divide-y divide-border max-h-72 overflow-y-auto mb-6">
+        <div className="rounded-box border border-border divide-y divide-border max-h-72 overflow-y-auto mb-6">
           {summary.days.map((d, i) => (
             <div key={d.id} className="flex items-start gap-3 px-3 py-2.5">
               {d.kind === 'rest' ? (
@@ -100,13 +100,13 @@ export default function BuildSplitModal({ sessions, onCreate, onClose }) {
         <div className="flex gap-3">
           <button
             onClick={create}
-            className="flex-1 bg-text-primary text-cream font-medium py-3 border-none cursor-pointer text-[14px] hover:bg-accent-hover transition-colors"
+            className="rounded-full flex-1 bg-text-primary text-cream font-medium py-3 border-none cursor-pointer text-[14px] hover:bg-accent-hover transition-colors"
           >
             Create split
           </button>
           <button
             onClick={onClose}
-            className="px-5 text-text-muted hover:text-text-primary bg-white border border-border hover:border-border-hover cursor-pointer text-[13px] transition-colors"
+            className="rounded-full px-5 text-text-muted hover:text-text-primary bg-white border border-border hover:border-border-hover cursor-pointer text-[13px] transition-colors"
           >
             Cancel
           </button>

@@ -54,7 +54,7 @@ export default function PreviousWorkouts({ sessions, onOpen, inCard = false, lat
           const avgRest = formatRest(sessionAvgRest(session))
           const duration = formatDuration(session.durationMs)
           return (
-            <div key={session.id} data-slide-item={session.id} id={`session-${session.id}`} className={`${inCard ? 'bg-cream' : 'bg-white'} border border-border`}>
+            <div key={session.id} data-slide-item={session.id} id={`session-${session.id}`} className={`rounded-box overflow-hidden ${inCard ? 'bg-cream' : 'bg-white'} border border-border`}>
               <button
                 onClick={() => onOpen(session)}
                 className={`w-full flex items-center justify-between gap-3 ${inCard ? 'px-4' : 'px-6'} py-4 bg-transparent border-none cursor-pointer text-left`}
@@ -63,12 +63,12 @@ export default function PreviousWorkouts({ sessions, onOpen, inCard = false, lat
                   <div className="flex items-center gap-2 flex-wrap">
                     <p className="text-[14px] font-medium text-text-primary">{daysAgoLabel(session.date) || formatDate(session.date)}</p>
                     {session.name && (
-                      <span className={`text-[11px] font-medium text-text-secondary ${inCard ? 'bg-white' : 'bg-cream'} border border-border px-2 py-0.5 break-words min-w-0`}>
+                      <span className={`rounded-full text-[11px] font-medium text-text-secondary ${inCard ? 'bg-white' : 'bg-cream'} border border-border px-2 py-0.5 break-words min-w-0`}>
                         {session.name}
                       </span>
                     )}
                     {sessionHadPR(session, recordDays) && (
-                      <span className="text-[10px] font-medium text-cream bg-text-primary px-1.5 py-0.5">PR</span>
+                      <span className="rounded-full text-[10px] font-medium text-cream bg-text-primary px-2 py-0.5">PR</span>
                     )}
                   </div>
                   <p className="text-[12px] text-text-muted mt-0.5">

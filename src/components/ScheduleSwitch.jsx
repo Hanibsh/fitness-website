@@ -13,9 +13,9 @@ const LINE = {
 }
 
 const primaryBtn =
-  'flex-1 bg-text-primary text-cream font-medium py-3 border-none cursor-pointer text-[14px] hover:bg-accent-hover transition-colors disabled:opacity-40 disabled:cursor-not-allowed'
+  'rounded-full flex-1 bg-text-primary text-cream font-medium py-3 border-none cursor-pointer text-[14px] hover:bg-accent-hover transition-colors disabled:opacity-40 disabled:cursor-not-allowed'
 const cancelBtn =
-  'px-5 text-text-muted hover:text-text-primary bg-white border border-border hover:border-border-hover cursor-pointer text-[13px] transition-colors'
+  'rounded-full px-5 text-text-muted hover:text-text-primary bg-white border border-border hover:border-border-hover cursor-pointer text-[13px] transition-colors'
 
 // Rotation → fixed week: which weekdays the training days land on.
 function FixedWeekDialog({ program, onSwitch, onClose }) {
@@ -43,7 +43,7 @@ function FixedWeekDialog({ program, onSwitch, onClose }) {
                   type="button"
                   onClick={() => toggle(i)}
                   aria-pressed={picked.includes(i)}
-                  className={`py-2.5 text-[12px] font-medium border cursor-pointer transition-colors ${
+                  className={`rounded-full py-2.5 text-[12px] font-medium border cursor-pointer transition-colors ${
                     picked.includes(i) ? 'bg-text-primary text-cream border-text-primary' : 'bg-white text-text-muted border-border hover:border-border-hover'
                   }`}
                 >

@@ -11,5 +11,5 @@ const CHIP_TONES = {
 }
 
 export default function StatusChip({ tone, children }) {
-  return <span className={`shrink-0 text-[10px] uppercase tracking-wider px-1.5 py-0.5 border ${CHIP_TONES[tone]}`}>{children}</span>
+  return <span className={`rounded-full shrink-0 text-[10px] uppercase tracking-wider px-2 py-0.5 border ${CHIP_TONES[tone]}`}>{children}</span>
 }

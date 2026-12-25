@@ -10,8 +10,8 @@ import { useDailyTargets } from '../lib/useDailyTargets'
 import { CARD_GOALS, GOAL_BYS, GOAL_TYPES, USUAL_MINUTES, cardioNames, cleanStep, fmtAmount, goalPicks } from '../lib/cardioGoal'
 
 const QUIET = 'text-[12px] text-text-muted hover:text-text-primary bg-transparent border-none cursor-pointer py-2 px-0 transition-colors'
-const FIELD = 'w-full bg-white border border-border px-3 py-2.5 text-[16px] sm:text-[14px] text-text-primary outline-none focus:border-text-primary transition-colors'
-const CHIP = 'max-w-full px-2.5 py-1.5 text-[12px] text-left border cursor-pointer transition-colors break-words'
+const FIELD = 'rounded-xl w-full bg-white border border-border px-3 py-2.5 text-[16px] sm:text-[14px] text-text-primary outline-none focus:border-text-primary transition-colors'
+const CHIP = 'rounded-box max-w-full px-2.5 py-1.5 text-[12px] text-left border cursor-pointer transition-colors break-words'
 const CHIP_ON = 'bg-white border-text-primary text-text-primary'
 const CHIP_OFF = 'bg-cream border-border text-text-muted hover:text-text-primary'
 const LABEL = 'block text-[12px] text-text-muted mb-1.5'
@@ -122,7 +122,7 @@ export default function CardioGoalModal({ view, saved, sessions, program, plan, 
           <button
             type="submit"
             disabled={!step}
-            className="bg-text-primary text-cream text-[13px] font-medium px-5 py-2.5 border border-text-primary cursor-pointer hover:bg-accent-hover transition-colors disabled:opacity-50 disabled:cursor-default"
+            className="rounded-full bg-text-primary text-cream text-[13px] font-medium px-5 py-2.5 border border-text-primary cursor-pointer hover:bg-accent-hover transition-colors disabled:opacity-50 disabled:cursor-default"
           >
             Save
           </button>

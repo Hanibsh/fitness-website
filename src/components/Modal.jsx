@@ -25,7 +25,7 @@ export default function Modal({ onClose, children, maxWidth = 'max-w-lg' }) {
       {/* The top pad clears the iPhone status bar the home-screen app draws
           over the page (zero anywhere else). */}
       <div className="relative flex min-h-full items-center justify-center p-4" style={{ paddingTop: 'calc(1rem + env(safe-area-inset-top, 0px))' }}>
-        <div className={`relative bg-white border border-border shadow-xl w-full ${maxWidth} my-8`}>
+        <div className={`relative rounded-card bg-white border border-border shadow-xl w-full ${maxWidth} my-8`}>
           <button
             onClick={onClose}
             aria-label="Close"

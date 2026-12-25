@@ -80,7 +80,7 @@ export default function InjuryForm({ injury = null, onSave, onClose }) {
               type="button"
               onClick={() => pickKind(k.id)}
               aria-pressed={kind === k.id}
-              className={`text-left px-3 py-2 border cursor-pointer transition-colors ${
+              className={`rounded-box text-left px-3 py-2 border cursor-pointer transition-colors ${
                 kind === k.id ? 'bg-text-primary text-cream border-text-primary' : 'bg-white text-text-muted border-border hover:border-border-hover'
               }`}
             >
@@ -98,7 +98,7 @@ export default function InjuryForm({ injury = null, onSave, onClose }) {
               type="button"
               onClick={() => setArea(a.id)}
               aria-pressed={area === a.id}
-              className={`px-2.5 py-1 text-[11px] font-medium border cursor-pointer transition-colors ${
+              className={`rounded-full px-2.5 py-1 text-[11px] font-medium border cursor-pointer transition-colors ${
                 area === a.id ? 'bg-text-primary text-cream border-text-primary' : 'bg-white text-text-muted border-border hover:border-border-hover'
               }`}
             >
@@ -119,7 +119,7 @@ export default function InjuryForm({ injury = null, onSave, onClose }) {
               type="button"
               onClick={() => setSide(s.id)}
               aria-pressed={side === s.id}
-              className={`px-2.5 py-1 text-[11px] font-medium border cursor-pointer transition-colors ${
+              className={`rounded-full px-2.5 py-1 text-[11px] font-medium border cursor-pointer transition-colors ${
                 side === s.id ? 'bg-text-primary text-cream border-text-primary' : 'bg-white text-text-muted border-border hover:border-border-hover'
               }`}
             >
@@ -137,7 +137,7 @@ export default function InjuryForm({ injury = null, onSave, onClose }) {
               value={started}
               max={dateInputValue(Date.now())}
               onChange={(e) => setStarted(e.target.value)}
-              className="w-full bg-cream border border-border px-2.5 py-2 text-text-primary text-[13px] outline-none focus:border-text-primary transition-colors"
+              className="rounded-xl w-full bg-cream border border-border px-2.5 py-2 text-text-primary text-[13px] outline-none focus:border-text-primary transition-colors"
             />
           </div>
           <div>
@@ -149,7 +149,7 @@ export default function InjuryForm({ injury = null, onSave, onClose }) {
               maxLength={80}
               onChange={(e) => setLabel(e.target.value)}
               placeholder="e.g. AC joint tweak"
-              className="w-full bg-cream border border-border px-2.5 py-2 text-text-primary text-[13px] outline-none focus:border-text-primary transition-colors"
+              className="rounded-xl w-full bg-cream border border-border px-2.5 py-2 text-text-primary text-[13px] outline-none focus:border-text-primary transition-colors"
             />
           </div>
         </div>
@@ -160,7 +160,7 @@ export default function InjuryForm({ injury = null, onSave, onClose }) {
           placeholder="What happened, how it feels, what makes it worse — anything worth remembering (optional)"
           rows={3}
           maxLength={600}
-          className="w-full bg-cream border border-border px-3 py-2 text-text-primary text-[13px] outline-none focus:border-text-primary transition-colors resize-none mb-4"
+          className="rounded-xl w-full bg-cream border border-border px-3 py-2 text-text-primary text-[13px] outline-none focus:border-text-primary transition-colors resize-none mb-4"
         />
 
         <div className="flex gap-2">
@@ -168,14 +168,14 @@ export default function InjuryForm({ injury = null, onSave, onClose }) {
             type="button"
             onClick={submit}
             disabled={!area || saving}
-            className="flex-1 inline-flex items-center justify-center gap-2 bg-text-primary text-cream font-medium py-3 border-none cursor-pointer text-[14px] hover:bg-accent-hover transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
+            className="rounded-full flex-1 inline-flex items-center justify-center gap-2 bg-text-primary text-cream font-medium py-3 border-none cursor-pointer text-[14px] hover:bg-accent-hover transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
           >
             <Bandage className="w-4 h-4" /> {editing ? 'Save changes' : 'Track this'}
           </button>
           <button
             type="button"
             onClick={onClose}
-            className="px-5 text-text-muted hover:text-text-primary bg-white border border-border hover:border-border-hover cursor-pointer text-[13px] transition-colors"
+            className="rounded-full px-5 text-text-muted hover:text-text-primary bg-white border border-border hover:border-border-hover cursor-pointer text-[13px] transition-colors"
           >
             Cancel
           </button>

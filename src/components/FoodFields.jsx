@@ -33,7 +33,7 @@ export default function FoodFields({ value, onChange, error = null, idPrefix = '
               {...(f.wheel ? { ...f.wheel, min: INTAKE_BOUNDS[f.key].min, max: INTAKE_BOUNDS[f.key].max } : { decimal: f.decimal })}
               placeholder={f.hint ? '—' : ''}
               aria-invalid={error === f.key || undefined}
-              className={`w-full bg-cream border px-2.5 py-2 pr-8 text-[13px] text-text-primary outline-none focus:border-text-primary transition-colors ${
+              className={`rounded-xl w-full bg-cream border px-2.5 py-2 pr-8 text-[13px] text-text-primary outline-none focus:border-text-primary transition-colors ${
                 error === f.key ? 'border-red-400' : 'border-border'
               }`}
             />

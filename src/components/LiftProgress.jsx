@@ -81,14 +81,14 @@ export default function LiftProgress({ sessions, unit, clientId = null, empty })
       )}
       {(!all || canAdd) && <div className="flex flex-wrap items-center gap-2 mb-2">
         {!all && (
-          <div className="flex w-full sm:w-80">
+          <div className="flex items-center gap-2 w-full sm:w-80">
             <ExerciseSelect value={current} options={names} onChange={change} className="flex-1 min-w-0" />
             {lifts.length > 1 && (
               <button
                 type="button"
                 onClick={remove}
                 aria-label={`Remove ${current}`}
-                className="shrink-0 inline-flex items-center justify-center w-10 -ml-px bg-cream border border-border text-text-muted hover:text-text-primary cursor-pointer transition-colors"
+                className="rounded-full shrink-0 inline-flex items-center justify-center w-10 h-10 bg-cream border border-border text-text-muted hover:text-text-primary cursor-pointer transition-colors"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -100,7 +100,7 @@ export default function LiftProgress({ sessions, unit, clientId = null, empty })
             type="button"
             onClick={() => setAdding((v) => !v)}
             aria-expanded={adding}
-            className="inline-flex items-center gap-1 px-2.5 py-2 text-[12px] bg-cream border border-dashed border-border text-text-muted hover:text-text-primary cursor-pointer transition-colors"
+            className="rounded-full inline-flex items-center gap-1 px-2.5 py-2 text-[12px] bg-cream border border-dashed border-border text-text-muted hover:text-text-primary cursor-pointer transition-colors"
           >
             <Plus className="w-3 h-3" /> Add lift
           </button>

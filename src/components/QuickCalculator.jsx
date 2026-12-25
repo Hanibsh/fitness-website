@@ -244,7 +244,7 @@ export default function QuickCalculator({ bubble = false }) {
             exit={{ opacity: 0, scale: 0.94, y: 8 }}
             transition={{ duration: 0.14 }}
             style={{ transformOrigin: 'bottom right' }}
-            className="fixed bottom-[max(1rem,env(safe-area-inset-bottom))] right-[max(1rem,env(safe-area-inset-right))] z-[80] w-60 max-w-[calc(100vw-2rem)] bg-white border border-border shadow-xl outline-none"
+            className="fixed bottom-[max(1rem,env(safe-area-inset-bottom))] right-[max(1rem,env(safe-area-inset-right))] z-[80] w-60 max-w-[calc(100vw-2rem)] rounded-card overflow-hidden bg-white border border-border shadow-xl outline-none"
           >
             <div className="flex items-start justify-between gap-2 px-3 pt-2.5 pb-2">
               <div className="min-w-0 flex-1">
@@ -268,7 +268,7 @@ export default function QuickCalculator({ bubble = false }) {
                   selects to 16px (index.css, stops iOS zooming), which wouldn't
                   fit "mph ⇄ km/h" in this box. */}
               <div className="col-span-2 bg-white p-1.5">
-                <div className="relative h-full flex items-center justify-between gap-1 border border-border hover:border-border-hover focus-within:border-text-primary pl-1.5 pr-1 py-1.5 transition-colors">
+                <div className="relative h-full flex items-center justify-between gap-1 rounded-xl border border-border hover:border-border-hover focus-within:border-text-primary pl-1.5 pr-1 py-1.5 transition-colors">
                   <span className="text-[12px] font-medium text-text-primary whitespace-nowrap" aria-hidden="true">
                     {pair.units[0]} ⇄ {pair.units[1]}
                   </span>

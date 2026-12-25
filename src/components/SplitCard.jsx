@@ -21,7 +21,7 @@ function Bars({ rows }) {
             <span className="min-w-0 break-words text-text-secondary">{r.label}</span>
             <span className="shrink-0 text-text-muted">{r.value}</span>
           </div>
-          <div className="w-full h-2 bg-cream border border-border overflow-hidden">
+          <div className="rounded-full w-full h-2 bg-cream border border-border overflow-hidden">
             <div className="h-full bg-text-primary transition-all" style={{ width: `${(100 * r.value) / max}%` }} />
           </div>
         </div>
@@ -59,7 +59,7 @@ export default function SplitCard({ program, sessions, now }) {
             </p>
           )}
           {shelf && (
-            <div className="mt-3 w-full h-2 bg-cream border border-border overflow-hidden">
+            <div className="rounded-full mt-3 w-full h-2 bg-cream border border-border overflow-hidden">
               <div className="h-full bg-text-primary" style={{ width: `${Math.min(100, (100 * week) / shelf)}%` }} />
             </div>
           )}

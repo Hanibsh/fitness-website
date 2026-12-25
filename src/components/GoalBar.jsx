@@ -7,7 +7,7 @@ export default function GoalBar({ label, pct }) {
       aria-valuemin={0}
       aria-valuemax={100}
       aria-valuenow={pct}
-      className="w-full h-2.5 bg-cream border border-border overflow-hidden"
+      className="rounded-full w-full h-2.5 bg-cream border border-border overflow-hidden"
     >
       <div className="h-full bg-text-primary transition-all" style={{ width: `${pct}%` }} />
     </div>

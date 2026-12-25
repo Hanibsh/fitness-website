@@ -252,7 +252,7 @@ export default function WorkoutCalendar({ sessions, onSelectDay, selectedDate, p
               key={day}
               onClick={() => onSelectDay(date, daySessions)}
               aria-label={`${date.toLocaleDateString()}${hasWorkout ? `, ${daySessions.length} workout${daySessions.length > 1 ? 's' : ''}` : ''}${didCardio ? (lifts.length ? ', with cardio' : ', cardio') : ''}${annotation ? `, ${annotation.reason}` : ''}${plannedTrain ? `, planned: ${plannedTrain.name}` : ''}${quiet === 'rest' ? ', rest day' : quiet === 'skipped' ? ', skipped' : quiet === 'unlogged' ? ', no workout' : ''}${dayInjuries.length ? `, injury: ${dayInjuries.map(injuryTitle).join(', ')}` : ''}`}
-              className={`relative flex flex-col items-center gap-0.5 cursor-pointer border transition-colors ${lg ? 'justify-start min-h-16 md:min-h-[78px] pt-[11px] md:pt-[15px] pb-1 text-[13px]' : 'justify-center aspect-square text-[12px]'} ${
+              className={`relative flex flex-col items-center gap-0.5 rounded-lg cursor-pointer border transition-colors ${lg ? 'justify-start min-h-16 md:min-h-[78px] pt-[11px] md:pt-[15px] pb-1 text-[13px]' : 'justify-center aspect-square text-[12px]'} ${
                 isSelected
                   ? 'border-text-primary bg-cream-dark'
                   : isToday

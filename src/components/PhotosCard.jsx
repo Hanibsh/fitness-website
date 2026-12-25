@@ -134,7 +134,7 @@ export default function PhotosCard({ size, pc, fill = false }) {
       ref={box}
       role="group"
       aria-label="Photos"
-      className={`group overflow-hidden bg-white border border-border ${fill ? 'absolute inset-0' : `relative ${SHAPES[pc ? 'pc' : 'touch'][size]}`}`}
+      className={`group isolate rounded-card overflow-hidden bg-white border border-border ${fill ? 'absolute inset-0' : `relative ${SHAPES[pc ? 'pc' : 'touch'][size]}`}`}
     >
       {filled ? (
         <>
@@ -217,7 +217,7 @@ export default function PhotosCard({ size, pc, fill = false }) {
             type="button"
             disabled={busy}
             onClick={() => (signedIn ? picker.current.click() : setLogin(true))}
-            className={`inline-flex items-center gap-2 text-[13px] font-medium text-text-primary bg-white border border-border hover:border-border-hover ${fill ? 'px-3' : 'px-5'} py-2.5 cursor-pointer disabled:cursor-default transition-colors`}
+            className={`rounded-full inline-flex items-center gap-2 text-[13px] font-medium text-text-primary bg-white border border-border hover:border-border-hover ${fill ? 'px-3' : 'px-5'} py-2.5 cursor-pointer disabled:cursor-default transition-colors`}
           >
             {busy && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
             {busy ? 'Adding photo…' : signedIn ? 'Add photos' : 'Log in to add photos'}

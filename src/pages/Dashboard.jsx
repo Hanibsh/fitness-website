@@ -161,7 +161,7 @@ function ProgressGoal({ label, value, target, unit = '' }) {
         <span className="text-[13px] text-text-secondary">{label}</span>
         <span className="text-[13px] font-medium text-text-primary">{value} / {target}{unit ? ` ${unit}` : ''}</span>
       </div>
-      <div className="w-full h-2.5 bg-cream border border-border overflow-hidden">
+      <div className="rounded-full w-full h-2.5 bg-cream border border-border overflow-hidden">
         <div className="h-full bg-text-primary transition-all" style={{ width: `${pct}%` }} />
       </div>
     </div>
@@ -175,7 +175,7 @@ function ProgressGoal({ label, value, target, unit = '' }) {
 function CoachingBanner() {
   return (
     <Link to="/contact" className="block group no-underline">
-      <div className="bg-white border border-border p-4 sm:p-5 flex items-center gap-4 hover:border-border-hover transition-colors">
+      <div className="rounded-card bg-white border border-border p-4 sm:p-5 flex items-center gap-4 hover:border-border-hover transition-colors">
         <div className="w-10 h-10 shrink-0 rounded-full bg-text-primary flex items-center justify-center">
           <MessageCircle className="w-4 h-4 text-cream" />
         </div>
@@ -183,7 +183,7 @@ function CoachingBanner() {
           <p className="text-[10px] uppercase tracking-wider text-text-light mb-0.5">1:1 online coaching</p>
           <p className="text-[14px] font-medium text-text-primary">Train with Leon — a plan built around your life.</p>
         </div>
-        <span className="hidden sm:inline-flex items-center gap-1.5 bg-text-primary text-cream text-[13px] font-medium px-4 py-2 shrink-0 group-hover:bg-accent-hover transition-colors">
+        <span className="rounded-full hidden sm:inline-flex items-center gap-1.5 bg-text-primary text-cream text-[13px] font-medium px-4 py-2 shrink-0 group-hover:bg-accent-hover transition-colors">
           Book an intro chat <ArrowRight className="w-3.5 h-3.5" />
         </span>
         <ArrowRight className="w-4 h-4 text-text-light shrink-0 sm:hidden group-hover:text-text-primary transition-colors" />
@@ -199,7 +199,7 @@ function CoachingBanner() {
 // half-logged workout waited one tap away. Anyone who trains with the phone in
 // their pocket lands here between exercises, so this is the screen that has to
 // answer "where was I?".
-const SECONDARY_BTN = 'inline-flex items-center gap-1.5 text-[13px] font-medium text-text-muted hover:text-text-primary bg-white border border-border hover:border-border-hover px-4 py-2 cursor-pointer transition-colors'
+const SECONDARY_BTN = 'rounded-full inline-flex items-center gap-1.5 text-[13px] font-medium text-text-muted hover:text-text-primary bg-white border border-border hover:border-border-hover px-4 py-2 cursor-pointer transition-colors'
 
 // `restCardio` (rest days only): { plannedDayId } — the split's own cardio for
 // today if it plans some, else null and the button opens the cardio search.
@@ -212,7 +212,7 @@ function SessionActions({ live, plannedDay, idle = null, firstTime, onStartNew, 
       live.setCount ? `${live.setCount} set${live.setCount !== 1 ? 's' : ''}` : null,
     ].filter(Boolean)
     return (
-      <div className="bg-white border border-border p-4 sm:p-5">
+      <div className="rounded-card bg-white border border-border p-4 sm:p-5">
         <div className="flex items-start gap-3 flex-wrap">
           <PlayCircle className="w-4 h-4 text-text-light shrink-0 mt-0.5" />
           <div className="min-w-0 flex-1">
@@ -230,14 +230,14 @@ function SessionActions({ live, plannedDay, idle = null, firstTime, onStartNew, 
           <div className="flex items-center gap-2 flex-wrap w-full sm:w-auto card-s:w-full">
             <Link
               to="/log"
-              className="inline-flex items-center gap-1.5 bg-text-primary text-cream font-medium px-4 py-2 no-underline cursor-pointer text-[13px] hover:bg-accent-hover transition-colors"
+              className="rounded-full inline-flex items-center gap-1.5 bg-text-primary text-cream font-medium px-4 py-2 no-underline cursor-pointer text-[13px] hover:bg-accent-hover transition-colors"
             >
               Continue
             </Link>
             {!live.isEdit && (
               <button
                 onClick={onStartNew}
-                className="text-[13px] font-medium text-text-muted hover:text-text-primary bg-white border border-border hover:border-border-hover px-4 py-2 cursor-pointer transition-colors"
+                className="rounded-full text-[13px] font-medium text-text-muted hover:text-text-primary bg-white border border-border hover:border-border-hover px-4 py-2 cursor-pointer transition-colors"
               >
                 Start new
               </button>
@@ -263,7 +263,7 @@ function SessionActions({ live, plannedDay, idle = null, firstTime, onStartNew, 
       ? idle.next
       : 'Start whenever you like — a split isn’t needed.'
   return (
-    <div className="bg-white border border-border p-4 sm:p-5">
+    <div className="rounded-card bg-white border border-border p-4 sm:p-5">
       <div className="flex items-center gap-3 flex-wrap">
         <PlayCircle className="w-4 h-4 text-text-light shrink-0" />
         <div className="min-w-0 flex-1">
@@ -282,7 +282,7 @@ function SessionActions({ live, plannedDay, idle = null, firstTime, onStartNew, 
             <Link
               to="/log"
               state={restCardio.plannedDayId ? { startPlannedDay: restCardio.plannedDayId } : { logCardio: true }}
-              className="inline-flex items-center gap-1.5 bg-text-primary text-cream font-medium px-4 py-2 border border-transparent no-underline cursor-pointer text-[13px] hover:bg-accent-hover transition-colors"
+              className="rounded-full inline-flex items-center gap-1.5 bg-text-primary text-cream font-medium px-4 py-2 border border-transparent no-underline cursor-pointer text-[13px] hover:bg-accent-hover transition-colors"
             >
               <Activity className="w-3.5 h-3.5" /> {restCardio.plannedDayId ? 'Start cardio' : 'Log cardio'}
             </Link>
@@ -290,11 +290,11 @@ function SessionActions({ live, plannedDay, idle = null, firstTime, onStartNew, 
           {plannedDay || !onNewWorkout ? (
             /* On a rotation split the Start button carries a joined ⇄ box:
                missed a day, so today is really another one — pick it there. */
-            <span className="inline-flex items-stretch">
+            <span className="inline-flex items-stretch [&>:first-child:not(:last-child)]:rounded-r-none">
               <Link
                 to="/log"
                 state={plannedDay ? { startPlannedDay: plannedDay.id } : undefined}
-                className={restCardio ? SECONDARY_BTN + ' no-underline' : 'inline-flex items-center gap-1.5 bg-text-primary text-cream font-medium px-4 py-2 no-underline cursor-pointer text-[13px] hover:bg-accent-hover transition-colors'}
+                className={restCardio ? SECONDARY_BTN + ' no-underline' : 'rounded-full inline-flex items-center gap-1.5 bg-text-primary text-cream font-medium px-4 py-2 no-underline cursor-pointer text-[13px] hover:bg-accent-hover transition-colors'}
               >
                 {!plannedDay && <Plus className="w-3.5 h-3.5" />}{label}
               </Link>
@@ -304,7 +304,7 @@ function SessionActions({ live, plannedDay, idle = null, firstTime, onStartNew, 
             <button
               type="button"
               onClick={onNewWorkout}
-              className={restCardio ? SECONDARY_BTN : 'inline-flex items-center gap-1.5 bg-text-primary text-cream font-medium px-4 py-2 border-none cursor-pointer text-[13px] hover:bg-accent-hover transition-colors'}
+              className={restCardio ? SECONDARY_BTN : 'rounded-full inline-flex items-center gap-1.5 bg-text-primary text-cream font-medium px-4 py-2 border-none cursor-pointer text-[13px] hover:bg-accent-hover transition-colors'}
             >
               <Plus className="w-3.5 h-3.5" /> {label}
             </button>
@@ -313,14 +313,14 @@ function SessionActions({ live, plannedDay, idle = null, firstTime, onStartNew, 
             <button
               type="button"
               onClick={onNewWorkout}
-              className="inline-flex items-center gap-1.5 text-[13px] font-medium text-text-muted hover:text-text-primary bg-white border border-border hover:border-border-hover px-4 py-2 cursor-pointer transition-colors"
+              className="rounded-full inline-flex items-center gap-1.5 text-[13px] font-medium text-text-muted hover:text-text-primary bg-white border border-border hover:border-border-hover px-4 py-2 cursor-pointer transition-colors"
             >
               <Plus className="w-3.5 h-3.5" /> New workout
             </button>
           ) : (
             <Link
               to="/log"
-              className="inline-flex items-center gap-1.5 text-[13px] font-medium text-text-muted hover:text-text-primary bg-white border border-border hover:border-border-hover px-4 py-2 no-underline cursor-pointer transition-colors"
+              className="rounded-full inline-flex items-center gap-1.5 text-[13px] font-medium text-text-muted hover:text-text-primary bg-white border border-border hover:border-border-hover px-4 py-2 no-underline cursor-pointer transition-colors"
             >
               <Plus className="w-3.5 h-3.5" /> New workout
             </Link>
@@ -331,7 +331,7 @@ function SessionActions({ live, plannedDay, idle = null, firstTime, onStartNew, 
             <button
               type="button"
               onClick={onChangeDay}
-              className="inline-flex items-center gap-1.5 text-[13px] font-medium text-text-muted hover:text-text-primary bg-white border border-border hover:border-border-hover px-4 py-2 cursor-pointer transition-colors"
+              className="rounded-full inline-flex items-center gap-1.5 text-[13px] font-medium text-text-muted hover:text-text-primary bg-white border border-border hover:border-border-hover px-4 py-2 cursor-pointer transition-colors"
             >
               <ArrowLeftRight className="w-3.5 h-3.5" /> Change day
             </button>
@@ -347,7 +347,7 @@ function SessionActions({ live, plannedDay, idle = null, firstTime, onStartNew, 
 // hands off to the split tab, which owns the preview and the write.
 function BuildSplitNudge({ count, onDismiss }) {
   return (
-    <div className="bg-white border border-border p-4 sm:p-5">
+    <div className="rounded-card bg-white border border-border p-4 sm:p-5">
       <div className="flex items-start gap-3">
         <Sparkles className="w-4 h-4 text-text-light shrink-0 mt-0.5" />
         <div className="min-w-0 flex-1">
@@ -360,7 +360,7 @@ function BuildSplitNudge({ count, onDismiss }) {
           <Link
             to="/programs"
             state={{ buildFromHistory: true }}
-            className="inline-flex items-center gap-1.5 text-[12px] font-medium text-text-primary bg-white border border-border hover:border-border-hover px-3 py-1.5 no-underline cursor-pointer transition-colors"
+            className="rounded-full inline-flex items-center gap-1.5 text-[12px] font-medium text-text-primary bg-white border border-border hover:border-border-hover px-3 py-1.5 no-underline cursor-pointer transition-colors"
           >
             <Wand2 className="w-3.5 h-3.5" /> Build my split
           </Link>
@@ -897,7 +897,7 @@ export default function Dashboard() {
     // SECTION 1 — HERO
     today: (
       <motion.div initial={{ opacity: 0, y: 15 }} animate={{ opacity: 1, y: 0 }}>
-        <div className="bg-text-primary text-cream p-6 sm:p-8">
+        <div className="rounded-card bg-text-primary text-cream p-6 sm:p-8">
           <p className="text-[12px] text-cream-60 uppercase tracking-wider">{greeting()}</p>
           <div className="flex items-center gap-2 mb-1">
             <h1 className={`font-heading text-2xl sm:text-3xl font-medium ${nameClass}`}>{displayName}</h1>
@@ -925,7 +925,7 @@ export default function Dashboard() {
                   <Link
                     key={i.id}
                     to={`/injuries/${i.id}`}
-                    className="inline-flex items-center gap-1.5 text-[11px] text-cream border border-cream-30 hover:border-cream-60 px-2 py-1 no-underline transition-colors"
+                    className="rounded-full inline-flex items-center gap-1.5 text-[11px] text-cream border border-cream-30 hover:border-cream-60 px-2 py-1 no-underline transition-colors"
                   >
                     <Bandage className="w-3 h-3 shrink-0" />
                     {injuryTitle(i)}
@@ -973,7 +973,7 @@ export default function Dashboard() {
                 )}
               </>
             )}
-            <div className={doneToday && !upTomorrow ? 'hidden' : ''}>
+            <div className={doneToday && !upTomorrow ? 'hidden' : 'col-span-2 sm:col-span-1 card-s:col-span-2'}>
               {!doneToday && (
                 <>
                   <p className="text-[10px] uppercase tracking-wider text-cream-50 mb-1">{program ? 'Today' : 'Up next'}</p>
@@ -989,15 +989,15 @@ export default function Dashboard() {
                 </>
               )}
               {/* The action row above owns starting and continuing; this
-                  stays a plain shortcut for the day it's describing, and
+                  stays a shortcut for the day it's describing, and
                   steps aside entirely while a session is underway. */}
               {!live && !upToday.done && !upToday.rest && !upToday.off && (
                 <Link
                   to="/log"
                   onClick={(e) => e.stopPropagation()}
-                  className="text-[11px] text-cream-70 underline hover:text-cream no-underline"
+                  className="mt-2.5 mb-1 flex items-center justify-center w-full sm:max-w-[220px] min-h-9 rounded-full bg-cream text-text-primary px-3 py-1.5 text-[13px] leading-tight font-medium text-center no-underline hover:bg-white transition-colors"
                 >
-                  {program ? 'Start today’s session →' : 'Start logging →'}
+                  {program ? 'Start today’s session' : 'Start logging'}
                 </Link>
               )}
               {upTomorrow && (
@@ -1115,7 +1115,7 @@ export default function Dashboard() {
                           {v.sets}<span className="text-text-light"> sets · {v.tier?.label}</span>
                         </span>
                       </div>
-                      <div className="w-full h-2 bg-cream border border-border overflow-hidden">
+                      <div className="rounded-full w-full h-2 bg-cream border border-border overflow-hidden">
                         <div className={`h-full transition-all ${barColor}`} style={{ width: `${pct}%` }} />
                       </div>
                     </button>
@@ -1211,7 +1211,7 @@ export default function Dashboard() {
                             )}
                           </span>
                         </div>
-                        <div className="w-full h-2 bg-cream border border-border overflow-hidden">
+                        <div className="rounded-full w-full h-2 bg-cream border border-border overflow-hidden">
                           <div
                             className={`h-full transition-all ${m.status === 'ready' ? 'bg-green-500' : 'bg-amber-400'}`}
                             style={{ width: `${m.recoveryPct}%` }}
@@ -1227,7 +1227,7 @@ export default function Dashboard() {
                               <span className="text-text-muted">{a.atom}</span>
                               <span className="text-text-light tabular-nums">{a.recoveryPct}%</span>
                             </div>
-                            <div className="w-full h-1.5 bg-cream border border-border overflow-hidden">
+                            <div className="rounded-full w-full h-1.5 bg-cream border border-border overflow-hidden">
                               <div
                                 className={`h-full transition-all ${a.status === 'ready' ? 'bg-green-500' : 'bg-amber-400'}`}
                                 style={{ width: `${a.recoveryPct}%` }}
@@ -1301,7 +1301,7 @@ export default function Dashboard() {
             <div className="flex flex-wrap items-center gap-2 mb-1">
               <p className="text-[15px] font-medium text-text-primary break-words">{active.name}</p>
               {active.focusMuscles.map((m) => (
-                <span key={m} className="text-[10px] font-semibold uppercase tracking-wider text-cream bg-text-primary px-1.5 py-0.5">{m}</span>
+                <span key={m} className="rounded-full text-[10px] font-semibold uppercase tracking-wider text-cream bg-text-primary px-2 py-0.5">{m}</span>
               ))}
             </div>
             <p className="text-[12px] text-text-muted mb-4">
@@ -1318,7 +1318,7 @@ export default function Dashboard() {
                     </span>
                     <span className="text-text-muted">{p.sets} · {p.weeklyAvg}/wk</span>
                   </div>
-                  <div className="w-full h-2 bg-cream border border-border overflow-hidden">
+                  <div className="rounded-full w-full h-2 bg-cream border border-border overflow-hidden">
                     <div className={`h-full transition-all ${p.focus ? 'bg-text-primary' : 'bg-text-light'}`} style={{ width: `${Math.round((p.sets / maxBlockMuscle) * 100)}%` }} />
                   </div>
                 </div>

@@ -34,7 +34,7 @@ export default function SwitchAccountModal({ onClose, onAdd }) {
       <div className="p-7">
         <h2 className="font-heading text-2xl font-medium text-text-primary mb-5">Switch account</h2>
 
-        <ul className="border border-border divide-y divide-border mb-4">
+        <ul className="rounded-box overflow-hidden border border-border divide-y divide-border mb-4">
           {accounts.map((a) => {
             const current = a.id === user?.id
             return (
@@ -64,7 +64,7 @@ export default function SwitchAccountModal({ onClose, onAdd }) {
         <button
           onClick={onAdd}
           disabled={!!busy}
-          className="w-full inline-flex items-center justify-center gap-2 bg-white border border-border text-text-primary font-medium py-3 cursor-pointer text-[13px] hover:border-border-hover transition-colors disabled:opacity-50"
+          className="rounded-full w-full inline-flex items-center justify-center gap-2 bg-white border border-border text-text-primary font-medium py-3 cursor-pointer text-[13px] hover:border-border-hover transition-colors disabled:opacity-50"
         >
           <Plus className="w-4 h-4" /> Add account
         </button>

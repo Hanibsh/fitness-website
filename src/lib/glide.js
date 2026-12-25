@@ -4,10 +4,10 @@ export const GLIDE_MS = 260
 export const GLIDE_EASE = 'cubic-bezier(0.3, 0.7, 0.2, 1)'
 export const SQUASH_MS = 300
 
-// The one shape every switch has: a box with nearly square corners, and a
-// rounder pill inside it. On a one-line switch the pill's ends are fully round;
-// on a taller one it stays a rounded tile.
-export const SWITCH_BOX = 'rounded-[3px] border p-0.5'
+// The one shape every switch has: a round pill, and a box whose corners follow
+// it (the pill's 14px + the 2px between them). On a one-line switch the ends
+// are fully round; on a taller one both stay rounded tiles.
+export const SWITCH_BOX = 'rounded-[17px] border p-0.5'
 export const SWITCH_PILL = 'rounded-[14px]'
 
 export const reducedMotion = () => !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches

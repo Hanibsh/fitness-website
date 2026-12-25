@@ -122,7 +122,7 @@ export default function SearchField({
   }
   return (
     <div
-      className={`flex items-center gap-2 bg-cream border border-border px-3 focus-within:border-text-primary transition-colors ${className}`}
+      className={`rounded-box flex items-center gap-2 bg-cream border border-border px-3 focus-within:border-text-primary transition-colors ${className}`}
     >
       <Search className="w-4 h-4 text-text-light shrink-0" />
       {input}

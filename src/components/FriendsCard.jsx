@@ -53,7 +53,7 @@ function Row({ friend, userId }) {
           <span className="block text-[12px] text-text-muted mt-0.5 break-words">{friendLine(friend)}</span>
         </Link>
         {asksGoal(friend)
-          ? <Link to={to} className="shrink-0 border border-text-primary bg-text-primary text-cream text-[12px] font-medium px-3 py-2 no-underline hover:bg-accent-hover transition-colors">Answer</Link>
+          ? <Link to={to} className="rounded-full shrink-0 border border-text-primary bg-text-primary text-cream text-[12px] font-medium px-3 py-2 no-underline hover:bg-accent-hover transition-colors">Answer</Link>
           : <Cheer friend={friend} userId={userId} />}
       </div>
       {friend.goal?.state === 'on' && <div className="mt-4"><GoalWeek friend={friend} /></div>}
@@ -86,7 +86,7 @@ function Cheer({ friend, userId }) {
   return (
     <button
       type="button" onClick={send} disabled={state === 'sending'} aria-label={`Cheer: sends ${friendName(friend)} “${text}”`}
-      className="shrink-0 border border-border hover:border-border-hover bg-white text-text-primary text-[12px] font-medium px-3 py-2 cursor-pointer transition-colors disabled:opacity-50"
+      className="rounded-full shrink-0 border border-border hover:border-border-hover bg-white text-text-primary text-[12px] font-medium px-3 py-2 cursor-pointer transition-colors disabled:opacity-50"
     >
       {state === 'failed' ? 'Try again' : 'Cheer'}
     </button>

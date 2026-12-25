@@ -33,7 +33,7 @@ function NewPassword({ user, onClose }) {
     setBusy(false)
   }
 
-  const button = 'w-full bg-text-primary text-cream font-medium py-3.5 border-none cursor-pointer text-[14px] hover:bg-accent-hover transition-colors disabled:opacity-50 disabled:cursor-not-allowed'
+  const button = 'rounded-full w-full bg-text-primary text-cream font-medium py-3.5 border-none cursor-pointer text-[14px] hover:bg-accent-hover transition-colors disabled:opacity-50 disabled:cursor-not-allowed'
   return (
     <Modal onClose={onClose} maxWidth="max-w-sm">
       <div className="p-7">
@@ -53,7 +53,7 @@ function NewPassword({ user, onClose }) {
               placeholder={`At least ${PASSWORD_MIN} characters`}
               aria-label="New password"
               autoComplete="new-password"
-              className="w-full bg-cream border border-border px-4 py-3 text-text-primary text-[13px] outline-none focus:border-text-primary transition-colors"
+              className="rounded-xl w-full bg-cream border border-border px-4 py-3 text-text-primary text-[13px] outline-none focus:border-text-primary transition-colors"
             />
             {error && <p className="text-[13px] text-red-600" role="alert">{error}</p>}
             <button type="submit" disabled={busy} className={button}>{busy ? 'Saving…' : 'Save password'}</button>
@@ -98,10 +98,10 @@ function AskLogin({ login, onDone }) {
         <p className="text-[13px] text-text-muted mt-1 mb-6">This link logs you in to it. If it isn’t yours, tap No.</p>
         {error && <p className="text-[13px] text-red-600 mb-3" role="alert">{error}</p>}
         <div className="flex gap-3">
-          <button type="button" onClick={yes} disabled={busy} className="flex-1 bg-text-primary text-cream font-medium py-3 border-none cursor-pointer text-[14px] hover:bg-accent-hover transition-colors disabled:opacity-50 disabled:cursor-not-allowed">
+          <button type="button" onClick={yes} disabled={busy} className="rounded-full flex-1 bg-text-primary text-cream font-medium py-3 border-none cursor-pointer text-[14px] hover:bg-accent-hover transition-colors disabled:opacity-50 disabled:cursor-not-allowed">
             {busy ? 'Logging in…' : 'Yes, log in'}
           </button>
-          <button type="button" onClick={no} className="px-6 text-text-muted hover:text-text-primary bg-white border border-border hover:border-border-hover cursor-pointer text-[13px] transition-colors">No</button>
+          <button type="button" onClick={no} className="rounded-full px-6 text-text-muted hover:text-text-primary bg-white border border-border hover:border-border-hover cursor-pointer text-[13px] transition-colors">No</button>
         </div>
       </div>
     </Modal>

@@ -37,7 +37,7 @@ export default function MuscleShareBars({ rows, showSets = false }) {
               {r.pct}%{showSets ? ` · ${r.sets} sets` : ''}
             </span>
           </div>
-          <div className="mt-1 h-1.5 bg-cream border border-border overflow-hidden">
+          <div className="mt-1 h-1.5 rounded-full bg-cream border border-border overflow-hidden">
             <div className="h-full bg-text-primary" style={{ width: `${Math.max(2, (100 * r.pct) / max)}%` }} />
           </div>
         </div>

@@ -69,7 +69,7 @@ export default function CheckinModal({ coachName = 'Leon', initial = null, food 
               onChange={(e) => setAnswers((a) => ({ ...a, note: e.target.value.slice(0, CHECKIN_NOTE_MAX) }))}
               rows={3}
               placeholder="Optional"
-              className="w-full bg-cream border border-border px-3 py-2.5 text-text-primary text-[13px] outline-none focus:border-text-primary transition-colors resize-y"
+              className="rounded-xl w-full bg-cream border border-border px-3 py-2.5 text-text-primary text-[13px] outline-none focus:border-text-primary transition-colors resize-y"
             />
           </div>
         </div>
@@ -77,7 +77,7 @@ export default function CheckinModal({ coachName = 'Leon', initial = null, food 
         <button
           onClick={save}
           disabled={busy || !checkinHasContent(answers, foodText)}
-          className="w-full mt-6 bg-text-primary text-cream font-medium py-3 border-none cursor-pointer text-[14px] hover:bg-accent-hover transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
+          className="rounded-full w-full mt-6 bg-text-primary text-cream font-medium py-3 border-none cursor-pointer text-[14px] hover:bg-accent-hover transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
         >
           {busy ? 'Sending…' : `Send to ${coachName}`}
         </button>

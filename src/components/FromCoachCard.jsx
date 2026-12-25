@@ -37,7 +37,7 @@ export default function FromCoachCard({ coachName = 'Leon', notes, unread, targe
   const shown = all ? notes : notes.slice(0, SHOWN)
 
   return (
-    <div className="bg-white border border-border p-5 sm:p-6">
+    <div className="rounded-card bg-white border border-border p-5 sm:p-6">
       <div className="flex items-center gap-3 mb-4">
         <div className="w-9 h-9 shrink-0 rounded-full bg-text-primary flex items-center justify-center">
           <MessageCircle className="w-4 h-4 text-cream" />
@@ -48,7 +48,7 @@ export default function FromCoachCard({ coachName = 'Leon', notes, unread, targe
         </div>
         <Link
           to="/messages"
-          className="ml-auto shrink-0 inline-flex items-center gap-1.5 text-[13px] font-medium text-text-primary bg-white border border-border hover:border-border-hover px-3 py-2 no-underline transition-colors"
+          className="rounded-full ml-auto shrink-0 inline-flex items-center gap-1.5 text-[13px] font-medium text-text-primary bg-white border border-border hover:border-border-hover px-3 py-2 no-underline transition-colors"
         >
           <MessagesSquare className="w-4 h-4" /> Chat
           {unreadMessages > 0 && (
@@ -70,7 +70,7 @@ export default function FromCoachCard({ coachName = 'Leon', notes, unread, targe
       ) : (
         <div className="space-y-2">
           {shown.map((n) => (
-            <div key={n.id} className="bg-cream border border-border px-3 py-2.5">
+            <div key={n.id} className="rounded-box bg-cream border border-border px-3 py-2.5">
               <div className="flex items-center gap-2 mb-0.5">
                 {unread.has(n.id) && <span className="w-2 h-2 rounded-full bg-text-primary shrink-0" aria-label="New" />}
                 <span className="text-[11px] text-text-light">{about(n)}</span>
@@ -97,7 +97,7 @@ export default function FromCoachCard({ coachName = 'Leon', notes, unread, targe
           </p>
           <button
             onClick={checkin.open}
-            className={`inline-flex items-center gap-1.5 text-[13px] font-medium px-4 py-2 cursor-pointer transition-colors ${
+            className={`rounded-full inline-flex items-center gap-1.5 text-[13px] font-medium px-4 py-2 cursor-pointer transition-colors ${
               checkin.done
                 ? 'text-text-muted hover:text-text-primary bg-white border border-border hover:border-border-hover'
                 : 'bg-text-primary text-cream border-none hover:bg-accent-hover'

@@ -113,7 +113,7 @@ export default function SessionSummary({
 
         {/* ---- When, and for how long ------------------------------------ */}
         {(session.startedAt || duration) && (
-          <div className="flex items-center gap-3 mt-5 bg-cream border border-border px-4 py-3">
+          <div className="rounded-box flex items-center gap-3 mt-5 bg-cream border border-border px-4 py-3">
             <Timer className="w-4 h-4 text-text-light shrink-0" />
             <div className="min-w-0">
               {session.startedAt && session.endedAt && (
@@ -159,7 +159,7 @@ export default function SessionSummary({
                 and the names carry the information on their own. */}
             <div className="flex flex-wrap gap-1.5">
               {muscles.map((m) => (
-                <span key={m} className="text-[12px] text-text-secondary bg-cream border border-border px-2 py-1">
+                <span key={m} className="rounded-full text-[12px] text-text-secondary bg-cream border border-border px-2.5 py-1">
                   {m}
                 </span>
               ))}
@@ -218,7 +218,7 @@ export default function SessionSummary({
                 <div key={ex.id}>
                   <div className="flex items-center gap-2">
                     {badge && (
-                      <span className="shrink-0 inline-flex items-center justify-center text-[9px] font-semibold text-cream bg-text-primary px-1.5 py-0.5 tracking-wide">
+                      <span className="rounded-full shrink-0 inline-flex items-center justify-center text-[9px] font-semibold text-cream bg-text-primary px-2 py-0.5 tracking-wide">
                         {badge}
                       </span>
                     )}
@@ -239,7 +239,7 @@ export default function SessionSummary({
                   {shown.length ? (
                     <div className="flex flex-wrap gap-1.5 mt-1">
                       {shown.map((s) => (
-                        <span key={s.id} className="text-[12px] text-text-secondary bg-cream border border-border px-2 py-0.5 tabular-nums">
+                        <span key={s.id} className="rounded-full text-[12px] text-text-secondary bg-cream border border-border px-2.5 py-0.5 tabular-nums">
                           {setSummary(s, sessionUnit, ex.kind, du, ex.kind === 'cardio' ? loggedActivity(ex) : null)}
                         </span>
                       ))}
@@ -263,7 +263,7 @@ export default function SessionSummary({
 
         {/* ---- The advisor, only on the latest session (see WorkoutTracker) */}
         {advice && (
-          <div className="mt-5 bg-cream border border-border p-4">
+          <div className="rounded-box mt-5 bg-cream border border-border p-4">
             <h3 className="inline-flex items-center gap-1.5 text-[11px] font-medium uppercase tracking-wider text-text-light mb-1.5">
               <Lightbulb className="w-3.5 h-3.5" /> Worth a look
             </h3>
@@ -279,7 +279,7 @@ export default function SessionSummary({
             </h3>
             <div className="space-y-2">
               {coachNotes.map((n) => (
-                <p key={n.id} className="text-[13px] text-text-secondary bg-cream border border-border px-3 py-2.5 break-words whitespace-pre-line">
+                <p key={n.id} className="rounded-box text-[13px] text-text-secondary bg-cream border border-border px-3 py-2.5 break-words whitespace-pre-line">
                   {n.body}
                 </p>
               ))}

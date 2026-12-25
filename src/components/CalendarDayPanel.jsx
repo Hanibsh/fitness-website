@@ -51,7 +51,7 @@ function InjuryRow({ injury, date, onCheckin }) {
   const latest = latestPain(injury)
 
   return (
-    <div className="border border-border bg-white px-3 py-2">
+    <div className="rounded-box border border-border bg-white px-3 py-2">
       <div className="flex items-center gap-2 flex-wrap">
         <Bandage className="w-3.5 h-3.5 text-text-muted shrink-0" />
         <Link
@@ -78,7 +78,7 @@ function InjuryRow({ injury, date, onCheckin }) {
                   key={n}
                   type="button"
                   onClick={() => { onCheckin(injury, n); setOpen(false) }}
-                  className={`w-7 h-7 border cursor-pointer text-[12px] tabular-nums transition-colors ${
+                  className={`rounded-full w-7 h-7 border cursor-pointer text-[12px] tabular-nums transition-colors ${
                     pain === n
                       ? 'border-text-primary bg-text-primary text-cream'
                       : 'border-border bg-cream text-text-muted hover:border-text-primary hover:text-text-primary'
@@ -203,7 +203,7 @@ export default function CalendarDayPanel({ selectedDay, program, annotations = [
               <Link
                 to="/log"
                 state={startState}
-                className="inline-flex items-center gap-1.5 bg-text-primary text-cream font-medium px-4 py-2 text-[13px] no-underline hover:bg-accent-hover transition-colors"
+                className="rounded-full inline-flex items-center gap-1.5 bg-text-primary text-cream font-medium px-4 py-2 text-[13px] no-underline hover:bg-accent-hover transition-colors"
               >
                 <Play className="w-3.5 h-3.5" />
                 {restWithCardio ? 'Start cardio' : state.status === 'today' ? 'Start today’s session' : 'Log this workout'}

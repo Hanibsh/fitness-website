@@ -82,7 +82,7 @@ export default function ExerciseProgress({
       <GlideSwitch options={RANGE_OPTIONS} value={rangeId} onChange={(id) => { setRangeId(id); setHovered(null) }} label="Range" itemClass={SWITCH_ITEM} className="mb-7" />
 
       {series.length === 0 ? (
-        <div className="text-center py-12 border border-dashed border-border">
+        <div className="text-center py-12 rounded-box border border-dashed border-border">
           <p className="text-[13px] text-text-muted">No data for this exercise in this range yet.</p>
           <p className="text-[12px] text-text-light mt-1">Log it in a session and it'll show up here.</p>
         </div>
@@ -90,15 +90,15 @@ export default function ExerciseProgress({
         <>
           {/* summary */}
           <div className="grid grid-cols-3 gap-3 mb-5">
-            <div className="bg-cream border border-border px-4 py-3">
+            <div className="rounded-box bg-cream border border-border px-4 py-3">
               <p className="text-[10px] uppercase tracking-wider text-text-light mb-1">Latest</p>
               <p className="text-[15px] font-medium text-text-primary">{fmt(series[series.length - 1].value, unitLabel)}</p>
             </div>
-            <div className="bg-cream border border-border px-4 py-3">
+            <div className="rounded-box bg-cream border border-border px-4 py-3">
               <p className="text-[10px] uppercase tracking-wider text-text-light mb-1">Best</p>
               <p className="text-[15px] font-medium text-text-primary">{fmt(best, unitLabel)}</p>
             </div>
-            <div className="bg-cream border border-border px-4 py-3">
+            <div className="rounded-box bg-cream border border-border px-4 py-3">
               <p className="text-[10px] uppercase tracking-wider text-text-light mb-1">Change</p>
               <p className={`text-[15px] font-medium flex flex-wrap items-center gap-x-1 ${trendColor}`}>
                 <Trend className="w-3.5 h-3.5" />

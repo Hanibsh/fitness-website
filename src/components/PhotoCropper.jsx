@@ -69,7 +69,7 @@ export default function PhotoCropper({ url, photo, ratio, onSave, onCancel }) {
           e.preventDefault()
           panBy(arrow[0] * KEY_STEP, arrow[1] * KEY_STEP)
         }}
-        className="relative mx-auto overflow-hidden bg-cream cursor-grab active:cursor-grabbing select-none"
+        className="relative mx-auto rounded-card overflow-hidden bg-cream cursor-grab active:cursor-grabbing select-none"
         // Never taller than about half the screen, so Save stays in reach.
         style={{ aspectRatio: ratio, width: `min(100%, ${(50 * ratio).toFixed(2)}vh)`, touchAction: 'none', WebkitTouchCallout: 'none' }}
       >
@@ -86,14 +86,14 @@ export default function PhotoCropper({ url, photo, ratio, onSave, onCancel }) {
           onChange={(e) => zoomTo(Number(e.target.value))}
           aria-valuetext={`${Math.round(crop.zoom * 100)}%`}
           style={{ backgroundImage: `linear-gradient(to right, var(--color-text-primary) ${fraction * 100}%, var(--color-cream) 0%)` }}
-          className="flex-1 min-w-0 h-2 m-0 border border-border appearance-none cursor-pointer [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:w-6 [&::-webkit-slider-thumb]:h-6 [&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:box-border [&::-webkit-slider-thumb]:bg-white [&::-webkit-slider-thumb]:border-[3px] [&::-webkit-slider-thumb]:border-solid [&::-webkit-slider-thumb]:border-text-primary [&::-moz-range-thumb]:w-6 [&::-moz-range-thumb]:h-6 [&::-moz-range-thumb]:rounded-full [&::-moz-range-thumb]:box-border [&::-moz-range-thumb]:bg-white [&::-moz-range-thumb]:border-[3px] [&::-moz-range-thumb]:border-solid [&::-moz-range-thumb]:border-text-primary"
+          className="flex-1 min-w-0 h-2 m-0 rounded-full border border-border appearance-none cursor-pointer [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:w-6 [&::-webkit-slider-thumb]:h-6 [&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:box-border [&::-webkit-slider-thumb]:bg-white [&::-webkit-slider-thumb]:border-[3px] [&::-webkit-slider-thumb]:border-solid [&::-webkit-slider-thumb]:border-text-primary [&::-moz-range-thumb]:w-6 [&::-moz-range-thumb]:h-6 [&::-moz-range-thumb]:rounded-full [&::-moz-range-thumb]:box-border [&::-moz-range-thumb]:bg-white [&::-moz-range-thumb]:border-[3px] [&::-moz-range-thumb]:border-solid [&::-moz-range-thumb]:border-text-primary"
         />
       </label>
       <div className="flex gap-3 mt-6">
-        <button type="button" onClick={() => onSave(crop)} className="flex-1 bg-text-primary text-cream font-medium py-3 border-none cursor-pointer text-[14px] hover:bg-accent-hover transition-colors">
+        <button type="button" onClick={() => onSave(crop)} className="rounded-full flex-1 bg-text-primary text-cream font-medium py-3 border-none cursor-pointer text-[14px] hover:bg-accent-hover transition-colors">
           Save
         </button>
-        <button type="button" onClick={onCancel} className="px-5 text-text-muted hover:text-text-primary bg-white border border-border hover:border-border-hover cursor-pointer text-[13px] transition-colors">
+        <button type="button" onClick={onCancel} className="rounded-full px-5 text-text-muted hover:text-text-primary bg-white border border-border hover:border-border-hover cursor-pointer text-[13px] transition-colors">
           Cancel
         </button>
       </div>

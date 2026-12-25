@@ -7,7 +7,7 @@ import { weekStart } from '../lib/dashboardInsights'
 import { MAX_GOALS, amountText, fmtAmount, goalLabel } from '../lib/cardioGoal'
 
 const QUIET = 'text-[12px] text-text-muted hover:text-text-primary bg-transparent border-none font-normal cursor-pointer p-2 -my-2 ml-1 -mr-2 transition-colors'
-const BUTTON = 'inline-flex items-center gap-1.5 bg-white text-text-muted hover:text-text-primary text-[13px] px-4 py-2 border border-border hover:border-border-hover cursor-pointer transition-colors'
+const BUTTON = 'rounded-full inline-flex items-center gap-1.5 bg-white text-text-muted hover:text-text-primary text-[13px] px-4 py-2 border border-border hover:border-border-hover cursor-pointer transition-colors'
 
 // The weekly cardio goals. On the dashboard's Cardio card (`card`): the ones
 // picked for it, two at most. On the Cardio page: all of them for the week

@@ -12,7 +12,7 @@ export default function VersionBadge() {
       <button
         onClick={() => setOpen(true)}
         aria-label={`Version ${VERSION} (${STAGE}) — view history`}
-        className="text-[9px] uppercase tracking-wider font-medium text-text-muted border border-border px-1.5 py-0.5 leading-none cursor-pointer hover:border-border-hover hover:text-text-primary transition-colors"
+        className="rounded-full text-[9px] uppercase tracking-wider font-medium text-text-muted border border-border px-1.5 py-0.5 leading-none cursor-pointer hover:border-border-hover hover:text-text-primary transition-colors"
       >
         {STAGE}
       </button>
@@ -29,7 +29,7 @@ export default function VersionBadge() {
                   <div className="flex items-center gap-2 mb-2">
                     <span className="text-[13px] font-medium text-text-primary">v{entry.version}</span>
                     <span
-                      className={`text-[10px] uppercase tracking-wider px-1.5 py-0.5 leading-none ${
+                      className={`rounded-full text-[10px] uppercase tracking-wider px-2 py-0.5 leading-none ${
                         entry.current ? 'bg-text-primary text-cream' : 'border border-border text-text-muted'
                       }`}
                     >
