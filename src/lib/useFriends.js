@@ -2,8 +2,9 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import {
   fetchFriends, fetchFriendsNews, subscribeToFriends,
-  fetchFriendMessages, sendFriendMessage, markFriendRead, deleteFriendMessage, subscribeToFriendChat,
+  fetchFriendMessages, sendFriendMessage, reactToFriend, markFriendRead, deleteFriendMessage, subscribeToFriendChat,
 } from './friends'
+import { withReaction } from './useChat'
 
 // Goes up whenever something about your friends changes on the server.
 function useFriendsTick(enabled) {
@@ -75,8 +76,12 @@ export function useFriendsNews(userId, refreshKey) {
 }
 
 // One chat, in the shape components/Chat.jsx draws (see useChat). Text only, so
-// the photo, reaction and typing parts are empty.
+// the photo and typing parts are empty.
 const NOTHING = () => {}
+// A deleted message's replies stay, without it.
+const without = (messages, gone) =>
+  messages.filter((m) => m.id !== gone).map((m) => (m.reply_to === gone ? { ...m, reply_to: null } : m))
+
 export function useFriendChat(id, meId) {
   const [messages, setMessages] = useState([])
   const [loading, setLoading] = useState(true)
@@ -104,7 +109,7 @@ export function useFriendChat(id, meId) {
         if (row.sender_id !== meId) read()
       },
       onUpdate: (row) => setMessages((prev) => prev.map((m) => (m.id === row.id ? { ...m, ...row } : m))),
-      onDelete: (gid) => setMessages((prev) => prev.filter((m) => m.id !== gid)),
+      onDelete: (gid) => setMessages((prev) => without(prev, gid)),
     })
     return () => {
       gone = true
@@ -112,16 +117,33 @@ export function useFriendChat(id, meId) {
     }
   }, [id, meId])
 
-  const send = useCallback(async (body) => {
-    const row = await sendFriendMessage(id, body)
+  const send = useCallback(async (body, _media, { replyTo = null } = {}) => {
+    const row = await sendFriendMessage(id, body, replyTo)
     setMessages((prev) => (prev.some((m) => m.id === row.id) ? prev : [...prev, row]))
     return row
   }, [id])
 
   const remove = useCallback(async (message) => {
     await deleteFriendMessage(message.id)
-    setMessages((prev) => prev.filter((m) => m.id !== message.id))
+    setMessages((prev) => without(prev, message.id))
   }, [])
 
-  return { messages, loading, error, send, remove, react: NOTHING, typing: NOTHING, otherTyping: false, urlFor: () => null }
+  // Shown straight away, put back if it didn't save. Your current one takes it off.
+  const react = useCallback(async (message, emoji) => {
+    const current = (message.reactions || []).find((r) => r.user_id === meId)?.emoji || null
+    const next = current === emoji ? null : emoji
+    const show = (e) => setMessages((prev) => withReaction(prev, { message_id: message.id, user_id: meId, emoji: e }))
+    show(next)
+    try {
+      if (!(await reactToFriend(message.id, next))) throw new Error('reaction failed')
+    } catch (err) {
+      show(current)
+      throw err
+    }
+  }, [meId])
+
+  // A database from before replies and reactions doesn't send them along.
+  const canReply = !messages.length || 'reactions' in messages[0]
+
+  return { messages, loading, error, send, remove, react, canReply, typing: NOTHING, otherTyping: false, urlFor: () => null }
 }

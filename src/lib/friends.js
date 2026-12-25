@@ -79,7 +79,9 @@ export async function fetchFriendMessages(id) {
   return (data || []).reverse()
 }
 
-export const sendFriendMessage = (id, body) => call('friend_send', { p_id: id, p_body: body })
+// `p_reply_to` only when there is one: a database from before replies doesn't know it.
+export const sendFriendMessage = (id, body, replyTo = null) => call('friend_send', { p_id: id, p_body: body, ...(replyTo && { p_reply_to: replyTo }) })
+export const reactToFriend = (messageId, emoji) => call('friend_react', { p_message: messageId, p_emoji: emoji })
 export const markFriendRead = (id) => call('friend_read', { p_id: id })
 
 export async function deleteFriendMessage(messageId) {

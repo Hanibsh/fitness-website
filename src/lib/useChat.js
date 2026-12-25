@@ -13,7 +13,7 @@ const TYPING_SHOWN_MS = 5000
 // …and a keystroke is announced at most this often.
 const TYPING_EVERY_MS = 2500
 
-function withReaction(messages, { message_id, user_id, emoji }) {
+export function withReaction(messages, { message_id, user_id, emoji }) {
   return messages.map((m) => {
     if (m.id !== message_id) return m
     const others = (m.reactions || []).filter((r) => r.user_id !== user_id)

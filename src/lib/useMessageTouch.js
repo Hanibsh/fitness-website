@@ -28,16 +28,17 @@ const xOf = (el) => {
 
 //   list     what holds the messages
 //   arrow    the reply arrow, inside it
-//   on       whether to listen; `redo` changes when the list is a new element
+//   slides   whether there's anything to slide for
+//   redo     changes when the list is a new element
 //   onReply  (id) — called while the finger lifts, so it may open the keyboard
 //   onHold   (id)
-export function useMessageTouch({ list, arrow, on, redo, onReply, onHold }) {
+export function useMessageTouch({ list, arrow, slides, redo, onReply, onHold }) {
   const now = useRef({})
   useLayoutEffect(() => { now.current = { onReply, onHold } })
 
   useEffect(() => {
     const el = list.current
-    if (!on || !el) return undefined
+    if (!el) return undefined
     let t = null // { id, x, y, body, slides, sliding, held, from, ready }
     let pressing, holding
 
@@ -87,7 +88,7 @@ export function useMessageTouch({ list, arrow, on, redo, onReply, onHold }) {
       const body = row?.querySelector('[data-msg-body]')
       if (!body) return
       const { clientX: x, clientY: y } = e.touches[0]
-      t = { id: row.dataset.msg, x, y, body, slides: x >= CHAT_BACK_EDGE && !e.target.closest('video'), ready: false }
+      t = { id: row.dataset.msg, x, y, body, slides: slides && x >= CHAT_BACK_EDGE && !e.target.closest('video'), ready: false }
       if (!e.target.closest('[data-msg-bubble]')) return
       pressing = setTimeout(() => {
         if (reducedMotion()) return
@@ -158,5 +159,5 @@ export function useMessageTouch({ list, arrow, on, redo, onReply, onHold }) {
       el.removeEventListener('touchend', onEnd)
       el.removeEventListener('touchcancel', onEnd)
     }
-  }, [list, arrow, on, redo])
+  }, [list, arrow, slides, redo])
 }

@@ -14,6 +14,7 @@ import { useSlideCloses } from '../lib/swipeLayers'
 //   bubble    the message's element
 //   mine      which side it's on
 //   current   your reaction to it, if any
+//   onReact   (emoji); without it there are no reactions to pick
 //   items     [{ label, icon, run, destructive, atOnce, moves }]. `atOnce`: runs
 //             inside the tap (the keyboard, the clipboard), not once the menu
 //             has gone. `moves`: the chat moves with it
@@ -71,7 +72,7 @@ export default function MessageMenu({ bubble, mine, current, items, focus = fals
     if (reducedMotion()) return done()
     const how = { duration: OUT, easing: EASE, fill: 'forwards' }
     dim.current.animate([{ opacity: 1 }, { opacity: 0 }], how)
-    for (const el of [bar.current, menu.current]) el.animate([{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'scale(0.8)' }], how)
+    for (const el of [bar.current, menu.current].filter(Boolean)) el.animate([{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'scale(0.8)' }], how)
     lifted.current.animate(settle ? [{ transform: 'none' }, { transform: `translateY(${shift.current}px)` }] : [{ opacity: 1 }, { opacity: 0 }], how)
     setTimeout(done, OUT)
   }
@@ -89,7 +90,7 @@ export default function MessageMenu({ bubble, mine, current, items, focus = fals
       const safe = getComputedStyle(root.current)
       const top = Math.max(vv?.offsetTop || 0, parseFloat(safe.paddingTop)) + MARGIN
       const bottom = Math.min((vv?.offsetTop || 0) + (vv?.height || window.innerHeight), window.innerHeight - parseFloat(safe.paddingBottom)) - MARGIN
-      const barH = bar.current.offsetHeight + GAP
+      const barH = bar.current ? bar.current.offsetHeight + GAP : 0
       const menuH = menu.current.offsetHeight + GAP + below
       const h = Math.min(at.height, Math.max(80, bottom - top - barH - menuH))
       const cut = h < at.height - 1
@@ -99,7 +100,7 @@ export default function MessageMenu({ bubble, mine, current, items, focus = fals
       Object.assign(box.style, { left: `${at.left}px`, top: `${y}px`, width: `${at.width}px`, height: `${h}px`, overflow: cut ? 'hidden' : '', borderRadius: cut ? '18px' : '' })
       const wide = document.documentElement.clientWidth
       const side = (w) => Math.max(MARGIN, Math.min(mine ? at.right - w : at.left, wide - MARGIN - w))
-      Object.assign(bar.current.style, { left: `${side(bar.current.offsetWidth)}px`, top: `${y - barH}px` })
+      if (bar.current) Object.assign(bar.current.style, { left: `${side(bar.current.offsetWidth)}px`, top: `${y - barH}px` })
       Object.assign(menu.current.style, { left: `${side(menu.current.offsetWidth)}px`, top: `${y + h + GAP + below}px` })
     }
     place()
@@ -108,7 +109,7 @@ export default function MessageMenu({ bubble, mine, current, items, focus = fals
     if (!reducedMotion()) {
       dim.current.animate([{ opacity: 0 }, { opacity: 1 }], { duration: IN, easing: 'ease-out' })
       box.animate([{ transform: `translateY(${shift.current}px) scale(0.97)` }, { transform: 'none' }], { duration: IN + 60, easing: SPRING })
-      for (const el of [bar.current, menu.current]) {
+      for (const el of [bar.current, menu.current].filter(Boolean)) {
         el.animate([{ opacity: 0, transform: 'scale(0.6)' }, { opacity: 1, transform: 'none' }], { duration: IN, easing: SPRING })
       }
     }
@@ -124,7 +125,7 @@ export default function MessageMenu({ bubble, mine, current, items, focus = fals
   }, [bubble, mine])
 
   useEffect(() => {
-    if (focus) bar.current.querySelector('button').focus({ preventScroll: true })
+    if (focus) (bar.current || menu.current).querySelector('button').focus({ preventScroll: true })
     const key = (e) => { if (e.key === 'Escape') leaveNow.current() }
     document.addEventListener('keydown', key)
     return () => document.removeEventListener('keydown', key)
@@ -152,7 +153,7 @@ export default function MessageMenu({ bubble, mine, current, items, focus = fals
     >
       <div ref={dim} className="absolute inset-0 bg-black/45" aria-hidden="true" />
       <div ref={lifted} className="absolute" aria-hidden="true" />
-      <div ref={bar} style={{ transformOrigin: `${side} bottom` }} className="absolute flex p-1 rounded-full bg-white border border-border shadow-lg">
+      {onReact && <div ref={bar} style={{ transformOrigin: `${side} bottom` }} className="absolute flex p-1 rounded-full bg-white border border-border shadow-lg">
         {REACTIONS.map((emoji) => (
           <button
             key={emoji}
@@ -167,7 +168,7 @@ export default function MessageMenu({ bubble, mine, current, items, focus = fals
             {emoji}
           </button>
         ))}
-      </div>
+      </div>}
       <div ref={menu} style={{ transformOrigin: `${side} top` }} className="absolute w-48 rounded-2xl overflow-hidden bg-white border border-border shadow-lg">
         {items.map((it, i) => (
           <button

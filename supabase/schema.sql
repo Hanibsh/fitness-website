@@ -1527,6 +1527,13 @@ create table if not exists public.friend_messages (
 );
 create index if not exists friend_messages_chat_idx on public.friend_messages (friendship_id, created_at desc);
 create index if not exists friend_messages_sender_idx on public.friend_messages (sender_id, created_at desc);
+-- Added 2026-12-25. reply_to: the message this one answers (a deleted original
+-- leaves the reply standing). reactions: [{ user_id, emoji }], one per person.
+-- On the message itself, so they arrive live with it and need no rule of their
+-- own; only friend_send and friend_react write them.
+alter table public.friend_messages add column if not exists reply_to uuid references public.friend_messages(id) on delete set null;
+alter table public.friend_messages add column if not exists reactions jsonb not null default '[]'::jsonb;
+create index if not exists friend_messages_reply_idx on public.friend_messages (reply_to) where reply_to is not null;
 
 create table if not exists public.friend_blocks (
   blocker_id uuid not null references auth.users(id) on delete cascade,
@@ -2263,7 +2270,9 @@ $$;
 
 -- ---- Texting ----
 
-create or replace function public.friend_send(p_id uuid, p_body text)
+-- p_reply_to: ignored unless it's a message in this same chat.
+drop function if exists public.friend_send(uuid, text); -- before replies
+create or replace function public.friend_send(p_id uuid, p_body text, p_reply_to uuid default null)
 returns public.friend_messages language plpgsql security definer set search_path = public as $$
 declare
   m public.friend_messages;
@@ -2272,9 +2281,28 @@ begin
     raise exception 'not_friends';
   end if;
   -- At most 30 a minute: limit_sends, section 2n.
-  insert into public.friend_messages (friendship_id, sender_id, body)
-    values (p_id, auth.uid(), trim(p_body)) returning * into m;
+  insert into public.friend_messages (friendship_id, sender_id, body, reply_to)
+    values (p_id, auth.uid(), trim(p_body),
+      (select id from public.friend_messages where id = p_reply_to and friendship_id = p_id))
+    returning * into m;
   return m;
+end;
+$$;
+
+-- Your reaction to a message in a chat of yours: one of the app's six (REACTIONS
+-- in lib/messages.js), so it can't carry text. Null takes it off.
+create or replace function public.friend_react(p_message uuid, p_emoji text default null)
+returns boolean language plpgsql security definer set search_path = public as $$
+begin
+  if p_emoji is not null and p_emoji <> all (array['👍', '🔥', '💪', '❤️', '😂', '👀']) then
+    raise exception 'bad_reaction';
+  end if;
+  update public.friend_messages m set reactions =
+      coalesce((select jsonb_agg(r) from jsonb_array_elements(m.reactions) r where r->>'user_id' <> auth.uid()::text), '[]'::jsonb)
+      || case when p_emoji is null then '[]'::jsonb
+        else jsonb_build_array(jsonb_build_object('user_id', auth.uid(), 'emoji', p_emoji)) end
+    where m.id = p_message and public.friend_member(m.friendship_id);
+  return found;
 end;
 $$;
 
@@ -2305,7 +2333,7 @@ grant execute on function
   public.friend_confirm(uuid), public.friend_remove(uuid), public.friend_block(uuid), public.friend_unblock(uuid),
   public.friend_report(uuid, text, text), public.friend_set_shares(uuid, text[]),
   public.friends_list(date), public.friends_news(), public.friend_workouts(uuid, int), public.friend_records(uuid),
-  public.friend_split(uuid, date), public.friend_send(uuid, text), public.friend_read(uuid),
+  public.friend_split(uuid, date), public.friend_send(uuid, text, uuid), public.friend_react(uuid, text), public.friend_read(uuid),
   public.friend_goal_ask(uuid, int, int), public.friend_goal_accept(uuid, int, int, date), public.friend_goal_stop(uuid),
   public.friend_cardio_ask(uuid, int, int), public.friend_cardio_accept(uuid, int, int, date), public.friend_cardio_stop(uuid)
   to authenticated;
