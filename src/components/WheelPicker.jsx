@@ -273,7 +273,8 @@ export default function WheelField({
         onClick={() => setOpen(true)}
         className={`${className} ${/\btext-(center|right)\b/.test(className) ? '' : 'text-left'} cursor-pointer truncate disabled:cursor-not-allowed`}
       >
-        {blank ? <span className={placeholderClassName}>{placeholder}</span> : display}
+        {/* A field with nothing to show still needs a line of text for its height. */}
+        {blank ? <span className={placeholderClassName}>{placeholder || '\u00a0'}</span> : display}
       </button>
       {open && (
         <WheelPopup

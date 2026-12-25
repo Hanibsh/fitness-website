@@ -3192,7 +3192,7 @@ export default function WorkoutTracker() {
                   <p data-sets-end className="text-[11px] text-text-light mt-1 mb-2">Load = bodyweight + added (use a negative number for assisted reps). Warm-up sets skip RIR.</p>
                   <button
                     onClick={() => addSet(ex.id)}
-                    className="inline-flex items-center gap-1.5 min-h-[44px] text-[12px] text-text-muted hover:text-text-primary bg-transparent border-none cursor-pointer transition-colors"
+                    className="mr-4 inline-flex items-center gap-1.5 min-h-[44px] text-[12px] text-text-muted hover:text-text-primary bg-transparent border-none cursor-pointer transition-colors"
                   >
                     <Plus className="w-3.5 h-3.5" /> Add set
                   </button>
@@ -3304,7 +3304,7 @@ export default function WorkoutTracker() {
                   <button
                     data-sets-end
                     onClick={() => addSet(ex.id)}
-                    className="inline-flex items-center gap-1.5 min-h-[44px] text-[12px] text-text-muted hover:text-text-primary bg-transparent border-none cursor-pointer transition-colors"
+                    className="mr-4 inline-flex items-center gap-1.5 min-h-[44px] text-[12px] text-text-muted hover:text-text-primary bg-transparent border-none cursor-pointer transition-colors"
                   >
                     <Plus className="w-3.5 h-3.5" /> Add set
                   </button>
