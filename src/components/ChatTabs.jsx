@@ -58,7 +58,7 @@ export default function ChatTabs({ tabs }) {
     <nav
       aria-label="Messages and friends"
       inert={typing}
-      className="fixed bottom-3 left-0 right-0 z-30 flex justify-center pointer-events-none"
+      className="fixed bottom-3 left-0 right-0 z-30 flex justify-center pointer-events-none [html[data-chat-menu]_&]:hidden"
       style={{
         transform: 'translateY(calc(-1 * var(--composer-h, env(safe-area-inset-bottom, 0px))))',
         opacity: typing ? 0 : 1,

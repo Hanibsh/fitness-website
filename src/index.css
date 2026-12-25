@@ -96,6 +96,9 @@
      invisible). These are plain tokens, so the dark block re-points them and
      every browser follows. Suffixes are alpha, not lightness. */
   --color-surface-nav: #F3F1EC;
+  /* The "seen" ticks, on your own chat bubble: light blue where the bubble is
+     dark, dark blue in the themes where it's light. */
+  --color-tick: #8FC7F0;
   --color-cream-90: rgba(250, 249, 246, 0.9);
   --color-cream-80: rgba(250, 249, 246, 0.8);
   --color-cream-70: rgba(250, 249, 246, 0.7);
@@ -117,6 +120,7 @@
    accent) become near-white, so black-on-cream elements invert to
    cream-on-black and primary buttons read as light-on-dark. */
 :root[data-theme='dark'] {
+  --color-tick: #0B4A86;
   --color-cream: #15161a;
   --color-cream-dark: #1e2027;
   --color-white: #1e2027;
@@ -246,6 +250,7 @@
 
 /* Burgundy & black — wine page, black cards, ivory ink. A dark theme. */
 :root[data-theme='burgundy'] {
+  --color-tick: #0B4A86;
   --color-cream: #2B1016;
   --color-cream-dark: #1F0B0F;
   --color-white: #150F10;
@@ -300,6 +305,7 @@
 
 /* Gold & black — black page, matte gold ink, warm parchment body text. */
 :root[data-theme='gold'] {
+  --color-tick: #0B4A86;
   --color-cream: #0F0E0C;
   --color-cream-dark: #15130F;
   --color-white: #1A1814;
@@ -469,6 +475,7 @@
 /* Forest & brass — deep green page, near-black green cards, matte brass ink. A
    dark theme. */
 :root[data-theme='forest'] {
+  --color-tick: #0B4A86;
   --color-cream: #12291F;
   --color-cream-dark: #0D2018;
   --color-white: #0C1A14;
@@ -523,6 +530,7 @@
 
 /* Navy & silver — navy page, darker navy cards, pale silver ink. A dark theme. */
 :root[data-theme='navy'] {
+  --color-tick: #0B4A86;
   --color-cream: #14223B;
   --color-cream-dark: #0F1A2E;
   --color-white: #0D1728;
@@ -640,6 +648,17 @@ html[data-chat-app] body {
 }
 html[data-chat-app] [data-top-bar] {
   visibility: hidden;
+}
+
+/* The gym drawings behind a chat (Chat.jsx, ChatFrame.jsx), in the theme's
+   border colour. Laid from the bottom, so the page's and the message box's
+   meet. The drawing is only a shape: the colour is the element's. */
+.chat-wallpaper {
+  background-color: var(--color-border);
+  opacity: 0.6;
+  -webkit-mask: url('/images/chat-wallpaper.svg') left bottom / 380px 380px repeat;
+  mask: url('/images/chat-wallpaper.svg') left bottom / 380px 380px repeat;
+  pointer-events: none;
 }
 
 ::-webkit-scrollbar {

@@ -44,7 +44,7 @@ export function ShareMenu({ items, onClose, up = true }) {
   return (
     <>
       <div className="fixed inset-0 z-10" onClick={onClose} aria-hidden="true" />
-      <div className={`absolute left-0 z-20 w-52 bg-white border border-border shadow-lg ${up ? 'bottom-full mb-2' : 'top-full mt-2'}`} role="menu">
+      <div className={`absolute left-0 z-20 w-52 rounded-2xl overflow-hidden bg-white border border-border shadow-lg ${up ? 'bottom-full mb-2' : 'top-full mt-2'}`} role="menu">
         {items.map((it) => (
           <button
             key={it.key}

@@ -18,7 +18,7 @@ const shortDate = (ts) => new Date(ts).toLocaleDateString('en-GB', { weekday: 's
 // `wide`: fills its column (the community feed) instead of a chat bubble's width.
 function Frame({ icon: Icon, kicker, title, line, children, action, wide = false }) {
   return (
-    <div className={`${wide ? 'w-full sm:max-w-sm' : 'w-64 max-w-[66vw]'} bg-white border border-border text-left`}>
+    <div className={`${wide ? 'w-full sm:max-w-sm' : 'w-64 max-w-[66vw] rounded-[14px] overflow-hidden'} bg-white border border-border text-left`}>
       <div className="px-3.5 pt-3 pb-2.5">
         <p className="inline-flex items-center gap-1.5 text-[10px] uppercase tracking-wider text-text-light">
           <Icon className="w-3.5 h-3.5" /> {kicker}
@@ -102,7 +102,7 @@ function CheckinGrid({ answers, food }) {
     <>
       <div className="grid grid-cols-3 gap-1 mt-2">
         {CHECKIN_QUESTIONS.map((q) => (
-          <div key={q.key} className="bg-cream border border-border px-1 py-1 text-center">
+          <div key={q.key} className="bg-cream border border-border rounded-lg px-1 py-1 text-center">
             <p className="text-[9px] uppercase tracking-wider text-text-light truncate">{q.label}</p>
             <p className="text-[14px] font-medium text-text-primary">{answers?.[q.key] ?? '—'}</p>
           </div>
