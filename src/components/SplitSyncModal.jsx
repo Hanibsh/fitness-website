@@ -106,6 +106,12 @@ function describe(c) {
           <span className="font-medium">{c.name}</span> — warm-ups {c.from} → {c.to}
         </>
       )
+    case 'phase':
+      return (
+        <>
+          <span className="font-medium">{c.name}</span> — moved
+        </>
+      )
     case 'repRange':
       return (
         <>

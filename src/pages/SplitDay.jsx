@@ -184,6 +184,7 @@ export default function SplitDay() {
             unit={person.unit}
             weightKg={person.weightKg}
             cardioOnly={rest}
+            forSomeoneElse={mode === 'client'}
           />
         )}
       </motion.div>

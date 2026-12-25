@@ -7,6 +7,9 @@ import SlotSwapPanel from './SlotSwapPanel'
 import NumberWheel from './NumberWheel'
 import SlideClosed from './SlideClosed'
 import CardioFields from './CardioFields'
+import SessionPhase from './SessionPhase'
+import { PHASES, dayItems, moveDayItem, setDayPhaseMinutes, plannedPhaseMin } from '../lib/sessionPhases'
+import { usePhasePlaces } from '../lib/usePhasePlaces'
 import { supersetLabels, exerciseNumbers, exerciseBlocks, blockKeys } from '../lib/workoutStats'
 import { SortableList, SortableItem, DragHandle } from './Sortable'
 import { noteForRow, getExerciseNotesMap, getHistory } from '../lib/workoutStore'
@@ -59,7 +62,9 @@ import {
 // Cardio rows edit their prescription (CardioFields) instead of sets and reps:
 // `unit` sets km/h or mph, and `weightKg` (whoever the split is for) turns a
 // time into calories and back. `cardioOnly` is a rest day's editor — its picker
-// offers cardio and nothing else.
+// offers cardio and nothing else. `phases`: the warm-up and cool-down rows, for
+// lifting days of a split.
+// `forSomeoneElse`: a client's split, where your own last places mean nothing.
 export default function DayEditor({
   program,
   day,
@@ -72,6 +77,8 @@ export default function DayEditor({
   unit = 'kg',
   weightKg = null,
   cardioOnly = false,
+  phases = !cardioOnly,
+  forSomeoneElse = false,
 }) {
   const sharedNotes = notes === 'shared'
   const [noteOpenFor, setNoteOpenFor] = useState(() => new Set())
@@ -127,9 +134,22 @@ export default function DayEditor({
   // is one block) that drag-to-reorder moves — a superset moves whole, and
   // every member's grip drags the group.
   const groups = supersetLabels(day.exercises)
-  const blocks = exerciseBlocks(day.exercises)
+  const [myPlaces] = usePhasePlaces()
+  const places = forSomeoneElse ? {} : myPlaces
+  const items = phases ? dayItems(day, places) : exerciseBlocks(day.exercises).map((block) => ({ id: block[0].id, block }))
   const numbers = exerciseNumbers(day.exercises)
-  const keys = blockKeys(blocks)
+  const keys = blockKeys(items.map((i) => i.block || [i]))
+  const phaseRow = (id) => {
+    const { label, start } = PHASES.find((p) => p.id === id)
+    return (
+      <SessionPhase
+        label={label}
+        start={start}
+        phase={{ min: plannedPhaseMin(day, id) ?? '' }}
+        onMinutes={(v) => update((p) => setDayPhaseMinutes(p, day.id, places, id, v))}
+      />
+    )
+  }
   const strengthCount = day.exercises.filter((e) => e.kind !== 'cardio').length
 
   // A superset goes back and forth between its movements, so they want the same
@@ -147,11 +167,11 @@ export default function DayEditor({
   return (
     <>
       <SlideClosed ids={day.exercises.map((e) => e.id)} scope={day.id} />
-      <SortableList ids={blocks.map((b) => b[0].id)} onMove={(from, to) => update((p) => moveExerciseBlockTo(p, day.id, from, to))}>
+      <SortableList ids={items.map((i) => i.id)} onMove={(from, to) => update((p) => (phases ? moveDayItem(p, day.id, places, from, to) : moveExerciseBlockTo(p, day.id, from, to)))}>
       <div className="space-y-2 mb-3">
-        {blocks.map((block, i) => (
-        <SortableItem key={keys[i]} id={block[0].id} className="space-y-2">
-        {block.map((ex) => {
+        {items.map(({ id: itemId, phase, block }, i) => (
+        <SortableItem key={keys[i]} id={itemId} className="space-y-2">
+        {phase ? phaseRow(phase) : block.map((ex) => {
           // The shared store wins over this row's copy, so a note written
           // against this movement in another split (or in the logger) shows up
           // here too.

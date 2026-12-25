@@ -9,6 +9,7 @@ import MuscleDonut from './MuscleDonut'
 import ExportModal from './ExportModal'
 import SlotSwapPanel from './SlotSwapPanel'
 import DayEditor from './DayEditor'
+import { dayRows } from '../lib/sessionPhases'
 import CardioFields from './CardioFields'
 import Toggle from './Toggle'
 import ToolSwitch from './ToolSwitch'
@@ -996,7 +997,15 @@ function Preview({ head, base, program, summary, history, edited, update, onSwap
                   <>
                   {d.exercises.length > 0 && (
                   <ul className="mt-2 space-y-1 list-none p-0 m-0">
-                    {d.exercises.map((e) => {
+                    {dayRows({ ...days.get(d.id), exercises: d.exercises }).map((e) => {
+                      if (e.phase) {
+                        return (
+                          <li key={e.id} className="text-[12px] flex items-baseline gap-2">
+                            <span className="text-text-secondary">{e.label}</span>
+                            <span className="text-text-light shrink-0 ml-auto tabular-nums">{e.min} min</span>
+                          </li>
+                        )
+                      }
                       const row = rows.get(e.id)
                       const added = !proposed.has(e.id)
                       const changed = added || proposed.get(e.id) !== row?.exerciseId
@@ -1149,6 +1158,7 @@ function Preview({ head, base, program, summary, history, edited, update, onSwap
                   unit={person.unit}
                   weightKg={person.weightKg}
                   cardioOnly={d.kind === 'rest'}
+                  forSomeoneElse={!!client}
                 />
                 <button
                   type="button"

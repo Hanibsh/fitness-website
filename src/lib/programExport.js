@@ -27,6 +27,7 @@
 // layout here is a change to what it has to parse.
 
 import { GOALS, EXPERIENCE_LEVELS, EQUIPMENT_PRESETS, DIETS, cleanFocus } from './profileFields'
+import { PHASES, plannedPhaseMin, dayItems } from './sessionPhases'
 import { rirLabel, isOpenSlot, scheduleMode, plannedWarmups, shownDays, hasRepeats, splitShapeLabel } from './program'
 import { exerciseBlocks, canonicalExerciseId, convertWeight } from './workoutStats'
 import { dayStats, bankIdFor } from './planStats'
@@ -177,6 +178,29 @@ function partFor(pe, { sessions, unit, noteFor, weightKg }) {
   }
 }
 
+// The warm-up and cool-down with planned minutes: { label, min, before }, where
+// `before` is how many rows come above it.
+function phasesFor(day) {
+  if (!PHASES.some((p) => plannedPhaseMin(day, p.id))) return []
+  let before = 0
+  const out = []
+  for (const { phase, block } of dayItems(day)) {
+    const min = phase && plannedPhaseMin(day, phase)
+    if (block) before++
+    else if (min) out.push({ id: phase, label: PHASES.find((p) => p.id === phase).label, min, before })
+  }
+  return out
+}
+
+// A model day top to bottom: { row } and { phase }, in the order it's done.
+export function dayLines(day) {
+  const phasesAt = (n) => day.phases.filter((p) => p.before === n).map((phase) => ({ phase }))
+  return [...phasesAt(0), ...day.rows.flatMap((row, i) => [{ row }, ...phasesAt(i + 1)])]
+}
+
+// "Warm-up 20 min", read back by programImport.
+export const phaseText = (p) => `${p.label} ${p.min} min`
+
 // What the week adds up to per muscle — the same weighted sets the day cards
 // count, summed. A rotation that isn't seven days long is averaged to a week,
 // since weekly is the only form the volume landmarks are graded in.
@@ -270,6 +294,7 @@ export function buildExportModel({
         number: b + 1,
         parts: block.map((pe) => partFor(pe, { sessions, unit, noteFor, weightKg: bodyweightKg })),
       })),
+      phases: phasesFor(day),
     }))
 
   return {
@@ -359,7 +384,7 @@ export function exportText(model, prefs = DEFAULT_EXPORT_PREFS) {
   // Then each day, two blank lines apart, a blank line between exercises —
   // the spacing of the note this is modelled on.
   const days = model.days.map((day) => {
-    const rows = day.rows.map((r) => `${r.number}. ${r.parts.map((p) => partText(p, prefs)).join(' + ')}`)
+    const rows = dayLines(day).map(({ row, phase }) => (phase ? phaseText(phase) : `${row.number}. ${row.parts.map((p) => partText(p, prefs)).join(' + ')}`))
     return [dayHeading(day), ...rows].join('\n\n')
   })
   const tail = []

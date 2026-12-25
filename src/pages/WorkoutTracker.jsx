@@ -52,6 +52,7 @@ import {
 } from '../lib/workoutStore'
 import { REST_TIMER_ON } from '../lib/choices'
 import { useStoredState } from '../lib/useStoredState'
+import { usePhasePlaces } from '../lib/usePhasePlaces'
 import { fetchRemoteHistory, insertRemoteSession, insertRemoteSessions, deleteRemoteSession, updateRemoteSessionDate, updateRemoteSessionTimes, updateRemoteSession, insertSharedLifts, submitGuestLifts, fetchRemoteProgram, pushRemoteProgram, remoteSessionExists, fetchRemoteDayAnnotations, upsertRemoteDayAnnotation, upsertRemoteExerciseNotes } from '../lib/workoutRemote'
 import { todayPlan, advanceProgram, draftFromDay, scheduleMode, nextTrainingDate, nextDayLabel, dayForSession, dayForPlannedExercise, slotRowIds, plannedRowFor, plannedLaterality, plannedWarmups, reasonConsumesSlot, rirLabel, hasPlannedWork, syncTwins, setPointerToDay, restsSkippedTo, withKindFields } from '../lib/program'
 import { markSplitEdited } from '../lib/rotationSync'
@@ -95,7 +96,7 @@ import RestTimer from '../components/RestTimer'
 import CardioTimer from '../components/CardioTimer'
 import SessionPhase from '../components/SessionPhase'
 import { startTimer, pauseTimer, timerMinutes, timerRunning } from '../lib/cardioTimer'
-import { PHASES, startPhase, pausePhase, finishPhase, pausePhases, setPhaseMinutes, settleWarmup, phaseMs, phaseFromMs, logItems, moveLogItem, WARMUP_PLACE, COOLDOWN_PLACE, PLACE_AT_EDGE } from '../lib/sessionPhases'
+import { PHASES, startPhase, pausePhase, finishPhase, pausePhases, setPhaseMinutes, settleWarmup, phaseMs, phaseFromMs, logItems, moveLogItem, dayPlaces, plannedPhaseMin, movedPhases } from '../lib/sessionPhases'
 import ProgressRing from '../components/ProgressRing'
 import HintBar from '../components/HintBar'
 import NumberField from '../components/NumberField'
@@ -613,9 +614,7 @@ export default function WorkoutTracker() {
   const [restTimer, setRestTimer] = useState(() => getRestTimer())
   const [restTimerOn] = useStoredState(REST_TIMER_ON, true)
   // Where you last put the warm-up and the cool-down (lib/sessionPhases.js).
-  const [warmupPlace, setWarmupPlace] = useStoredState(WARMUP_PLACE, PLACE_AT_EDGE)
-  const [cooldownPlace, setCooldownPlace] = useStoredState(COOLDOWN_PLACE, PLACE_AT_EDGE)
-  const phasePlaces = { warmup: warmupPlace, cooldown: cooldownPlace }
+  const [lastPlaces, rememberPlace] = usePhasePlaces()
   // The cardio picker under the list, opened from "Add cardio".
   const [cardioPickerOpen, setCardioPickerOpen] = useState(false)
   const keepCardioPicker = useRef(false) // set aside a workout to open it: see focusCardioPicker
@@ -1140,6 +1139,7 @@ export default function WorkoutTracker() {
         start={start}
         phase={draft[id]}
         live={liveSession}
+        planned={liveSession ? plannedPhaseMin(planDayForDraft, id) : null}
         onStart={() => setDraft((d) => startPhase(d, id))}
         onPause={() => setDraft((d) => pausePhase(d, id))}
         onDone={() => setDraft((d) => finishPhase(d, id))}
@@ -1242,6 +1242,7 @@ export default function WorkoutTracker() {
     () => (program ? confidentDay(program, draft) || dayForSession(program, draft) : null),
     [program, draft]
   )
+  const phasePlaces = dayPlaces(planDayForDraft, lastPlaces)
 
   // Apply the same swap to the plan slot this session exercise came from — so
   // future sessions start with the new movement too. The day is passed in
@@ -1426,6 +1427,7 @@ export default function WorkoutTracker() {
       complete: true,
       droppedPlannedIds: draft.droppedPlannedIds || [],
       ignoreSwaps: draft.declinedSwaps || [],
+      phases: movedPhases(draft, day, lastPlaces),
     })
     if (!changes.length) return null
     return { day, changes, confident: !!sure }
@@ -1450,8 +1452,7 @@ export default function WorkoutTracker() {
   function moveLogItemTo(from, to) {
     const { phase, place } = moveLogItem(draft, phasePlaces, from, to)
     setDraft((d) => moveLogItem(d, phasePlaces, from, to).draft)
-    if (phase === 'warmup') setWarmupPlace(place)
-    if (phase === 'cooldown') setCooldownPlace(place)
+    if (phase) rememberPlace(phase, place)
   }
 
   // Remove one exercise from its superset (and dissolve the group if that leaves

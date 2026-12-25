@@ -17,6 +17,7 @@
 //   - notes: shared per movement, not per plan row (see workoutStore).
 
 import { createPlannedExercise, matchesPlanned, plannedRowFor, isOpenSlot, withKindFields, plannedWarmups } from './program'
+import { placeOnDay } from './sessionPhases'
 import { newSupersetId, pruneSupersets, regroupSupersets, setHasWork } from './workoutStats'
 
 const DEFAULT_REP_RANGE = { low: 6, high: 10 }
@@ -148,7 +149,9 @@ function orderDiffers(pairs, day) {
 //
 // `ignoreSwaps` are plan rows whose substitution the user already declined for
 // this session — asked once at swap time, not asked again at the end.
-export function diffSessionAgainstDay(exercises = [], day, { complete = false, droppedPlannedIds = [], ignoreSwaps = [] } = {}) {
+//
+// `phases` are the warm-up and cool-down you moved (sessionPhases movedPhases).
+export function diffSessionAgainstDay(exercises = [], day, { complete = false, droppedPlannedIds = [], ignoreSwaps = [], phases = [] } = {}) {
   if (!day) return []
 
   // Once the session is done, an exercise with nothing logged didn't happen: an
@@ -289,6 +292,19 @@ export function diffSessionAgainstDay(exercises = [], day, { complete = false, d
         peId: pe?.id || null,
         supersetId: ex.supersetId || null,
       })),
+    })
+  }
+
+  // Placed by the rows beside it. An exercise the plan doesn't have yet is found
+  // through its add, like the order above.
+  const rowOf = new Map(pairs.map(({ ex, pe }) => [ex.id, pe?.id || null]))
+  for (const p of phases) {
+    changes.push({
+      id: `phase:${p.id}`,
+      kind: 'phase',
+      name: p.label,
+      phase: p.id,
+      beside: p.beside.map((exId) => ({ draftExerciseId: exId, peId: rowOf.get(exId) || null })),
     })
   }
 
@@ -454,7 +470,13 @@ export function applySplitChanges(program, dayId, changes) {
     // never quietly restructure a day.
     if (removals.size || ordering || pairing) exercises = regroupSupersets(pruneSupersets(exercises))
 
-    return { ...day, exercises }
+    // Last of all, beside the nearest row that made it into the day.
+    const rows = new Set(exercises.map((pe) => pe.id))
+    const phaseAt = {}
+    for (const c of byKind('phase')) {
+      phaseAt[c.phase] = c.beside.map((b) => b.peId || links.get(b.draftExerciseId)).find((id) => rows.has(id)) ?? null
+    }
+    return placeOnDay({ ...day, exercises }, phaseAt)
   })
 
   return { program: { ...program, days, updatedAt: Date.now() }, links }

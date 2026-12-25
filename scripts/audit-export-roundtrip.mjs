@@ -10,7 +10,8 @@
 // times, a note on some rows (with brackets, " - " and " + " inside it, the
 // characters the format itself uses) and coach notes — the hardest text the
 // format produces. Every one also carries cardio, cycling through every
-// activity, both kinds of target, and lifting days / rest days / both.
+// activity, both kinds of target, and lifting days / rest days / both. Some days
+// carry a warm-up and a cool-down with minutes, at every place in turn.
 //
 // Fixed weeks must come back exactly. A rotation comes back as its training
 // days in order: the text leaves rest days out (as Hani's own notes do), so
@@ -28,7 +29,8 @@ const { generateProgram } = await server.ssrLoadModule('/src/lib/generator.js')
 const { shapesFor, VOLUME_PREFERENCES } = await server.ssrLoadModule('/src/lib/generatorConfig.js')
 const { buildExportModel, exportText, DEFAULT_EXPORT_PREFS } = await server.ssrLoadModule('/src/lib/programExport.js')
 const { parseExportText } = await server.ssrLoadModule('/src/lib/programImport.js')
-const { canonicalExerciseId } = await server.ssrLoadModule('/src/lib/workoutStats.js')
+const { placeOnDay, dayRows } = await server.ssrLoadModule('/src/lib/sessionPhases.js')
+const { canonicalExerciseId, exerciseBlocks } = await server.ssrLoadModule('/src/lib/workoutStats.js')
 const { shownDays } = await server.ssrLoadModule('/src/lib/program.js')
 const { applyCardioPlan } = await server.ssrLoadModule('/src/lib/cardioPlan.js')
 
@@ -82,6 +84,8 @@ function rowKey(e) {
   }
 }
 
+const phaseKey = (p) => (p?.min ? [p.min, p.place.cardio, p.place.lifts] : null)
+
 // Superset structure as "which rows share a group", by position.
 function pairing(exercises) {
   const groups = new Map()
@@ -110,6 +114,13 @@ for (const daysPerWeek of [2, 3, 4, 5, 6]) {
                 }))
                 // A note on every other day's first row.
                 program.days.filter((d) => d.kind !== 'rest').forEach((d, i) => { if (i % 2 === 0 && d.exercises[0]) d.exercises[0].note = NOTE })
+                // A warm-up and a cool-down on some lifting days, in turn at every place.
+                program.days = program.days.map((d, i) => {
+                  if (d.kind === 'rest' || !((scenarios + i) % 3)) return d
+                  const blocks = exerciseBlocks(d.exercises)
+                  const at = blocks[(scenarios + i) % blocks.length][0].id
+                  return placeOnDay({ ...d, warmup: { min: String(5 + (scenarios % 26)) }, ...(scenarios % 2 ? { cooldown: { min: '5' } } : {}) }, { warmup: at, ...(scenarios % 2 ? { cooldown: scenarios % 4 === 1 ? at : null } : {}) })
+                })
                 // A logged session holding every movement, so weights are written.
                 const session = {
                   unit: 'kg',
@@ -145,6 +156,7 @@ for (const daysPerWeek of [2, 3, 4, 5, 6]) {
                     const b = g.exercises[j] ? rowKey(g.exercises[j]) : null
                     check(label, eq(a, b), `day ${i + 1} row ${j + 1} ${e.name}: ${JSON.stringify(b)} ≠ ${JSON.stringify(a)}`)
                   })
+                  check(label, eq(dayRows(g).findIndex((r) => r.phase), dayRows(d).findIndex((r) => r.phase)) && eq([phaseKey(g.warmup), phaseKey(g.cooldown)], [phaseKey(d.warmup), phaseKey(d.cooldown)]), `day ${i + 1} warm-up/cool-down ${JSON.stringify([g.warmup, g.cooldown])} ≠ ${JSON.stringify([d.warmup, d.cooldown])}`)
                   check(label, eq(pairing(g.exercises), pairing(d.exercises)), `day ${i + 1} supersets ${pairing(g.exercises)} ≠ ${pairing(d.exercises)}`)
                 })
               }

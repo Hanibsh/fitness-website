@@ -330,6 +330,84 @@ group('A fixed week')
   const timed = W.moveLogItem(w, {}, 0, 1).draft
   check('a running warm-up keeps its time', timed.warmup === w.warmup && S.makeSession(timed, 'kg').warmupMs === S.makeSession(w, 'kg').warmupMs)
   check('the place isn\'t saved with the workout', !('phaseAt' in S.makeSession(timed, 'kg')))
+
+  // ---- On a split day ---------------------------------------------------------
+  group('Warm-up and cool-down on a split day')
+  const pe = (id, kind = 'strength', supersetId = null) => ({ id, kind, supersetId, name: id, sets: 2 })
+  const splitOf = (exercises, patch = {}) => ({ id: 'sp', name: 'Test', schedule: 'rotating', pointer: 0, days: [{ id: 'd', kind: 'train', name: 'Upper', exercises, ...patch }] })
+  const show = (p, last, i = 0) => order({ exercises: p.days[i].exercises }, W.dayPlaces(p.days[i], last))
+  const base = splitOf([pe('walk', 'cardio'), pe('bench'), pe('row'), pe('bike', 'cardio')])
+  const last = { warmup: { cardio: 1, lifts: 0 } }
+  is('an older split: the last place used in the log', show(base, last), 'walk W bench row bike C')
+  is('...or top and bottom', show(base), 'W walk bench row bike C')
+
+  const placed = W.moveDayItem(base, 'd', {}, 0, 2)
+  is('dragged under the first lift', show(placed), 'walk bench W row bike C')
+  is('the day\'s own place wins over the last one', show(placed, last), 'walk bench W row bike C')
+  check('the cool-down wasn\'t touched', placed.days[0].cooldown === undefined)
+  const same = W.moveDayItem(base, 'd', last, 2, 3)
+  is('swapping two lifts moves only them', show(same, last), 'walk W row bench bike C')
+  check('...and gives neither a place', !same.days[0].warmup && !same.days[0].cooldown)
+  is('a lift dragged above the warm-up stays there', show(W.moveDayItem(base, 'd', {}, 2, 0)), 'bench W walk row bike C')
+
+  const timedDay = W.setDayPhaseMinutes(base, 'd', last, 'warmup', '20')
+  is('minutes are kept with the place it was seen at', JSON.stringify(timedDay.days[0].warmup), '{"place":{"cardio":1,"lifts":0},"min":"20"}')
+  is('...and read back', String(W.plannedPhaseMin(timedDay.days[0], 'warmup')), '20')
+  is('cleared, the place stays', JSON.stringify(W.setDayPhaseMinutes(timedDay, 'd', last, 'warmup', '').days[0].warmup), '{"place":{"cardio":1,"lifts":0}}')
+  is('junk minutes read as none', String(W.plannedPhaseMin({ warmup: { min: 'x' } }, 'warmup')), 'null')
+  is('a copied day keeps them', show({ days: [P.copyDay(placed.days[0])] }).replace(/[\w-]{30,}/g, 'x'), 'x x W x x C')
+  is('read-only lists show one with minutes only', W.dayRows(timedDay.days[0]).map((r) => (r.phase ? `${r.label} ${r.min}` : r.id)).join(', '), 'walk, Warm-up 20, bench, row, bike')
+
+  // A day that comes round twice.
+  const twins = { ...base, days: [{ ...base.days[0], twin: 't' }, { id: 'r', kind: 'rest', name: 'Rest', exercises: [] }, { ...base.days[0], id: 'd2', twin: 't', exercises: base.days[0].exercises.map((e) => ({ ...e, id: `${e.id}2`, twin: e.id })) }] }
+  twins.days[0].exercises = twins.days[0].exercises.map((e) => ({ ...e, twin: e.id }))
+  is('both turns of a repeated day get it', show(P.syncTwins(twins, W.moveDayItem(twins, 'd', {}, 0, 2)), {}, 2), 'walk2 bench2 W row2 bike2 C')
+
+  // Finishing a workout.
+  const Y = await server.ssrLoadModule('/src/lib/splitSync.js')
+  const did = (id, kind = 'strength', plan = id) => ({ id: `log-${id}`, plannedExerciseId: plan, kind, name: id, sets: [1, 2].map((n) => ({ id: `${id}${n}`, reps: '8', weight: '50', duration: kind === 'cardio' ? '10' : '', completedAt: 1 })).slice(0, kind === 'cardio' ? 1 : 2) })
+  const cardioOnce = (p) => ({ ...p, days: p.days.map((d) => ({ ...d, exercises: d.exercises.map((e) => (e.kind === 'cardio' ? { ...e, sets: 1 } : e)) })) })
+  const plan = cardioOnce(base)
+  const finishDay = (d, p, lastPlaces = {}) => {
+    const changes = Y.diffSessionAgainstDay(d.exercises, p.days[0], { complete: true, phases: W.movedPhases(d, p.days[0], lastPlaces) })
+      .filter((c) => c.kind !== 'remove').filter((c) => c.kind !== 'repRange')
+    return { kinds: changes.map((c) => c.id).join(' '), program: Y.applySplitChanges(p, 'd', changes).program }
+  }
+  const session = { exercises: [did('walk', 'cardio'), did('bench'), did('row'), did('bike', 'cardio')] }
+  is('nothing moved: nothing to save', finishDay(session, plan, last).kinds, '')
+  const dragged = W.moveLogItem(session, {}, 0, 1)
+  const done = finishDay(dragged.draft, plan, { warmup: dragged.place })
+  is('moved in the workout: only that is saved', done.kinds, 'phase:warmup')
+  is('...on the split day', show(done.program), 'walk W bench row bike C')
+  is('next time there\'s nothing left to save', finishDay(dragged.draft, done.program, {}).kinds, '')
+  const skipped = W.moveLogItem({ exercises: [did('bench'), did('row')] }, {}, 0, 1)
+  is('cardio skipped that day: still under the same lift', show(finishDay(skipped.draft, plan).program), 'walk bench W row bike C')
+  const extra = W.moveLogItem({ exercises: [did('walk', 'cardio'), did('dips', 'strength', null), did('bench'), did('row'), did('bike', 'cardio')] }, {}, 0, 2)
+  const withExtra = finishDay(extra.draft, plan).program
+  is('under an exercise added that day', show(withExtra).replace(/[\w-]{30,}/, 'dips'), 'walk dips W bench row bike C')
+  const asked = Y.splitAtFinish(Y.diffSessionAgainstDay(extra.draft.exercises, plan.days[0], { complete: true, phases: W.movedPhases(extra.draft, plan.days[0], {}) }))
+  is('that exercise not kept: under the one before it', show(Y.applySplitChanges(plan, 'd', asked.auto).program), 'walk W bench row bike C')
+  check('planned minutes survive the move', W.plannedPhaseMin(finishDay(dragged.draft, cardioOnce(W.setDayPhaseMinutes(base, 'd', {}, 'warmup', '15'))).program.days[0], 'warmup') === 15)
+
+  // Out as text and back.
+  const X = await server.ssrLoadModule('/src/lib/programExport.js')
+  const I = await server.ssrLoadModule('/src/lib/programImport.js')
+  const XL = await server.ssrLoadModule('/src/lib/excelExport.js')
+  const real = (names) => names.map(([name, kind, supersetId]) => P.createPlannedExercise(name, { kind, sets: kind === 'cardio' ? 1 : 2, repRange: kind === 'cardio' ? null : { low: 6, high: 10 } })).map((e, i) => ({ ...e, supersetId: names[i][2] || null }))
+  let ex = { ...splitOf(real([['Incline Walk', 'cardio'], ['Barbell Curl', 'strength', 's'], ['Cable Lateral Raise', 'strength', 's'], ['Leg Press', 'strength']])), schedule: 'rotating' }
+  is('no minutes: the text says nothing', String(/warm-up|cool-down/i.test(X.exportText(X.buildExportModel({ program: ex })))), 'false')
+  ex = W.setDayPhaseMinutes(W.setDayPhaseMinutes(W.moveDayItem(ex, 'd', {}, 0, 1), 'd', {}, 'warmup', '20'), 'd', {}, 'cooldown', '5')
+  const model = X.buildExportModel({ program: ex })
+  const text = X.exportText(model)
+  const backDay = I.parseExportText(text).program.days
+  is('text and back: one day', String(backDay.length), '1')
+  is('...same place and minutes', JSON.stringify([backDay[0].name, backDay[0].exercises.length, backDay[0].warmup, backDay[0].cooldown]), '["Upper",4,{"min":"20","place":{"cardio":1,"lifts":0}},{"min":"5","place":{"cardio":0,"lifts":0}}]')
+  const atTop = I.parseExportText(X.exportText(X.buildExportModel({ program: W.setDayPhaseMinutes(splitOf(ex.days[0].exercises), 'd', {}, 'warmup', '10') }))).program.days
+  is('right under the day\'s name it isn\'t a day of its own', JSON.stringify([atTop.length, atTop[0].name, atTop[0].warmup]), '[1,"Upper",{"min":"10","place":{"cardio":0,"lifts":0}}]')
+  check('Excel has both', ['Warm-up', 'Cool-down'].every((l) => XL.workbookSheets(model)[0].data.some((r) => r.some((c) => c?.value === l))))
+  const C = await server.ssrLoadModule('/src/lib/chatCards.js')
+  check('a shared split with them can be shown', C.isCard(C.splitCard(ex)))
+  check('...but not one made up to break the page', !C.isCard({ type: 'split', program: { name: 'x', days: [{ name: 'a', kind: 'train', exercises: [], warmup: { min: {} } }] } }))
 }
 
 await server.close()

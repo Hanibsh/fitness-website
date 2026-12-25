@@ -5,7 +5,7 @@
 // it costs nothing on any page until then. `write-excel-file/universal` builds
 // the file entirely in the browser (MIT-licensed, no server, no account).
 
-import { dayHeading, COACH_NOTES_HEADING, DEFAULT_EXPORT_PREFS } from './programExport'
+import { dayHeading, dayLines, COACH_NOTES_HEADING, DEFAULT_EXPORT_PREFS } from './programExport'
 
 export const LOG_WEEKS = 8
 
@@ -45,7 +45,13 @@ export function workbookSheets(model, prefs = DEFAULT_EXPORT_PREFS) {
   model.days.forEach((day, d) => {
     if (d > 0) program.push([])
     let first = true
-    for (const row of day.rows) {
+    for (const { row, phase } of dayLines(day)) {
+      if (phase) {
+        const cell = { day: first ? bold(dayHeading(day)) : null, name: { value: phase.label }, reps: { value: `${phase.min} min` } }
+        program.push(cols.map((c) => cell[c.key] ?? null))
+        first = false
+        continue
+      }
       row.parts.forEach((p, i) => {
         // "2a", "2b" — a superset's parts share the text export's line number.
         const n = row.parts.length > 1 ? `${row.number}${String.fromCharCode(97 + i)}` : `${row.number}`

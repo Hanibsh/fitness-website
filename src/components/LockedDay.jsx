@@ -1,3 +1,4 @@
+import { dayRows } from '../lib/sessionPhases'
 import { rirLabel, warmupLabel } from '../lib/program'
 import { cardioOf, cardioLabel } from '../lib/cardio'
 import { supersetLabels, exerciseNumbers } from '../lib/workoutStats'
@@ -17,7 +18,15 @@ export default function LockedDay({ day, unit = 'kg', weightKg = null }) {
   }
   return (
     <div className="rounded-box overflow-hidden bg-white border border-border divide-y divide-border">
-      {day.exercises.map((ex) => {
+      {dayRows(day).map((ex) => {
+        if (ex.phase) {
+          return (
+            <div key={ex.id} className="px-5 sm:px-6 py-3.5">
+              <p className="text-[14px] font-medium text-text-primary">{ex.label}</p>
+              <p className="text-[12px] text-text-muted mt-0.5">{ex.min} min</p>
+            </div>
+          )
+        }
         const cardio = ex.kind === 'cardio' ? cardioOf(ex) : null
         const badge = groups.get(ex.id)?.label
         const reps = ex.repRange ? (ex.repRange.low === ex.repRange.high ? `${ex.repRange.low}` : `${ex.repRange.low}–${ex.repRange.high}`) : ''

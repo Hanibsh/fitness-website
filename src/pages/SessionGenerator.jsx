@@ -198,6 +198,7 @@ export default function SessionGenerator() {
                     sessions={history}
                     onSubstitute={swap}
                     unit={getUnit()}
+                    phases={false}
                   />
 
                   <div className="flex flex-col sm:flex-row gap-2 mt-6">

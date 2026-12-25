@@ -90,13 +90,16 @@ export const phaseRestStop = (draft) =>
 
 // ---- Where they sit --------------------------------------------------------
 //
-// Dragged in the log like an exercise. Two things say where one goes:
+// Dragged like an exercise, in the log and on a split day. What says where one
+// goes, first match wins:
 //   draft.phaseAt  { warmup, cooldown }: the exercise the warm-up comes after
 //                  and the one the cool-down comes before; null = top / bottom.
 //                  Written once anything in this workout has been dragged.
-//   the last place you gave it (lib/choices.js): how many cardio and lifting
-//                  blocks come above the warm-up, or below the cool-down. Used
-//                  until then, and when the exercise it hung on is gone.
+//   the split day  day.warmup / day.cooldown = { min, place }, both optional:
+//                  the minutes planned, and its place on that day.
+//   the last place you gave it in the log (lib/choices.js).
+// A place is how many cardio and lifting blocks come above the warm-up, or
+// below the cool-down, so it survives a swap or a copied day.
 export const WARMUP_PLACE = 'leon_log_warmup_place'
 export const COOLDOWN_PLACE = 'leon_log_cooldown_place'
 export const PLACE_AT_EDGE = { cardio: 0, lifts: 0 }
@@ -135,26 +138,120 @@ export function logItems(draft, places = {}) {
   return items
 }
 
+// The blocks a phase is counted from: above the warm-up, below the cool-down.
+function blocksBeside(items, phase) {
+  const at = items.findIndex((i) => i.phase === phase)
+  return (phase === 'warmup' ? items.slice(0, at) : items.slice(at)).flatMap((i) => (i.block ? [i.block] : []))
+}
+
+function placeIn(items, phase) {
+  const blocks = blocksBeside(items, phase)
+  const cardio = blocks.filter(isCardio).length
+  return { cardio, lifts: blocks.length - cardio }
+}
+
+const samePlace = (a, b) => a.cardio === b.cardio && a.lifts === b.lifts
+
 // Item `from` dropped at `to`. `place` is what to remember, when it was the
 // warm-up or the cool-down that moved.
 export function moveLogItem(draft, places, from, to) {
   const items = logItems(draft, places)
   const moved = moveItem(items, from, to)
   if (moved === items) return { draft, phase: null, place: null }
-  const above = moved.slice(0, moved.findIndex((i) => i.phase === 'warmup')).filter((i) => i.block).map((i) => i.block)
-  const below = moved.slice(moved.findIndex((i) => i.phase === 'cooldown')).filter((i) => i.block).map((i) => i.block)
-  const count = (blocks) => {
-    const cardio = blocks.filter(isCardio).length
-    return { cardio, lifts: blocks.length - cardio }
-  }
   const phase = items[from].phase || null
   return {
     draft: {
       ...draft,
       exercises: moved.flatMap((i) => i.block || []),
-      phaseAt: { warmup: above.at(-1)?.[0].id ?? null, cooldown: below[0]?.[0].id ?? null },
+      phaseAt: {
+        warmup: blocksBeside(moved, 'warmup').at(-1)?.[0].id ?? null,
+        cooldown: blocksBeside(moved, 'cooldown')[0]?.[0].id ?? null,
+      },
+      ...(phase ? { phasesMoved: { ...draft.phasesMoved, [phase]: true } } : {}),
     },
     phase,
-    place: phase && count(phase === 'warmup' ? above : below),
+    place: phase && placeIn(moved, phase),
   }
+}
+
+// ---- On a split day ----------------------------------------------------------
+
+// The minutes a split day plans for one, or null.
+export function plannedPhaseMin(day, id) {
+  const min = Math.round(Number(day?.[id]?.min))
+  return day?.kind !== 'rest' && min > 0 ? Math.min(PHASE_MAX_MIN, min) : null
+}
+
+// Where they go on this day: its own places, else the last ones (`places`).
+export const dayPlaces = (day, places = {}) => ({
+  warmup: day?.warmup?.place || places.warmup,
+  cooldown: day?.cooldown?.place || places.cooldown,
+})
+
+export const dayItems = (day, places) => logItems({ exercises: day.exercises }, dayPlaces(day, places))
+
+// The day's exercises in order for a read-only list, with a { phase, label, min }
+// where the warm-up or cool-down goes. Only one with minutes is worth saying,
+// and its place comes with them (setDayPhaseMinutes).
+export function dayRows(day) {
+  if (!PHASES.some((p) => plannedPhaseMin(day, p.id))) return day.exercises
+  return dayItems(day).flatMap(({ phase, block }) => {
+    if (block) return block
+    const min = plannedPhaseMin(day, phase)
+    return min ? [{ id: phase, phase, label: PHASES.find((p) => p.id === phase).label, min }] : []
+  })
+}
+
+const editDay = (program, dayId, fn) => ({ ...program, days: program.days.map((d) => (d.id === dayId ? fn(d) : d)) })
+
+// An item of the day dragged. An exercise dragged past the warm-up or cool-down
+// gives that one a place of its own too, or it would jump back.
+export function moveDayItem(program, dayId, places, from, to) {
+  return editDay(program, dayId, (day) => {
+    const { draft, phase } = moveLogItem({ exercises: day.exercises }, dayPlaces(day, places), from, to)
+    const next = { ...day, exercises: draft.exercises }
+    const now = logItems(draft)
+    const without = dayItems(next, places)
+    for (const { id } of PHASES) {
+      const place = placeIn(now, id)
+      if (id === phase || !samePlace(place, placeIn(without, id))) next[id] = { ...day[id], place }
+    }
+    return next
+  })
+}
+
+// Planned minutes; '' takes them off. Its place is kept with them, so whoever
+// the split is shared with sees it where you do.
+export function setDayPhaseMinutes(program, dayId, places, id, value) {
+  return editDay(program, dayId, (day) => {
+    const { min: _min, ...rest } = day[id] || {}
+    if (!(Number(value) > 0)) return { ...day, [id]: rest }
+    return { ...day, [id]: { ...rest, place: rest.place || placeIn(dayItems(day, places), id), min: String(value) } }
+  })
+}
+
+// Given by the exercises around it, by row id: { warmup, cooldown } like
+// draft.phaseAt. One left out keeps what the day has.
+export function placeOnDay(day, phaseAt) {
+  if (!day.exercises.length) return day
+  const items = logItems({ exercises: day.exercises, phaseAt })
+  const next = { ...day }
+  for (const { id } of PHASES) if (id in phaseAt) next[id] = { ...day[id], place: placeIn(items, id) }
+  return next
+}
+
+// The ones this workout put somewhere else than its split day has them, each
+// with the exercises beside it, nearest first. Empty until something is dragged.
+export function movedPhases(draft, day, places) {
+  if (!draft?.phaseAt || !day || day.kind === 'rest' || !draft.exercises.length) return []
+  const items = logItems(draft, dayPlaces(day, places))
+  const planned = logItems({ exercises: draft.exercises }, dayPlaces(day, places))
+  return PHASES.flatMap(({ id, label }) => {
+    // One you moved yourself counts even where the log now puts it anyway:
+    // that's only the last place, not this day's.
+    const own = !draft.phasesMoved?.[id] || day[id]?.place
+    if (own && samePlace(placeIn(items, id), placeIn(planned, id))) return []
+    const beside = blocksBeside(items, id).flat().map((e) => e.id)
+    return [{ id, label, beside: id === 'warmup' ? beside.reverse() : beside }]
+  })
 }

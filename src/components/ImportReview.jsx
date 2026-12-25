@@ -7,6 +7,7 @@ import { PROFILE_EXPORT_FIELDS, WEEKDAY_NAMES, COACH_NOTES_HEADING } from '../li
 import { supersetLabels } from '../lib/workoutStats'
 import { cardioTargetText } from '../lib/cardio'
 import { scheduleMode, warmupLabel } from '../lib/program'
+import { dayRows } from '../lib/sessionPhases'
 
 // Paste (or open) an exported split and see what it would bring in before
 // anything is written: the split, day by day, and each profile field as
@@ -174,7 +175,15 @@ export default function ImportReview({ currentProfile = null, canSaveProfile = t
                     {weekly && <span className="text-[11px] text-text-light">{WEEKDAY_NAMES[dayIndex]}</span>}
                   </div>
                   <ul className="list-none p-0 m-0 space-y-1">
-                    {d.exercises.map((e) => {
+                    {dayRows(d).map((e) => {
+                      if (e.phase) {
+                        return (
+                          <li key={e.id} className="text-[12px] flex items-baseline gap-2">
+                            <span className="text-text-secondary">{e.label}</span>
+                            <span className="text-text-light shrink-0 ml-auto tabular-nums">{e.min} min</span>
+                          </li>
+                        )
+                      }
                       const missing = parsed.unmatched.find((u) => u.exId === e.id) && !picks[e.id]
                       return (
                         <li key={e.id} className="text-[12px]">

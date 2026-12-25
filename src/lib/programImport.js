@@ -31,6 +31,7 @@
 
 import { GOALS, EXPERIENCE_LEVELS, EQUIPMENT_PRESETS, DIETS, cleanFocus } from './profileFields'
 import { createPlannedExercise, createDay, emptyProgram } from './program'
+import { placeOnDay } from './sessionPhases'
 import { newSupersetId, convertWeight } from './workoutStats'
 import { exercisePool, exerciseIdForName } from './exerciseLibrary'
 import { getFullExercise } from './exerciseBank'
@@ -41,6 +42,7 @@ import { WEEKDAY_NAMES, COACH_NOTES_HEADING, WEEKLY_SETS_HEADING, REST_DAY_HEADI
 import { activityById, activityForMovement, defaultCardioParams, DEFAULT_CARDIO_TARGET, mphToKmh } from './cardio'
 
 const EXERCISE_LINE = /^(\d+)\.\s+(.*)$/
+const PHASE_LINE = /^(warm-up|cool-down) (\d{1,3}) min$/i
 const WEEKDAY_HEADER = new RegExp(`^(.*?)\\s*\\((${WEEKDAY_NAMES.join('|')})\\)$`, 'i')
 const PROGRAM_LINE = /(\d+) days? a week|(\d+) training days?, (\d+)-day rotation/i
 const DATE_ONLY = /^\d{1,2} [A-Za-z]{3,9} \d{4}$/
@@ -374,7 +376,7 @@ export function parseExportText(input, { now = Date.now() } = {}) {
 
   // Where the days begin: the first line that's a day heading — a weekday in
   // brackets, or the line right above an exercise.
-  const isExercise = (x) => EXERCISE_LINE.test(x.l.trim())
+  const isExercise = (x) => EXERCISE_LINE.test(x.l.trim()) || PHASE_LINE.test(x.l.trim())
   let first = body.findIndex((x, j) => !isExercise(x) && (WEEKDAY_HEADER.test(x.l.trim()) || (body[j + 1] && isExercise(body[j + 1]))))
   if (first === -1) first = body.length
 
@@ -391,6 +393,10 @@ export function parseExportText(input, { now = Date.now() } = {}) {
     if ((m = line.match(EXERCISE_LINE))) {
       if (!headers.length) headers.push({ name: 'Training day', weekday: null, rows: [] })
       headers[headers.length - 1].rows.push(...parseExerciseLine(m[2]))
+    } else if ((m = line.match(PHASE_LINE))) {
+      if (!headers.length) headers.push({ name: 'Training day', weekday: null, rows: [] })
+      const h = headers[headers.length - 1]
+      h.phases = { ...h.phases, [m[1].toLowerCase() === 'warm-up' ? 'warmup' : 'cooldown']: { min: String(Number(m[2])), before: h.rows.length } }
     } else {
       const wd = line.match(WEEKDAY_HEADER)
       headers.push({
@@ -420,7 +426,16 @@ export function parseExportText(input, { now = Date.now() } = {}) {
     const weekly = weekdays.every((w) => w != null && w >= 0) && new Set(weekdays).size === weekdays.length
     // "Rest day" over nothing but cardio is a rest day holding it.
     const isRest = (h) => h.name.toLowerCase() === REST_DAY_HEADING.toLowerCase() && h.rows.length > 0 && h.rows.every((r) => r.kind === 'cardio')
-    const train = (h) => (isRest(h) ? { ...createDay('rest'), exercises: h.rows } : { ...createDay('train', h.name), exercises: h.rows })
+    // "Warm-up 20 min" goes back between the rows it was written between.
+    const withPhases = (day, { warmup, cooldown } = {}) =>
+      placeOnDay(
+        { ...day, ...(warmup ? { warmup: { min: warmup.min } } : {}), ...(cooldown ? { cooldown: { min: cooldown.min } } : {}) },
+        {
+          ...(warmup ? { warmup: day.exercises[warmup.before - 1]?.id ?? null } : {}),
+          ...(cooldown ? { cooldown: day.exercises[cooldown.before]?.id ?? null } : {}),
+        }
+      )
+    const train = (h) => (isRest(h) ? { ...createDay('rest'), exercises: h.rows } : withPhases({ ...createDay('train', h.name), exercises: h.rows }, h.phases))
     // A fixed week comes back on its weekdays with rest days in between. A
     // rotation can't: the text leaves rest days out, so only its training
     // days return.
