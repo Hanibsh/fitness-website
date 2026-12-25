@@ -7,6 +7,10 @@ import { useEffect, useLayoutEffect, useRef } from 'react'
 const layers = [] // each a ref to its close, the top one last
 let blocks = 0
 
+// In a chat, sliding a message to the right replies to it (useMessageTouch.js),
+// so there the slide back only starts this close to the left edge, in px.
+export const CHAT_BACK_EDGE = 36
+
 export const topLayer = () => layers[layers.length - 1] || null
 export const slideBlocked = () => blocks > 0
 

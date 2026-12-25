@@ -80,7 +80,7 @@ export default function ChatFrame({ title, titleTo = null, onTitle = null, note 
         </header>
         {/* A pixel taller than its box while the keyboard is open: a list with
             nothing to scroll hands the finger to the page behind, which moves. */}
-        <div ref={list} className="relative flex-1 min-h-0 overflow-y-auto overscroll-contain px-3.5">
+        <div ref={list} className="relative flex-1 min-h-0 overflow-x-hidden overflow-y-auto overscroll-contain px-3.5">
           <div ref={clip} className="max-w-2xl mx-auto pt-3 group-data-[kb]/chat:min-h-[calc(100%_+_1px)]">
             <div ref={body}>{children}</div>
             {/* For what floats over the messages: the pill (ChatTabs) and the

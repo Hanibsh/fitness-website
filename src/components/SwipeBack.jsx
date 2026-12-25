@@ -2,7 +2,7 @@ import { useEffect, useRef } from 'react'
 import { useLocation } from 'react-router-dom'
 import { ArrowLeft } from 'lucide-react'
 import { isHome, useGoBack } from '../lib/back'
-import { slideBlocked, topLayer } from '../lib/swipeLayers'
+import { CHAT_BACK_EDGE, slideBlocked, topLayer } from '../lib/swipeLayers'
 import { rowIsOpen } from './SwipeRow'
 
 // Slide left to right, anywhere on the screen, to go back — the same Back as the
@@ -15,7 +15,9 @@ import { rowIsOpen } from './SwipeRow'
 //
 // It leaves alone: a row slid open (SwipeRow closes it), sliders, drag grips,
 // hold buttons, a text box in use, anything already scrolled sideways, and the
-// strip at the edge that belongs to the phone's own back gesture.
+// strip at the edge that belongs to the phone's own back gesture. On a chat's
+// messages (`data-edge-back`) it starts at the left edge only: further in, the
+// slide is a reply.
 const LOCK = 10 // px before a touch counts as a slide
 const SLANT = 1.5 // times further across than down
 const EDGE = 16 // px
@@ -74,6 +76,7 @@ export default function SwipeBack() {
       const { clientX: x, clientY: y } = e.touches[0]
       const layer = topLayer()
       if (x < EDGE || x > window.innerWidth - EDGE || !canStartFrom(e.target)) return
+      if (x >= CHAT_BACK_EDGE && e.target.closest('[data-edge-back]')) return
       if (!layer && (isHome(now.current.pathname) || slideBlocked())) return
       touch = { x, y, layer, sliding: false, last: { x, t: e.timeStamp, v: 0 } }
     }

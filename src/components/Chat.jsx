@@ -1,14 +1,16 @@
 import { Fragment, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { Plus, SendHorizontal, X, Trash2, Loader2, Reply, Image as ImageIcon, ChevronRight, Check, CheckCheck } from 'lucide-react'
+import { Plus, SendHorizontal, X, Trash2, Loader2, Reply, Copy, SmilePlus, Image as ImageIcon, ChevronRight, Check, CheckCheck } from 'lucide-react'
 import BackButton from './BackButton'
 import ChatFrame, { Initial, useChatApp } from './ChatFrame'
 import ConfirmModal from './ConfirmModal'
 import ChatCard from './ChatCard'
+import MessageMenu from './MessageMenu'
 import ChatProfile from './ChatProfile'
 import SharePickers, { ShareMenu, cardMenuItems } from './SharePickers'
 import { useChat } from '../lib/useChat'
-import { prepareMedia, reactionChips, MESSAGE_MAX, REACTIONS } from '../lib/messages'
+import { useMessageTouch } from '../lib/useMessageTouch'
+import { prepareMedia, reactionChips, MESSAGE_MAX } from '../lib/messages'
 import { cardLabel } from '../lib/chatCards'
 
 const dayLabel = (iso) => {
@@ -58,7 +60,9 @@ function Stamp({ m, mine, onPhoto = false }) {
 // of the screen. Used by the client's /messages and the coach's
 // /coach/:id/messages.
 //
-// Tap a message to react, reply or (your own) delete. The + button shares a
+// Slide a message right to reply (useMessageTouch). Hold it to react, reply, copy
+// or (your own) delete (MessageMenu); with a mouse that's a right-click, or the
+// button beside it. The + button shares a
 // photo or video, an exercise, one of `splits`, or a workout from `sessions`
 // ({ list, unit }) — each only offered when the page passes it. `saveSplit`
 // and `sentSplitPath`: see ChatCard.
@@ -84,7 +88,8 @@ export function ChatScreen({ chat, meId, otherName, title = otherName, titleTo =
   const [replyTo, setReplyTo] = useState(null)
   const [sending, setSending] = useState(false)
   const [sendError, setSendError] = useState('')
-  const [selected, setSelected] = useState(null) // id of the message showing its actions
+  const [selected, setSelected] = useState(null) // between friends: id of the message showing Delete
+  const [held, setHeld] = useState(null) // the message whose menu is open: { id, bubble, focus }
   const [confirmDelete, setConfirmDelete] = useState(null)
   const [menuOpen, setMenuOpen] = useState(false)
   const [picker, setPicker] = useState(null) // 'exercise' | 'split' | 'workout'
@@ -93,6 +98,7 @@ export function ChatScreen({ chat, meId, otherName, title = otherName, titleTo =
   const inputRef = useRef(null)
   const lastCount = useRef(0)
   const contentRef = useRef(null)
+  const arrowRef = useRef(null)
   const listRef = useRef(null) // what scrolls in ChatFrame; on a computer the page does
   const pinned = useRef(true) // at the newest message — the chat keeps you there
   const composerRef = useRef(null)
@@ -251,8 +257,8 @@ export function ChatScreen({ chat, meId, otherName, title = otherName, titleTo =
   }
 
   function startReply(m) {
+    if (!m) return
     setReplyTo(m)
-    setSelected(null)
     inputRef.current?.focus({ preventScroll: true })
   }
 
@@ -264,8 +270,42 @@ export function ChatScreen({ chat, meId, otherName, title = otherName, titleTo =
     setTimeout(() => setHighlight((h) => (h === id ? null : h)), 1500)
   }
 
+  function openMenu(id, focus = false) {
+    const bubble = document.getElementById(`msg-${id}`)?.querySelector('[data-msg-bubble]')
+    if (bubble) setHeld({ id, bubble, focus })
+  }
+  function closeMenu() {
+    // Opened from the keyboard: back to the button it came from.
+    if (held.focus && document.activeElement !== inputRef.current) {
+      document.querySelector(`#msg-${held.id} [aria-haspopup="dialog"]`)?.focus({ preventScroll: true })
+    }
+    setHeld(null)
+  }
+  useMessageTouch({
+    list: contentRef,
+    arrow: arrowRef,
+    on: !textOnly,
+    redo: app,
+    onReply: (id) => startReply(byId.get(id)),
+    onHold: openMenu,
+  })
+
+  // A right-click. On a touch screen it's the phone's own long press, which the
+  // hold already took. With text marked it's the browser's, to copy it.
+  function rightClick(e, id) {
+    if (e.nativeEvent.pointerType && e.nativeEvent.pointerType !== 'mouse') return e.preventDefault()
+    if (!window.getSelection()?.isCollapsed) return
+    e.preventDefault()
+    openMenu(id)
+  }
+
+  function copyText(body) {
+    const failed = () => setSendError('Couldn’t copy — try again.')
+    if (navigator.clipboard) navigator.clipboard.writeText(body).catch(failed)
+    else failed()
+  }
+
   function doReact(m, emoji) {
-    setSelected(null)
     react(m, emoji).catch(() => setSendError('Couldn’t react — try again.'))
   }
 
@@ -277,7 +317,14 @@ export function ChatScreen({ chat, meId, otherName, title = otherName, titleTo =
   ]
 
   const messageList = (
-    <div ref={contentRef} className="pb-4">
+    <div ref={contentRef} className="relative pb-4" data-edge-back={textOnly ? undefined : ''}>
+      {!textOnly && (
+        <span ref={arrowRef} aria-hidden="true" style={{ opacity: 0 }} className="group/arrow absolute left-0 top-0 pointer-events-none">
+          <span className="w-8 h-8 rounded-full flex items-center justify-center shadow-sm border border-border bg-white text-text-light transition-transform duration-150 group-data-[ready]/arrow:scale-110 group-data-[ready]/arrow:bg-text-primary group-data-[ready]/arrow:text-cream group-data-[ready]/arrow:border-text-primary">
+            <Reply className="w-4 h-4" />
+          </span>
+        </span>
+      )}
       {loading && <p className="text-[13px] text-text-muted">Loading…</p>}
       {error && <p className="text-[13px] text-red-600">{error}</p>}
       {!loading && !error && messages.length === 0 && (
@@ -294,11 +341,10 @@ export function ChatScreen({ chat, meId, otherName, title = otherName, titleTo =
         const url = m.media_path ? urlFor(m) : null
         const quoted = m.reply_to ? byId.get(m.reply_to) : null
         const chips = reactionChips(m.reactions, meId)
-        const myReaction = (m.reactions || []).find((r) => r.user_id === meId)?.emoji || null
         const isOpen = selected === m.id
         const toggle = () => setSelected(isOpen ? null : m.id)
-        // Between friends, only your own messages have anything to offer.
-        const tappable = !textOnly || mine
+        // Between friends it's still a tap, and only your own have anything to offer.
+        const tappable = textOnly && mine
         // A photo on its own carries the time in its corner.
         const onPhoto = m.media_type === 'image' && !m.body && !m.card
         return (
@@ -306,11 +352,17 @@ export function ChatScreen({ chat, meId, otherName, title = otherName, titleTo =
             {newDay && (
               <p className="w-fit mx-auto mt-4 mb-2 px-3 py-1 rounded-full bg-white text-[11px] text-text-muted">{dayLabel(m.created_at)}</p>
             )}
-            <div id={`msg-${m.id}`} className={`flex ${mine ? 'justify-end' : 'justify-start'} ${newDay ? '' : first ? 'mt-3' : 'mt-[3px]'}`}>
-              <div className={`max-w-[80%] flex flex-col ${mine ? 'items-end' : 'items-start'}`}>
-                {/* Tap a message for its actions. Reactions sit on its bottom
-                    edge, like a sticker, clear of the time. */}
-                <div className={`relative max-w-full ${chips.length ? 'mb-[18px]' : ''}`}>
+            <div id={`msg-${m.id}`} {...(textOnly ? {} : { 'data-msg': m.id, style: { touchAction: 'pan-y' } })} className={`group/msg flex ${mine ? 'justify-end' : 'justify-start'} ${newDay ? '' : first ? 'mt-3' : 'mt-[3px]'}`}>
+              <div data-msg-body className={`max-w-[80%] flex flex-col ${mine ? 'items-end' : 'items-start'}`}>
+                <div className="relative max-w-full">
+                {/* Reactions sit on its bottom edge, like a sticker, clear of the
+                    time. */}
+                <div
+                  data-msg-bubble
+                  onContextMenu={textOnly ? undefined : (e) => rightClick(e, m.id)}
+                  style={textOnly ? undefined : { WebkitTouchCallout: 'none' }}
+                  className={`relative max-w-full ${textOnly ? '' : 'pointer-coarse:select-none'} ${chips.length ? 'mb-[18px]' : ''}`}
+                >
                   <div
                     {...(tappable ? {
                       onClick: toggle,
@@ -393,43 +445,27 @@ export function ChatScreen({ chat, meId, otherName, title = otherName, titleTo =
                     </div>
                   )}
                 </div>
+                {!textOnly && (
+                  // For a mouse, and for the keyboard and screen readers.
+                  <button
+                    type="button"
+                    onClick={(e) => openMenu(m.id, e.detail === 0)}
+                    aria-label="Message options"
+                    aria-haspopup="dialog"
+                    className={`absolute top-1/2 -translate-y-1/2 ${mine ? 'right-full mr-2' : 'left-full ml-2'} w-8 h-8 rounded-full inline-flex items-center justify-center p-0 bg-white border border-border text-text-muted hover:text-text-primary cursor-pointer opacity-0 group-hover/msg:opacity-100 focus-visible:opacity-100 transition-opacity pointer-coarse:sr-only`}
+                  >
+                    <SmilePlus className="w-4 h-4" />
+                  </button>
+                )}
+                </div>
                 {isOpen && (
-                  <div className={`flex flex-col gap-1.5 mt-1.5 mb-1 ${mine ? 'items-end' : 'items-start'}`}>
-                    {!textOnly && <div className="flex p-1 rounded-full bg-white border border-border shadow-sm">
-                      {REACTIONS.map((emoji) => (
-                        <button
-                          key={emoji}
-                          type="button"
-                          onClick={() => doReact(m, emoji)}
-                          aria-label={`React ${emoji}`}
-                          aria-pressed={myReaction === emoji}
-                          className={`w-9 h-9 rounded-full inline-flex items-center justify-center text-[20px] leading-none border-none cursor-pointer ${
-                            myReaction === emoji ? 'bg-cream' : 'bg-transparent hover:bg-cream'
-                          }`}
-                        >
-                          {emoji}
-                        </button>
-                      ))}
-                    </div>}
-                    <div className="flex items-center gap-1.5">
-                      {!textOnly && <button
-                        type="button"
-                        onClick={() => startReply(m)}
-                        className="inline-flex items-center gap-1.5 h-9 px-3.5 rounded-full text-[13px] text-text-primary bg-white border border-border hover:border-border-hover cursor-pointer transition-colors"
-                      >
-                        <Reply className="w-3.5 h-3.5" /> Reply
-                      </button>}
-                      {mine && (
-                        <button
-                          type="button"
-                          onClick={() => setConfirmDelete(m)}
-                          className="inline-flex items-center gap-1.5 h-9 px-3.5 rounded-full text-[13px] text-text-primary hover:text-red-600 bg-white border border-border hover:border-border-hover cursor-pointer transition-colors"
-                        >
-                          <Trash2 className="w-3.5 h-3.5" /> Delete
-                        </button>
-                      )}
-                    </div>
-                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setConfirmDelete(m)}
+                    className="inline-flex items-center gap-1.5 h-9 px-3.5 mt-1.5 mb-1 rounded-full text-[13px] text-text-primary hover:text-red-600 bg-white border border-border hover:border-border-hover cursor-pointer transition-colors"
+                  >
+                    <Trash2 className="w-3.5 h-3.5" /> Delete
+                  </button>
                 )}
               </div>
             </div>
@@ -532,8 +568,26 @@ export function ChatScreen({ chat, meId, otherName, title = otherName, titleTo =
       </div>
     </form>
   )
+  // Gone if the other person deletes it meanwhile.
+  const heldMessage = held && byId.get(held.id)
   const popups = (
     <>
+      {heldMessage && (
+        <MessageMenu
+          key={held.id}
+          bubble={held.bubble}
+          focus={held.focus}
+          mine={heldMessage.sender_id === meId}
+          current={heldMessage.reactions?.find((r) => r.user_id === meId)?.emoji || null}
+          items={[
+            { label: 'Reply', icon: Reply, atOnce: true, moves: true, run: () => startReply(heldMessage) },
+            ...(heldMessage.body ? [{ label: 'Copy', icon: Copy, atOnce: true, run: () => copyText(heldMessage.body) }] : []),
+            ...(heldMessage.sender_id === meId ? [{ label: 'Delete', icon: Trash2, destructive: true, run: () => setConfirmDelete(heldMessage) }] : []),
+          ]}
+          onReact={(emoji) => doReact(heldMessage, emoji)}
+          onClose={closeMenu}
+        />
+      )}
       {profileOpen && about && <ChatProfile name={title} about={about} media={sharedMedia} onClose={() => setProfileOpen(false)} />}
       <SharePickers picker={picker} splits={splits} sessions={sessions} onPick={attachCard} onClose={() => setPicker(null)} />
 

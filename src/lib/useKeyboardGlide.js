@@ -215,8 +215,9 @@ export function useKeyboardGlide({ list, boxRef, atNewest }) {
       el.addEventListener('touchstart', onDown, { passive: true })
       el.addEventListener('touchend', onUp) // stops the tap, so not passive
     }
-    el.addEventListener('pointerdown', onTouch)
-    el.addEventListener('pointerup', onTouch)
+    // Anywhere: Reply in a message's menu isn't in the frame.
+    document.addEventListener('pointerdown', onTouch, true)
+    document.addEventListener('pointerup', onTouch, true)
     el.addEventListener('focusin', onFocus)
     el.addEventListener('focusout', onBlur)
     return () => {
@@ -227,8 +228,8 @@ export function useKeyboardGlide({ list, boxRef, atNewest }) {
       vv.removeEventListener('scroll', onScreen)
       el.removeEventListener('touchstart', onDown)
       el.removeEventListener('touchend', onUp)
-      el.removeEventListener('pointerdown', onTouch)
-      el.removeEventListener('pointerup', onTouch)
+      document.removeEventListener('pointerdown', onTouch, true)
+      document.removeEventListener('pointerup', onTouch, true)
       el.removeEventListener('focusin', onFocus)
       el.removeEventListener('focusout', onBlur)
     }
