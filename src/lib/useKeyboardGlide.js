@@ -5,8 +5,13 @@ import { useLayoutEffect, useRef } from 'react'
 // The keyboard doesn't make the page shorter, it covers the bottom. Left alone,
 // an iPhone also slides the whole page up, name included, and says how much is
 // left to see only once the keyboard has stopped moving. So:
-//   - a tap on the message box hides it for an instant: iPhones don't slide the
-//     page for a box they can't see
+//   - on an iPhone a tap on the message box is caught, and the box focused from
+//     here with "don't scroll" (react-aria does the same). Left to the iPhone,
+//     anything done about it comes too late every other time. The box is also
+//     invisible for that instant: the page doesn't slide for what can't be seen
+//   - if the page slides after all, the frame glides the other way with it. The
+//     iPhone says where it'll end up before it has moved, so jumping there at
+//     once throws the name down the screen
 //   - the keyboard's height is remembered, so the chat sets off with it. What
 //     the screen reports afterwards (`visualViewport`) has the last word
 //
@@ -19,6 +24,8 @@ const GLIDE = `transform ${GLIDE_MS}ms cubic-bezier(0.38, 0.7, 0.125, 1)` // clo
 const WAIT = 1000 // ms for the keyboard to do as expected
 const STILL = 150 // ms without a new height before it counts
 const TAP = 700 // ms between a touch and the focus it caused
+const HOLD = 350 // ms; longer is a press for the paste menu, not a tap
+const SLOP = 10 // px a finger may move in a tap
 const PAD = 12 // px under the message box above a keyboard
 const TEXT_BOX = 'textarea, input'
 
@@ -61,9 +68,13 @@ export function useKeyboardGlide({ list, boxRef, atNewest }) {
     const el = frame.current
     if (!vv || !el) return undefined
     let up = 0 // px of keyboard the chat stands on now
+    let slid = 0 // px the page has slid up, made up for by the frame
+    let press = null // { x, y, t } of a finger on a text box
     let want = null // 'open' | 'shut' while it's ahead of the screen's own report
     let touched = -TAP
     let later, tidy, save
+
+    const smooth = () => !window.matchMedia('(prefers-reduced-motion: reduce)').matches
 
     // Pinched in, less is visible too; the scale takes that back out.
     const measured = () => {
@@ -76,7 +87,7 @@ export function useKeyboardGlide({ list, boxRef, atNewest }) {
       const opening = !up
       up = px
       const box = boxRef?.current
-      const smooth = !window.matchMedia('(prefers-reduced-motion: reduce)').matches
+      const gliding = smooth()
       const follow = !!stay.current?.()
       const from = list.current.scrollTop - shiftOf(body.current)
 
@@ -89,7 +100,7 @@ export function useKeyboardGlide({ list, boxRef, atNewest }) {
         if (opening) box.style.paddingBottom = getComputedStyle(box).paddingBottom
         lift = px && px - Math.max(0, parseFloat(box.style.paddingBottom) - PAD)
         if (!px) box.style.paddingBottom = ''
-        box.style.transition = smooth ? GLIDE : 'none'
+        box.style.transition = gliding ? GLIDE : 'none'
         box.style.transform = lift ? `translateY(${-lift}px)` : ''
       }
 
@@ -102,7 +113,7 @@ export function useKeyboardGlide({ list, boxRef, atNewest }) {
       // Already where they'll end up: start from where they were.
       const by = list.current.scrollTop - from
       clearTimeout(tidy)
-      if (smooth && Math.abs(by) >= 1) {
+      if (gliding && Math.abs(by) >= 1) {
         clip.current.style.overflow = 'hidden' // or the shift would lengthen the list
         b.transform = `translateY(${by}px)`
         void body.current.offsetHeight
@@ -130,10 +141,18 @@ export function useKeyboardGlide({ list, boxRef, atNewest }) {
       go(px)
     }
 
+    // The page slid anyway: keep the name in sight.
+    function follow(px) {
+      if (px === slid) return
+      // Sliding off or back is animated; a finger moving the page isn't.
+      el.style.transition = smooth() && (!px || !slid) ? GLIDE : 'none'
+      el.style.transform = px ? `translateY(${px}px)` : ''
+      slid = px
+    }
+
     function onScreen() {
       const px = measured()
-      // The page slid anyway: keep the name in sight.
-      el.style.top = px && Math.abs(vv.scale - 1) < 0.01 && vv.offsetTop > 0 ? `${vv.offsetTop}px` : ''
+      follow(px && Math.abs(vv.scale - 1) < 0.01 ? Math.max(0, Math.round(vv.offsetTop)) : 0)
       // iOS can leave the page slid up after the keyboard has gone.
       if (!px && window.scrollY) window.scrollTo(0, 0)
       clearTimeout(save)
@@ -149,14 +168,36 @@ export function useKeyboardGlide({ list, boxRef, atNewest }) {
       }
     }
 
+    function onDown(e) {
+      const { clientX: x, clientY: y } = e.touches[0]
+      press = e.touches.length === 1 && e.target.matches(TEXT_BOX) ? { x, y, t: e.timeStamp } : null
+    }
+    function onUp(e) {
+      const p = press
+      press = null
+      const box = e.target
+      if (!p || e.touches.length || e.timeStamp - p.t > HOLD) return
+      const { clientX: x, clientY: y } = e.changedTouches[0]
+      if (Math.hypot(x - p.x, y - p.y) > SLOP) return
+      if (document.activeElement === box) {
+        // In use: the tap moves the cursor. Unless its keyboard was put away.
+        if (measured() || known()[side()] === 0) return
+        box.blur()
+      }
+      e.preventDefault()
+      blink(box)
+      box.focus({ preventScroll: true })
+    }
+    function blink(box) {
+      box.style.opacity = '0'
+      setTimeout(() => { box.style.opacity = '' })
+    }
+
     const onTouch = (e) => { if (e.pointerType !== 'mouse') touched = e.timeStamp }
     function onFocus(e) {
       const box = e.target
       if (!box.matches(TEXT_BOX) || e.timeStamp - touched > TAP) return
-      if (slidesPages()) {
-        box.style.opacity = '0'
-        setTimeout(() => { box.style.opacity = '' })
-      }
+      if (slidesPages()) blink(box)
       const px = known()[side()]
       if (px && !measured()) expect('open', px)
     }
@@ -170,6 +211,10 @@ export function useKeyboardGlide({ list, boxRef, atNewest }) {
     onScreen()
     vv.addEventListener('resize', onScreen)
     vv.addEventListener('scroll', onScreen)
+    if (slidesPages()) {
+      el.addEventListener('touchstart', onDown, { passive: true })
+      el.addEventListener('touchend', onUp) // stops the tap, so not passive
+    }
     el.addEventListener('pointerdown', onTouch)
     el.addEventListener('pointerup', onTouch)
     el.addEventListener('focusin', onFocus)
@@ -180,6 +225,8 @@ export function useKeyboardGlide({ list, boxRef, atNewest }) {
       clearTimeout(save)
       vv.removeEventListener('resize', onScreen)
       vv.removeEventListener('scroll', onScreen)
+      el.removeEventListener('touchstart', onDown)
+      el.removeEventListener('touchend', onUp)
       el.removeEventListener('pointerdown', onTouch)
       el.removeEventListener('pointerup', onTouch)
       el.removeEventListener('focusin', onFocus)

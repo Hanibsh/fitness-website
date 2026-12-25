@@ -188,7 +188,7 @@ export function ChatScreen({ chat, meId, otherName, title = otherName, titleTo =
   function attachCard(card) {
     setAttachment({ card })
     setPicker(null)
-    inputRef.current?.focus()
+    inputRef.current?.focus({ preventScroll: true })
   }
 
   async function submit(e) {
@@ -222,7 +222,7 @@ export function ChatScreen({ chat, meId, otherName, title = otherName, titleTo =
   function startReply(m) {
     setReplyTo(m)
     setSelected(null)
-    inputRef.current?.focus()
+    inputRef.current?.focus({ preventScroll: true })
   }
 
   function jumpTo(id) {
