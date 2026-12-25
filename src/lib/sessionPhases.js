@@ -6,7 +6,11 @@
 //   { min, from }  done: whole minutes as text, and when it began
 // A saved session keeps `warmupMs` and `cooldownMs`. The session's own length
 // already covers both, so they never add to it.
+//
+// Where they sit among the exercises only matters on screen (logItems below).
 
+import { exerciseBlocks } from './workoutStats'
+import { moveItem } from './program'
 import { pauseTimer, startTimer, timerElapsedMs, timerRunning } from './cardioTimer'
 
 export const PHASES = [
@@ -83,3 +87,74 @@ export const phaseFromMs = (ms) => (ms > 0 ? { min: String(Math.max(1, Math.roun
 // Warm-up minutes put in by hand say nothing about now.
 export const phaseRestStop = (draft) =>
   Math.max(draft?.warmup?.timer?.from || 0, draft?.cooldown?.timer?.from || draft?.cooldown?.from || 0)
+
+// ---- Where they sit --------------------------------------------------------
+//
+// Dragged in the log like an exercise. Two things say where one goes:
+//   draft.phaseAt  { warmup, cooldown }: the exercise the warm-up comes after
+//                  and the one the cool-down comes before; null = top / bottom.
+//                  Written once anything in this workout has been dragged.
+//   the last place you gave it (lib/choices.js): how many cardio and lifting
+//                  blocks come above the warm-up, or below the cool-down. Used
+//                  until then, and when the exercise it hung on is gone.
+export const WARMUP_PLACE = 'leon_log_warmup_place'
+export const COOLDOWN_PLACE = 'leon_log_cooldown_place'
+export const PLACE_AT_EDGE = { cardio: 0, lifts: 0 }
+
+const isCardio = (block) => block[0].kind === 'cardio'
+
+// How many blocks from the edge a remembered place is on this day. Stops at the
+// first block it has no room for, so "after one cardio" is the top of a day
+// that opens with a lift.
+function fromEdge(blocks, place) {
+  const left = { cardio: Number(place?.cardio) || 0, lifts: Number(place?.lifts) || 0 }
+  let n = 0
+  for (const b of blocks) if (left[isCardio(b) ? 'cardio' : 'lifts']-- > 0) n++; else break
+  return n
+}
+
+// The log top to bottom: { id, block } per exercise or superset, and { id,
+// phase } for the warm-up and cool-down. In the same gap the warm-up is first.
+export function logItems(draft, places = {}) {
+  const blocks = exerciseBlocks(draft?.exercises || [])
+  if (!blocks.length) return []
+  const holding = (id) => blocks.findIndex((b) => b.some((e) => e.id === id))
+  const at = draft.phaseAt || {}
+
+  let warm = at.warmup === null ? 0 : holding(at.warmup) + 1
+  if (!warm && at.warmup !== null) warm = fromEdge(blocks, places.warmup)
+  let cool = at.cooldown === null ? blocks.length : holding(at.cooldown)
+  if (cool === -1) cool = blocks.length - fromEdge([...blocks].reverse(), places.cooldown)
+
+  const items = []
+  for (let i = 0; i <= blocks.length; i++) {
+    if (i === warm) items.push({ id: 'warmup', phase: 'warmup' })
+    if (i === cool) items.push({ id: 'cooldown', phase: 'cooldown' })
+    if (i < blocks.length) items.push({ id: blocks[i][0].id, block: blocks[i] })
+  }
+  return items
+}
+
+// Item `from` dropped at `to`. `place` is what to remember, when it was the
+// warm-up or the cool-down that moved.
+export function moveLogItem(draft, places, from, to) {
+  const items = logItems(draft, places)
+  const moved = moveItem(items, from, to)
+  if (moved === items) return { draft, phase: null, place: null }
+  const above = moved.slice(0, moved.findIndex((i) => i.phase === 'warmup')).filter((i) => i.block).map((i) => i.block)
+  const below = moved.slice(moved.findIndex((i) => i.phase === 'cooldown')).filter((i) => i.block).map((i) => i.block)
+  const count = (blocks) => {
+    const cardio = blocks.filter(isCardio).length
+    return { cardio, lifts: blocks.length - cardio }
+  }
+  const phase = items[from].phase || null
+  return {
+    draft: {
+      ...draft,
+      exercises: moved.flatMap((i) => i.block || []),
+      phaseAt: { warmup: above.at(-1)?.[0].id ?? null, cooldown: below[0]?.[0].id ?? null },
+    },
+    phase,
+    place: phase && count(phase === 'warmup' ? above : below),
+  }
+}

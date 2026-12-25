@@ -237,6 +237,42 @@ group('A fixed week')
   is('cleared, nothing is saved', String(S.makeSession(W.setPhaseMinutes(w, 'warmup', ''), 'kg').warmupMs), 'null')
   is('neither changes how long the session took', String(S.sessionTimes(w, min(60)).durationMs), String(60 * MIN))
   is('editing a saved session keeps it', String(W.phaseMs(W.phaseFromMs(20 * MIN))), String(20 * MIN))
+
+  // ---- Moving them ------------------------------------------------------------
+  group('Moving the warm-up and cool-down')
+  const row = (id, kind = 'strength', supersetId = null) => ({ id, kind, supersetId, name: id, sets: [] })
+  const log = (...exercises) => ({ exercises })
+  const order = (d, places) => W.logItems(d, places).map((i) => (i.phase ? { warmup: 'W', cooldown: 'C' }[i.phase] : i.block.map((e) => e.id).join('+'))).join(' ')
+  const usual = log(row('walk', 'cardio'), row('bench'), row('row'), row('bike', 'cardio'))
+  is('untouched: top and bottom', order(usual), 'W walk bench row bike C')
+  is('nothing logged, nothing shown', order(log()), '')
+
+  const moved = W.moveLogItem(usual, {}, 0, 1)
+  is('dragged under the first cardio', order(moved.draft), 'walk W bench row bike C')
+  const places = { warmup: moved.place }
+  is('remembered as after one cardio', JSON.stringify([moved.phase, moved.place]), '["warmup",{"cardio":1,"lifts":0}]')
+  is('next workout starts there', order(usual, places), 'walk W bench row bike C')
+  is('two cardio first: after the first', order(log(row('walk', 'cardio'), row('bike', 'cardio'), row('bench')), places), 'walk W bike bench C')
+  is('no cardio that day: the top', order(log(row('bench'), row('row')), places), 'W bench row C')
+  is('cardio only at the end: the top', order(log(row('bench'), row('bike', 'cardio')), places), 'W bench bike C')
+
+  const cooled = W.moveLogItem(usual, {}, 5, 4)
+  is('cool-down before the last cardio', order(cooled.draft), 'W walk bench row C bike')
+  is('...remembered from the bottom', order(log(row('bench'), row('a'), row('b'), row('bike', 'cardio')), { cooldown: cooled.place }), 'W bench a b C bike')
+  is('...and the bottom without cardio', order(log(row('bench'), row('a')), { cooldown: cooled.place }), 'W bench a C')
+
+  const liftMoved = W.moveLogItem(moved.draft, places, 3, 2)
+  is('moving a lift leaves them in place', order(liftMoved.draft, places), 'walk W row bench bike C')
+  check('...and changes nothing remembered', liftMoved.place === null)
+  is('a new exercise goes above the cool-down', order({ ...moved.draft, exercises: [...usual.exercises, row('new')] }, places), 'walk W bench row bike new C')
+  is('the exercise above it removed: the remembered place', order({ ...moved.draft, exercises: usual.exercises.slice(1) }, places), 'W bench row bike C')
+
+  const paired = log(row('walk', 'cardio'), row('a', 'strength', 's'), row('b', 'strength', 's'), row('c'))
+  is('never inside a superset', order(W.moveLogItem(paired, {}, 0, 2).draft), 'walk a+b W c C')
+  is('paired up around it: it goes below the pair', order({ ...paired, phaseAt: { warmup: 'a', cooldown: null } }), 'walk a+b W c C')
+  const timed = W.moveLogItem(w, {}, 0, 1).draft
+  check('a running warm-up keeps its time', timed.warmup === w.warmup && S.makeSession(timed, 'kg').warmupMs === S.makeSession(w, 'kg').warmupMs)
+  check('the place isn\'t saved with the workout', !('phaseAt' in S.makeSession(timed, 'kg')))
 }
 
 await server.close()

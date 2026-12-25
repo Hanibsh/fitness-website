@@ -53,11 +53,11 @@ import {
 import { REST_TIMER_ON } from '../lib/choices'
 import { useStoredState } from '../lib/useStoredState'
 import { fetchRemoteHistory, insertRemoteSession, insertRemoteSessions, deleteRemoteSession, updateRemoteSessionDate, updateRemoteSessionTimes, updateRemoteSession, insertSharedLifts, submitGuestLifts, fetchRemoteProgram, pushRemoteProgram, remoteSessionExists, fetchRemoteDayAnnotations, upsertRemoteDayAnnotation, upsertRemoteExerciseNotes } from '../lib/workoutRemote'
-import { moveItem, todayPlan, advanceProgram, draftFromDay, scheduleMode, nextTrainingDate, nextDayLabel, dayForSession, dayForPlannedExercise, slotRowIds, plannedRowFor, plannedLaterality, plannedWarmups, reasonConsumesSlot, rirLabel, hasPlannedWork, syncTwins, setPointerToDay, restsSkippedTo, withKindFields } from '../lib/program'
+import { todayPlan, advanceProgram, draftFromDay, scheduleMode, nextTrainingDate, nextDayLabel, dayForSession, dayForPlannedExercise, slotRowIds, plannedRowFor, plannedLaterality, plannedWarmups, reasonConsumesSlot, rirLabel, hasPlannedWork, syncTwins, setPointerToDay, restsSkippedTo, withKindFields } from '../lib/program'
 import { markSplitEdited } from '../lib/rotationSync'
 import { cardioOf, cardioLabel, cardioTargetText, loggedActivity, loggedSettingsFromPlan, lastLoggedSettings, loggedKcal, loggedSpeedKmh, finalizeLoggedEntry, LOGGED_SETTING_FIELDS, kmhToMph } from '../lib/cardio'
 import { ageFromBirthYear } from '../lib/profilePrefill'
-import { buildSharedLifts, distanceUnit, repRangeStatus, convertWeight, supersetLabels, setSummary, sideSetSummary, lastLoggedExercise, newSupersetId, pruneSupersets, regroupSupersets, blockKeys, exerciseBlocks, setHasWork, sideHasWork, sessionProgress } from '../lib/workoutStats'
+import { buildSharedLifts, distanceUnit, repRangeStatus, convertWeight, supersetLabels, setSummary, sideSetSummary, lastLoggedExercise, newSupersetId, pruneSupersets, regroupSupersets, blockKeys, setHasWork, sideHasWork, sessionProgress } from '../lib/workoutStats'
 import { SortableList, SortableItem, DragHandle } from '../components/Sortable'
 import { diffSessionAgainstDay, applySplitChanges } from '../lib/splitSync'
 import { isLockedProgram } from '../lib/coachSync'
@@ -95,7 +95,7 @@ import RestTimer from '../components/RestTimer'
 import CardioTimer from '../components/CardioTimer'
 import SessionPhase from '../components/SessionPhase'
 import { startTimer, pauseTimer, timerMinutes, timerRunning } from '../lib/cardioTimer'
-import { PHASES, startPhase, pausePhase, finishPhase, pausePhases, setPhaseMinutes, settleWarmup, phaseMs, phaseFromMs } from '../lib/sessionPhases'
+import { PHASES, startPhase, pausePhase, finishPhase, pausePhases, setPhaseMinutes, settleWarmup, phaseMs, phaseFromMs, logItems, moveLogItem, WARMUP_PLACE, COOLDOWN_PLACE, PLACE_AT_EDGE } from '../lib/sessionPhases'
 import ProgressRing from '../components/ProgressRing'
 import HintBar from '../components/HintBar'
 import NumberField from '../components/NumberField'
@@ -585,6 +585,10 @@ export default function WorkoutTracker() {
   // state, so reloading mid-rest doesn't silently throw them away.
   const [restTimer, setRestTimer] = useState(() => getRestTimer())
   const [restTimerOn] = useStoredState(REST_TIMER_ON, true)
+  // Where you last put the warm-up and the cool-down (lib/sessionPhases.js).
+  const [warmupPlace, setWarmupPlace] = useStoredState(WARMUP_PLACE, PLACE_AT_EDGE)
+  const [cooldownPlace, setCooldownPlace] = useStoredState(COOLDOWN_PLACE, PLACE_AT_EDGE)
+  const phasePlaces = { warmup: warmupPlace, cooldown: cooldownPlace }
   // The cardio picker under the list, opened from "Add cardio".
   const [cardioPickerOpen, setCardioPickerOpen] = useState(false)
   // Which set the caret is in, so the hint bar knows whose suggestion to offer.
@@ -1085,9 +1089,8 @@ export default function WorkoutTracker() {
     })
   }
 
-  // Warm-up above the workout, cool-down below it (lib/sessionPhases.js).
-  function phaseRow(id, className) {
-    if (!draft.exercises.length) return null
+  // The warm-up or cool-down row (lib/sessionPhases.js).
+  function phaseRow(id) {
     const { label, start } = PHASES.find((p) => p.id === id)
     return (
       <SessionPhase
@@ -1099,7 +1102,6 @@ export default function WorkoutTracker() {
         onPause={() => setDraft((d) => pausePhase(d, id))}
         onDone={() => setDraft((d) => finishPhase(d, id))}
         onMinutes={(v) => setDraft((d) => setPhaseMinutes(d, id, v))}
-        className={className}
       />
     )
   }
@@ -1400,17 +1402,14 @@ export default function WorkoutTracker() {
     setSplitSyncDone(null)
   }
 
-  // Drag-and-drop reorder over the one list: block `from` lands at block `to`.
-  // Cardio moves freely among the lifts; a superset moves as a single unit
-  // (exerciseBlocks treats a contiguous group as one block, so nothing can land
-  // inside it).
-  function moveExerciseBlockTo(from, to) {
-    setDraft((d) => {
-      const blocks = exerciseBlocks(d.exercises)
-      const moved = moveItem(blocks, from, to)
-      if (moved === blocks) return d
-      return { ...d, exercises: moved.flat() }
-    })
+  // Drag-and-drop reorder over the one list: item `from` lands at item `to`.
+  // Cardio, the warm-up and the cool-down move freely among the lifts; a
+  // superset moves as a single unit, so nothing can land inside it.
+  function moveLogItemTo(from, to) {
+    const { phase, place } = moveLogItem(draft, phasePlaces, from, to)
+    setDraft((d) => moveLogItem(d, phasePlaces, from, to).draft)
+    if (phase === 'warmup') setWarmupPlace(place)
+    if (phase === 'cooldown') setCooldownPlace(place)
   }
 
   // Remove one exercise from its superset (and dissolve the group if that leaves
@@ -2579,7 +2578,7 @@ export default function WorkoutTracker() {
   // One exercise card. Cardio shows duration/distance; resistance shows a
   // laterality toggle, a rep-range target (double progression) with a live
   // status chip, and either flat sets or per-limb (L/R) sets.
-  // One section's exercises as drag-to-reorder blocks (components/Sortable.jsx):
+  // The workout as drag-to-reorder items (components/Sortable.jsx):
   // a superset is one item, every member's grip drags it. `exIndex` stays the
   // position in the section, which the first-exercise hints key off.
   function cardioView(ex) {
@@ -2607,14 +2606,14 @@ export default function WorkoutTracker() {
     return String(Math.round(((perHour * Number(set.duration)) / 60) * 100) / 100)
   }
 
-  const renderSection = (list) => {
-    const blocks = exerciseBlocks(list)
-    const keys = blockKeys(blocks)
+  const renderWorkout = () => {
+    const items = logItems(draft, phasePlaces)
+    const keys = blockKeys(items.map((i) => i.block || [i]))
     return (
-      <SortableList ids={blocks.map((b) => b[0].id)} onMove={(from, to) => moveExerciseBlockTo(from, to)}>
-        {blocks.map((block, i) => (
-          <SortableItem key={keys[i]} id={block[0].id} className="mb-4 space-y-4">
-            {block.map((ex) => renderExercise(ex, liftIndex.get(ex.id) ?? -1))}
+      <SortableList ids={items.map((i) => i.id)} onMove={moveLogItemTo}>
+        {items.map(({ id, phase, block }, i) => (
+          <SortableItem key={keys[i]} id={id} className="mb-4 space-y-4">
+            {phase ? phaseRow(phase) : block.map((ex) => renderExercise(ex, liftIndex.get(ex.id) ?? -1))}
           </SortableItem>
         ))}
       </SortableList>
@@ -3701,16 +3700,14 @@ export default function WorkoutTracker() {
               />
             </div>
 
-            {/* The workout, in the order it's done: lifts and cardio in one
-                list. Cardio can sit before, between or after the lifts —
-                drag the grip to move it. */}
+            {/* The workout, in the order it's done: lifts, cardio, the warm-up
+                and the cool-down in one list. Drag a grip to move any. */}
             <div className="mb-8">
               <div className="flex items-center gap-2 mb-3">
                 <Dumbbell className="w-4 h-4 text-text-primary" />
                 <h3 className="text-[12px] font-medium uppercase tracking-wider text-text-secondary">Workout</h3>
               </div>
-              {phaseRow('warmup', 'mb-3')}
-              {renderSection(draft.exercises)}
+              {renderWorkout()}
               <ExercisePicker
                 onSelect={(name, _cat, id) => addExercise(name, 'strength', id)}
                 recentNames={recentByKind.resistance}
@@ -3768,7 +3765,6 @@ export default function WorkoutTracker() {
                   </button>
                 )
               )}
-              {phaseRow('cooldown', 'mt-3')}
             </div>
 
             {draft.exercises.length > 0 && (
