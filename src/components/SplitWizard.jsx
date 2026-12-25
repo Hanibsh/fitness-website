@@ -15,7 +15,8 @@ import ToolSwitch from './ToolSwitch'
 import { SortableList, SortableItem, DragHandle } from './Sortable'
 import { generateProgram, swapProposedRow, summarizeProposal } from '../lib/generator'
 import { useInjuries } from '../lib/useInjuries'
-import { setProgramName, setDayName, isOpenSlot, rirLabel, warmupLabel, splitRefresh, syncTwins, moveDayTo, shownDays } from '../lib/program'
+import ComingWeeks from './ComingWeeks'
+import { setProgramName, setDayName, isOpenSlot, rirLabel, warmupLabel, splitRefresh, syncTwins, moveDayTo, shownDays, toTurns, splitShapeLabel } from '../lib/program'
 import { getHistory, saveExerciseNote, getExerciseNotesMap } from '../lib/workoutStore'
 import { fetchRemoteHistory, upsertRemoteExerciseNotes } from '../lib/workoutRemote'
 import { donutRows } from '../lib/planStats'
@@ -90,6 +91,9 @@ const VERSION_OPTIONS = [
   { value: 2, label: '2', sub: 'A and B' },
   { value: 3, label: '3', sub: 'A, B and C' },
 ]
+// On fixed weekdays A and B are each their own day of the week; A, B and C take
+// turns on them.
+const WEEK_VERSION_OPTIONS = VERSION_OPTIONS.filter((v) => v.value)
 const SLOT_OPTIONS = [
   { value: false, label: 'Pick for me', sub: 'A movement in every slot' },
   { value: true, label: 'Leave open', sub: 'Choose in the gym' },
@@ -223,7 +227,10 @@ function Wizard({ base, client = null, onCreate = null, onStartOver }) {
     touch()
     setVersions(v)
   }
-  const versionsApply = rotationVersionsApply({ schedule, daysPerWeek, shape })
+  const versionsApply = rotationVersionsApply({ schedule: 'rotation', daysPerWeek, shape })
+  // A, B and C on fixed weekdays: planned as the rotation it is, then put on the
+  // weekdays (lib/program.js toTurns).
+  const takesTurns = versionsApply && schedule === 'weekly' && versions === 3
   // Full body every other day is its own schedule: the answer on the Days card
   // stands aside, and is still there if another shape is picked.
   const everyOther = isEveryOther({ daysPerWeek, shape })
@@ -340,7 +347,7 @@ function Wizard({ base, client = null, onCreate = null, onStartOver }) {
   // when they change, every kept week is stale and goes.
   const answers = {
     daysPerWeek,
-    schedule: everyOther ? 'rotation' : schedule,
+    schedule: everyOther || takesTurns ? 'rotation' : schedule,
     weekdays: weekdays.length === daysPerWeek ? weekdays : null,
     focus,
     experience: experience || undefined,
@@ -348,7 +355,7 @@ function Wizard({ base, client = null, onCreate = null, onStartOver }) {
     core,
     equipment: equipment || undefined,
     shape: shape || undefined,
-    versions: versionsApply ? versions : null,
+    versions: versionsApply && (takesTurns || schedule !== 'weekly') ? versions : null,
     openSlots,
   }
   const answersKey = JSON.stringify(answers)
@@ -415,6 +422,10 @@ function Wizard({ base, client = null, onCreate = null, onStartOver }) {
   }
 
   const weekdayMismatch = schedule === 'weekly' && weekdays.length !== daysPerWeek
+  const onWeekdays = useMemo(
+    () => (takesTurns && program ? toTurns(program, weekdays.length === daysPerWeek ? weekdays : DEFAULT_WEEKDAYS[daysPerWeek]).program : null),
+    [takesTurns, program, weekdays, daysPerWeek]
+  )
   // More lifting days in a row than the generator would write itself. Fine on
   // the lowest volume, so it isn't said there.
   const inARow = daysInARow({ length: 7, offsets: weekdays })
@@ -493,7 +504,8 @@ function Wizard({ base, client = null, onCreate = null, onStartOver }) {
 
   function create() {
     if (!built) return
-    const named = name.trim() ? setProgramName(program, name.trim()) : program
+    const planned = onWeekdays || program
+    const named = name.trim() ? setProgramName(planned, name.trim()) : planned
     if (who) clearWizardDraft(who)
     dirty.current = false
     if (onCreate) return leave(onCreate(named, { focus }))
@@ -617,12 +629,12 @@ function Wizard({ base, client = null, onCreate = null, onStartOver }) {
               {/* Only where a shape costs something: each muscle once a week means
                   less weekly volume, to be read before choosing it. */}
               {shapeNote && <p className="text-[12px] text-text-light mt-3 leading-relaxed">{shapeNote}</p>}
-              {/* Upper/Lower on a rotation: 2 on, 1 off, 2 on, 2 off, with two
-                  or three versions of each day taking turns. */}
+              {/* Upper/Lower with two or three versions of each day taking turns:
+                  on a rotation 2 on, 1 off, 2 on, 2 off, or on your weekdays. */}
               {versionsApply && (
                 <>
                   <label className={`${labelCls} mt-5`}>Versions</label>
-                  <ToolSwitch options={VERSION_OPTIONS} value={versions} onChange={chooseVersions} label="Versions" itemClass="py-2.5" />
+                  <ToolSwitch options={schedule === 'weekly' ? WEEK_VERSION_OPTIONS : VERSION_OPTIONS} value={schedule === 'weekly' ? (takesTurns ? 3 : 2) : versions} onChange={chooseVersions} label="Versions" itemClass="py-2.5" />
                 </>
               )}
             </section>
@@ -696,6 +708,7 @@ function Wizard({ base, client = null, onCreate = null, onStartOver }) {
               head={head}
               base={proposedProgram}
               program={program}
+              onWeekdays={onWeekdays}
               summary={summary}
               history={history}
               edited={edited}
@@ -904,7 +917,7 @@ function FocusTrade({ trade }) {
   )
 }
 
-function Preview({ head, base, program, summary, history, edited, update, onSwap, onUndoEdits, name, setName, onCreate, client, person }) {
+function Preview({ head, base, program, onWeekdays, summary, history, edited, update, onSwap, onUndoEdits, name, setName, onCreate, client, person }) {
   const [exporting, setExporting] = useState(false)
   // The row whose swap panel is open — one at a time, as in the split editor.
   const [swapOpenFor, setSwapOpenFor] = useState(null)
@@ -947,12 +960,14 @@ function Preview({ head, base, program, summary, history, edited, update, onSwap
       <p className="text-[12px] text-text-light mb-6">
         {summary.shape ? `${summary.shape.name} · ` : ''}
         {summary.versions && !summary.repeats ? `${summary.versions} versions · ` : ''}
-        {summary.shapeLabel}
+        {onWeekdays ? splitShapeLabel(onWeekdays) : summary.shapeLabel}
         {summary.focus.length ? ` · ${summary.focus.join(' + ')} focus` : ''}
         {summary.fromHistory
           ? ` · volume and rep ranges taken from your last ${summary.historySessions} session${summary.historySessions !== 1 ? 's' : ''}`
           : ''}
       </p>
+
+      {onWeekdays && <ComingWeeks program={onWeekdays} className="mb-6" />}
 
       {/* Days and rest days move by holding the ⋮⋮ grip (components/
           Sortable.jsx), as on the split page. On a fixed week the weekday
@@ -970,7 +985,7 @@ function Preview({ head, base, program, summary, history, edited, update, onSwap
               <div className="min-w-0 flex-1">
                 <div className="flex items-baseline gap-2 flex-wrap pr-7">
                   <span className="text-[13px] font-medium text-text-primary break-words">
-                    {d.weekday || `Day ${i + 1}`}
+                    {d.weekday || (!onWeekdays ? `Day ${i + 1}` : d.kind === 'rest' ? 'Rest' : `Workout ${listed.slice(0, i + 1).filter((x) => x.kind !== 'rest').length}`)}
                   </span>
                   {d.kind !== 'rest' && <span className="text-[12px] text-text-secondary break-words">{d.name}</span>}
                   {d.kind !== 'rest' && (
@@ -980,8 +995,8 @@ function Preview({ head, base, program, summary, history, edited, update, onSwap
                     </span>
                   )}
                 </div>
-                {d.kind === 'rest' && (
-                  <p className="text-[11px] text-text-light mt-0.5">{d.exercises.length ? 'Rest · optional cardio' : 'Rest'}</p>
+                {d.kind === 'rest' && (!onWeekdays || d.exercises.length > 0) && (
+                  <p className="text-[11px] text-text-light mt-0.5">{onWeekdays ? 'Optional cardio' : d.exercises.length ? 'Rest · optional cardio' : 'Rest'}</p>
                 )}
                   {/* What this day is FOR, at a glance. The exercise list below
                       says what you will do; this says what it adds up to — which
@@ -1316,7 +1331,7 @@ function Preview({ head, base, program, summary, history, edited, update, onSwap
       </p>
       {exporting && (
         <ExportModal
-          program={name.trim() ? setProgramName(program, name.trim()) : program}
+          program={name.trim() ? setProgramName(onWeekdays || program, name.trim()) : onWeekdays || program}
           client={client}
           onClose={() => setExporting(false)}
         />

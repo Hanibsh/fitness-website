@@ -6,7 +6,7 @@ import { useState, useEffect, useRef } from 'react'
 import { useAuth } from './auth'
 import { getProgramsState, saveProgramsState, deleteProgramById } from './workoutStore'
 import { fetchRemoteProgramsState, saveRemoteProgramsState, sendUnsentSplits, deleteRemoteProgramById } from './workoutRemote'
-import { emptyProgram, moveInArray, moveItem } from './program'
+import { emptyProgram, moveInArray, moveItem, scheduleOf } from './program'
 import { stampSplitEdit } from './rotationSync'
 import { clearUnsentActive, dropUnsent, insertSplit, queueUnsent } from './unsentSplits'
 import { markDeleted, withoutSplits } from './deletedSplits'
@@ -129,8 +129,8 @@ export function useProgramsState() {
   function duplicateRoutine(program) {
     const copy = emptyProgram(`${program.name} (copy)`)
     copy.days = JSON.parse(JSON.stringify(program.days))
-    // A 7-day rotation must stay a rotation (program.js scheduleMode).
-    if (program.schedule) copy.schedule = program.schedule
+    // Scheduled the same way: a 7-day rotation must stay a rotation.
+    Object.assign(copy, scheduleOf(program))
     // Right under the original, so it's where you're looking.
     addRoutine(copy, { after: program.id })
     return copy

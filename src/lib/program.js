@@ -15,6 +15,10 @@
 //     elapsed calendar day (see effectiveRotation). The exception is a day you
 //     marked off as an INJURY, which spends its slot rather than banking it:
 //     the workout you couldn't do isn't owed to you, so nothing after it moves.
+//   - TURNS: a rotation with `weekdays` on it. You train on those weekdays and
+//     the workouts take turns on them, however many there are (6 workouts over
+//     4 days a week). Missed ones wait, as in a rotation; the weekdays never
+//     move (see turnWeekdays).
 //
 // Each training day lists planned exercises with a target set count + rep
 // range that pre-fill the logger when you start the session.
@@ -310,6 +314,11 @@ export function shownDay(program, day) {
 export function splitShapeLabel(program) {
   const total = program.days.length
   if (!total) return 'Empty — add days'
+  const turns = turnWeekdays(program)
+  if (turns) {
+    const workouts = shownDays(program).filter((d) => d.kind !== 'rest').length
+    return `${workouts} workout${workouts === 1 ? '' : 's'} · ${turns.map((w) => WEEKDAY_SHORT[w]).join(', ')}`
+  }
   const train = program.days.filter((d) => d.kind !== 'rest').length
   if (hasRepeats(program)) {
     const workouts = shownDays(program).filter((d) => d.kind !== 'rest').length
@@ -321,6 +330,8 @@ export function splitShapeLabel(program) {
 
 export function syncTwins(prev, next) {
   if (!next?.days?.some((d) => d.twin)) return next
+  // The schedule switch lays the days out itself (toFixedWeek, toTurns, toRotation).
+  if (prev && (prev.schedule !== next.schedule || prev.weekdays !== next.weekdays)) return next
   return syncRepeats(prev, syncContent(prev, next))
 }
 
@@ -372,6 +383,13 @@ function syncRepeats(prev, next) {
   return { ...next, days }
 }
 
+// A day with no second turn any more.
+function withoutTwin(day) {
+  if (!day.twin) return day
+  const plain = ({ twin: _twin, ...x }) => x
+  return { ...plain(day), exercises: (day.exercises || []).map(plain) }
+}
+
 // `next` as just the days in `list`: no second turns, nothing marked as having
 // one. Its place in the rotation, and the days it has been through, move to the
 // listed day that stood for each.
@@ -382,10 +400,9 @@ function withoutRepeats(prev, next, list) {
   const up = standIn.get(prev.days[safeIndex(prev)]?.id)
   const at = list.findIndex((d) => d.id === up)
   const pointer = at !== -1 ? at : Math.max(0, prev.days.findIndex((d) => d.id === up)) % Math.max(1, list.length)
-  const plain = ({ twin: _twin, ...x }) => x
   return {
     ...next,
-    days: list.map((d) => ({ ...plain(d), exercises: (d.exercises || []).map(plain) })),
+    days: list.map(withoutTwin),
     pointer,
     ...(next.advances ? { advances: next.advances.map((a) => ({ ...a, dayId: standIn.get(a.dayId) || a.dayId })) } : {}),
   }
@@ -707,6 +724,7 @@ export function unpairSuperset(program, dayId, exId) {
 // ---- Scheduling ------------------------------------------------------------
 
 const DAY_MS = 86400000
+export const WEEKDAY_SHORT = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']
 
 // How this program schedules. `program.schedule` ('weekly' | 'rotating') is
 // the user's choice, set when a split is made and by the Fixed week | Rotation
@@ -735,8 +753,22 @@ export function brokenFixedWeek(program) {
 export function toFixedWeek(program, weekdays) {
   const list = shownDays(program)
   const training = list.filter((d) => d.kind !== 'rest')
-  const picked = [...new Set(weekdays)].filter((w) => w >= 0 && w <= 6).sort((a, b) => a - b)
+  const picked = cleanWeekdays(weekdays)
   if (picked.length !== training.length) return null
+  const { fill, dropped } = restsForGaps(list, picked)
+  const days = []
+  let t = 0
+  for (let wd = 0; wd < 7; wd++) days.push(picked.includes(wd) ? withoutTwin(training[t++]) : fill.get(wd))
+  return { program: { ...withoutTurns(program), days, schedule: 'weekly', pointer: 0, updatedAt: Date.now() }, droppedCardio: dropped.length }
+}
+
+const cleanWeekdays = (weekdays) =>
+  [...new Set(weekdays)].filter((w) => Number.isInteger(w) && w >= 0 && w <= 6).sort((a, b) => a - b)
+
+// The split's rest days laid on the weekdays that aren't picked, new ones where
+// it runs out: { fill: Map weekday → rest day, dropped }, the ones with cardio that
+// found no weekday.
+function restsForGaps(list, picked) {
   // The rotation's rest days, in order from its first training day.
   const start = Math.max(0, list.findIndex((d) => d.kind !== 'rest'))
   const rests = [...list.slice(start), ...list.slice(0, start)].filter((d) => d.kind === 'rest')
@@ -748,16 +780,202 @@ export function toFixedWeek(program, weekdays) {
   const kept = new Set(pool.slice(0, gapDays.length))
   const reused = rests.filter((d) => kept.has(d)) // back in rotation order
   const fill = new Map(gapDays.map((wd, i) => [wd, reused[i] || createDay('rest')]))
+  return { fill, dropped: pool.slice(gapDays.length).filter((d) => d.exercises?.length) }
+}
+
+// ---- Workouts taking turns on fixed weekdays ----------------------------------
+//
+// Hani, 2026-12-25: six workouts, trained Mon Tue Thu Fri. A fixed week can only
+// repeat the same seven days, so it wanted six weekdays.
+//
+//   program.schedule     'rotating' — it's a rotation: `pointer` is the workout
+//                        that's up, it waits for you, finishing moves it on.
+//   program.weekdays     the weekdays you train, Mon=0 … Sun=6.
+//   program.weekdaysFrom the day they were picked. Days before it say nothing
+//                        about a workout being missed.
+//   program.trainToday   a day off you chose to train on (setPointerToDay).
+//
+// The date decides whether you train, the pointer what. So the rest days in
+// `days` aren't slots to pass: they stand for the other weekdays, first one
+// first, there for their cardio. `days` is the workouts, those rest days, then
+// the second turns if there are any (shownDays leaves them out).
+
+// The weekdays of a split whose workouts take turns on them, or null.
+export function turnWeekdays(program) {
+  if (program?.schedule !== 'rotating' || !Array.isArray(program.weekdays)) return null
+  const picked = cleanWeekdays(program.weekdays)
+  return picked.length && program.days?.some((d) => d.kind !== 'rest') ? picked : null
+}
+
+// The program without any of it, for a schedule that isn't this one.
+function withoutTurns(program) {
+  const { weekdays: _w, weekdaysFrom: _f, trainToday: _t, ...rest } = program
+  return rest
+}
+
+// How a copy of this split schedules: the same way, starting now.
+export function scheduleOf(program, { now = Date.now() } = {}) {
+  const turns = turnWeekdays(program)
+  return {
+    ...(program?.schedule ? { schedule: program.schedule } : {}),
+    ...(turns ? { weekdays: turns, weekdaysFrom: startOfDay(now) } : {}),
+  }
+}
+
+// A weekday with no rest day of its own: one was removed.
+const PLAIN_REST = { id: 'rest', kind: 'rest', name: 'Rest', exercises: [] }
+
+const daysOff = (turns) => [0, 1, 2, 3, 4, 5, 6].filter((w) => !turns.includes(w))
+
+function restDayOn(program, turns, weekday) {
+  return program.days.filter((d) => d.kind === 'rest')[daysOff(turns).indexOf(weekday)] || PLAIN_REST
+}
+
+// The weekday (Mon=0) a rest day stands for, or null: not this kind of split, a
+// workout, or a rest day more than the week has room for.
+export function restWeekday(program, day) {
+  const turns = turnWeekdays(program)
+  if (!turns || day?.kind !== 'rest') return null
+  const nth = program.days.filter((d) => d.kind === 'rest').findIndex((d) => d.id === day.id)
+  return daysOff(turns)[nth] ?? null
+}
+
+// The first workout at or after slot `i`.
+function nextWorkout(program, i) {
+  const n = program.days.length
+  for (let k = 0; k < n; k++) if (program.days[(i + k) % n].kind !== 'rest') return (i + k) % n
+  return i % n
+}
+
+// The workout `count` turns after the one at `i`.
+function workoutAfter(program, i, count) {
+  const slots = program.days.map((d, k) => (d.kind === 'rest' ? -1 : k)).filter((k) => k !== -1)
+  return slots[(slots.indexOf(i) + count) % slots.length]
+}
+
+// How many of the dates [from, to) you train on, less the marked-off ones that
+// don't spend a turn. Whole weeks are counted, not walked: the calendar asks for
+// every square.
+function turnsBetween(turns, from, to, paused) {
+  const days = daysBetween(from, to)
+  if (days <= 0) return 0
+  let count = Math.floor(days / 7) * turns.length
+  for (let k = 0, wd = mondayIndex(from); k < days % 7; k++) if (turns.includes((wd + k) % 7)) count++
+  for (const d of paused) if (d >= from && d < to && turns.includes(mondayIndex(d))) count--
+  return count
+}
+
+// The workout that's up after the days between `from` and `to`, both left out:
+// it waits, except that an injury on a training day spends its turn.
+function walkTurns(program, turns, i, from, to, consumed) {
+  let spent = 0
+  for (const d of consumed) if (d > from && d < to && turns.includes(mondayIndex(d))) spent++
+  return workoutAfter(program, i, spent)
+}
+
+// How often a day comes round in an average week.
+export function timesAWeek(program, day) {
+  if (scheduleMode(program) === 'weekly') return 1
+  const turns = turnWeekdays(program)
+  if (!turns) return 7 / Math.max(1, program.days.length)
+  if (day.kind === 'rest') return restWeekday(program, day) == null ? 0 : 1
+  return turns.length / program.days.filter((d) => d.kind !== 'rest').length
+}
+
+// A rotation's workouts, taking turns on `weekdays` from here on. The one that's
+// up stays up. Returns { program, droppedCardio } like toFixedWeek, or null
+// without a weekday or a workout.
+export function toTurns(program, weekdays, { now = Date.now(), annotations = [] } = {}) {
+  const picked = cleanWeekdays(weekdays)
+  const list = shownDays(program)
+  const workouts = (days) => days.filter((d) => d.kind !== 'rest')
+  if (!picked.length || !workouts(list).length) return null
+  const { fill, dropped } = restsForGaps(list, picked)
+  // A long rotation has more rest days than a week: one that's the same as a
+  // kept one isn't lost.
+  const kept = new Set([...fill.values()].map(twinContent))
+  const droppedCardio = dropped.filter((d) => !kept.has(twinContent(d))).length
+  const days = [...workouts(list), ...daysOff(picked).map((w) => fill.get(w)), ...workouts(program.days.slice(list.length))]
+  const today = startOfDay(now)
+  const { index, anchor } = effectiveRotation(program, { now, annotations })
+  const up = program.days[nextWorkout(program, index)]
+  return {
+    program: {
+      ...withoutTurns(program),
+      days,
+      schedule: 'rotating',
+      weekdays: picked,
+      weekdaysFrom: today,
+      pointer: days.findIndex((d) => d.id === up.id),
+      // The days up to today are already in `index`; counted from here on.
+      lastAdvancedAt: anchor > today || program.lastAdvancedAt == null ? program.lastAdvancedAt ?? null : addDays(today, -1),
+      updatedAt: Date.now(),
+    },
+    droppedCardio,
+  }
+}
+
+// The coming weeks of a split whose workouts take turns, until they start over
+// (four at most): [{ start, days: [{ date, weekday, day }] }], from the first
+// day still to train.
+export function comingWeeks(program, { now = Date.now(), annotations = [] } = {}) {
+  const turns = turnWeekdays(program)
+  if (!turns) return []
+  const { anchor } = effectiveRotation(program, { now, annotations })
+  const workouts = shownDays(program).filter((d) => d.kind !== 'rest').length
+  let weeks = 1
+  while (weeks < 4 && (weeks * turns.length) % workouts) weeks++
+  const out = []
+  for (let start = addDays(anchor, -mondayIndex(anchor)); out.length < weeks; start = addDays(start, 7)) {
+    const days = []
+    for (let wd = 0; wd < 7; wd++) {
+      const date = addDays(start, wd)
+      const day = date >= anchor ? plannedDayForDate(program, date, { now, annotations }) : null
+      if (day && day.kind !== 'rest') days.push({ date, weekday: wd, day })
+    }
+    if (days.length || start > anchor) out.push({ start, days })
+  }
+  return out
+}
+
+// Back to a plain rotation: the workouts in order with the rest days between
+// them as the coming weeks have them, and today's day still today's.
+function turnsToRotation(program, turns, { now }) {
+  const today = startOfDay(now)
+  const { index, anchor } = effectiveRotation(program, { now })
+  const total = program.days.filter((d) => d.kind !== 'rest').length
+  const used = new Set()
   const days = []
-  let t = 0
-  for (let wd = 0; wd < 7; wd++) days.push(picked.includes(wd) ? training[t++] : fill.get(wd))
-  const droppedCardio = pool.slice(gapDays.length).filter((d) => d.exercises?.length).length
-  return { program: { ...program, days, schedule: 'weekly', pointer: 0, updatedAt: Date.now() }, droppedCardio }
+  for (let date = anchor, placed = 0; ; date = addDays(date, 1)) {
+    if (isTurnDate(program, turns, date, today)) {
+      if (placed === total) break
+      days.push(program.days[workoutAfter(program, index, placed++)])
+      continue
+    }
+    const rest = restDayOn(program, turns, mondayIndex(date))
+    days.push(used.has(rest.id) || rest === PLAIN_REST ? { ...copyDay(rest), id: newId() } : rest)
+    used.add(rest.id)
+  }
+  const first = days.findIndex((d) => d.id === program.days[nextWorkout(program, 0)].id)
+  return {
+    ...withoutTurns(program),
+    days: [...days.slice(first), ...days.slice(0, first)],
+    pointer: (days.length - first) % days.length,
+    lastAdvancedAt: anchor > today ? program.lastAdvancedAt : addDays(today, -1),
+    updatedAt: Date.now(),
+  }
+}
+
+// Do you train on this date? The weekday says, or today was picked by hand.
+function isTurnDate(program, turns, date, today) {
+  return turns.includes(mondayIndex(date)) || (date === today && program.trainToday === today)
 }
 
 // Fixed week → rotation: the 7 days keep their order and today's weekday is
 // up next, so nothing jumps on the day you switch.
 export function toRotation(program, { now = Date.now() } = {}) {
+  const turns = turnWeekdays(program)
+  if (turns) return turnsToRotation(program, turns, { now })
   const rotating = { ...program, schedule: 'rotating', updatedAt: Date.now() }
   const today = program.days.length === 7 ? program.days[mondayIndex(now)] : null
   return today ? setPointerToDay(rotating, today.id, { now }) : rotating
@@ -869,11 +1087,13 @@ function walkRotation(program, index, from, to, { paused, consumed }) {
 export function effectiveRotation(program, { now = Date.now(), annotations = [] } = {}) {
   const today = startOfDay(now)
   if (!program || !program.days?.length) return { index: 0, anchor: today }
-  const index = safeIndex(program)
+  const turns = turnWeekdays(program)
+  const index = turns ? nextWorkout(program, safeIndex(program)) : safeIndex(program)
   // Clamp a future stamp (clock skew, another device ahead of us) to today.
   const stamp = program.lastAdvancedAt ? Math.min(startOfDay(program.lastAdvancedAt), today) : null
   if (stamp === today) return { index, anchor: addDays(today, 1) } // advanced today → pointer day is tomorrow's
   if (stamp == null) return { index, anchor: today } // never advanced / legacy blob: no reference point, no auto-pass
+  if (turns) return { index: walkTurns(program, turns, index, stamp, today, annotationDays(annotations).consumed), anchor: today }
   return { index: walkRotation(program, index, stamp, today, annotationDays(annotations)), anchor: today }
 }
 
@@ -903,8 +1123,11 @@ export function todayPlan(program, { now = Date.now(), annotations = [], trained
     return { status: day.kind === 'rest' ? 'rest' : 'train', day, annotation }
   }
   const { index, anchor } = effectiveRotation(program, { now, annotations })
-  const day = program.days[index]
-  if (anchor > today) return { status: 'done', day, annotation }
+  const turns = turnWeekdays(program)
+  if (anchor > today) return { status: 'done', day: program.days[index], annotation }
+  const off = !!turns && !isTurnDate(program, turns, today, today)
+  const day = off ? restDayOn(program, turns, mondayIndex(today)) : program.days[index]
+  if (off && trainedToday) return { status: 'done', day, annotation }
   if (annotation) return { status: 'off', day, annotation }
   return { status: day.kind === 'rest' ? 'rest' : 'train', day, annotation }
 }
@@ -927,8 +1150,15 @@ export function advanceProgram(program, dayId, { sessionDate = Date.now(), now =
   if (!program || !program.days.length) return program
   if (scheduleMode(program) === 'weekly') return program
   const idx = program.days.findIndex((d) => d.id === dayId)
-  const from = idx === -1 ? safeIndex(program) : idx
+  const turns = turnWeekdays(program)
+  const from = idx !== -1 ? idx : turns ? nextWorkout(program, safeIndex(program)) : safeIndex(program)
   const stamp = Math.min(startOfDay(sessionDate), startOfDay(now))
+  // A rest day's cardio, where the weekday is what makes it a rest day: noted,
+  // and the workout that's up stays up.
+  if (turns && program.days[from].kind === 'rest') {
+    if ((program.advances || []).some((a) => startOfDay(a.date) === stamp)) return program
+    return { ...program, advances: appendAdvance(program.advances, { date: stamp, dayId }), updatedAt: Date.now() }
+  }
   if (program.lastAdvancedAt != null && stamp < startOfDay(program.lastAdvancedAt)) {
     return {
       ...program,
@@ -959,8 +1189,12 @@ export function setPointerToDay(program, dayId, { now = Date.now() } = {}) {
   const idx = program.days.findIndex((d) => d.id === dayId)
   if (idx === -1) return program
   const stamp = addDays(now, -1)
+  const turns = turnWeekdays(program)
+  const { trainToday: _t, ...rest } = program
   return {
-    ...program,
+    ...rest,
+    // On a day off, picking a workout for today makes it a day you train.
+    ...(turns && !turns.includes(mondayIndex(now)) ? { trainToday: startOfDay(now) } : {}),
     pointer: idx,
     lastAdvancedAt: stamp,
     // The user is telling us the rotation drifted, so anything the history
@@ -981,9 +1215,9 @@ export function setPointerToDay(program, dayId, { now = Date.now() } = {}) {
 //
 // Only when the rotation has a REST day up — skipping ahead over a pending
 // training day keeps its old meaning (that day is passed, nothing owed).
-// Rotation only; a fixed week is date-driven and nothing moves.
+// Rotation only; on fixed weekdays the rest days are the date's and stay put.
 export function restsSkippedTo(program, dayId, { now = Date.now(), annotations = [] } = {}) {
-  if (!program?.days?.length || scheduleMode(program) === 'weekly') return 0
+  if (!program?.days?.length || scheduleMode(program) === 'weekly' || turnWeekdays(program)) return 0
   const { index } = effectiveRotation(program, { now, annotations })
   if (program.days[index].kind !== 'rest') return 0
   const n = program.days.length
@@ -1046,6 +1280,8 @@ export function rotationReferences(program, sessions = []) {
 // target, then walks the rotation forward from the slot after it under the same
 // rules as the live read (walkRotation).
 export function rotationDayForPastDate(program, target, { annotations = [], references = [] } = {}) {
+  const turns = turnWeekdays(program)
+  if (turns) return turnForPastDate(program, turns, target, { annotations, references })
   let last = null
   for (const ref of references) {
     if (ref.date > target) break
@@ -1058,6 +1294,23 @@ export function rotationDayForPastDate(program, target, { annotations = [], refe
   if (last.date === target) return program.days[idx]
   const start = (idx + 1) % program.days.length
   return program.days[walkRotation(program, start, last.date, target, annotationDays(annotations))]
+}
+
+// The same for workouts taking turns on fixed weekdays. A day off needs no
+// history: the weekday says so, from the day the weekdays were picked.
+function turnForPastDate(program, turns, target, { annotations, references }) {
+  let last = null
+  for (const ref of references) {
+    if (ref.date > target) break
+    const i = program.days.findIndex((d) => d.id === ref.dayId)
+    if (i === -1 || program.days[i].kind !== 'rest') last = { i, date: ref.date }
+  }
+  if (last?.date === target) return program.days[last.i] || null
+  if (program.weekdaysFrom != null && target < program.weekdaysFrom) return null
+  if (!turns.includes(mondayIndex(target))) return restDayOn(program, turns, mondayIndex(target))
+  if (!last || last.i === -1) return null
+  const next = nextWorkout(program, (last.i + 1) % program.days.length)
+  return program.days[walkTurns(program, turns, next, last.date, target, annotationDays(annotations).consumed)]
 }
 
 // ---- Calendar projection -----------------------------------------------------
@@ -1096,6 +1349,14 @@ export function plannedDayForDate(program, date, { now = Date.now(), annotations
   const { index, anchor } = effectiveRotation(program, { now, annotations })
   if (target < anchor) {
     return rotationDayForPastDate(program, target, { annotations, references: references || rotationReferences(program, sessions) })
+  }
+  const turns = turnWeekdays(program)
+  if (turns) {
+    const today = startOfDay(now)
+    if (!isTurnDate(program, turns, target, today)) return restDayOn(program, turns, mondayIndex(target))
+    // Today trained by hand on a day off is a turn the weekdays don't count.
+    const extra = anchor === today && target > today && !turns.includes(mondayIndex(today)) && isTurnDate(program, turns, today, today) && !pausedDays.has(today)
+    return program.days[workoutAfter(program, index, turnsBetween(turns, anchor, target, pausedDays) + (extra ? 1 : 0))]
   }
   // Days from the anchor up to (not including) the target, less the paused ones
   // — those consume no slot. Counted arithmetically rather than walked: the grid

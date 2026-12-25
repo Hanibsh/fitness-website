@@ -6,7 +6,7 @@ import { parseExportText, resolveUnmatched, measuresInUnit } from '../lib/progra
 import { PROFILE_EXPORT_FIELDS, WEEKDAY_NAMES, COACH_NOTES_HEADING } from '../lib/programExport'
 import { supersetLabels } from '../lib/workoutStats'
 import { cardioTargetText } from '../lib/cardio'
-import { scheduleMode, warmupLabel } from '../lib/program'
+import { scheduleMode, warmupLabel, turnWeekdays, restWeekday, splitShapeLabel } from '../lib/program'
 
 // Paste (or open) an exported split and see what it would bring in before
 // anything is written: the split, day by day, and each profile field as
@@ -73,6 +73,7 @@ export default function ImportReview({ currentProfile = null, canSaveProfile = t
   }, [parsed, picks, name])
   const unresolved = parsed.unmatched.filter((u) => !picks[u.exId])
   const weekly = !!program && scheduleMode(program) === 'weekly'
+  const turns = !!turnWeekdays(program)
 
   // The file's measurements, in the units the profile already uses.
   const unit = currentProfile?.unit || parsed.profile.unit || 'kg'
@@ -157,9 +158,8 @@ export default function ImportReview({ currentProfile = null, canSaveProfile = t
             className="rounded-xl w-full bg-cream border border-border px-3 py-2 text-text-primary text-[14px] font-heading font-medium outline-none focus:border-text-primary transition-colors mb-2"
           />
           <p className="text-[11px] text-text-light mb-3">
-            {weekly ? 'Fixed week' : `${program.days.length}-day rotation`} ·{' '}
-            {program.days.filter((d) => d.kind !== 'rest').length} training days
-            {!weekly && ' — a rotation comes back without its rest days, which the text leaves out (except ones holding cardio).'}
+            {turns ? splitShapeLabel(program) : `${weekly ? 'Fixed week' : `${program.days.length}-day rotation`} · ${program.days.filter((d) => d.kind !== 'rest').length} training days`}
+            {!weekly && !turns && ' — a rotation comes back without its rest days, which the text leaves out (except ones holding cardio).'}
           </p>
           <div className="rounded-box border border-border divide-y divide-border">
             {program.days.map((d, dayIndex) => {
@@ -171,7 +171,7 @@ export default function ImportReview({ currentProfile = null, canSaveProfile = t
                   <div className="flex items-center gap-2 mb-1.5">
                     {d.kind === 'rest' ? <Moon className="w-3.5 h-3.5 text-text-light shrink-0" /> : <Dumbbell className="w-3.5 h-3.5 text-text-light shrink-0" />}
                     <span className="text-[13px] font-medium text-text-primary break-words">{d.kind === 'rest' ? 'Rest day · cardio' : d.name}</span>
-                    {weekly && <span className="text-[11px] text-text-light">{WEEKDAY_NAMES[dayIndex]}</span>}
+                    {(weekly || turns) && <span className="text-[11px] text-text-light">{WEEKDAY_NAMES[weekly ? dayIndex : restWeekday(program, d)]}</span>}
                   </div>
                   <ul className="list-none p-0 m-0 space-y-1">
                     {d.exercises.map((e) => {

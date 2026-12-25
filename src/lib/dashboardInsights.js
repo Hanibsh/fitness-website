@@ -6,7 +6,7 @@
 import { convertWeight, convertDistance, distanceUnit, estimatedOneRepMax, canonicalExerciseId, LATERALITIES, setLaterality } from './workoutStats'
 import { exerciseIdForName, currentExerciseName } from './exerciseLibrary'
 import { lifts, matchTier, CATEGORY_ORDER } from './strengthStandards'
-import { dayStatusesForRange, scheduleMode } from './program'
+import { dayStatusesForRange, scheduleMode, timesAWeek } from './program'
 import { weeklyTrainingHours } from './profilePrefill'
 
 const DAY_MS = 86400000
@@ -54,7 +54,7 @@ export function planAdherence(sessions, annotations, program, now = Date.now()) 
   if (!program?.days?.length) return null
   const weekly = scheduleMode(program) === 'weekly'
   const since = Number.isFinite(program.createdAt) ? startOfDay(program.createdAt) : -Infinity
-  const trainShare = program.days.filter((d) => d.kind !== 'rest').length / program.days.length
+  const trainShare = program.days.filter((d) => d.kind !== 'rest').reduce((n, d) => n + timesAWeek(program, d), 0) / 7
   const today = startOfDay(now)
 
   const summarize = (from) => {

@@ -10,7 +10,7 @@ import ExportModal from '../components/ExportModal'
 import DayCard from '../components/DayCard'
 import ScheduleSwitch from '../components/ScheduleSwitch'
 import { SortableList, SortableItem, DragHandle } from '../components/Sortable'
-import { createDay, appendDay, removeDay, moveDayTo, setProgramName, setPointerToDay, splitSetCap, hasPlannedWork, shownDays, shownDay, hasRepeats, splitShapeLabel } from '../lib/program'
+import { createDay, appendDay, removeDay, moveDayTo, setProgramName, setPointerToDay, splitSetCap, hasPlannedWork, shownDays, shownDay, hasRepeats, splitShapeLabel, turnWeekdays, restWeekday, timesAWeek } from '../lib/program'
 import { cardioOf, cardioTargetText } from '../lib/cardio'
 import { dayStats, donutRows, splitWeekMuscles } from '../lib/planStats'
 import MuscleDonut from '../components/MuscleDonut'
@@ -33,7 +33,7 @@ const WEEKS_PER_MONTH = 365.25 / 12 / 7
 // month is noise.
 function SplitVolumeDonut({ program, isWeekly }) {
   const [range, setRange] = useStoredState('leon_range_split_volume', 'week', ['week', 'month'])
-  const week = donutRows(splitWeekMuscles(program, { weekly: isWeekly }))
+  const week = donutRows(splitWeekMuscles(program, (day) => timesAWeek(program, day)))
   if (!week.length) return null
   const items =
     range === 'week'
@@ -44,7 +44,7 @@ function SplitVolumeDonut({ program, isWeekly }) {
     <div className="rounded-card bg-white border border-border p-5 sm:p-6 mt-6">
       <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 mb-4">
         <p className="text-[11px] uppercase tracking-wider text-text-light">
-          {isWeekly ? `Every ${span}` : hasRepeats(program) ? `Average ${span}` : `Average ${span} · ${program.days.length}-day rotation`}
+          {isWeekly ? `Every ${span}` : hasRepeats(program) || turnWeekdays(program) ? `Average ${span}` : `Average ${span} · ${program.days.length}-day rotation`}
         </p>
         <GlideSwitch
           options={[{ value: 'week', label: 'Week' }, { value: 'month', label: 'Month' }]}
@@ -108,7 +108,7 @@ export default function SplitOverview() {
   const {
     program, update, isActive, setActiveRoutine, deleteRoutine, isWeekly, todayWeekdayIndex, pointerIndex, highlightIndex,
     mode = 'own', client = null, basePath = `/split/${program.id}`, listPath = '/programs',
-    locked = false, duplicateRoutine = null, liveOnAccount = false, splitHistory = null,
+    locked = false, duplicateRoutine = null, liveOnAccount = false, splitHistory = null, dayAnnotations = [],
   } = useOutletContext()
   const own = mode !== 'client'
   const navigate = useNavigate()
@@ -121,6 +121,10 @@ export default function SplitOverview() {
   const upNextIndex = shownIndex(pointerIndex)
   const markedIndex = shownIndex(highlightIndex)
   const trainingDays = days.filter((d) => d.kind === 'train').length
+  // Workouts taking turns on fixed weekdays: a rest day is a weekday off, not a
+  // slot to add, remove or start from.
+  const turns = !!turnWeekdays(program)
+  const weekdayOf = (day, i) => (isWeekly ? WEEKDAY_NAMES[i] : WEEKDAY_NAMES[restWeekday(program, day)] || null)
 
   // A fresh day is empty and the next thing you want is the exercise picker, so
   // go straight into it rather than back to a card with nothing on it.
@@ -187,10 +191,10 @@ export default function SplitOverview() {
             </div>
           )}
           <p className="text-[12px] text-text-muted mt-3">
-            {hasRepeats(program) ? splitShapeLabel(program) : `${trainingDays} training day${trainingDays !== 1 ? 's' : ''}`}
+            {turns || hasRepeats(program) ? splitShapeLabel(program) : `${trainingDays} training day${trainingDays !== 1 ? 's' : ''}`}
             {isWeekly ? ' · day 1 is Monday, day 7 is Sunday' : ''}
           </p>
-          {program.days.length > 0 && <ScheduleSwitch program={program} locked={locked} onSwitch={(next) => update(() => next)} />}
+          {program.days.length > 0 && <ScheduleSwitch program={program} annotations={dayAnnotations} locked={locked} onSwitch={(next) => update(() => next)} />}
           {trainingDays > 0 && (
             <button
               onClick={() => setExporting(true)}
@@ -227,10 +231,10 @@ export default function SplitOverview() {
                   note={
                     rest
                       ? day.exercises.length
-                        ? `${isWeekly ? 'A rest day' : 'A rest slot'} with optional cardio.`
+                        ? `${isWeekly || turns ? 'A rest day' : 'A rest slot'} with optional cardio.`
                         : locked
-                          ? `${isWeekly ? 'A rest day' : 'A rest slot in the rotation'}.`
-                          : `${isWeekly ? 'A rest day' : 'A rest slot in the rotation'} — tap to add optional cardio.`
+                          ? `${isWeekly || turns ? 'A rest day' : 'A rest slot in the rotation'}.`
+                          : `${isWeekly || turns ? 'A rest day' : 'A rest slot in the rotation'} — tap to add optional cardio.`
                       : stats.exercises === 0
                         ? 'No exercises yet — tap to add some.'
                         : null
@@ -241,9 +245,9 @@ export default function SplitOverview() {
                           one: the reorder/remove buttons sit in this row. */}
                       <Link to={dayHref} className="flex-1 min-w-0 flex items-center gap-2 no-underline group">
                         {day.kind === 'rest' ? <Moon className="w-4 h-4 text-text-light shrink-0" /> : <Dumbbell className="w-4 h-4 text-text-primary shrink-0" />}
-                        {isWeekly && (
+                        {weekdayOf(day, dayIndex) && (
                           <span className="rounded-full shrink-0 text-[9px] font-medium uppercase tracking-wider text-text-muted border border-border bg-white px-2 py-0.5">
-                            {WEEKDAY_NAMES[dayIndex]}
+                            {weekdayOf(day, dayIndex)}
                           </span>
                         )}
                         <span className="min-w-0 text-[14px] font-medium text-text-primary break-words group-hover:text-accent-hover transition-colors">
@@ -256,7 +260,7 @@ export default function SplitOverview() {
                         )
                       ) : dayIndex === upNextIndex ? (
                         <span className="rounded-full shrink-0 text-[9px] font-semibold uppercase tracking-wider text-cream bg-text-primary px-2 py-0.5">Up next</span>
-                      ) : !own ? null : (
+                      ) : !own || (turns && rest) ? null : (
                         <button
                           onClick={() => update((p) => setPointerToDay(p, day.id))}
                           aria-label={`Set ${day.name || 'this day'} as today`}
@@ -269,9 +273,11 @@ export default function SplitOverview() {
                       {!locked && (
                         <div className="flex items-center gap-0.5 shrink-0">
                           <DragHandle label={`Reorder ${day.name || 'this day'}`} />
-                          <button onClick={() => update((p) => removeDay(p, day.id))} aria-label="Remove day" className="text-text-light hover:text-red-600 bg-transparent border-none cursor-pointer p-1">
-                            <X className="w-4 h-4" />
-                          </button>
+                          {!weekdayOf(day, dayIndex) || isWeekly ? (
+                            <button onClick={() => update((p) => removeDay(p, day.id))} aria-label="Remove day" className="text-text-light hover:text-red-600 bg-transparent border-none cursor-pointer p-1">
+                              <X className="w-4 h-4" />
+                            </button>
+                          ) : null}
                         </div>
                       )}
                     </>
@@ -292,9 +298,11 @@ export default function SplitOverview() {
               <button onClick={() => addDay('train')} className="rounded-full inline-flex items-center gap-1.5 text-[13px] font-medium text-cream bg-text-primary px-4 py-2.5 border-none cursor-pointer hover:bg-accent-hover transition-colors">
                 <Plus className="w-4 h-4" /> Training day
               </button>
-              <button onClick={() => addDay('rest')} className="rounded-full inline-flex items-center gap-1.5 text-[13px] font-medium text-text-muted hover:text-text-primary bg-white border border-border hover:border-border-hover px-4 py-2.5 cursor-pointer transition-colors">
-                <Plus className="w-4 h-4" /> Rest day
-              </button>
+              {!turns && (
+                <button onClick={() => addDay('rest')} className="rounded-full inline-flex items-center gap-1.5 text-[13px] font-medium text-text-muted hover:text-text-primary bg-white border border-border hover:border-border-hover px-4 py-2.5 cursor-pointer transition-colors">
+                  <Plus className="w-4 h-4" /> Rest day
+                </button>
+              )}
             </div>
 
             <SplitVolumeDonut program={program} isWeekly={isWeekly} />

@@ -13,7 +13,7 @@
 //              null. Cards sent before 2026-12-22 have no carbs or fat.
 import { sessionPRs } from './workoutStats'
 import { INTAKE_BOUNDS } from './weeklyLog'
-import { emptyProgram, shownDays } from './program'
+import { emptyProgram, shownDays, scheduleOf } from './program'
 import { LOGGED_SETTING_FIELDS } from './cardio'
 
 export const CARD_TYPES = ['exercise', 'split', 'workout', 'checkin']
@@ -60,11 +60,11 @@ export function exerciseCard({ id, name, category = '' }) {
 }
 
 export function splitCard(program, { sent = false } = {}) {
-  const { id, name, days = [], settings } = program
+  const { id, name, days = [], settings, schedule, weekdays } = program
   return {
     type: 'split',
     sent: !!sent,
-    program: JSON.parse(JSON.stringify({ id, name: name || 'Split', days, ...(settings ? { settings } : {}) })),
+    program: JSON.parse(JSON.stringify({ id, name: name || 'Split', days, ...(settings ? { settings } : {}), ...(schedule ? { schedule } : {}), ...(weekdays ? { weekdays } : {}) })),
   }
 }
 
@@ -136,6 +136,7 @@ export function splitShape(program) {
 export function copyOfSharedSplit(program) {
   const copy = emptyProgram(program.name || 'Split')
   copy.days = JSON.parse(JSON.stringify(program.days || []))
+  Object.assign(copy, scheduleOf(program))
   if (program.settings) copy.settings = JSON.parse(JSON.stringify(program.settings))
   return copy
 }

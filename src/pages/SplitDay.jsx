@@ -6,7 +6,7 @@ import LockedDay from '../components/LockedDay'
 import MuscleShareBars from '../components/MuscleShareBars'
 import { muscleHref } from '../data/muscleInfo'
 import { dayStats } from '../lib/planStats'
-import { setDayName, setDayNote, splitSetCap, hasPlannedWork, shownDay, DAY_NOTE_MAX } from '../lib/program'
+import { setDayName, setDayNote, splitSetCap, hasPlannedWork, shownDay, restWeekday, DAY_NOTE_MAX } from '../lib/program'
 import { usePlanPerson } from '../lib/profilePrefill'
 import BackButton from '../components/BackButton'
 
@@ -52,7 +52,10 @@ export default function SplitDay() {
   const cappedSets = stats.sets - (setCap != null ? stats.coreSets : 0)
   // Up next can be this workout's second turn (lib/program.js): same workout.
   const upNext = program.days[pointerIndex]
-  const isToday = isWeekly ? dayIndex === todayWeekdayIndex : !!upNext && shownDay(program, upNext).id === shownDay(program, day).id
+  // Workouts taking turns on fixed weekdays: a rest day is one of the weekdays off.
+  const restOn = restWeekday(program, day)
+  const byWeekday = isWeekly || restOn != null
+  const isToday = byWeekday ? (isWeekly ? dayIndex : restOn) === todayWeekdayIndex : !!upNext && shownDay(program, upNext).id === shownDay(program, day).id
   // The day the badge above calls Today (or Up next) is the one you can start
   // from here, and the logger resolves it against your ACTIVE split — so a day
   // belonging to a split you aren't running gets no button rather than a dead
@@ -71,14 +74,14 @@ export default function SplitDay() {
             <label className="text-[11px] uppercase tracking-wider text-text-light">
               {day.kind === 'rest' ? 'Rest day' : 'Training day'}
             </label>
-            {isWeekly && (
+            {byWeekday && (
               <span className="rounded-full text-[9px] font-medium uppercase tracking-wider text-text-muted border border-border bg-cream px-2 py-0.5">
-                {WEEKDAY_NAMES[dayIndex]}
+                {WEEKDAY_NAMES[isWeekly ? dayIndex : restOn]}
               </span>
             )}
             {isToday && (
               <span className="rounded-full text-[9px] font-semibold uppercase tracking-wider text-cream bg-text-primary px-2 py-0.5">
-                {isWeekly ? 'Today' : 'Up next'}
+                {byWeekday ? 'Today' : 'Up next'}
               </span>
             )}
           </div>
@@ -95,8 +98,8 @@ export default function SplitDay() {
 
           {rest ? (
             <p className="text-[12px] text-text-light mt-3 leading-relaxed">
-              {isWeekly ? 'A rest day.' : 'A rest slot in the rotation.'} Cardio here is optional: it never holds up the
-              rest of your split{isWeekly ? '' : ', and the day still passes on its own'}.
+              {byWeekday ? 'A rest day.' : 'A rest slot in the rotation.'} Cardio here is optional: it never holds up the
+              rest of your split{byWeekday ? '' : ', and the day still passes on its own'}.
             </p>
           ) : stats.exercises === 0 ? (
             <p className="text-[12px] text-text-light mt-3">{locked ? 'Nothing planned yet.' : 'Nothing planned yet — add your first exercise below.'}</p>
@@ -160,7 +163,7 @@ export default function SplitDay() {
             <Link
               data-slide-item="day-start"
               to="/log"
-              state={{ startPlannedDay: isWeekly ? day.id : upNext.id }}
+              state={{ startPlannedDay: byWeekday ? day.id : upNext.id }}
               className="rounded-full inline-flex items-center gap-1.5 bg-text-primary text-cream font-medium px-4 py-2.5 mt-4 text-[13px] no-underline hover:bg-accent-hover transition-colors"
             >
               <Play className="w-3.5 h-3.5" />

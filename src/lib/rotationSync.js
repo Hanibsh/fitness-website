@@ -31,12 +31,12 @@
 
 const stamp = (p) => Number(p?.updatedAt) || 0
 const daysStamp = (p) => Number(p?.daysUpdatedAt) || 0
-const splitContent = (p) => JSON.stringify([p?.name ?? null, p?.days ?? []])
+const splitContent = (p) => JSON.stringify([p?.name ?? null, p?.days ?? [], p?.schedule ?? null, p?.weekdays ?? null])
 
-// `next` stamped as a split edit when its name or days differ from `prev`
+// `next` stamped as a split edit when its name, days or schedule differ from `prev`
 // (the in-memory copy it was made from). Otherwise as it is.
 export function stampSplitEdit(prev, next, now = Date.now()) {
-  if (!prev || !next || (prev.days === next.days && prev.name === next.name)) return next
+  if (!prev || !next || (prev.days === next.days && prev.name === next.name && prev.schedule === next.schedule && prev.weekdays === next.weekdays)) return next
   return splitContent(prev) === splitContent(next) ? next : { ...next, daysUpdatedAt: now }
 }
 
@@ -51,8 +51,10 @@ export function withRotationFrom(target, source) {
   const onDay = source.days?.[source.pointer]?.id
   const byId = onDay ? target.days.findIndex((d) => d.id === onDay) : -1
   const pointer = byId !== -1 ? byId : n ? ((Number(source.pointer) || 0) % n + n) % n : 0
+  const { trainToday: _t, ...rest } = target
   return {
-    ...target,
+    ...rest,
+    ...(source.trainToday ? { trainToday: source.trainToday } : {}),
     pointer,
     lastAdvancedAt: source.lastAdvancedAt ?? null,
     advances: source.advances || [],

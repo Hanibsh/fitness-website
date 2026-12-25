@@ -12,7 +12,7 @@
 // A session logged without starting it from a split has neither, and counts
 // for no split.
 
-import { dayForPlannedExercise, scheduleMode, shownDays, shownDay } from './program'
+import { dayForPlannedExercise, scheduleMode, shownDays, shownDay, timesAWeek, turnWeekdays } from './program'
 import { sessionStats, mainMuscleGroup } from './planStats'
 import {
   buildSeries, metricById, sessionPRs, sessionAvgRest, convertWeight,
@@ -229,6 +229,7 @@ export function plannedPerWeek(program) {
   const days = program?.days || []
   const train = days.filter((d) => d.kind !== 'rest').length
   if (!days.length) return 0
+  if (turnWeekdays(program)) return turnWeekdays(program).length
   return scheduleMode(program) === 'weekly' ? train : (train * 7) / days.length
 }
 
@@ -255,11 +256,10 @@ export function splitStats(program, sessions = [], { allSessions = sessions, wei
     const id = sessionDayId(program, s)
     if (id) doneByDay.set(id, (doneByDay.get(id) || 0) + 1)
   }
-  const weekly = scheduleMode(program) === 'weekly'
   const listed = shownDays(program).filter((d) => d.kind !== 'rest')
   // How often each one comes round in a cycle: twice for a workout with a second turn.
   const turns = listed.length ? program.days.filter((d) => d.kind !== 'rest').length / listed.length : 1
-  const expectedEach = weeksExact * (weekly ? 1 : (7 * turns) / Math.max(1, program.days.length))
+  const expectedEach = listed.length ? weeksExact * turns * timesAWeek(program, listed[0]) : 0
   let mostSkipped = null
   // Needs 2+ training days to have one that lags the rest.
   if (expectedEach >= 2 && listed.length >= 2) {

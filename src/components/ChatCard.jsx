@@ -10,7 +10,7 @@ import { getFullExercise, primaryMuscles } from '../lib/exerciseBank'
 import { sessionStats } from '../lib/workoutStore'
 import { formatDuration } from '../lib/dashboard'
 import { buildExportModel, partText, dayHeading, DEFAULT_EXPORT_PREFS } from '../lib/programExport'
-import { scheduleMode, hasRepeats, splitShapeLabel } from '../lib/program'
+import { scheduleMode, hasRepeats, splitShapeLabel, turnWeekdays } from '../lib/program'
 
 const shortDate = (ts) => new Date(ts).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' })
 
@@ -249,7 +249,7 @@ function CardView({ card, mine, saveSplit, sentSplitPath, wide = false }) {
         icon={CalendarRange}
         kicker={card.sent ? 'New split' : 'Split'}
         title={program.name}
-        line={hasRepeats(program) ? splitShapeLabel(program) : train ? `${train} training day${train === 1 ? '' : 's'}${scheduleMode(program) === 'weekly' ? ' a week' : ` · ${total}-day rotation`}` : 'No days yet'}
+        line={turnWeekdays(program) || hasRepeats(program) ? splitShapeLabel(program) : train ? `${train} training day${train === 1 ? '' : 's'}${scheduleMode(program) === 'weekly' ? ' a week' : ` · ${total}-day rotation`}` : 'No days yet'}
         action={<ActionRow onClick={() => setOpen(true)}>View</ActionRow>}
       />
       {open && (

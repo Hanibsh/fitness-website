@@ -30,6 +30,10 @@ function applyRow(p, row, now) {
     name: data.name || p.name,
     days,
     settings: data.settings ?? p.settings,
+    // How it schedules is the coach's too: fixed week, rotation or its weekdays.
+    schedule: data.schedule ?? p.schedule,
+    weekdays: data.weekdays,
+    weekdaysFrom: data.weekdaysFrom,
     pointer,
     coach: { updatedAt: rowTime(row) },
     updatedAt: now,

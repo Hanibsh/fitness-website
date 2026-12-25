@@ -1,0 +1,164 @@
+// Workouts taking turns on fixed weekdays (lib/program.js turnWeekdays): Hani's
+// six workouts on Mon Tue Thu Fri. What's up each day, missed workouts, days
+// off, the calendar, and switching to and from it.
+//
+//   node scripts/test-turns.mjs
+//
+// Loaded through Vite's SSR loader like the audits; reads only, writes nothing.
+import assert from 'node:assert/strict'
+import { createServer } from 'vite'
+import { fileURLToPath } from 'node:url'
+import { dirname, join } from 'node:path'
+
+const server = await createServer({ root: join(dirname(fileURLToPath(import.meta.url)), '..'), server: { middlewareMode: true }, appType: 'custom', logLevel: 'error' })
+const load = (f) => server.ssrLoadModule(`/src/lib/${f}.js`)
+const [P, ST, PL, INS, SYNC, COACH, CARD, EX, IM, GEN] = await Promise.all(['program', 'splitStats', 'planStats', 'dashboardInsights', 'rotationSync', 'coachSync', 'chatCards', 'programExport', 'programImport', 'generator'].map(load))
+
+let n = 0
+const is = (name, got, want) => { n++; assert.deepEqual(got, want, name) }
+// Monday 4 January 2027 is day 0.
+const at = (d, h = 9) => new Date(2027, 0, 4 + d, h).getTime()
+const midnight = (d) => at(d, 0)
+const NAMES = ['Upper A', 'Lower A', 'Upper B', 'Lower B', 'Upper C', 'Lower C']
+const row = (id, name = 'Bench Press', extra = {}) => ({ ...P.createPlannedExercise(name, { sets: 3 }), id, ...extra })
+const day = (name, id = name) => ({ id, kind: 'train', name, exercises: [row(`${id}-1`)] })
+const rest = (id, exercises = []) => ({ id, kind: 'rest', name: 'Rest', exercises })
+const walk = (id) => P.createPlannedExercise(id, { kind: 'cardio', sets: 1, repRange: null })
+const plainSix = () => ({ ...P.emptyProgram('Six'), createdAt: at(-60), schedule: 'rotating', days: [...NAMES.slice(0, 2).map((x) => day(x)), rest('r1'), ...NAMES.slice(2, 4).map((x) => day(x)), rest('r2'), rest('r3'), ...NAMES.slice(4).map((x) => day(x)), rest('r4')] })
+const HIS = [0, 1, 3, 4]
+const six = (extra = {}) => ({ ...P.toTurns(plainSix(), HIS, { now: at(0) }).program, ...extra })
+const planned = (p, d, opts = {}) => P.plannedDayForDate(p, at(d), { now: at(0), ...opts })?.name ?? null
+const today = (p, d, opts = {}) => { const t = P.todayPlan(p, { now: at(d), ...opts }); return `${t.status} ${t.day?.name}` }
+const finish = (p, name, d) => P.advanceProgram(p, p.days.find((x) => x.name === name && x.kind !== 'rest').id, { sessionDate: at(d), now: at(d) })
+
+// ---- His table: three weeks, then the same again -------------------------------
+const p = six()
+is('three weeks as he was shown', [0, 1, 2, 3].map((w) => HIS.map((d) => planned(p, w * 7 + d))), [
+  ['Upper A', 'Lower A', 'Upper B', 'Lower B'], ['Upper C', 'Lower C', 'Upper A', 'Lower A'],
+  ['Upper B', 'Lower B', 'Upper C', 'Lower C'], ['Upper A', 'Lower A', 'Upper B', 'Lower B'],
+])
+is('the other days are rest, any week', [2, 5, 6, 9, 366].map((d) => planned(p, d)), Array(5).fill('Rest'))
+is('a year out', planned(p, 52 * 7), NAMES[(52 * 4) % 6])
+is('the pop-up shows the same', P.comingWeeks(p, { now: at(0) }).map((w) => w.days.map((d) => d.day.name).join()), ['Upper A,Lower A,Upper B,Lower B', 'Upper C,Lower C,Upper A,Lower A', 'Upper B,Lower B,Upper C,Lower C'])
+is('…from today on', P.comingWeeks(p, { now: at(3) }).map((w) => w.days.length), [2, 4, 4])
+is('…from next week when this one is over', P.comingWeeks(p, { now: at(5) })[0].start, midnight(7))
+is('its name', P.splitShapeLabel(p), '6 workouts · Mon, Tue, Thu, Fri')
+is('a rotation with weekdays, not a fixed week', [P.scheduleMode(p), P.brokenFixedWeek(p)], ['rotating', false])
+
+// ---- Trained as planned, day by day --------------------------------------------
+let q = six()
+const done = []
+for (let d = 0; d < 28; d++) {
+  const t = P.todayPlan(q, { now: at(d) })
+  is(`day ${d} is a training day or a rest day by its weekday`, t.status, HIS.includes(d % 7) ? 'train' : 'rest')
+  is(`the calendar agrees on day ${d}`, P.plannedDayForDate(q, at(d), { now: at(d) }).id, t.day.id)
+  if (t.status !== 'train') continue
+  const next = P.nextTrainingDate(q, { now: at(d) })
+  done.push(t.day.name)
+  q = finish(q, t.day.name, d)
+  is(`day ${d} done`, P.todayPlan(q, { now: at(d, 20) }).status, 'done')
+  is('finishing changes nothing about what comes next', P.nextTrainingDate(q, { now: at(d, 20) }).day.id, next.day.id)
+}
+is('sixteen workouts in order', done, Array.from({ length: 16 }, (_, i) => NAMES[i % 6]))
+
+// ---- A missed workout waits; the weekdays stay ----------------------------------
+let m = finish(finish(six(), 'Upper A', 0), 'Lower A', 1)
+is('Thursday: Upper B', today(m, 3), 'train Upper B')
+is('missed: Friday it’s still Upper B', today(m, 4), 'train Upper B')
+is('…and Lower B on Monday', P.plannedDayForDate(m, at(7), { now: at(4) }).name, 'Lower B')
+is('Saturday stays a rest day', today(m, 5), 'rest Rest')
+is('three weeks away: still waiting', today(m, 21), 'train Upper B')
+is('the calendar calls Thursday missed', P.dayStatusForDate(m, at(3), { now: at(4) }).status, 'missed')
+is('…and names it', P.dayStatusForDate(m, at(3), { now: at(4) }).day.name, 'Upper B')
+is('a past Wednesday is a rest day', P.dayStatusForDate(m, at(2), { now: at(4) }).status, 'rest')
+is('days before the weekdays were picked aren’t missed', [-3, -4, -5].map((d) => P.dayStatusForDate(m, at(d), { now: at(4), sessions: [] }).status), ['unlogged', 'unlogged', 'unlogged'])
+
+// ---- Training on a day off counts as the next one --------------------------------
+let w = finish(m, 'Upper B', 2)
+is('done for that day', today(w, 2), 'done Lower B')
+is('Thursday carries on', today(w, 3), 'train Lower B')
+is('no rest day is owed for it', P.restsSkippedTo(m, 'Upper B', { now: at(2) }), 0)
+const picked = P.setPointerToDay(m, 'Upper C', { now: at(2) })
+is('Change day on a day off makes it a training day', today(picked, 2), 'train Upper C')
+is('…the calendar too, and Thursday goes on from it', [2, 3, 5].map((d) => P.plannedDayForDate(picked, at(d), { now: at(2) }).name), ['Upper C', 'Lower C', 'Rest'])
+is('…only that day', [today(picked, 3), today(picked, 9)], ['train Upper C', 'rest Rest'])
+is('Set as today on a training day', today(P.setPointerToDay(m, 'Lower C', { now: at(3) }), 3), 'train Lower C')
+
+// ---- A rest day’s cardio never moves the workouts ------------------------------------
+const cardio = { ...plainSix() }
+cardio.days = cardio.days.map((d) => (d.id === 'r1' ? rest('r1', [walk('Incline Walk')]) : d))
+const c = P.toTurns(cardio, HIS, { now: at(0) })
+is('the rest day after Lower A stays after it: Wednesday', [P.plannedDayForDate(c.program, at(2), { now: at(0) }).id, c.droppedCardio], ['r1', 0])
+is('which weekday each rest day is', c.program.days.filter((d) => d.kind === 'rest').map((d) => P.restWeekday(c.program, d)), [2, 5, 6])
+const walked = P.advanceProgram(finish(finish(c.program, 'Upper A', 0), 'Lower A', 1), 'r1', { sessionDate: at(2), now: at(2) })
+is('cardio done on Wednesday: Upper B is still up', [today(walked, 2, { trainedToday: true }), today(walked, 3)], ['done Rest', 'train Upper B'])
+is('a workout the same day keeps its record', P.advanceProgram(w, w.days.find((d) => d.kind === 'rest').id, { sessionDate: at(2), now: at(2) }).advances.at(-1).dayId, 'Upper B')
+const few = { ...six(), days: six().days.filter((d) => d.kind !== 'rest') }
+is('rest days removed: the weekdays still rest', today(few, 2), 'rest Rest')
+
+// ---- Days marked off -------------------------------------------------------------
+const mark = (d, reason) => ({ annotations: [{ date: at(d), reason }] })
+is('sick on Thursday: it waits', [today(m, 3, mark(3, 'sick')), today(m, 4, mark(3, 'sick'))], ['off Upper B', 'train Upper B'])
+is('an injury spends the turn', today(m, 4, mark(3, 'injury')), 'train Lower B')
+is('…but not on a day off', today(m, 3, mark(2, 'injury')), 'train Upper B')
+is('a sick day ahead moves the workouts, not the weekdays', [3, 4, 7].map((d) => planned(m, d, { now: at(2), ...mark(3, 'sick') })), [null, 'Upper B', 'Lower B'])
+is('an injury ahead keeps its workout', [3, 4].map((d) => planned(m, d, { now: at(2), ...mark(3, 'injury') })), ['Upper B', 'Lower B'])
+is('skipping one', today(finish(m, 'Upper B', 3), 4), 'train Lower B')
+is('a workout logged late doesn’t undo today', P.effectiveRotation(P.advanceProgram(finish(m, 'Upper B', 3), 'Lower A', { sessionDate: at(1), now: at(3) }), { now: at(3) }).index, 3)
+
+// ---- Switching -----------------------------------------------------------------------
+const mid = finish(plainSix(), 'Lower B', -3) // two rest days on: Upper C is up
+is('it carries on from where you were', [today(mid, 0), today(P.toTurns(mid, HIS, { now: at(0) }).program, 0)], ['train Upper C', 'train Upper C'])
+const hurt = P.toTurns({ ...plainSix(), pointer: 0, lastAdvancedAt: midnight(-3) }, HIS, { now: at(0), ...mark(-1, 'injury') })
+is('an injury already counted isn’t counted twice', today(hurt.program, 0, mark(-1, 'injury')), today({ ...plainSix(), pointer: 0, lastAdvancedAt: midnight(-3) }, 0, mark(-1, 'injury')))
+is('switched right after training: still done today', today(P.toTurns(finish(plainSix(), 'Upper A', 0), HIS, { now: at(0) }).program, 0), 'done Lower A')
+is('no weekday, or none that exists', [P.toTurns(plainSix(), []), P.toTurns(plainSix(), [9])], [null, null])
+is('as many days as workouts is a plain fixed week, and drops the weekdays', [P.scheduleMode(P.toFixedWeek(m, [0, 1, 2, 3, 4, 5]).program), 'weekdays' in P.toFixedWeek(m, [0, 1, 2, 3, 4, 5]).program], ['weekly', false])
+const moved = P.toTurns(m, [0, 2, 4], { now: at(2) }).program
+is('other weekdays: the same workout is up', [today(moved, 2), today(moved, 3), P.plannedDayForDate(moved, at(4), { now: at(2) }).name], ['train Upper B', 'rest Rest', 'Lower B'])
+const three = { ...P.emptyProgram('PPL'), schedule: 'rotating', days: [day('Push'), day('Pull'), day('Legs'), rest('r')] }
+is('more days than workouts works too', P.comingWeeks(P.toTurns(three, [0, 1, 2, 4, 5], { now: at(0) }).program, { now: at(0) }).map((x) => x.days.map((d) => d.day.name).join(' ')), ['Push Pull Legs Push Pull', 'Legs Push Pull Legs Push', 'Pull Legs Push Pull Legs'])
+for (let d = 0; d < 14; d++) {
+  const back = P.toRotation(m, { now: at(d) })
+  is(`back to a rotation on day ${d}: a fortnight stays as it was`, Array.from({ length: 6 }, (_, k) => P.plannedDayForDate(back, at(d + k), { now: at(d) }).name), Array.from({ length: 6 }, (_, k) => P.plannedDayForDate(m, at(d + k), { now: at(d) }).name))
+  is('…with each workout once, and no weekdays left', [back.days.filter((x) => x.kind !== 'rest').map((x) => x.name), new Set(back.days.map((x) => x.id)).size === back.days.length, P.turnWeekdays(back)], [NAMES, true, null])
+}
+
+// ---- The wizard’s A, B and C: each workout twice in the list -----------------------------
+const built = GEN.generateProgram({ answers: { daysPerWeek: 4, schedule: 'rotation', versions: 3, equipment: 'gym' }, profile: null, sessions: [], injuries: [], now: at(0) })
+const abc = P.toTurns(built.program, HIS, { now: at(0) }).program
+is('six listed, twelve kept', [P.shownDays(abc).filter((d) => d.kind !== 'rest').length, abc.days.filter((d) => d.kind !== 'rest').length, abc.days.length], [6, 12, 15])
+is('the switch isn’t undone by the second turns', P.syncTwins(built.program, abc).days.length, 15)
+const names = P.shownDays(abc).filter((d) => d.kind !== 'rest').map((d) => d.name)
+is('in turn', Array.from({ length: 4 }, (_, k) => HIS.map((d) => planned(abc, k * 7 + d))).flat(), Array.from({ length: 16 }, (_, i) => names[i % 6]))
+const edited = P.syncTwins(abc, P.setDayNote(abc, abc.days[0].id, 'Slow'))
+is('an edit reaches the second turn', edited.days.filter((d) => d.note === 'Slow').length, 2)
+is('back to the 21-day rotation', [P.toRotation(abc, { now: at(0) }).days.length, P.hasRepeats(P.toRotation(abc, { now: at(0) }))], [21, true])
+const vol = (x) => Object.fromEntries(PL.splitWeekMuscles(x, (d) => P.timesAWeek(x, d)).map((r) => [r.muscle, Math.round(r.sets * 100) / 100]))
+is('the same weekly sets', vol(abc), vol(built.program))
+
+// ---- Numbers, copies and syncing --------------------------------------------------------
+is('four a week', [ST.plannedPerWeek(p), ST.plannedPerWeek(abc)], [4, 4])
+const s = (d) => ({ id: `s${d}`, date: at(d), exercises: [] })
+const four = INS.planAdherence([-28, -27, -25, -24].map(s), [], { ...p, createdAt: at(-28) }, at(0))
+is('27 days over, four a week: 15 planned', four.month.planned, 15)
+const copy = P.scheduleOf(p, { now: at(9) })
+is('a copy schedules the same way', copy, { schedule: 'rotating', weekdays: HIS, weekdaysFrom: midnight(9) })
+is('a shared split too', P.turnWeekdays(CARD.copyOfSharedSplit(CARD.splitCard(p).program)), HIS)
+is('the shared card is a valid one', CARD.isCard(CARD.splitCard(p)), true)
+const sent = COACH.mergeCoachPrograms({ programs: [{ ...plainSix(), id: 'x', pointer: 3, coach: { updatedAt: 1 } }], activeId: 'x' }, [{ id: 'x', data: p, updated_at: new Date(at(0)).toISOString() }], at(0))
+is('a coach’s change of schedule reaches the client', P.turnWeekdays((sent.state || sent).programs[0]), HIS)
+is('picking other weekdays counts as an edit', !!SYNC.stampSplitEdit(p, { ...p, weekdays: [0, 2] }, 5).daysUpdatedAt, true)
+is('today picked by hand goes with your place', SYNC.withRotationFrom(p, picked).trainToday, midnight(2))
+
+const text = EX.exportText(EX.buildExportModel({ program: c.program }))
+assert.match(text, /6 workouts, Mon, Tue, Thu, Fri/); assert.match(text, /Rest day \(Wednesday\)/)
+const back = IM.parseExportText(text).program
+is('the text brings it back', [P.turnWeekdays(back), back.days.map((d) => d.name), P.restWeekday(back, back.days.find((d) => d.kind === 'rest' && d.exercises.length))], [HIS, [...NAMES, 'Rest', 'Rest', 'Rest'], 2])
+
+// A list with the second turns, out and back the other way.
+is('an exported A, B and C comes back on its weekdays', P.splitShapeLabel(IM.parseExportText(EX.exportText(EX.buildExportModel({ program: abc }))).program), '6 workouts · Mon, Tue, Thu, Fri')
+is('a rest day’s cardio repeated in a long rotation isn’t called lost', P.toTurns({ ...plainSix(), days: plainSix().days.map((d) => (d.kind === 'rest' ? { ...d, exercises: [{ ...walk('Incline Walk'), id: d.id }] } : d)) }, HIS, { now: at(0) }).droppedCardio, 0)
+
+console.log(`turns: ${n} checks passed`)
+await server.close()

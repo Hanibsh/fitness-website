@@ -1985,6 +1985,7 @@ declare
   stamp date;
   at date;
   weekly boolean;
+  on_days int[];
 begin
   if owner is null then
     return null;
@@ -2020,6 +2021,22 @@ begin
           i := mod(i + 1, n);
         end loop;
       end if;
+    end if;
+    -- Workouts taking turns on fixed weekdays (program.js turnWeekdays): the one
+    -- that's up, on the next day they train.
+    if p->>'schedule' = 'rotating' and jsonb_typeof(p->'weekdays') = 'array' then
+      select array_agg(w::int) into on_days
+        from jsonb_array_elements_text(p->'weekdays') w where w ~ '^[0-6]$';
+    end if;
+    if on_days is not null and exists (select 1 from jsonb_array_elements(days) x where x->>'kind' is distinct from 'rest') then
+      for step in 1..n loop
+        exit when days->i->>'kind' is distinct from 'rest';
+        i := mod(i + 1, n);
+      end loop;
+      for step in 1..7 loop
+        exit when extract(isodow from at)::int - 1 = any(on_days);
+        at := at + 1;
+      end loop;
     end if;
   end if;
 

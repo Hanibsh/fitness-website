@@ -119,6 +119,7 @@ export default function SplitLayout() {
             todayWeekdayIndex,
             pointerIndex,
             highlightIndex,
+            dayAnnotations,
             // Sent by your coach: read-only here, with a way to a copy of your own.
             locked: isLockedProgram(program),
             duplicateRoutine,

@@ -30,7 +30,7 @@
 // Pure: no React, no storage.
 
 import { GOALS, EXPERIENCE_LEVELS, EQUIPMENT_PRESETS, DIETS, cleanFocus } from './profileFields'
-import { createPlannedExercise, createDay, emptyProgram } from './program'
+import { createPlannedExercise, createDay, emptyProgram, WEEKDAY_SHORT } from './program'
 import { newSupersetId, convertWeight } from './workoutStats'
 import { exercisePool, exerciseIdForName } from './exerciseLibrary'
 import { getFullExercise } from './exerciseBank'
@@ -42,7 +42,8 @@ import { activityById, activityForMovement, defaultCardioParams, DEFAULT_CARDIO_
 
 const EXERCISE_LINE = /^(\d+)\.\s+(.*)$/
 const WEEKDAY_HEADER = new RegExp(`^(.*?)\\s*\\((${WEEKDAY_NAMES.join('|')})\\)$`, 'i')
-const PROGRAM_LINE = /(\d+) days? a week|(\d+) training days?, (\d+)-day rotation/i
+const TURNS = new RegExp(`\\d+ workouts?, ((?:${WEEKDAY_SHORT.join('|')})(?:, (?:${WEEKDAY_SHORT.join('|')}))*)(?: · |$)`)
+const PROGRAM_LINE = new RegExp(`(\\d+) days? a week|(\\d+) training days?, (\\d+)-day rotation|${TURNS.source}`, 'i')
 const DATE_ONLY = /^\d{1,2} [A-Za-z]{3,9} \d{4}$/
 const FOR_LINE = /^For (.+?)(?: · (\d{1,2} [A-Za-z]{3,9} \d{4}))?$/
 
@@ -431,8 +432,20 @@ export function parseExportText(input, { now = Date.now() } = {}) {
         })
       : headers.map(train)
     program.schedule = weekly ? 'weekly' : 'rotating'
+    // Workouts taking turns: the line names the weekdays, and a rest day with
+    // cardio its own.
+    const turns = !weekly && programLine?.match(TURNS)
+    if (turns) {
+      program.weekdays = turns[1].split(', ').map((d) => WEEKDAY_SHORT.indexOf(d))
+      program.weekdaysFrom = new Date(now).setHours(0, 0, 0, 0)
+      const rests = [0, 1, 2, 3, 4, 5, 6].filter((w) => !program.weekdays.includes(w)).map((w) => {
+        const h = headers.find((x) => isRest(x) && x.weekday === w)
+        return h ? train(h) : createDay('rest')
+      })
+      program.days = [...headers.filter((h) => !isRest(h)).map(train), ...rests]
+    }
     // A shape is named for its training days; rest days holding cardio don't count.
-    const settings = programLine ? readProgramLine(programLine, headers.filter((h) => !isRest(h)).length) : {}
+    const settings = programLine ? readProgramLine(programLine, turns ? program.weekdays.length : headers.filter((h) => !isRest(h)).length) : {}
     if (settings.volume) {
       program.settings = {
         volume: settings.volume,

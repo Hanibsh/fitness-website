@@ -54,7 +54,7 @@ import { REST_TIMER_ON } from '../lib/choices'
 import { useStoredState } from '../lib/useStoredState'
 import { usePhasePlaces } from '../lib/usePhasePlaces'
 import { fetchRemoteHistory, insertRemoteSession, insertRemoteSessions, deleteRemoteSession, updateRemoteSessionDate, updateRemoteSessionTimes, updateRemoteSession, insertSharedLifts, submitGuestLifts, fetchRemoteProgram, pushRemoteProgram, remoteSessionExists, fetchRemoteDayAnnotations, upsertRemoteDayAnnotation, upsertRemoteExerciseNotes } from '../lib/workoutRemote'
-import { todayPlan, advanceProgram, draftFromDay, scheduleMode, nextTrainingDate, nextDayLabel, dayForSession, dayForPlannedExercise, slotRowIds, plannedRowFor, plannedLaterality, plannedWarmups, reasonConsumesSlot, rirLabel, hasPlannedWork, syncTwins, setPointerToDay, restsSkippedTo, withKindFields } from '../lib/program'
+import { todayPlan, turnWeekdays, advanceProgram, draftFromDay, scheduleMode, nextTrainingDate, nextDayLabel, dayForSession, dayForPlannedExercise, slotRowIds, plannedRowFor, plannedLaterality, plannedWarmups, reasonConsumesSlot, rirLabel, hasPlannedWork, syncTwins, setPointerToDay, restsSkippedTo, withKindFields } from '../lib/program'
 import { markSplitEdited } from '../lib/rotationSync'
 import { cardioOf, cardioLabel, cardioTargetText, loggedActivity, loggedSettingsFromPlan, lastLoggedSettings, loggedKcal, loggedSpeedKmh, finalizeLoggedEntry, LOGGED_SETTING_FIELDS, kmhToMph } from '../lib/cardio'
 import { ageFromBirthYear } from '../lib/profilePrefill'
@@ -648,6 +648,8 @@ export default function WorkoutTracker() {
   // session logged today) and rotating (the pointer advanced today — in that
   // case plan.day is the NEXT day up, planned for tomorrow).
   const isWeeklyProgram = !!program && scheduleMode(program) === 'weekly'
+  // Its weekdays never move, whether or not the workouts take turns on them.
+  const fixedWeekdays = isWeeklyProgram || !!turnWeekdays(program)
   const loggedToday = useMemo(() => history.some((s) => isSameDay(s.date, today)), [history, today])
   const plan = useMemo(
     () => todayPlan(program, { now: today, annotations, trainedToday: loggedToday }),
@@ -3465,12 +3467,12 @@ export default function WorkoutTracker() {
                           )
                         })}
                         <p className="text-[12px] text-cream-60 mt-1">
-                          Optional cardio — {isWeeklyProgram ? 'skip it and nothing moves.' : 'skip it and the day still passes on its own tomorrow.'}
+                          Optional cardio — {fixedWeekdays ? 'skip it and nothing moves.' : 'skip it and the day still passes on its own tomorrow.'}
                         </p>
                       </>
                     ) : (
                       <p className="text-[12px] text-cream-60 mt-0.5">
-                        {isWeeklyProgram
+                        {fixedWeekdays
                           ? `Enjoy your day off — relax and recover.${nextUp ? ` Back at it ${nextDayLabel(nextUp.date)} with ${nextUp.day.name}.` : ''}`
                           : 'Passes on its own tomorrow.'}
                       </p>

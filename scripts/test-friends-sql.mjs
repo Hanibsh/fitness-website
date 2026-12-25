@@ -177,6 +177,13 @@ check('trained today: next is tomorrow', JSON.stringify(await nextOf({ pointer: 
 check('a training day waits', (await nextOf({ pointer: 1, lastAdvancedAt: day(9).getTime() })).index === 1)
 check('never started', (await nextOf({ pointer: 2, lastAdvancedAt: null })).index === 2)
 check('a fixed week follows the weekday', (await nextOf({ schedule: 'weekly', days: Array.from({ length: 7 }, (_, i) => ({ id: `w${i}`, kind: 'train', name: `W${i}` })) })).index === (new Date().getUTCDay() + 6) % 7)
+// Workouts taking turns on fixed weekdays: the one that's up, on the next one.
+const utcDay = (n) => (new Date(Date.now() + n * 86400000).getUTCDay() + 6) % 7
+const turning = { schedule: 'rotating', pointer: 0, lastAdvancedAt: day(9).getTime(), days: [{ id: 'a', kind: 'train', name: 'A' }, { id: 'b', kind: 'train', name: 'B' }, { id: 'r', kind: 'rest', name: 'Rest' }] }
+const same = (a, b) => JSON.stringify(a) === JSON.stringify(b)
+check('turns: a training day', same(await nextOf({ ...turning, weekdays: [utcDay(0), utcDay(3)] }), { index: 0, day: iso(0) }))
+check('turns: a day off waits for the next weekday', same(await nextOf({ ...turning, weekdays: [utcDay(2)] }), { index: 0, day: iso(-2) }))
+check('turns: trained today', same(await nextOf({ ...turning, pointer: 2, lastAdvancedAt: day(0).getTime(), weekdays: [utcDay(0), utcDay(3)] }), { index: 0, day: iso(-3) }))
 await setSplit({ ...split, coach: { updatedAt: 1 } })
 check('a coach’s split is hidden', JSON.stringify(await call(BO, 'friend_split', AB)) === '{"hidden":true}')
 await setSplit(split)
@@ -200,7 +207,7 @@ check('…only that way round', (await listed(ANNA)).next === null)
 await call(ANNA, 'friend_set_shares', AB, ['split', 'activity'])
 const broke = []
 for (const p of [{ pointer: '999999999999999' }, { pointer: 1e300 }, { pointer: -5 }, { pointer: 1.7 }, { pointer: {} }, { lastAdvancedAt: 99999999999999 }, { lastAdvancedAt: '000000000000' },
-  { days: [null] }, { days: [5, 'x'] }, { days: [{ name: { a: 1 } }] }, { days: {} }, { days: Array(7).fill([]) }, { schedule: {} }]) {
+  { days: [null] }, { days: [5, 'x'] }, { days: [{ name: { a: 1 } }] }, { days: {} }, { days: Array(7).fill([]) }, { schedule: {} }, { weekdays: {} }, { weekdays: ['x', null, 9, 1.5, {}] }, { weekdays: [2], days: [{ kind: 'rest' }] }]) {
   await setSplit({ ...split, ...p })
   const e = await refused(listed(BO))
   if (e) broke.push([p, e])

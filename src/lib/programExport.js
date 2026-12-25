@@ -27,7 +27,7 @@
 // layout here is a change to what it has to parse.
 
 import { GOALS, EXPERIENCE_LEVELS, EQUIPMENT_PRESETS, DIETS, cleanFocus } from './profileFields'
-import { rirLabel, isOpenSlot, scheduleMode, plannedWarmups, shownDays, hasRepeats, splitShapeLabel } from './program'
+import { rirLabel, isOpenSlot, scheduleMode, plannedWarmups, shownDays, hasRepeats, splitShapeLabel, turnWeekdays, restWeekday, timesAWeek } from './program'
 import { exerciseBlocks, canonicalExerciseId, convertWeight } from './workoutStats'
 import { dayStats, bankIdFor } from './planStats'
 import { getFullExercise, fmtRest } from './exerciseBank'
@@ -180,15 +180,14 @@ function partFor(pe, { sessions, unit, noteFor, weightKg }) {
 // What the week adds up to per muscle — the same weighted sets the day cards
 // count, summed. A rotation that isn't seven days long is averaged to a week,
 // since weekly is the only form the volume landmarks are graded in.
-function weeklySetsFor(program, weekly) {
+function weeklySetsFor(program) {
   const totals = {}
   for (const day of program.days) {
     if (day.kind === 'rest') continue
-    for (const row of dayStats(day).muscles) totals[row.muscle] = (totals[row.muscle] || 0) + row.sets
+    for (const row of dayStats(day).muscles) totals[row.muscle] = (totals[row.muscle] || 0) + row.sets * timesAWeek(program, day)
   }
-  const scale = weekly || !program.days.length ? 1 : 7 / program.days.length
   return Object.entries(totals)
-    .map(([muscle, sets]) => ({ muscle, sets: Math.round(sets * scale) }))
+    .map(([muscle, sets]) => ({ muscle, sets: Math.round(sets) }))
     .filter((r) => r.sets >= 1)
     .sort((a, b) => b.sets - a.sets)
 }
@@ -203,7 +202,7 @@ function programLine(program, weekly) {
   const parts = []
   const shape = shapeById(settings.shape)
   if (shape) parts.push(shape.name)
-  parts.push(hasRepeats(program) ? splitShapeLabel(program).replace(' · ', ', ') : weekly ? `${train} day${train === 1 ? '' : 's'} a week` : `${train} training day${train === 1 ? '' : 's'}, ${program.days.length}-day rotation`)
+  parts.push(turnWeekdays(program) || hasRepeats(program) ? splitShapeLabel(program).replace(' · ', ', ') : weekly ? `${train} day${train === 1 ? '' : 's'} a week` : `${train} training day${train === 1 ? '' : 's'}, ${program.days.length}-day rotation`)
   if (settings.volume) parts.push(`${volumePreference(settings.volume).label} volume`)
   return parts.join(' · ')
 }
@@ -265,7 +264,7 @@ export function buildExportModel({
       id: day.id,
       kind: day.kind === 'rest' ? 'rest' : 'train',
       name: day.kind === 'rest' ? REST_DAY_HEADING : (day.name || '').trim() || 'Training day',
-      weekday: weekly ? WEEKDAY_NAMES[i] : null,
+      weekday: weekly ? WEEKDAY_NAMES[i] : WEEKDAY_NAMES[restWeekday(program, day)] || null,
       rows: exerciseBlocks(day.exercises || []).map((block, b) => ({
         number: b + 1,
         parts: block.map((pe) => partFor(pe, { sessions, unit, noteFor, weightKg: bodyweightKg })),
@@ -280,7 +279,7 @@ export function buildExportModel({
     about,
     programLine: programLine(program, weekly),
     days,
-    weeklySets: weeklySetsFor(program, weekly),
+    weeklySets: weeklySetsFor(program),
     coachNotes: (coachNotes || '').trim(),
   }
 }
