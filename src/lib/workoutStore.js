@@ -624,22 +624,34 @@ export function clearDraft() {
   }
 }
 
-// A backup slot for the in-progress draft. When you jump into editing a past
-// workout, any unfinished session is stashed here and the editor is reused;
-// finishing or cancelling the edit restores it so nothing in progress is lost.
+// Drafts set aside, newest last. When you jump into editing a past workout, any
+// unfinished session goes here and the editor is reused; finishing or cancelling
+// the edit restores it so nothing in progress is lost. An unfinished workout from
+// an earlier day waits here too, which is why it's a pile and not one slot: a
+// second one must not write over the first. Before that it held a single draft.
 const DRAFT_STASH_KEY = 'leon_workout_draft_stash'
 
+function readStash() {
+  const stored = read(DRAFT_STASH_KEY, null)
+  return (Array.isArray(stored) ? stored : [stored]).filter((d) => d && Array.isArray(d.exercises))
+}
+
+// The newest one, or null.
 export function getStashedDraft() {
-  return read(DRAFT_STASH_KEY, null)
+  return readStash().at(-1) || null
 }
 
+// The same draft put away twice is still one (React runs updaters twice in dev).
 export function stashDraft(draft) {
-  write(DRAFT_STASH_KEY, draft)
+  write(DRAFT_STASH_KEY, [...readStash().filter((d) => d.startedAt !== draft.startedAt), draft])
 }
 
+// Takes the newest one off; any older ones stay.
 export function clearStashedDraft() {
+  const rest = readStash().slice(0, -1)
   try {
-    localStorage.removeItem(DRAFT_STASH_KEY)
+    if (rest.length) write(DRAFT_STASH_KEY, rest)
+    else localStorage.removeItem(DRAFT_STASH_KEY)
   } catch {
     // ignore
   }

@@ -25,6 +25,7 @@ const D = await server.ssrLoadModule('/src/lib/draftState.js')
 const S = await server.ssrLoadModule('/src/lib/workoutStore.js')
 const L = await server.ssrLoadModule('/src/lib/liveWorkout.js')
 const W = await server.ssrLoadModule('/src/lib/sessionPhases.js')
+const X = await server.ssrLoadModule('/src/lib/splitSync.js')
 
 let failed = 0
 let section = ''
@@ -92,6 +93,62 @@ group('Writing up a past workout (date changed to an earlier day)')
 {
   const d = { ...draft(at(0, 8)), date: at(-2, 12), backdated: true }
   check('not treated as a leftover', !D.isLeftoverDraft(d, { program: split(), now: at(0, 9) }))
+  check('…and stays in the log', D.draftFate(d, at(0, 9)) === 'keep')
+  check('walked away from it: set aside the next day', D.draftFate(d, at(1, 9)) === 'aside', D.draftFate(d, at(1, 9)))
+  const late = { ...draft(at(-1, 18), { programId: null, sets: 0 }), date: at(-2, 12), backdated: true, openedAt: at(0, 9) }
+  check('a log opened yesterday, given its date today, stays', D.draftFate(late, at(0, 10)) === 'keep')
+}
+
+// ---- Another day's exercise in today's workout ------------------------------
+
+group('An old workout never mixes with a new one')
+{
+  const now = at(0, 9)
+  const fate = (d, t = now) => D.draftFate(d, t)
+  check('one exercise picked two days ago, nothing logged: gone', fate(draft(at(-2, 18), { programId: null, sets: 0 })) === 'drop')
+  check('the same from a split: gone', fate(draft(at(-2, 18), { sets: 0 })) === 'drop')
+  check('with sets in it: set aside', fate(draft(at(-2, 18), { programId: null })) === 'aside' && fate(draft(at(-2, 18))) === 'aside')
+  check('today\'s, with or without sets: stays', fate(draft(at(0, 8), { programId: null, sets: 0 })) === 'keep' && fate(draft(at(0, 8))) === 'keep')
+  check('still training past midnight: stays', fate(draft(at(-1, 23, 30), { sets: 3 }), at(0, 0, 20)) === 'keep')
+  const back = D.resumeDraft(draft(at(-2, 18)), now)
+  check('brought back: stays, on its own date', fate(back) === 'keep' && back.date === at(-2, 18) && back.backdated)
+  check('brought back and left again: set aside the next day', fate(back, at(1, 9)) === 'aside')
+  check('an edit opened today stays, one from yesterday closes', fate(draft(Date.now(), { editingId: 'x' }), Date.now()) === 'keep' && fate(draft(Date.now() - DAY, { editingId: 'x' }), Date.now()) === 'drop')
+}
+
+group('Workouts set aside')
+{
+  const kept = new Map()
+  globalThis.localStorage = { getItem: (k) => kept.get(k) ?? null, setItem: (k, v) => kept.set(k, String(v)), removeItem: (k) => kept.delete(k) }
+  const a = draft(at(-2, 18)), b = draft(at(0, 8), { programId: null })
+  kept.set('leon_workout_draft_stash', JSON.stringify(a))
+  check('one saved before this change is still there', S.getStashedDraft()?.startedAt === a.startedAt)
+  S.stashDraft(b)
+  S.stashDraft(b)
+  check('a second one doesn\'t write over the first', S.getStashedDraft().startedAt === b.startedAt)
+  S.clearStashedDraft()
+  check('…which is next', S.getStashedDraft()?.startedAt === a.startedAt)
+  S.clearStashedDraft()
+  check('and then none', S.getStashedDraft() === null && !kept.size)
+  delete globalThis.localStorage
+}
+
+group('Finishing: what the split takes on its own')
+{
+  const pe = (id, name) => ({ ...P.createPlannedExercise(name, { sets: 1 }), id })
+  const push = { id: 'push', kind: 'train', name: 'Push', exercises: [pe('a', 'Bench Press'), pe('b', 'Overhead Press')] }
+  const p = { id: 'split', schedule: 'rotating', pointer: 0, days: [push] }
+  const done = (e, sets = 1) => ({ ...e, sets: Array.from({ length: sets }, (_, i) => ({ ...e.sets[0], id: `${e.id}${i}`, weight: 50, reps: 8 })) })
+  const [bench, ohp] = P.draftFromDay(push)
+  const extra = done({ ...P.draftFromDay({ exercises: [pe('z', 'Leg Press')] })[0], plannedExerciseId: null })
+  const at1 = X.splitAtFinish(X.diffSessionAgainstDay([done(bench, 2), done(ohp), extra], push, { complete: true }))
+  check('an extra exercise is asked about', at1.ask.map((c) => `${c.kind} ${c.name}`).join() === 'add Leg Press', JSON.stringify(at1.ask))
+  check('an extra set still saves on its own', at1.auto.map((c) => c.kind).join() === 'sets', JSON.stringify(at1.auto))
+  const names = (changes) => X.applySplitChanges(p, 'push', changes).program.days[0].exercises.map((e) => e.name).join(', ')
+  check('"Just this session" leaves Push as it was', names(at1.auto) === 'Bench Press, Overhead Press', names(at1.auto))
+  check('"Keep" adds it', names([...at1.auto, ...at1.ask]) === 'Bench Press, Overhead Press, Leg Press')
+  const short = X.splitAtFinish(X.diffSessionAgainstDay([done(bench)], push, { complete: true }))
+  check('a lift you ran out of time for isn\'t removed or asked about', !short.auto.length && !short.ask.length, JSON.stringify(short))
 }
 
 // ---- Which day is "today's" ---------------------------------------------------

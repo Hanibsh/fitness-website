@@ -295,6 +295,19 @@ export function diffSessionAgainstDay(exercises = [], day, { complete = false, d
   return changes
 }
 
+// What a finished session may write to its split day without asking, and what it
+// has to ask about first: which lifts are in the day is yours to say, so an
+// extra or a swap needs a yes. A soft removal is neither. It's an absence, not
+// an instruction (you ran out of time), and one short session can't quietly
+// delete a lift from the split.
+export function splitAtFinish(changes = []) {
+  const asks = (c) => c.kind === 'add' || c.kind === 'swap'
+  return {
+    auto: changes.filter((c) => !asks(c) && !(c.kind === 'remove' && c.soft)),
+    ask: changes.filter(asks),
+  }
+}
+
 // Rewrite a day to the session's order. Rows the session didn't contain — a
 // planned exercise you skipped, one you never reached — have no opinion about
 // where they belong, but dumping them all at the end would restructure the day

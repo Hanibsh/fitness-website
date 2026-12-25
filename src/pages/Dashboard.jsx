@@ -11,7 +11,7 @@ import {
 import { useAuth } from '../lib/auth'
 import { readSnapshot, hasDashboardSnapshot } from '../lib/snapshot'
 import { useLocalDay } from '../lib/useLocalDay'
-import { getHistory, getUnit, getGoals, saveGoals, getProgram, getBlocks, saveBlocks, deleteSession, getDayAnnotations, getDraft, clearDraft, stashDraft, getStashedDraft, getProgramsState, getSplitNudgeDismissed, dismissSplitNudge, getBodyweightLog, saveProgram } from '../lib/workoutStore'
+import { getHistory, getUnit, getGoals, saveGoals, getProgram, getBlocks, saveBlocks, deleteSession, getDayAnnotations, getDraft, clearDraft, stashDraft, getProgramsState, getSplitNudgeDismissed, dismissSplitNudge, getBodyweightLog, saveProgram } from '../lib/workoutStore'
 import { fetchRemoteHistory, fetchRemoteProgram, fetchRemoteBlocks, upsertRemoteBlocks, deleteRemoteSession, fetchRemoteDayAnnotations, fetchRemoteBodyweight, pushRemoteProgram } from '../lib/workoutRemote'
 import { scheduleMode, plannedDayForDate, todayPlan, nextTrainingDate, nextDayLabel, setPointerToDay, hasPlannedWork } from '../lib/program'
 import { liveDraft } from '../lib/draftState'
@@ -207,6 +207,7 @@ function SessionActions({ live, plannedDay, idle = null, firstTime, onStartNew, 
           <div className="flex items-center gap-2 flex-wrap w-full sm:w-auto card-s:w-full">
             <Link
               to="/log"
+              state={{ resumeDraft: true }}
               className="rounded-full inline-flex items-center gap-1.5 bg-text-primary text-cream font-medium px-4 py-2 no-underline cursor-pointer text-[13px] hover:bg-accent-hover transition-colors"
             >
               Continue
@@ -354,10 +355,9 @@ function BuildSplitNudge({ count, onDismiss }) {
   )
 }
 
-// "Start new" names what it's about to move out of the way, and promises only
-// what it can deliver: the draft is set aside and offered back in the logger,
-// unless the stash is already spoken for — then it really is gone, and says so.
-function StartNewConfirm({ live, stashOccupied, onConfirm, onClose }) {
+// "Start new" names what it's about to move out of the way: the draft is set
+// aside and offered back in the logger.
+function StartNewConfirm({ live, onConfirm, onClose }) {
   const what = live.name ? `"${live.name}"` : 'your session in progress'
   const detail = `${live.exerciseCount} exercise${live.exerciseCount !== 1 ? 's' : ''}${
     live.setCount ? `, ${live.setCount} set${live.setCount !== 1 ? 's' : ''} logged` : ''
@@ -365,12 +365,8 @@ function StartNewConfirm({ live, stashOccupied, onConfirm, onClose }) {
   return (
     <ConfirmModal
       title="Start a new workout?"
-      message={
-        stashOccupied
-          ? `${what} (${detail}) will be discarded — there's already a session set aside, and this would overwrite it.`
-          : `${what} (${detail}) will be set aside. You can bring it back from the log screen.`
-      }
-      confirmLabel={stashOccupied ? 'Discard and start' : 'Set aside and start'}
+      message={`${what} (${detail}) will be set aside. You can bring it back from the log screen.`}
+      confirmLabel="Set aside and start"
       onConfirm={onConfirm}
       onClose={onClose}
     />
@@ -554,15 +550,11 @@ export default function Dashboard() {
 
   // Start a fresh session with one already in progress.
   //
-  // The unfinished one is SET ASIDE rather than deleted — it goes to the same
-  // stash slot the logger uses when a planned session is started over a draft,
-  // and the logger offers it back. The one case where that promise can't be
-  // kept is when the stash is already holding something (an edit left open, or
-  // a planned session started over a draft); overwriting it would lose work
-  // silently, so there the modal says discard and means it.
-  const stashOccupied = !!getStashedDraft()
+  // The unfinished one is SET ASIDE rather than deleted — it goes where the
+  // logger puts one when a planned session is started over it, and the logger
+  // offers it back.
   function startNewSession() {
-    if (draft && !stashOccupied) stashDraft(draft)
+    if (draft) stashDraft(draft)
     clearDraft()
     setDraft(null)
     navigate('/log')
@@ -768,7 +760,7 @@ export default function Dashboard() {
         )}
         {newWorkoutOpen && <NewWorkoutModal program={program} onClose={() => setNewWorkoutOpen(false)} />}
         {confirmStartNew && live && (
-          <StartNewConfirm live={live} stashOccupied={stashOccupied} onConfirm={startNewSession} onClose={() => setConfirmStartNew(false)} />
+          <StartNewConfirm live={live} onConfirm={startNewSession} onClose={() => setConfirmStartNew(false)} />
         )}
         {checkinOpen && (
           <CheckinModal
@@ -1507,7 +1499,7 @@ export default function Dashboard() {
       )}
       {confirmStartNew && live && (
 
-        <StartNewConfirm live={live} stashOccupied={stashOccupied} onConfirm={startNewSession} onClose={() => setConfirmStartNew(false)} />
+        <StartNewConfirm live={live} onConfirm={startNewSession} onClose={() => setConfirmStartNew(false)} />
 
       )}
 

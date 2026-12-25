@@ -9,11 +9,11 @@ import Modal from './Modal'
 //
 // Both modes appear only at FINISH — everything else saves to the split on its
 // own. `finish` is shown when the app had to GUESS which day this session was;
-// `swaps` when the day is known but a swap was never approved (the rest of the
+// `ask` when the day is known but lifts were added or swapped (the rest of the
 // changes save either way). X / Escape / backdrop mean "back to the session",
 // safe precisely because nothing has been written yet.
 export default function SplitSyncModal({ dayName, changes, mode = 'finish', onApply, onSkip, onClose }) {
-  const swaps = mode === 'swaps'
+  const ask = mode === 'ask'
   // A removal the session only IMPLIED — a planned exercise you never logged —
   // opens unchecked: everything else in this list is something you did, that is
   // something you didn't, and one session cut short shouldn't delete a lift.
@@ -31,11 +31,13 @@ export default function SplitSyncModal({ dayName, changes, mode = 'finish', onAp
   return (
     <Modal onClose={onClose} maxWidth="max-w-md">
       <div className="p-7">
-        <h3 className="font-heading text-xl font-medium text-text-primary mb-1">{swaps ? 'Keep the swap?' : 'Update split'}</h3>
+        <h3 className="font-heading text-xl font-medium text-text-primary mb-1">{ask ? `Keep in ${dayName || 'your split'}?` : 'Update split'}</h3>
         <p className="text-[13px] text-text-muted mb-5 leading-relaxed">
-          {swaps ? 'Save to ' : 'We matched this session to '}
-          <span className="text-text-primary">{dayName}</span>
-          {swaps ? '?' : '. Pick what to keep in the plan.'}
+          {ask ? 'Your workout is saved either way.' : (
+            <>
+              We matched this session to <span className="text-text-primary">{dayName}</span>. Pick what to keep in the plan.
+            </>
+          )}
         </p>
 
         <ul className="list-none p-0 m-0 mb-6 border-t border-border">
@@ -74,13 +76,13 @@ export default function SplitSyncModal({ dayName, changes, mode = 'finish', onAp
             disabled={accepted.length === 0}
             className="rounded-full flex-1 bg-text-primary text-cream font-medium py-3 border-none cursor-pointer text-[14px] hover:bg-accent-hover transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
           >
-            {swaps ? 'Save & finish' : 'Update split & finish'}
+            {ask ? 'Keep & finish' : 'Update split & finish'}
           </button>
           <button
             onClick={onSkip}
             className="rounded-full px-5 py-3 text-text-muted hover:text-text-primary bg-white border border-border hover:border-border-hover cursor-pointer text-[13px] transition-colors"
           >
-            {swaps ? 'Just this session' : 'Finish without updating'}
+            {ask ? 'Just this session' : 'Finish without updating'}
           </button>
         </div>
       </div>

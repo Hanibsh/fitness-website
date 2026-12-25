@@ -14,7 +14,7 @@ export default function SmallSession({ live, plannedDay, idle = null, onStartNew
   if (live) {
     return (
       <Square title={live.isEdit ? 'Editing' : 'In progress'} sub={[live.name, live.stale ? 'from an earlier day' : exercises(live.exerciseCount)].filter(Boolean).join(' · ')}>
-        <Link to="/log" className={MAIN}>Continue</Link>
+        <Link to="/log" state={{ resumeDraft: true }} className={MAIN}>Continue</Link>
         {!live.isEdit && <button type="button" onClick={onStartNew} className={`${OTHER} w-full flex-none`}>Start new</button>}
       </Square>
     )

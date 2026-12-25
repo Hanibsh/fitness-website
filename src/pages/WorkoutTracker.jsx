@@ -59,11 +59,11 @@ import { cardioOf, cardioLabel, cardioTargetText, loggedActivity, loggedSettings
 import { ageFromBirthYear } from '../lib/profilePrefill'
 import { buildSharedLifts, distanceUnit, repRangeStatus, convertWeight, supersetLabels, setSummary, sideSetSummary, lastLoggedExercise, newSupersetId, pruneSupersets, regroupSupersets, blockKeys, setHasWork, sideHasWork, sessionProgress } from '../lib/workoutStats'
 import { SortableList, SortableItem, DragHandle } from '../components/Sortable'
-import { diffSessionAgainstDay, applySplitChanges } from '../lib/splitSync'
+import { diffSessionAgainstDay, applySplitChanges, splitAtFinish } from '../lib/splitSync'
 import { isLockedProgram } from '../lib/coachSync'
 import { useSessionComments } from '../lib/useCoachNotes'
 import { restClock } from '../lib/liveWorkout'
-import { draftHasWork, isStaleProgramDraft, isStaleEditDraft, draftIsLive, liveDraft, isLeftoverDraft as leftoverDraft } from '../lib/draftState'
+import { draftHasWork, draftFate, resumeDraft, draftIsLive, liveDraft, isLeftoverDraft as leftoverDraft } from '../lib/draftState'
 import { reasonLabel, annotationForDate } from '../lib/dayLog'
 import { fetchProfile } from '../lib/profile'
 import { getTurnstileToken, turnstileConfigured } from '../lib/turnstile'
@@ -458,6 +458,37 @@ function willStashDraft(draft, leftover) {
   return (leftover || draft.backdated) && draftHasWork(draft)
 }
 
+// The newest set-aside workout worth offering back, or null. Ones from an
+// earlier day with nothing logged are thrown out on the way (draftFate).
+function peekStash() {
+  for (;;) {
+    const stash = migrateDraft(getStashedDraft())
+    if (!stash) return null
+    if (draftFate(stash) !== 'drop') return stash
+    clearStashedDraft()
+  }
+}
+
+// The set-aside workout to put back in the log now that whatever took its place
+// is done, or null. One from an earlier day stays aside: it comes back when you
+// ask for it (Restore), never on its own.
+function takeStash() {
+  const stash = peekStash()
+  if (!stash || draftFate(stash) !== 'keep') return null
+  clearStashedDraft()
+  return stash
+}
+
+// The draft a new workout starts from: `d` itself, or an empty one when `d` is
+// an unfinished workout from an earlier day. That one is set aside if it holds
+// sets, so nothing new is ever added to it.
+function withoutOldDraft(d) {
+  const fate = draftFate(d)
+  if (fate === 'keep' || d.editingId) return d
+  if (fate === 'aside') stashDraft(d)
+  return emptyDraft()
+}
+
 // Restore the draft on mount, dropping what has plainly been abandoned.
 //
 // An edit from a previous day is closed the way Cancel closes it — the session
@@ -465,27 +496,25 @@ function willStashDraft(draft, leftover) {
 // to it from a day the user walked away from. Leaving it in place costs far
 // more: the logger stays stuck on it forever.
 //
-// A leftover program draft with nothing logged is pure debris — one tap that
-// went nowhere. One with real sets is always kept; the UI labels it honestly
-// instead of passing it off as today's.
-function restoreDraft() {
+// `resume`: you tapped Continue on it, so an old one opens instead of being set
+// aside.
+function restoreDraft(resume = false) {
   const draft = migrateDraft(getDraft())
   if (!draft) return emptyDraft()
-  if (isStaleEditDraft(draft)) {
-    // Same restore Cancel does: bring back whatever was set aside when the edit
-    // was opened, unless that's stale too.
-    const stash = migrateDraft(getStashedDraft())
-    clearStashedDraft()
+  if (draftFate(draft) === 'keep') return draft
+  if (draft.editingId) {
+    const stash = takeStash()
     clearDraft()
-    if (!stash || isStaleEditDraft(stash) || (isStaleProgramDraft(stash) && !draftHasWork(stash))) return emptyDraft()
-    saveDraft(stash)
-    return stash
+    if (stash) saveDraft(stash)
+    return stash || emptyDraft()
   }
-  if (isStaleProgramDraft(draft) && !draftHasWork(draft)) {
-    clearDraft()
-    return emptyDraft()
+  if (resume && draftHasWork(draft)) {
+    const resumed = resumeDraft(draft)
+    saveDraft(resumed)
+    return resumed
   }
-  return draft
+  clearDraft()
+  return withoutOldDraft(draft)
 }
 
 // The split day this session PROVABLY came from: the day it was started from,
@@ -517,12 +546,10 @@ export default function WorkoutTracker() {
   // Rolls over on its own at midnight, so a phone that was only resumed rather
   // than reloaded stops answering with yesterday's plan.
   const today = useLocalDay()
-  const [draft, setDraft] = useState(restoreDraft)
-  // A session the dashboard set aside to start a fresh one. The stash slot has
-  // always existed for edit mode and for starting a planned session over a
-  // draft, but both of those consume it themselves; this is the first writer
-  // that hands it to the user to bring back, so the logger has to offer it.
-  const [setAside, setSetAside] = useState(() => migrateDraft(getStashedDraft()))
+  const [draft, setDraft] = useState(() => restoreDraft(!!location.state?.resumeDraft))
+  // A session set aside: by the dashboard to start a fresh one, or because it
+  // was left unfinished on an earlier day. Offered back while the log is empty.
+  const [setAside, setSetAside] = useState(peekStash)
   const [history, setHistory] = useState([])
   const [program, setProgram] = useState(null)
   const [dayPickerOpen, setDayPickerOpen] = useState(false)
@@ -591,6 +618,7 @@ export default function WorkoutTracker() {
   const phasePlaces = { warmup: warmupPlace, cooldown: cooldownPlace }
   // The cardio picker under the list, opened from "Add cardio".
   const [cardioPickerOpen, setCardioPickerOpen] = useState(false)
+  const keepCardioPicker = useRef(false) // set aside a workout to open it: see focusCardioPicker
   // Which set the caret is in, so the hint bar knows whose suggestion to offer.
   const [focusedSet, setFocusedSet] = useState(null) // { exId, setId, side }
   const [hp, setHp] = useState('') // honeypot — real users leave this empty
@@ -730,9 +758,23 @@ export default function WorkoutTracker() {
   // on every keystroke.
   const draftEmpty = draft.exercises.length === 0
   useEffect(() => {
-    setSetAside(draftEmpty ? migrateDraft(getStashedDraft()) : null)
-    if (draftEmpty) setCardioPickerOpen(false)
+    setSetAside(draftEmpty ? peekStash() : null)
+    if (draftEmpty && !keepCardioPicker.current) setCardioPickerOpen(false)
+    keepCardioPicker.current = false
   }, [draftEmpty])
+
+  // The log left open overnight: yesterday's unfinished workout makes way, the
+  // same as when the page is opened fresh.
+  const draftIsOld = !draft.editingId && draftFate(draft, Math.max(Date.now(), today)) !== 'keep'
+  useEffect(() => {
+    if (draftIsOld) setDraft(withoutOldDraft)
+  }, [draftIsOld])
+
+  // Continue was tapped on the dashboard; restoreDraft has already read it.
+  useEffect(() => {
+    if (location.state?.resumeDraft) navigate(location.pathname, { replace: true, state: {} })
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [location.state])
 
   // The manual taps are per-session, so they die with the draft. Called
   // wherever the draft is cleared — finishing, discarding, leaving edit mode —
@@ -1118,7 +1160,8 @@ export default function WorkoutTracker() {
     const repRange = isStrength ? getExerciseTarget(trimmed) || undefined : undefined
     // Whatever this movement's note says, wherever it was last written.
     const note = getExerciseNote({ exerciseId, name: trimmed, kind, sets: [] })
-    setDraft((d) => {
+    setDraft((cur) => {
+      const d = withoutOldDraft(cur)
       const bw = bodyweight ? (d.bodyweight != null && d.bodyweight !== '' ? d.bodyweight : prefillBodyweight()) : undefined
       const ex = createExercise(trimmed, kind, { laterality, repRange, bodyweight, bw: Number(bw) || 0, exerciseId: exerciseId || null, note })
       const next = { ...d, exercises: insertNewExercise(d.exercises, ex) }
@@ -1276,12 +1319,13 @@ export default function WorkoutTracker() {
   // The picker chose a replacement. If the exercise sits in a row of the split
   // day this session belongs to, ask whether to update the split as well;
   // otherwise apply straight away (there's nothing to save into) — and the swap
-  // is still offered at finish, once the day IS resolvable.
+  // is still offered at finish, once the day IS resolvable. A past workout being
+  // edited never touches the split, so it doesn't ask.
   function pickSubstitute(exId, name, category, exerciseId) {
     const kind = category === 'Cardio' ? 'cardio' : 'strength'
     const ex = draft.exercises.find((e) => e.id === exId)
     const day = planDayForDraft
-    const pe = plannedRowFor(day, ex)
+    const pe = draft.editingId ? null : plannedRowFor(day, ex)
     if (pe) {
       setPendingSub({ exId, name, kind, exerciseId, plannedExerciseId: pe.id, dayId: day.id, dayName: day.name })
     } else {
@@ -1370,8 +1414,11 @@ export default function WorkoutTracker() {
   // `complete: true` here and nowhere else: at finish a set count below the plan
   // is a real signal rather than "not there yet", and an exercise with nothing
   // logged didn't happen.
+  //
+  // Never for a past workout being edited: it can be weeks older than the split,
+  // and saving it put back lifts you had since moved to another day.
   function splitSyncPlan() {
-    if (!program || isLockedProgram(program)) return null
+    if (!program || isLockedProgram(program) || draft.editingId) return null
     const sure = confidentDay(program, draft)
     const day = sure || dayForSession(program, draft)
     if (!day) return null
@@ -1383,11 +1430,6 @@ export default function WorkoutTracker() {
     if (!changes.length) return null
     return { day, changes, confident: !!sure }
   }
-
-  // A soft removal is an absence, not an instruction — you ran out of time. It's
-  // offered in the review sheet but never written unattended, so one short
-  // session can't quietly delete a lift from the split.
-  const autoAcceptable = (changes) => changes.filter((c) => !(c.kind === 'remove' && c.soft))
 
   // Put the split back exactly as it was before the last finish. The snapshot is
   // a deep copy taken before the write — applySplitChanges doesn't mutate, so a
@@ -1558,7 +1600,7 @@ export default function WorkoutTracker() {
     // The flag follows the date: picking an earlier day says "I'm writing up a
     // workout from then" — a write-up, not a leftover, so it isn't called
     // unfinished. Moving it (or a leftover) onto today makes it today's session.
-    setDraft((d) => ({ ...d, date: ts, backdated: !isSameDay(ts, Date.now()) }))
+    setDraft((d) => ({ ...d, date: ts, backdated: !isSameDay(ts, Date.now()), openedAt: Date.now() }))
   }
 
   function removeExercise(exId) {
@@ -1870,8 +1912,7 @@ export default function WorkoutTracker() {
   // Leave edit / program-session mode, restoring any stashed in-progress draft
   // (else start fresh).
   function exitEditMode() {
-    const stash = getStashedDraft()
-    clearStashedDraft()
+    const stash = takeStash()
     clearDraft()
     const next = stash || emptyDraft()
     setDraft(next)
@@ -2038,8 +2079,14 @@ export default function WorkoutTracker() {
   }
 
   // Rest-day "Log cardio": an ordinary entry, tied to no split day, so the
-  // rotation never moves for it. Just takes you to the cardio search.
+  // rotation never moves for it. Just takes you to the cardio search. This is
+  // today's cardio, so a workout open for another day is set aside first.
   function focusCardioPicker() {
+    if (draft.exercises.length && !isEditing && !isToday && !liveOvernight) {
+      keepCardioPicker.current = true
+      if (draftHasWork(draft)) stashDraft(draft)
+      setDraft(emptyDraft())
+    }
     setCardioPickerOpen(true)
     setTimeout(() => {
       const section = document.getElementById('log-cardio')
@@ -2198,20 +2245,19 @@ export default function WorkoutTracker() {
       setPendingSync(sync)
       return
     }
-    // Everything you changed saves to the split on its own — except a swap.
-    // Replacing a lift is a choice the split only takes with a yes, so one that
-    // was never answered mid-session (the day wasn't known then) is asked here.
-    const auto = sync ? autoAcceptable(sync.changes).filter((c) => c.kind !== 'swap') : []
-    const swaps = sync ? sync.changes.filter((c) => c.kind === 'swap') : []
-    if (swaps.length) {
-      setPendingSync({ day: sync.day, changes: swaps, auto, swapsOnly: true })
+    // Everything you changed saves to the split on its own — except which lifts
+    // are in it. One you added, or a swap that was never answered mid-session,
+    // is asked about: doing a lift once on Push day doesn't make it a Push lift.
+    const { auto, ask } = splitAtFinish(sync?.changes)
+    if (ask.length) {
+      setPendingSync({ day: sync.day, changes: ask, auto, askOnly: true })
       return
     }
     await commitSession(sync ? { day: sync.day, accepted: auto } : null)
   }
 
   // The review sheet resolved. `accepted` is [] when the user chose to finish
-  // without updating; `auto` (the swaps-only sheet) saves either way.
+  // without updating; `auto` (the ask-only sheet) saves either way.
   function resolvePendingSync(accepted) {
     const sync = pendingSync
     setPendingSync(null)
@@ -2377,8 +2423,7 @@ export default function WorkoutTracker() {
       if (restsToMove) moveRestsForward(restsToMove)
       // Restore any stashed in-progress draft (set aside when a planned session
       // was started over it), else start fresh. Harmless for plain saves.
-      const stash = getStashedDraft()
-      clearStashedDraft()
+      const stash = takeStash()
       clearDraft()
       // Written here, not left to the auto-save effect: the page unmounts on
       // the navigate below before that effect would run.
@@ -2402,20 +2447,25 @@ export default function WorkoutTracker() {
   // Bring back the session the dashboard set aside. Only offered while the
   // current draft is empty, so this can never write over work in progress.
   function restoreSetAside() {
-    const stash = migrateDraft(getStashedDraft())
+    const stash = peekStash()
     clearStashedDraft()
     setSetAside(null)
     if (!stash) return
-    saveDraft(stash)
-    setDraft(stash)
+    const resumed = resumeDraft(stash)
+    saveDraft(resumed)
+    setDraft(resumed)
     setEditingDate(false)
   }
 
-  // ...or let it go. Without this the slot could sit occupied indefinitely, and
-  // a stash nobody claims is what a later "cancel edit" would resurrect.
+  // ...or let it go. The next one, if there is one, is offered in its place.
   function dropSetAside() {
+    const dropped = peekStash()
     clearStashedDraft()
-    setSetAside(null)
+    setSetAside(peekStash())
+    if (dropped) offerUndo('Session discarded', () => {
+      stashDraft(dropped)
+      setSetAside(dropped)
+    })
   }
 
   function discard() {
@@ -2461,20 +2511,18 @@ export default function WorkoutTracker() {
     setSelectedCalDay((prev) => (prev && isSameDay(prev, date) ? null : date))
   }
 
-  // Start (or backdate the in-progress) session onto a chosen day, then jump to
-  // the editor — the quick way to log a workout you forgot, from the calendar.
+  // Start a session on a chosen day, then jump to the editor — the quick way to
+  // log a workout you forgot, from the calendar. It starts empty: what's in the
+  // log belongs to its own day, so it's set aside. (An edit closes, as Cancel
+  // would close it, and what it had set aside stays there.)
   function startWorkoutOnDay(date) {
     const noon = new Date(date)
     noon.setHours(12, 0, 0, 0)
     const day = Math.min(noon.getTime(), Date.now())
-    if (draft.editingId) {
-      // Leave edit mode, restoring any stashed in-progress draft, then backdate.
-      const stash = getStashedDraft()
-      clearStashedDraft()
-      clearDraft()
-      setDraft({ ...(stash || emptyDraft()), date: day })
-    } else {
-      setDraft((d) => ({ ...d, date: day }))
+    if (isEditing || !isSameDay(draftDate, day)) {
+      if (!isEditing && draft.exercises.length) stashDraft(draft)
+      setDraft({ ...emptyDraft(), date: day, backdated: !isSameDay(day, Date.now()) })
+      clearRestAnchor()
     }
     setEditingDate(false)
     setSelectedCalDay(null)
@@ -3641,9 +3689,18 @@ export default function WorkoutTracker() {
               <div className="rounded-box w-full flex items-center gap-2 bg-cream border border-border py-2 px-3 mb-6">
                 <History className="w-3.5 h-3.5 text-text-light shrink-0" />
                 <span className="text-[12px] text-text-secondary min-w-0">
-                  <span className="text-text-primary">{setAsideSummary.name || 'A session'}</span> was set aside —{' '}
-                  {setAsideSummary.exerciseCount} exercise{setAsideSummary.exerciseCount !== 1 ? 's' : ''}
-                  {setAsideSummary.setCount ? `, ${setAsideSummary.setCount} set${setAsideSummary.setCount !== 1 ? 's' : ''}` : ''}
+                  {setAsideSummary.stale ? (
+                    <>
+                      Unfinished <span className="text-text-primary">{setAsideSummary.name || 'session'}</span>,{' '}
+                      {new Date(setAsideSummary.date).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}
+                    </>
+                  ) : (
+                    <>
+                      <span className="text-text-primary">{setAsideSummary.name || 'A session'}</span> was set aside —{' '}
+                      {setAsideSummary.exerciseCount} exercise{setAsideSummary.exerciseCount !== 1 ? 's' : ''}
+                      {setAsideSummary.setCount ? `, ${setAsideSummary.setCount} set${setAsideSummary.setCount !== 1 ? 's' : ''}` : ''}
+                    </>
+                  )}
                 </span>
                 <button
                   type="button"
@@ -4138,11 +4195,11 @@ export default function WorkoutTracker() {
       )}
 
       {/* Finishing, and the split needs an answer first: either the day was
-          only inferred, or a swap was never approved. Dismissing means "back to
+          only inferred, or a lift was added or swapped. Dismissing means "back to
           the session": nothing has been written yet. */}
       {pendingSync && (
         <SplitSyncModal
-          mode={pendingSync.swapsOnly ? 'swaps' : 'finish'}
+          mode={pendingSync.askOnly ? 'ask' : 'finish'}
           dayName={pendingSync.day.name}
           changes={pendingSync.changes}
           onApply={resolvePendingSync}
