@@ -54,7 +54,7 @@ import { REST_TIMER_ON } from '../lib/choices'
 import { useStoredState } from '../lib/useStoredState'
 import { usePhasePlaces } from '../lib/usePhasePlaces'
 import { fetchRemoteHistory, insertRemoteSession, insertRemoteSessions, deleteRemoteSession, updateRemoteSessionDate, updateRemoteSessionTimes, updateRemoteSession, insertSharedLifts, submitGuestLifts, fetchRemoteProgram, pushRemoteProgram, remoteSessionExists, fetchRemoteDayAnnotations, upsertRemoteDayAnnotation, upsertRemoteExerciseNotes } from '../lib/workoutRemote'
-import { todayPlan, turnWeekdays, advanceProgram, draftFromDay, scheduleMode, nextTrainingDate, nextDayLabel, dayForSession, dayForPlannedExercise, slotRowIds, plannedRowFor, plannedLaterality, plannedWarmups, reasonConsumesSlot, rirLabel, hasPlannedWork, syncTwins, setPointerToDay, restsSkippedTo, withKindFields } from '../lib/program'
+import { todayPlan, turnWeekdays, advanceProgram, draftFromDay, scheduleMode, nextTrainingDate, nextDayLabel, dayForSession, dayForPlannedExercise, slotRowIds, plannedRowFor, plannedLaterality, plannedWarmups, reasonConsumesSlot, rirLabel, hasPlannedWork, syncTwins, setPointerToDay, settleToday, restsSkippedTo, withKindFields } from '../lib/program'
 import { markSplitEdited } from '../lib/rotationSync'
 import { cardioOf, cardioLabel, cardioTargetText, loggedActivity, loggedSettingsFromPlan, lastLoggedSettings, loggedKcal, loggedSpeedKmh, finalizeLoggedEntry, LOGGED_SETTING_FIELDS, kmhToMph } from '../lib/cardio'
 import { ageFromBirthYear } from '../lib/profilePrefill'
@@ -832,7 +832,11 @@ export default function WorkoutTracker() {
           if (cancelled) return
           setHistory(remote)
           setProfile(prof)
-          setProgram(prog || getProgram())
+          // A workout logged today stays done (lib/program.js settleToday).
+          const loaded = prog || getProgram()
+          const settled = settleToday(loaded, remote, { annotations: annos })
+          if (settled !== loaded) persistProgram(settled)
+          setProgram(settled)
           setAnnotations(annos)
           setRemoteAnnotationsOk(true)
           const local = getHistory()
@@ -848,7 +852,10 @@ export default function WorkoutTracker() {
         }
       } else {
         setHistory(getHistory())
-        setProgram(getProgram())
+        const loaded = getProgram()
+        const settled = settleToday(loaded, getHistory(), { annotations: getDayAnnotations() })
+        if (settled !== loaded) persistProgram(settled)
+        setProgram(settled)
         setAnnotations(getDayAnnotations())
         setImportable(null)
         setProfile(null)

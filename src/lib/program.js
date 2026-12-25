@@ -1212,6 +1212,42 @@ export function advanceProgram(program, dayId, { sessionDate = Date.now(), now =
   }
 }
 
+// The workout of this split logged today, from the plan rows the session holds, or
+// null. A rest day's cardio isn't one.
+export function trainedDay(program, sessions = [], { now = Date.now() } = {}) {
+  const today = startOfDay(now)
+  const logged = sessions.filter((s) => startOfDay(s.date) === today).sort((a, b) => b.date - a.date)
+  for (const s of logged) {
+    for (const ex of s.exercises || []) {
+      const day = dayForPlannedExercise(program, ex.plannedExerciseId)
+      if (day && day.kind !== 'rest') return day
+    }
+  }
+  return null
+}
+
+// A workout logged today is done for today, whatever was tapped after it (Hani,
+// 2026-12-25: Set as today had it up again). Run on a loaded split with its log:
+// the same object when there's nothing to put right.
+export function settleToday(program, sessions = [], { now = Date.now(), annotations = [] } = {}) {
+  if (!program?.days?.length || scheduleMode(program) === 'weekly') return program
+  const today = startOfDay(now)
+  const { index, anchor } = effectiveRotation(program, { now, annotations })
+  if (anchor > today && !restPick(program, today)) return program
+  const day = trainedDay(program, sessions, { now })
+  if (!day) return program
+  const { trainToday: _t, ...rest } = program
+  const up = anchor === today && shownDay(program, program.days[index]).id === shownDay(program, day).id
+  return {
+    ...rest,
+    ...(program.restedOn ? { restedOn: program.restedOn.filter((r) => startOfDay(r.date) !== today) } : {}),
+    pointer: up ? (index + 1) % program.days.length : index,
+    lastAdvancedAt: today,
+    advances: appendAdvance(program.advances, { date: today, dayId: day.id }),
+    updatedAt: Date.now(),
+  }
+}
+
 // Manual correction: point AT `dayId` directly (unlike advanceProgram, which
 // moves past a day). Lets a user fix the rotation if it drifted from reality
 // — a forgotten skip, a workout logged out of order, etc. The stamp is set to
@@ -1221,7 +1257,7 @@ export function advanceProgram(program, dayId, { sessionDate = Date.now(), now =
 // until tapped. Deliberately reuses the one existing field — no schema change,
 // old blobs with a null/undefined stamp stay valid. No-op if the day isn't
 // found.
-export function setPointerToDay(program, dayId, { now = Date.now() } = {}) {
+export function setPointerToDay(program, dayId, { now = Date.now(), trainedToday = false } = {}) {
   if (!program || !program.days.length) return program
   const idx = program.days.findIndex((d) => d.id === dayId)
   if (idx === -1) return program
@@ -1230,6 +1266,8 @@ export function setPointerToDay(program, dayId, { now = Date.now() } = {}) {
   const { trainToday: _t, ...rest } = program
   const today = startOfDay(now)
   const restedOn = (program.restedOn || []).filter((r) => startOfDay(r.date) !== today)
+  // Today's workout is logged: the day comes next, and today stays done.
+  if (trainedToday) return { ...rest, ...(program.restedOn ? { restedOn } : {}), pointer: idx, lastAdvancedAt: today, updatedAt: Date.now() }
   // On fixed weekdays a rest day isn't a slot: today is one, and what's up waits.
   if (turns && program.days[idx].kind === 'rest') {
     return { ...rest, restedOn: [...restedOn, { date: today, dayId }].slice(-MAX_ADVANCES), updatedAt: Date.now() }

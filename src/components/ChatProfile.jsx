@@ -6,7 +6,7 @@ import { ArrowLeft, ChevronRight, Play } from 'lucide-react'
 import Modal from './Modal'
 import ProgressView from './ProgressView'
 import { SplitDays } from './ChatCard'
-import { todayPlan } from '../lib/program'
+import { todayPlan, settleToday } from '../lib/program'
 import { CHECKIN_QUESTIONS } from '../lib/checkins'
 import { useSlideCloses } from '../lib/swipeLayers'
 
@@ -24,7 +24,7 @@ const sameDay = (a, b) => new Date(a).toDateString() === new Date(b).toDateStrin
 function TodayLine({ program, annotations, sessions }) {
   const plan = useMemo(() => {
     const now = Date.now()
-    return todayPlan(program, { now, annotations, trainedToday: sessions.some((s) => sameDay(s.date, now)) })
+    return todayPlan(settleToday(program, sessions, { now, annotations }), { now, annotations, trainedToday: sessions.some((s) => sameDay(s.date, now)) })
   }, [program, annotations, sessions])
   const text = {
     train: plan.day && `Today: ${plan.day.name}`,

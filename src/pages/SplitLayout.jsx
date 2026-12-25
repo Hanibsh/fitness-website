@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef } from 'react'
 import { Outlet, useNavigate, useParams } from 'react-router-dom'
 import { useProgramsState } from '../lib/useProgramsState'
-import { emptyProgram, scheduleMode, upNextDay, syncTwins } from '../lib/program'
+import { emptyProgram, scheduleMode, upNextDay, syncTwins, settleToday, trainedDay, nextTrainingDate, turnWeekdays } from '../lib/program'
 import { getDayAnnotations } from '../lib/workoutStore'
 import { isLockedProgram } from '../lib/coachSync'
 import { useSplitHistory } from '../lib/useSplitHistory'
@@ -76,6 +76,16 @@ export default function SplitLayout() {
   const [dayAnnotations] = useState(() => getDayAnnotations())
   const upNext = program && program.days.length ? upNextDay(program, { annotations: dayAnnotations }) : null
   const pointerIndex = upNext ? program.days.indexOf(upNext.day) : -1
+  // A workout logged today stays done, whatever was tapped since; the log loads
+  // after the split, so it's put right here once both are in.
+  const trainedToday = !!program && !!trainedDay(program, history.sessions)
+  useEffect(() => {
+    if (loading || history.loading || !program) return
+    const settled = settleToday(program, history.sessions, { annotations: dayAnnotations })
+    if (settled !== program) saveProgram(settled)
+  })
+  // The next workout and when, for when a rest day is up first.
+  const nextWorkout = program && turnWeekdays(program) ? nextTrainingDate(program, { annotations: dayAnnotations }) : null
   const highlightIndex = isWeekly ? todayWeekdayIndex : pointerIndex
 
   const backLink = <BackButton />
@@ -121,6 +131,8 @@ export default function SplitLayout() {
             pointerIndex,
             upNextToday: !!upNext?.today,
             highlightIndex,
+            trainedToday,
+            nextWorkout,
             dayAnnotations,
             // Sent by your coach: read-only here, with a way to a copy of your own.
             locked: isLockedProgram(program),

@@ -13,7 +13,7 @@ import { readSnapshot, hasDashboardSnapshot } from '../lib/snapshot'
 import { useLocalDay } from '../lib/useLocalDay'
 import { getHistory, getUnit, getGoals, saveGoals, getProgram, getBlocks, saveBlocks, deleteSession, getDayAnnotations, getDraft, clearDraft, stashDraft, getProgramsState, getSplitNudgeDismissed, dismissSplitNudge, getBodyweightLog, saveProgram } from '../lib/workoutStore'
 import { fetchRemoteHistory, fetchRemoteProgram, fetchRemoteBlocks, upsertRemoteBlocks, deleteRemoteSession, fetchRemoteDayAnnotations, fetchRemoteBodyweight, pushRemoteProgram } from '../lib/workoutRemote'
-import { scheduleMode, plannedDayForDate, todayPlan, nextTrainingDate, nextDayLabel, setPointerToDay, hasPlannedWork } from '../lib/program'
+import { scheduleMode, plannedDayForDate, todayPlan, nextTrainingDate, nextDayLabel, setPointerToDay, settleToday, hasPlannedWork } from '../lib/program'
 import { liveDraft } from '../lib/draftState'
 import { shouldSuggestSplit } from '../lib/splitFromHistory'
 import { reasonLabel, annotationForDate } from '../lib/dayLog'
@@ -384,7 +384,7 @@ export default function Dashboard() {
     return hasDashboardSnapshot(s) ? s : null
   })
   const [sessions, setSessions] = useState(() => snap?.sessions || [])
-  const [program, setProgram] = useState(() => (snap ? snap.program || getProgram() : null))
+  const [program, setProgram] = useState(() => (snap ? settleToday(snap.program || getProgram(), snap.sessions || []) : null))
   // Just finished a workout that wrote back to the split: the logger hands its
   // "updated — Undo" note over here, since finishing lands on the dashboard.
   const location = useLocation()
@@ -478,7 +478,7 @@ export default function Dashboard() {
         const saved = readSnapshot(user.id)
         const shown = hasDashboardSnapshot(saved)
         if (shown && shownFor.current !== user.id) {
-          setSessions(saved.sessions); setProgram(saved.program || getProgram()); setBlocks(saved.blocks || getBlocks()); setAnnotations(saved.annotations)
+          setSessions(saved.sessions); setProgram(settleToday(saved.program || getProgram(), saved.sessions)); setBlocks(saved.blocks || getBlocks()); setAnnotations(saved.annotations)
           setLoading(false)
         } else if (shown) {
           setLoading(false)
@@ -489,14 +489,21 @@ export default function Dashboard() {
           const [remote, prog, blks, annos] = await Promise.all([
             fetchRemoteHistory(user.id), fetchRemoteProgram(user.id), fetchRemoteBlocks(user.id), fetchRemoteDayAnnotations(user.id),
           ])
-          if (!cancelled) { setSessions(remote); setProgram(prog || getProgram()); setBlocks(blks || getBlocks()); setAnnotations(annos) }
+          // A workout logged today stays done (lib/program.js settleToday).
+          const loaded = prog || getProgram()
+          const settled = settleToday(loaded, remote, { annotations: annos })
+          if (!cancelled && settled !== loaded) { saveProgram(settled); pushRemoteProgram(user.id, settled).catch(() => {}) }
+          if (!cancelled) { setSessions(remote); setProgram(settled); setBlocks(blks || getBlocks()); setAnnotations(annos) }
         } catch {
-          if (!cancelled && !shown) { setSessions(getHistory()); setProgram(getProgram()); setBlocks(getBlocks()); setAnnotations(getDayAnnotations()) }
+          if (!cancelled && !shown) { setSessions(getHistory()); setProgram(settleToday(getProgram(), getHistory())); setBlocks(getBlocks()); setAnnotations(getDayAnnotations()) }
         }
       } else {
         setLoading(true)
         setSessions(getHistory())
-        setProgram(getProgram())
+        const loaded = getProgram()
+        const settled = settleToday(loaded, getHistory(), { annotations: getDayAnnotations() })
+        if (settled !== loaded) saveProgram(settled)
+        setProgram(settled)
         setBlocks(getBlocks())
         setAnnotations(getDayAnnotations())
       }

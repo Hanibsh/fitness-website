@@ -106,7 +106,7 @@ function HowItWentCard({ program, isActive, splitHistory, to }) {
 // days are theirs to change — no editing here, just a way to a copy of your own.
 export default function SplitOverview() {
   const {
-    program, update, isActive, setActiveRoutine, deleteRoutine, isWeekly, todayWeekdayIndex, pointerIndex, upNextToday = false, highlightIndex,
+    program, update, isActive, setActiveRoutine, deleteRoutine, isWeekly, todayWeekdayIndex, pointerIndex, upNextToday = false, highlightIndex, trainedToday = false, nextWorkout = null,
     mode = 'own', client = null, basePath = `/split/${program.id}`, listPath = '/programs',
     locked = false, duplicateRoutine = null, liveOnAccount = false, splitHistory = null, dayAnnotations = [],
   } = useOutletContext()
@@ -124,7 +124,13 @@ export default function SplitOverview() {
   // Workouts taking turns on fixed weekdays: a rest day is a weekday off, not a
   // slot to add or remove.
   const turns = !!turnWeekdays(program)
-  const weekdayOf = (day, i) => (isWeekly ? WEEKDAY_NAMES[i] : WEEKDAY_NAMES[restWeekday(program, day)] || null)
+  // The next workout has its weekday too while a rest day comes before it.
+  const waiting = turns && program.days[pointerIndex]?.kind === 'rest' && nextWorkout ? nextWorkout : null
+  const isNextWorkout = (day) => !!waiting && shownDay(program, waiting.day).id === day.id
+  const weekdayOf = (day, i) =>
+    isWeekly ? WEEKDAY_NAMES[i]
+    : isNextWorkout(day) ? WEEKDAY_NAMES[(new Date(waiting.date).getDay() + 6) % 7]
+    : WEEKDAY_NAMES[restWeekday(program, day)] || null
 
   // A fresh day is empty and the next thing you want is the exercise picker, so
   // go straight into it rather than back to a card with nothing on it.
@@ -246,8 +252,9 @@ export default function SplitOverview() {
                       <Link to={dayHref} className="flex-1 min-w-0 flex items-center gap-2 no-underline group">
                         {day.kind === 'rest' ? <Moon className="w-4 h-4 text-text-light shrink-0" /> : <Dumbbell className="w-4 h-4 text-text-primary shrink-0" />}
                         {weekdayOf(day, dayIndex) && (
-                          <span className="rounded-full shrink-0 text-[9px] font-medium uppercase tracking-wider text-text-muted border border-border bg-white px-2 py-0.5">
-                            {/* Short on phones, where Set as today shares the row. */}
+                          <span className={`${isNextWorkout(day) && !trainedToday ? 'hidden sm:inline ' : ''}rounded-full shrink-0 text-[9px] font-medium uppercase tracking-wider text-text-muted border border-border bg-white px-2 py-0.5`}>
+                            {/* Short on phones, where Set as today shares the row; none on a
+                                workout with both, its name needs the room. */}
                             {turns ? <><span className="sm:hidden">{weekdayOf(day, dayIndex).slice(0, 3)}</span><span className="hidden sm:inline">{weekdayOf(day, dayIndex)}</span></> : weekdayOf(day, dayIndex)}
                           </span>
                         )}
@@ -261,20 +268,20 @@ export default function SplitOverview() {
                         )
                       ) : dayIndex === upNextIndex ? (
                         <span className="rounded-full shrink-0 text-[9px] font-semibold uppercase tracking-wider text-cream bg-text-primary px-2 py-0.5">{upNextToday ? 'Today' : 'Up next'}</span>
-                      ) : !own ? null : (
+                      ) : !own || (trainedToday && turns && (rest || isNextWorkout(day))) ? null : (
                         <button
-                          onClick={() => update((p) => setPointerToDay(p, day.id))}
-                          aria-label={`Set ${day.name || 'this day'} as today`}
-                          title="Not right? Set this as today's day."
+                          onClick={() => update((p) => setPointerToDay(p, day.id, { trainedToday }))}
+                          aria-label={`Set ${day.name || 'this day'} as ${trainedToday ? 'next' : 'today'}`}
+                          title={trainedToday ? 'Not right? Set this as the next day.' : "Not right? Set this as today's day."}
                           className="shrink-0 inline-flex items-center gap-1 text-[10px] font-medium text-text-light hover:text-text-primary bg-transparent border-none cursor-pointer px-1 py-0.5 transition-colors"
                         >
-                          <Locate className="w-3 h-3" /> Set as today
+                          <Locate className="w-3 h-3" /> {trainedToday ? 'Set as next' : 'Set as today'}
                         </button>
                       )}
                       {!locked && (
                         <div className="flex items-center gap-0.5 shrink-0">
                           <DragHandle label={`Reorder ${day.name || 'this day'}`} />
-                          {!weekdayOf(day, dayIndex) || isWeekly ? (
+                          {!(turns && rest) ? (
                             <button onClick={() => update((p) => removeDay(p, day.id))} aria-label="Remove day" className="text-text-light hover:text-red-600 bg-transparent border-none cursor-pointer p-1">
                               <X className="w-4 h-4" />
                             </button>
