@@ -4,13 +4,12 @@ import PhotosModal from './PhotosModal'
 import { photosRatio } from '../lib/dashboardPhotos'
 import { useDashboardPhotos, usePhotoUrls } from '../lib/useDashboardPhotos'
 
-// The Photos card's pop-up, opened from the profile. Not for guests, and only
-// while the card is on (`shown`) or there are photos left to manage.
-export default function ManagePhotos({ shown, size, pc, phone, className }) {
+// The Photos card's pop-up, opened from the profile. Not for guests.
+export default function ManagePhotos({ size, pc, phone, className }) {
   const album = useDashboardPhotos()
   const urls = usePhotoUrls(album.photos)
   const [open, setOpen] = useState(false)
-  if (!album.signedIn || !(shown || album.photos.length || open)) return null
+  if (!album.signedIn) return null
   return (
     <>
       <button type="button" disabled={album.loading} onClick={() => setOpen(true)} className={className}>

@@ -1,9 +1,10 @@
 // Which dashboard cards show, and in what order — chosen on the profile page.
 //
-// A layout is { order, hidden, sizes }: `order` lists EVERY card id (shown or
-// not), so a card switched off keeps its place and comes back where it was.
-// `sizes` holds only the cards resized away from their own default. The
-// coaching banner isn't a card: it's fixed, and never in this list.
+// A layout is { v, order, hidden, sizes }: `order` lists EVERY card id, the ones
+// switched on first, in your order, then the ones that are off, alphabetically.
+// So a card switched on lands right after the last one that was on (2026-12-25).
+// `sizes` holds only the cards resized away from their own default. `v` is
+// missing in a layout saved before the first cards were set (FIRST below).
 //
 // `places` is there once you've moved a card on a PC: where each one sits on the
 // grid, gaps included (lib/dashboardGrid.js). Phones and tablets only use
@@ -14,7 +15,7 @@
 
 // `half` cards share a row on a wide screen whenever two sit next to each
 // other. `defaultOn: false` cards start switched off. `locked` cards can move
-// but never switch off (the calendar: its top-bar link is gone, 2026-10-06).
+// but never switch off: the first three, the coach card, and starting a workout.
 // `splitFrom` marks a card carved out of another: a saved layout that
 // predates it takes on that card's on/off state.
 //
@@ -25,32 +26,39 @@
 // `tabletSizes` cards also change with their size on a tablet, so the profile's
 // list offers it there. On a phone no card has a size to pick.
 export const DASHBOARD_CARDS = [
-  { id: 'today', label: 'Today', sub: 'Streak, last workout, today and tomorrow', size: 2 },
+  { id: 'today', label: 'Today', sub: 'Streak, last workout, today and tomorrow', locked: true, size: 2 },
   { id: 'session', label: 'Today’s session', sub: 'Start, continue or log cardio', locked: true, pcOnly: true },
-  { id: 'progressSummary', label: 'General progress', sub: 'Strength, body fat and food over time', size: 2 },
+  { id: 'photos', label: 'Photos', sub: 'Up to 5 pictures', locked: true, sizes: [1, 2], tabletSizes: true },
   { id: 'calendar', label: 'Workout calendar', sub: 'Your training days, month by month', locked: true, size: 2, sizes: [2, 3] },
-  { id: 'month', label: 'This month', sub: 'Workouts, volume, PRs and muscle focus', splitFrom: 'calendar', size: 2 },
-  { id: 'adherence', label: 'Plan adherence', sub: 'Sessions done vs planned', defaultOn: false },
-  { id: 'injuries', label: 'Injuries', sub: 'Pain trend from your check-ins', defaultOn: false },
-  { id: 'volume', label: 'Muscle volume', sub: 'Effective sets per muscle' },
-  { id: 'recovery', label: 'Recovery', sub: 'How fresh each muscle is' },
+  { id: 'coach', label: 'Coach', sub: '1:1 coaching with Leon', locked: true, size: 3, sizes: [2, 3] },
+  // From here on: alphabetical by label.
   { id: 'advisor', label: 'Advisor', sub: 'What to change this week' },
+  { id: 'cardio', label: 'Cardio', sub: 'This week and your goal', defaultOn: false },
+  { id: 'targets', label: 'Daily targets', sub: 'Calories and protein for your goal', defaultOn: false },
   { id: 'effort', label: 'Effort', sub: 'How close to failure you train', defaultOn: false },
-  { id: 'block', label: 'Specialization block', sub: 'A muscle you’re bringing up', size: 2 },
+  { id: 'friends', label: 'Friends', sub: 'How they’re doing, and your weekly goals', defaultOn: false, sizes: [1, 2] },
+  { id: 'progressSummary', label: 'General progress', sub: 'Strength, body fat and food over time', size: 2 },
+  { id: 'goals', label: 'Goals', sub: 'Your targets', half: true },
+  { id: 'injuries', label: 'Injuries', sub: 'Pain trend from your check-ins', defaultOn: false },
   { id: 'progress', label: 'Lift progress', sub: 'Up to 3 lifts over time', size: 2, sizes: [2, 3] },
+  { id: 'volume', label: 'Muscle volume', sub: 'Effective sets per muscle' },
+  { id: 'records', label: 'Personal records', sub: 'Your bests and latest records', half: true },
+  { id: 'adherence', label: 'Plan adherence', sub: 'Sessions done vs planned', defaultOn: false },
+  { id: 'recovery', label: 'Recovery', sub: 'How fresh each muscle is' },
+  { id: 'block', label: 'Specialization block', sub: 'A muscle you’re bringing up', size: 2 },
   { id: 'stalled', label: 'Stalled lifts', sub: 'Which lifts are moving and which aren’t', defaultOn: false, size: 2 },
   { id: 'strength', label: 'Strength level', sub: 'Your lifts, Beginner to Elite', defaultOn: false, size: 2 },
-  { id: 'goals', label: 'Goals', sub: 'Your targets', half: true },
-  { id: 'records', label: 'Personal records', sub: 'Your bests and latest records', half: true },
-  { id: 'split', label: 'Your split', sub: 'Weeks on it, and how often you’ve done each day' },
+  { id: 'month', label: 'This month', sub: 'Workouts, volume, PRs and muscle focus', splitFrom: 'calendar', size: 2 },
   { id: 'time', label: 'Training time & rest', sub: 'Hours a week, session length and rest', defaultOn: false },
-  { id: 'cardio', label: 'Cardio', sub: 'This week and your goal', defaultOn: false },
-  { id: 'activity', label: 'Workouts', sub: 'Your latest, and lifetime totals', size: 2 },
   { id: 'bodyweight', label: 'Weight & food', sub: 'Weigh-ins and weekly food' },
-  { id: 'targets', label: 'Daily targets', sub: 'Calories and protein for your goal', defaultOn: false },
-  { id: 'friends', label: 'Friends', sub: 'How they’re doing, and your weekly goals', defaultOn: false, sizes: [1, 2] },
-  { id: 'photos', label: 'Photos', sub: 'Up to 5 pictures', defaultOn: false, sizes: [1, 2], tabletSizes: true },
+  { id: 'activity', label: 'Workouts', sub: 'Your latest, and lifetime totals', size: 2 },
+  { id: 'split', label: 'Your split', sub: 'Weeks on it, and how often you’ve done each day' },
 ]
+
+// Where everyone starts. A layout from before this (no `v`) gets them at the top
+// once; after that they can be dragged anywhere, like any other card.
+const VERSION = 2
+const FIRST = ['today', 'session', 'photos', 'calendar', 'coach']
 
 const CARD_BY_ID = new Map(DASHBOARD_CARDS.map((c) => [c.id, c]))
 
@@ -83,13 +91,31 @@ function foldCard(saved, [from, to]) {
   }
 }
 
+// The first cards at the top, for a layout saved before they were set. Cards left
+// where you put them on a PC stay there: the coach card goes above them all, where
+// it always was, and one that used to be off goes under them.
+function withFirstCards(saved) {
+  if (!Array.isArray(saved?.order) || saved.v >= VERSION) return saved
+  const { order, places } = saved
+  const off = (id) => !order.includes(id) || !!saved.hidden?.includes?.(id)
+  const next = { ...saved, order: [...FIRST, ...order.filter((id) => !FIRST.includes(id))] }
+  if (Array.isArray(places) && places.length) {
+    const added = FIRST.filter((id) => id !== 'coach' && off(id))
+    next.places = [
+      { id: 'coach', col: 0, space: 0 },
+      ...places.filter((p) => p?.id !== 'coach' && !added.includes(p?.id)),
+      ...added.map((id) => ({ id, col: 0, space: 0 })),
+    ]
+  }
+  return next
+}
+
 // Any stored value in, a complete layout out: unknown ids dropped, duplicates
 // removed, and cards it has never seen (new in an update) slotted in right
-// after the card they follow in DASHBOARD_CARDS — beside their relatives
-// rather than at the bottom — switched on or off as the card itself defaults,
-// or as the card it was split from was.
+// after the card they follow in DASHBOARD_CARDS, switched on or off as the card
+// itself defaults, or as the card it was split from was.
 export function normalizeLayout(stored) {
-  const saved = JOINED.reduce(foldCard, stored)
+  const saved = withFirstCards(JOINED.reduce(foldCard, stored))
   const order = []
   for (const id of Array.isArray(saved?.order) ? saved.order : []) {
     if (CARD_BY_ID.has(id) && !order.includes(id)) order.push(id)
@@ -97,11 +123,6 @@ export function normalizeLayout(stored) {
   const hidden = new Set(Array.isArray(saved?.hidden) ? saved.hidden.filter((id) => CARD_BY_ID.has(id)) : [])
   DASHBOARD_CARDS.forEach((card, i) => {
     if (order.includes(card.id)) return
-    // Starting a workout stays at the top, even if Today was moved down.
-    if (card.id === 'session') {
-      order.splice(order[0] === 'today' ? 1 : 0, 0, card.id)
-      return
-    }
     const before = DASHBOARD_CARDS.slice(0, i).reverse().find((c) => order.includes(c.id))
     order.splice(before ? order.indexOf(before.id) + 1 : 0, 0, card.id)
     if (card.splitFrom && order.includes(card.splitFrom) && saved?.order) {
@@ -115,7 +136,8 @@ export function normalizeLayout(stored) {
     const size = saved?.sizes?.[id]
     if (size !== defaultSize(id) && sizeChoices(id).includes(size)) sizes[id] = size
   }
-  const layout = { order, hidden: order.filter((id) => hidden.has(id) && !CARD_BY_ID.get(id).locked), sizes }
+  const off = DASHBOARD_CARDS.filter((c) => hidden.has(c.id) && !c.locked).map((c) => c.id)
+  const layout = { v: VERSION, order: [...order.filter((id) => !off.includes(id)), ...off], hidden: off, sizes }
   const places = cleanPlaces(saved?.places)
   if (places.length) layout.places = places
   return layout
@@ -169,13 +191,11 @@ export function toggleCard(layout, id, on) {
   return normalizeLayout({ ...layout, hidden: on ? hidden : [...hidden, id] })
 }
 
-// Switched on from a PC's Add cards: last in the shared order, and last on the
-// grid too once cards have places (`places`: the ones on screen, it included).
+// Switched on from a PC's Add cards: last on the grid too, once cards have
+// places (`places`: the ones on screen, it included).
 export function addCard(layout, id, places) {
   const on = toggleCard(layout, id, true)
-  const others = on.order.filter((o) => o !== id)
-  if (!layout.places) return normalizeLayout({ ...on, order: [...others, id] })
-  return placeCards(on, places, { id, follows: others[others.length - 1] })
+  return layout.places ? placeCards(on, places) : on
 }
 
 // Put `ids` — the cards on screen, or the ones the profile page lists — in this
@@ -237,13 +257,6 @@ export function layoutRows(layout, present = () => true) {
     }
   }
   return rows
-}
-
-// On a phone the photos are always small, whatever size a PC or tablet gave them:
-// a square beside the session card, which is one there too, out of the list of
-// cards below.
-export function photosBesideSession(layout) {
-  return !layout.hidden.includes('photos')
 }
 
 const LOCAL_KEY = 'leon_dashboard_layout'

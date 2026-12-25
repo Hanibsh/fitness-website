@@ -47,10 +47,10 @@ export function SortableList({ ids, onMove, children }) {
 // where a dragged card lands but the same grip.
 export const HandleContext = createContext(null)
 
-// One movable item. `as` picks the wrapper element (li inside a list); any
+// One movable item, or one that holds still for now (`disabled`). `as` picks the wrapper element (li inside a list); any
 // other props (an onClick on a tappable row) pass through to it.
-export function SortableItem({ id, as: Tag = 'div', className = '', children, ...rest }) {
-  const { attributes, listeners, setNodeRef, setActivatorNodeRef, transform, transition, isDragging } = useSortable({ id })
+export function SortableItem({ id, disabled = false, as: Tag = 'div', className = '', children, ...rest }) {
+  const { attributes, listeners, setNodeRef, setActivatorNodeRef, transform, transition, isDragging } = useSortable({ id, disabled })
   return (
     <Tag
       {...rest}

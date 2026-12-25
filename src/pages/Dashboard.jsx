@@ -18,7 +18,7 @@ import { liveDraft } from '../lib/draftState'
 import { shouldSuggestSplit } from '../lib/splitFromHistory'
 import { reasonLabel, annotationForDate } from '../lib/dayLog'
 import { activeBlock, sortedBlocks, blockWeek } from '../lib/blocks'
-import { cardSize, layoutRows, photosBesideSession, shownCards } from '../lib/dashboardLayout'
+import { cardSize, layoutRows, shownCards } from '../lib/dashboardLayout'
 import { useDashboardLayout } from '../lib/useDashboardLayout'
 import { usePc, usePhone } from '../lib/useMediaQuery'
 import DashboardGrid from '../components/DashboardGrid'
@@ -168,10 +168,8 @@ function ProgressGoal({ label, value, target, unit = '' }) {
   )
 }
 
-// Compact 1:1 coaching banner shown at the top of the dashboard — the first
-// thing a logged-in user sees, since coaching is the point of the brand. The
-// only coaching card on the page: a second, fuller one at the bottom was
-// dropped 2026-10-03 (one is enough — Hani).
+// The Coach card for someone without a coach. The only coaching card on the page:
+// a second, fuller one at the bottom was dropped 2026-10-03 (one is enough — Hani).
 function CoachingBanner() {
   return (
     <Link to="/contact" className="block group no-underline">
@@ -870,7 +868,7 @@ export default function Dashboard() {
 
   // Start, continue or log cardio: a card on a PC, a fixed row above the cards
   // everywhere else. On a phone, the photos share that row with it: two squares.
-  const besidePhotos = phone && !pc && photosBesideSession(layout)
+  const besidePhotos = phone && !pc
   const Session = besidePhotos ? SmallSession : SessionActions
   const sessionCard = (
     <Session
@@ -1431,28 +1429,26 @@ export default function Dashboard() {
     time: <TrainingTimeCard own sessions={sessions} now={nowTs} />,
     friends: <FriendsCard sessions={sessions} />,
     photos: <PhotosCard size={cardSize(layout, 'photos')} pc={pc} fill={besidePhotos} />,
+    // Someone already coached gets their coach's card instead of the banner.
+    coach: coach ? (
+      <FromCoachCard
+        coachName={coach.coach_name}
+        notes={fromCoach.notes}
+        unread={fromCoach.unread}
+        targets={fromCoach.targets}
+        sessions={sessions}
+        checkin={{ done: !!thisWeek, open: () => setCheckinOpen(true) }}
+        unreadMessages={unreadMessages}
+      />
+    ) : (
+      <CoachingBanner />
+    ),
   }
 
   return (
     <div className="pt-24 pb-24 px-4 sm:px-6" style={{ paddingBottom: 'max(6rem, env(safe-area-inset-bottom))' }}>
       <div data-slide-page className={`${pc ? 'max-w-7xl' : 'max-w-5xl'} mx-auto space-y-6`}>
         {splitSyncedNote}
-        {/* SECTION 0 — COACHING BANNER (coaching-first: the point of the brand).
-            Someone already coached gets their coach's card instead. */}
-        {coach ? (
-          <FromCoachCard
-            coachName={coach.coach_name}
-            notes={fromCoach.notes}
-            unread={fromCoach.unread}
-            targets={fromCoach.targets}
-            sessions={sessions}
-            checkin={{ done: !!thisWeek, open: () => setCheckinOpen(true) }}
-            unreadMessages={unreadMessages}
-          />
-        ) : (
-          <CoachingBanner />
-        )}
-
         {/* Anything unfinished comes before the stats: "where was I?" is the
             question someone opening this mid-workout is actually asking. */}
         {besidePhotos ? (

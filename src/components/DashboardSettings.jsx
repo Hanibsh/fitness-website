@@ -3,17 +3,18 @@ import { LayoutGrid, Lock, RotateCcw } from 'lucide-react'
 import Toggle from './Toggle'
 import GlideSwitch from './GlideSwitch'
 import ManagePhotos from './ManagePhotos'
-import { cardSize, dashboardCard, isDefaultLayout, moveInList, photosBesideSession, resizeCard, sizeOptions, toggleCard } from '../lib/dashboardLayout'
+import { cardSize, dashboardCard, isDefaultLayout, moveInList, resizeCard, sizeOptions, toggleCard } from '../lib/dashboardLayout'
 import { usePc, usePhone } from '../lib/useMediaQuery'
 import { useDashboardLayout } from '../lib/useDashboardLayout'
 import { SortableList, SortableItem, DragHandle } from './Sortable'
 
 // The profile page's "Dashboard" section. On a PC, a button to the dashboard
 // itself, where the cards are arranged on the grid (DashboardGrid.jsx): a list
-// says nothing about where they sit. Elsewhere: every card, a box to show it, and a
-// grip to drag it into place. Saves on every change. The coaching banner isn't
-// listed — it's fixed (lib/dashboardLayout.js). A locked card (the calendar)
-// shows a lock instead of a box: it moves, but stays. The session card moves on
+// says nothing about where they sit. Elsewhere: every card with a switch, the ones
+// that are on first, each with a grip to drag it into place. Switched on, a card
+// jumps up under the last one that's on; switched off, it goes back to its
+// alphabetical spot below, with no grip. Saves on every change. A locked card
+// (Today, say) shows a lock instead: it moves, but stays. The session card moves on
 // a PC only, so it isn't listed. Cards are full width here, so only one that
 // changes shape (Photos) has a size to pick, and on a tablet only: on a phone
 // it's always small.
@@ -27,7 +28,7 @@ export default function DashboardSettings() {
   const ids = layout.order.filter((id) => !dashboardCard(id).pcOnly)
 
   const managePhotos = (className) => (
-    <ManagePhotos shown={!hidden.has('photos')} size={cardSize(layout, 'photos')} pc={pc} phone={phone} className={className} />
+    <ManagePhotos size={cardSize(layout, 'photos')} pc={pc} phone={phone} className={className} />
   )
 
   if (pc) {
@@ -50,7 +51,7 @@ export default function DashboardSettings() {
             const card = dashboardCard(id)
             const on = !hidden.has(id)
             return (
-              <SortableItem key={id} id={id} as="li" className="flex items-center gap-3 py-2.5 bg-white">
+              <SortableItem key={id} id={id} disabled={!on} as="li" className="flex items-center gap-3 py-2.5 bg-white">
                 <label className={`flex items-start gap-3 flex-1 min-w-0 ${card.locked ? '' : 'cursor-pointer'}`}>
                   {card.locked ? (
                     <Lock className="mt-0.5 mx-2.5 w-4 h-4 shrink-0 text-text-light" role="img" aria-label="Always shown" />
@@ -62,7 +63,7 @@ export default function DashboardSettings() {
                       {card.label}
                     </span>
                     <span className="block text-[11px] text-text-light break-words">
-                      {id === 'photos' && phone && photosBesideSession(layout) ? 'Next to today’s session' : card.sub}
+                      {id === 'photos' && phone ? 'Next to today’s session' : card.sub}
                     </span>
                   </span>
                 </label>
@@ -76,7 +77,7 @@ export default function DashboardSettings() {
                     itemClass="px-3 py-1.5 text-[12px]"
                   />
                 )}
-                <DragHandle label={`Reorder ${card.label}`} className="w-8 h-8" />
+                {on && <DragHandle label={`Reorder ${card.label}`} className="w-8 h-8" />}
               </SortableItem>
             )
           })}
