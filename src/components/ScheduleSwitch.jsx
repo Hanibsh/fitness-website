@@ -2,7 +2,7 @@ import { useState } from 'react'
 import GlideSwitch from './GlideSwitch'
 import Modal from './Modal'
 import ComingWeeks from './ComingWeeks'
-import { shownDays, scheduleMode, brokenFixedWeek, toFixedWeek, toTurns, toRotation, turnWeekdays, timesAWeek, WEEKDAY_SHORT } from '../lib/program'
+import { shownDays, shownDay, scheduleMode, brokenFixedWeek, toFixedWeek, toTurns, toRotation, turnWeekdays, timesAWeek, WEEKDAY_SHORT } from '../lib/program'
 import { DEFAULT_WEEKDAYS } from '../lib/generatorConfig'
 
 const WEEKDAY_NAMES = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday']
@@ -31,8 +31,10 @@ function FixedWeekDialog({ program, annotations, onSwitch, onClose }) {
     const often = Math.max(1, Math.min(n, 7, Math.round(aWeek)))
     return [...(DEFAULT_WEEKDAYS[often] || (often === 7 ? [0, 1, 2, 3, 4, 5, 6] : [0]))]
   })
+  const [start, setStart] = useState(null) // which workout comes first; null = the one that's up
   const repeats = picked.length === n
-  const result = repeats ? toFixedWeek(program, picked) : toTurns(program, picked, { annotations })
+  const result = repeats ? toFixedWeek(program, picked) : toTurns(program, picked, { annotations, start })
+  const first = !repeats && result ? shownDay(program, result.program.days[result.program.pointer]) : null
   const toggle = (i) => setPicked((p) => (p.includes(i) ? p.filter((x) => x !== i) : [...p, i].sort((a, b) => a - b)))
 
   return (
@@ -60,7 +62,23 @@ function FixedWeekDialog({ program, annotations, onSwitch, onClose }) {
         {!result ? (
           <p className="text-[12px] text-amber-600 mt-3">Pick your days.</p>
         ) : !repeats ? (
-          <ComingWeeks program={result.program} annotations={annotations} className="mt-4" />
+          <>
+            {n > 1 && (
+              <label className="flex items-center gap-3 mt-4 text-[13px] text-text-muted">
+                <span className="shrink-0">Start with</span>
+                <select
+                  value={first.id}
+                  onChange={(e) => setStart(e.target.value)}
+                  className="rounded-xl flex-1 min-w-0 bg-white border border-border px-3 py-2 text-text-primary text-[13px] outline-none focus:border-text-primary cursor-pointer"
+                >
+                  {training.map((d) => (
+                    <option key={d.id} value={d.id}>{d.name || 'Training day'}</option>
+                  ))}
+                </select>
+              </label>
+            )}
+            <ComingWeeks program={result.program} annotations={annotations} className="mt-4" />
+          </>
         ) : (
           <ul className="list-none p-0 mt-4 mb-0 space-y-1">
             {result.program.days.map((d, i) =>

@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef } from 'react'
 import { Outlet, useNavigate, useParams } from 'react-router-dom'
 import { useProgramsState } from '../lib/useProgramsState'
-import { emptyProgram, scheduleMode, effectiveRotation, syncTwins } from '../lib/program'
+import { emptyProgram, scheduleMode, upNextDay, syncTwins } from '../lib/program'
 import { getDayAnnotations } from '../lib/workoutStore'
 import { isLockedProgram } from '../lib/coachSync'
 import { useSplitHistory } from '../lib/useSplitHistory'
@@ -74,7 +74,7 @@ export default function SplitLayout() {
   // the badge matches what the logger and calendar say is up. A one-time local
   // annotations snapshot is fine for a display-only badge.
   const [dayAnnotations] = useState(() => getDayAnnotations())
-  const pointerIndex = program && program.days.length ? effectiveRotation(program, { annotations: dayAnnotations }).index : -1
+  const pointerIndex = program && program.days.length ? program.days.indexOf(upNextDay(program, { annotations: dayAnnotations })) : -1
   const highlightIndex = isWeekly ? todayWeekdayIndex : pointerIndex
 
   const backLink = <BackButton />

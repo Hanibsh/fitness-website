@@ -6,7 +6,7 @@ import { parseExportText, resolveUnmatched, measuresInUnit } from '../lib/progra
 import { PROFILE_EXPORT_FIELDS, WEEKDAY_NAMES, COACH_NOTES_HEADING } from '../lib/programExport'
 import { supersetLabels } from '../lib/workoutStats'
 import { cardioTargetText } from '../lib/cardio'
-import { scheduleMode, warmupLabel, turnWeekdays, restWeekday, splitShapeLabel } from '../lib/program'
+import { scheduleMode, warmupLabel, turnWeekdays, restWeekday, shownDays, splitShapeLabel } from '../lib/program'
 
 // Paste (or open) an exported split and see what it would bring in before
 // anything is written: the split, day by day, and each profile field as
@@ -162,7 +162,7 @@ export default function ImportReview({ currentProfile = null, canSaveProfile = t
             {!weekly && !turns && ' — a rotation comes back without its rest days, which the text leaves out (except ones holding cardio).'}
           </p>
           <div className="rounded-box border border-border divide-y divide-border">
-            {program.days.map((d, dayIndex) => {
+            {shownDays(program).map((d, dayIndex) => {
               // A rest day shows only when it holds cardio.
               if (d.kind === 'rest' && !d.exercises.length) return null
               const pairs = supersetLabels(d.exercises)

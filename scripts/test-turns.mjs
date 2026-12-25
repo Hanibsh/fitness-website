@@ -26,6 +26,7 @@ const rest = (id, exercises = []) => ({ id, kind: 'rest', name: 'Rest', exercise
 const walk = (id) => P.createPlannedExercise(id, { kind: 'cardio', sets: 1, repRange: null })
 const plainSix = () => ({ ...P.emptyProgram('Six'), createdAt: at(-60), schedule: 'rotating', days: [...NAMES.slice(0, 2).map((x) => day(x)), rest('r1'), ...NAMES.slice(2, 4).map((x) => day(x)), rest('r2'), rest('r3'), ...NAMES.slice(4).map((x) => day(x)), rest('r4')] })
 const HIS = [0, 1, 3, 4]
+const IN_WEEK = ['Upper A', 'Lower A', 'Rest', 'Upper B', 'Lower B', 'Rest', 'Rest', 'Upper C', 'Lower C']
 const six = (extra = {}) => ({ ...P.toTurns(plainSix(), HIS, { now: at(0) }).program, ...extra })
 const planned = (p, d, opts = {}) => P.plannedDayForDate(p, at(d), { now: at(0), ...opts })?.name ?? null
 const today = (p, d, opts = {}) => { const t = P.todayPlan(p, { now: at(d), ...opts }); return `${t.status} ${t.day?.name}` }
@@ -104,7 +105,7 @@ is('…but not on a day off', today(m, 3, mark(2, 'injury')), 'train Upper B')
 is('a sick day ahead moves the workouts, not the weekdays', [3, 4, 7].map((d) => planned(m, d, { now: at(2), ...mark(3, 'sick') })), [null, 'Upper B', 'Lower B'])
 is('an injury ahead keeps its workout', [3, 4].map((d) => planned(m, d, { now: at(2), ...mark(3, 'injury') })), ['Upper B', 'Lower B'])
 is('skipping one', today(finish(m, 'Upper B', 3), 4), 'train Lower B')
-is('a workout logged late doesn’t undo today', P.effectiveRotation(P.advanceProgram(finish(m, 'Upper B', 3), 'Lower A', { sessionDate: at(1), now: at(3) }), { now: at(3) }).index, 3)
+is('a workout logged late doesn’t undo today', today(P.advanceProgram(finish(m, 'Upper B', 3), 'Lower A', { sessionDate: at(1), now: at(3) }), 3), 'done Lower B')
 
 // ---- Switching -----------------------------------------------------------------------
 const mid = finish(plainSix(), 'Lower B', -3) // two rest days on: Upper C is up
@@ -154,7 +155,45 @@ is('today picked by hand goes with your place', SYNC.withRotationFrom(p, picked)
 const text = EX.exportText(EX.buildExportModel({ program: c.program }))
 assert.match(text, /6 workouts, Mon, Tue, Thu, Fri/); assert.match(text, /Rest day \(Wednesday\)/)
 const back = IM.parseExportText(text).program
-is('the text brings it back', [P.turnWeekdays(back), back.days.map((d) => d.name), P.restWeekday(back, back.days.find((d) => d.kind === 'rest' && d.exercises.length))], [HIS, [...NAMES, 'Rest', 'Rest', 'Rest'], 2])
+is('the text brings it back', [P.turnWeekdays(back), P.shownDays(back).map((d) => d.name), P.restWeekday(back, back.days.find((d) => d.kind === 'rest' && d.exercises.length))], [HIS, IN_WEEK, 2])
+
+{
+  // ---- The list: rest days between the workouts --------------------------------------
+  const names = (p) => P.shownDays(p).map((d) => d.name)
+  is('rest days sit where the week has them', names(six()), IN_WEEK)
+  const tail = { ...six(), days: [...six().days.filter((d) => d.kind !== 'rest'), ...six().days.filter((d) => d.kind === 'rest')] }
+  is('…also in a split saved with them at the end', names(tail), IN_WEEK)
+  is('…and it still says the right weekdays', P.shownDays(tail).filter((d) => d.kind === 'rest').map((d) => P.restWeekday(tail, d)), [2, 5, 6])
+  is('Monday off comes first', names(P.toTurns(plainSix(), [1, 3], { now: at(0) }).program), ['Rest', 'Upper A', 'Rest', 'Lower A', 'Rest', 'Rest', 'Rest', 'Upper B', 'Lower B', 'Upper C', 'Lower C'])
+  for (const p of [six(), tail]) {
+    is('dragging Upper B above the Wednesday rest and Lower A', names(P.moveDayTo(p, 3, 1)), ['Upper A', 'Upper B', 'Rest', 'Lower A', 'Lower B', 'Rest', 'Rest', 'Upper C', 'Lower C'])
+    is('a rest day dragged past a workout stays on its weekday', names(P.moveDayTo(p, 2, 3)), IN_WEEK)
+  }
+  const dragged = P.syncTwins(abc, P.moveDayTo(abc, 0, 1))
+  is('dragging keeps the second turns', [P.hasRepeats(dragged), P.shownDays(dragged).map((d) => d.id).slice(0, 2)], [true, [P.shownDays(abc)[1].id, P.shownDays(abc)[0].id]])
+  
+  // ---- Up next stops on rest days ----------------------------------------------------
+  const next = (p, d, o = {}) => { const x = P.upNextDay(p, { now: at(d), ...o }); return x.kind === 'rest' ? `rest ${P.restWeekday(p, x)}` : x.name }
+  is('Upper B is up on Thursday', next(m, 3), 'Upper B')
+  // Hani, 2026-12-25: Lower A done on a Friday.
+  for (const p of [six(), tail]) {
+    const friday = finish(finish(p, 'Upper A', 3), 'Lower A', 4)
+    is('Lower A done on Friday: Saturday’s rest is next', [next(friday, 4), next(friday, 5), next(friday, 6), next(friday, 7)], ['rest 5', 'rest 5', 'rest 6', 'Upper B'])
+    const sat = P.advanceProgram(friday, P.upNextDay(friday, { now: at(5) }).id, { sessionDate: at(5), now: at(5) })
+    is('Saturday’s cardio done: Sunday’s rest is next', [next(sat, 5), next(sat, 7)], ['rest 6', 'Upper B'])
+  }
+  is('sick today: the next day that isn’t', next(m, 3, mark(3, 'sick')), 'Upper B')
+  is('a plain rotation is as before', P.upNextDay(plainSix(), { now: at(0) }).name, 'Upper A')
+  
+  // ---- Start with ----------------------------------------------------------------------
+  const from = (p, d, start) => P.toTurns(p, HIS, { now: at(d), start }).program
+  const weeks = (p, d) => P.comingWeeks(p, { now: at(d) }).map((x) => x.days.map((y) => y.day.name).join())
+  const fri = finish(finish(six(), 'Upper A', 3), 'Lower A', 4)
+  is('no choice: it carries on', weeks(from(fri, 4), 4)[0], 'Upper B,Lower B,Upper C,Lower C')
+  is('Upper A: his order, from Monday', weeks(from(fri, 4, 'Upper A'), 4), ['Upper A,Lower A,Upper B,Lower B', 'Upper C,Lower C,Upper A,Lower A', 'Upper B,Lower B,Upper C,Lower C'])
+  is('…the same picked on the Saturday', weeks(from(fri, 5, 'Upper A'), 5).filter(Boolean)[0], 'Upper A,Lower A,Upper B,Lower B')
+  is('…and today’s workout stays done', today(from(fri, 4, 'Upper A'), 4), 'done Upper A')
+}
 
 // A list with the second turns, out and back the other way.
 is('an exported A, B and C comes back on its weekdays', P.splitShapeLabel(IM.parseExportText(EX.exportText(EX.buildExportModel({ program: abc }))).program), '6 workouts · Mon, Tue, Thu, Fri')
