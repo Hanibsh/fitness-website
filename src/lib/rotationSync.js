@@ -51,10 +51,11 @@ export function withRotationFrom(target, source) {
   const onDay = source.days?.[source.pointer]?.id
   const byId = onDay ? target.days.findIndex((d) => d.id === onDay) : -1
   const pointer = byId !== -1 ? byId : n ? ((Number(source.pointer) || 0) % n + n) % n : 0
-  const { trainToday: _t, ...rest } = target
+  const { trainToday: _t, restedOn: _r, ...rest } = target
   return {
     ...rest,
     ...(source.trainToday ? { trainToday: source.trainToday } : {}),
+    ...(source.restedOn ? { restedOn: source.restedOn } : {}),
     pointer,
     lastAdvancedAt: source.lastAdvancedAt ?? null,
     advances: source.advances || [],

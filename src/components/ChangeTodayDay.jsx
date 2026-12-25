@@ -1,6 +1,6 @@
 import { Moon, Dumbbell, Check, ArrowLeftRight } from 'lucide-react'
 import Modal from './Modal'
-import { shownDays, shownDay, turnWeekdays } from '../lib/program'
+import { shownDays, shownDay, restWeekday, WEEKDAY_SHORT } from '../lib/program'
 
 // "Missed a day? Pick today's." — the quick version of the split page's Set as
 // today, opened from the today cards on the log and the dashboard. Rotation
@@ -9,8 +9,9 @@ import { shownDays, shownDay, turnWeekdays } from '../lib/program'
 // own write path.
 export default function ChangeTodayDay({ program, currentDayId, onPick, onClose }) {
   if (!program?.days?.length) return null
-  // On fixed weekdays the rest days are the week's, not one of the turns.
-  const days = turnWeekdays(program) ? shownDays(program).filter((d) => d.kind !== 'rest') : shownDays(program)
+  const days = shownDays(program)
+  // On fixed weekdays each rest day has its own.
+  const restName = (day) => ['Rest', WEEKDAY_SHORT[restWeekday(program, day)]].filter(Boolean).join(' · ')
   const today = shownDay(program, program.days.find((d) => d.id === currentDayId))?.id
   return (
     <Modal onClose={onClose} maxWidth="max-w-sm">
@@ -38,7 +39,7 @@ export default function ChangeTodayDay({ program, currentDayId, onPick, onClose 
               >
                 <span className={`w-5 shrink-0 tabular-nums text-[11px] ${current ? 'text-cream-60' : 'text-text-light'}`}>{i + 1}.</span>
                 <Icon className={`w-3.5 h-3.5 shrink-0 ${current ? '' : 'text-text-light'}`} />
-                <span className="flex-1 min-w-0 break-words">{day.kind === 'rest' ? 'Rest' : day.name || 'Untitled'}</span>
+                <span className="flex-1 min-w-0 break-words">{day.kind === 'rest' ? restName(day) : day.name || 'Untitled'}</span>
                 {current && (
                   <span className="shrink-0 inline-flex items-center gap-1 text-[10px] uppercase tracking-wider text-cream-70">
                     <Check className="w-3 h-3" /> Today

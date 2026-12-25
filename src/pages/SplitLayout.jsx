@@ -74,7 +74,8 @@ export default function SplitLayout() {
   // the badge matches what the logger and calendar say is up. A one-time local
   // annotations snapshot is fine for a display-only badge.
   const [dayAnnotations] = useState(() => getDayAnnotations())
-  const pointerIndex = program && program.days.length ? program.days.indexOf(upNextDay(program, { annotations: dayAnnotations })) : -1
+  const upNext = program && program.days.length ? upNextDay(program, { annotations: dayAnnotations }) : null
+  const pointerIndex = upNext ? program.days.indexOf(upNext.day) : -1
   const highlightIndex = isWeekly ? todayWeekdayIndex : pointerIndex
 
   const backLink = <BackButton />
@@ -118,6 +119,7 @@ export default function SplitLayout() {
             isWeekly,
             todayWeekdayIndex,
             pointerIndex,
+            upNextToday: !!upNext?.today,
             highlightIndex,
             dayAnnotations,
             // Sent by your coach: read-only here, with a way to a copy of your own.

@@ -22,7 +22,7 @@ const WEEKDAY_NAMES = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', '
 // the same editor the split generator's preview opens before a split is saved.
 export default function SplitDay() {
   const { dayId } = useParams()
-  const { user, program, update, isActive, isWeekly, todayWeekdayIndex, pointerIndex, mode = 'own', client = null, locked = false } = useOutletContext()
+  const { user, program, update, isActive, isWeekly, todayWeekdayIndex, pointerIndex, upNextToday = false, mode = 'own', client = null, locked = false } = useOutletContext()
   // A client's split (ClientSplitLayout) keeps its notes on its own rows and
   // never reads your log: the shared per-movement notes and your history are
   // yours, and neither belongs on — or should steer — someone else's plan.
@@ -55,12 +55,12 @@ export default function SplitDay() {
   // Workouts taking turns on fixed weekdays: a rest day is one of the weekdays off.
   const restOn = restWeekday(program, day)
   const byWeekday = isWeekly || restOn != null
-  const isToday = byWeekday ? (isWeekly ? dayIndex : restOn) === todayWeekdayIndex : !!upNext && shownDay(program, upNext).id === shownDay(program, day).id
+  const isToday = isWeekly ? dayIndex === todayWeekdayIndex : !!upNext && shownDay(program, upNext).id === shownDay(program, day).id
   // The day the badge above calls Today (or Up next) is the one you can start
   // from here, and the logger resolves it against your ACTIVE split — so a day
   // belonging to a split you aren't running gets no button rather than a dead
   // one. A rest day can be started once it holds cardio.
-  const canStart = isToday && isActive && hasPlannedWork(day)
+  const canStart = isToday && isActive && hasPlannedWork(day) && (restOn == null || upNextToday)
   const rest = day.kind === 'rest'
 
   return (
@@ -81,7 +81,7 @@ export default function SplitDay() {
             )}
             {isToday && (
               <span className="rounded-full text-[9px] font-semibold uppercase tracking-wider text-cream bg-text-primary px-2 py-0.5">
-                {byWeekday ? 'Today' : 'Up next'}
+                {isWeekly || upNextToday ? 'Today' : 'Up next'}
               </span>
             )}
           </div>

@@ -3,10 +3,10 @@ import { useStoredState } from '../lib/useStoredState'
 import { ChevronDown } from 'lucide-react'
 import GlideSwitch from './GlideSwitch'
 import ShowMore from './ShowMore'
-import { shownDays, shownDay } from '../lib/program'
+import { shownDays, shownDay, restWeekday, WEEKDAY_SHORT } from '../lib/program'
 import {
   WORKOUTS_PAGE, dayText, fetchFriendRecords, fetchFriendSplit, fetchFriendWorkouts,
-  friendName, plannedText, recordText, workoutRows,
+  friendName, localDay, plannedText, recordText, workoutRows,
 } from '../lib/friends'
 
 // What a friend lets you see of their training: Workouts, Records, Split — only
@@ -163,6 +163,7 @@ function Split({ friend }) {
   // Each workout once, as on your own splits (lib/program.js shownDays). The
   // server doesn't say which days repeat, so the same name and rows is a repeat.
   const split = {
+    ...(s.weekdays ? { schedule: 'rotating', weekdays: s.weekdays } : {}),
     days: s.days.map((d, i) => ({ ...d, id: i, kind: d.rest ? 'rest' : 'train', twin: d.rest ? null : JSON.stringify([d.name, d.exercises]) })),
   }
   const next = shownDay(split, split.days[s.next?.index])?.id
@@ -175,8 +176,9 @@ function Split({ friend }) {
             <div className="flex items-baseline justify-between gap-3">
               <p className={`text-[13px] font-medium break-words min-w-0 ${d.rest ? 'text-text-light' : 'text-text-primary'}`}>
                 {d.name || (d.rest ? 'Rest' : 'Training day')}
+                {restWeekday(split, d) != null && ` · ${WEEKDAY_SHORT[restWeekday(split, d)]}`}
               </p>
-              {i === next && <p className="shrink-0 text-[12px] text-text-primary">Up next</p>}
+              {d.id === next && <p className="shrink-0 text-[12px] text-text-primary">{s.next.day === localDay() ? 'Today' : 'Up next'}</p>}
             </div>
             {d.exercises.map((e, n) => (
               <div key={n} className="flex items-baseline justify-between gap-3 mt-1">

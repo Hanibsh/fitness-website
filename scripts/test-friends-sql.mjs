@@ -181,9 +181,41 @@ check('a fixed week follows the weekday', (await nextOf({ schedule: 'weekly', da
 const utcDay = (n) => (new Date(Date.now() + n * 86400000).getUTCDay() + 6) % 7
 const turning = { schedule: 'rotating', pointer: 0, lastAdvancedAt: day(9).getTime(), days: [{ id: 'a', kind: 'train', name: 'A' }, { id: 'b', kind: 'train', name: 'B' }, { id: 'r', kind: 'rest', name: 'Rest' }] }
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b)
+const midnight = (n) => { const d = day(n); d.setUTCHours(0, 0, 0, 0); return d.getTime() }
 check('turns: a training day', same(await nextOf({ ...turning, weekdays: [utcDay(0), utcDay(3)] }), { index: 0, day: iso(0) }))
-check('turns: a day off waits for the next weekday', same(await nextOf({ ...turning, weekdays: [utcDay(2)] }), { index: 0, day: iso(-2) }))
-check('turns: trained today', same(await nextOf({ ...turning, pointer: 2, lastAdvancedAt: day(0).getTime(), weekdays: [utcDay(0), utcDay(3)] }), { index: 0, day: iso(-3) }))
+const allBut = (n) => [1, 2, 3, 4, 5, 6].map((k) => utcDay(n + k))
+check('turns: a day off is its rest day', same(await nextOf({ ...turning, weekdays: allBut(0) }), { index: 2, day: iso(0) }))
+check('turns: trained today, off tomorrow', same(await nextOf({ ...turning, pointer: 2, lastAdvancedAt: midnight(0), weekdays: allBut(1) }), { index: 2, day: iso(-1) }))
+check('turns: trained today, on tomorrow', same(await nextOf({ ...turning, pointer: 1, lastAdvancedAt: midnight(0), weekdays: [utcDay(0), utcDay(1)] }), { index: 1, day: iso(-1) }))
+check('turns: no rest day kept, the next workout', same(await nextOf({ ...turning, days: turning.days.slice(0, 2), weekdays: [utcDay(2)] }), { index: 0, day: iso(-2) }))
+check('turns: today picked to rest', same(await nextOf({ ...turning, weekdays: [utcDay(0)], restedOn: [{ date: midnight(0), dayId: 'r' }] }), { index: 2, day: iso(0) }))
+check('turns: a rest picked before says nothing', same(await nextOf({ ...turning, weekdays: [utcDay(0)], restedOn: [{ date: midnight(1), dayId: 'r' }] }), { index: 0, day: iso(0) }))
+check('turns: a day off picked to train', same(await nextOf({ ...turning, weekdays: [utcDay(2)], trainToday: midnight(0) }), { index: 0, day: iso(0) }))
+check('turns: the day off’s cardio done', same(await nextOf({ ...turning, weekdays: [utcDay(1)], advances: [{ date: midnight(0), dayId: 'r' }] }), { index: 0, day: iso(-1) }))
+check('turns: a phone ahead of UTC', same(await nextOf({ ...turning, pointer: 2, lastAdvancedAt: midnight(0) - 3 * 3600000, weekdays: [utcDay(0), utcDay(1)] }), { index: 0, day: iso(-1) }))
+check('turns: a phone behind UTC', same(await nextOf({ ...turning, pointer: 2, lastAdvancedAt: midnight(0) + 8 * 3600000, weekdays: [utcDay(0), utcDay(1)] }), { index: 0, day: iso(-1) }))
+// Six workouts, Mon Tue Thu Fri: the app and the server name the same day.
+{
+  const { createServer } = await import('vite')
+  const app = await createServer({ server: { middlewareMode: true, hmr: false }, appType: 'custom', logLevel: 'error' })
+  const P = await app.ssrLoadModule('/src/lib/program.js')
+  const kinds = [['A'], ['B'], ['r1', 1], ['C'], ['D'], ['r2', 1], ['r3', 1], ['E'], ['F']]
+  const days = kinds.map(([id, rest]) => ({ id, kind: rest ? 'rest' : 'train', name: id, exercises: [] }))
+  const local = (n) => { const d = new Date(); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() - n); return d.getTime() }
+  const localIso = (n) => { const d = new Date(local(n) + 12 * 3600000); return [d.getFullYear(), String(d.getMonth() + 1).padStart(2, '0'), String(d.getDate()).padStart(2, '0')].join('-') }
+  const off = []
+  for (const weekdays of [[0, 1, 3, 4], [5, 6], [2], [0, 1, 2, 3, 4, 5, 6], [1, 3, 5]]) {
+    for (const pointer of [0, 2, 5, 8]) for (const last of [null, 0, 1, 4]) for (const more of [{}, { restedOn: [{ date: local(0), dayId: 'r2' }] }, { trainToday: local(0) }, { advances: [{ date: local(0), dayId: 'r1' }] }]) {
+      const p = { id: 'p1', schedule: 'rotating', weekdays, pointer, lastAdvancedAt: last == null ? null : local(last), days, ...more }
+      const want = P.upNextDay(p)
+      await setSplit({ ...split, ...p, id: split.id })
+      const got = (await as(BO, 'select friend_split($1, $2) as v', [AB, localIso(0)]))[0].v
+      if (got.next.index !== days.indexOf(want.day) || (got.next.day === localIso(0)) !== want.today) off.push([weekdays, pointer, last, Object.keys(more), got.next, want])
+    }
+  }
+  check('turns: the server names the same day as the app', !off.length, off.slice(0, 3))
+  await app.close()
+}
 await setSplit({ ...split, coach: { updatedAt: 1 } })
 check('a coach’s split is hidden', JSON.stringify(await call(BO, 'friend_split', AB)) === '{"hidden":true}')
 await setSplit(split)
@@ -207,7 +239,8 @@ check('…only that way round', (await listed(ANNA)).next === null)
 await call(ANNA, 'friend_set_shares', AB, ['split', 'activity'])
 const broke = []
 for (const p of [{ pointer: '999999999999999' }, { pointer: 1e300 }, { pointer: -5 }, { pointer: 1.7 }, { pointer: {} }, { lastAdvancedAt: 99999999999999 }, { lastAdvancedAt: '000000000000' },
-  { days: [null] }, { days: [5, 'x'] }, { days: [{ name: { a: 1 } }] }, { days: {} }, { days: Array(7).fill([]) }, { schedule: {} }, { weekdays: {} }, { weekdays: ['x', null, 9, 1.5, {}] }, { weekdays: [2], days: [{ kind: 'rest' }] }]) {
+  { days: [null] }, { days: [5, 'x'] }, { days: [{ name: { a: 1 } }] }, { days: {} }, { days: Array(7).fill([]) }, { schedule: {} }, { weekdays: {} }, { weekdays: ['x', null, 9, 1.5, {}] }, { weekdays: [2], days: [{ kind: 'rest' }] },
+  { weekdays: [2], restedOn: [null, 5, { date: 'x' }], advances: [null, 'x', { date: 1 }], trainToday: {} }, { weekdays: [2], restedOn: {}, advances: 7 }]) {
   await setSplit({ ...split, ...p })
   const e = await refused(listed(BO))
   if (e) broke.push([p, e])

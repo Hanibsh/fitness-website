@@ -815,6 +815,8 @@ function restsForGaps(list, picked) {
 //   program.weekdaysFrom the day they were picked. Days before it say nothing
 //                        about a workout being missed.
 //   program.trainToday   a day off you chose to train on (setPointerToDay).
+//   program.restedOn     days you chose to rest: [{ date, dayId }], the rest day
+//                        picked. The workout that's up waits, as on a day off.
 //
 // The date decides whether you train, the pointer what. So the rest days in
 // `days` aren't slots to pass: they stand for the other weekdays, first one
@@ -831,7 +833,7 @@ export function turnWeekdays(program) {
 
 // The program without any of it, for a schedule that isn't this one.
 function withoutTurns(program) {
-  const { weekdays: _w, weekdaysFrom: _f, trainToday: _t, ...rest } = program
+  const { weekdays: _w, weekdaysFrom: _f, trainToday: _t, restedOn: _r, ...rest } = program
   return rest
 }
 
@@ -851,6 +853,14 @@ const daysOff = (turns) => [0, 1, 2, 3, 4, 5, 6].filter((w) => !turns.includes(w
 
 function restDayOn(program, turns, weekday) {
   return program.days.filter((d) => d.kind === 'rest')[daysOff(turns).indexOf(weekday)] || PLAIN_REST
+}
+
+const restPick = (program, date) => (Array.isArray(program.restedOn) ? program.restedOn : []).find((r) => startOfDay(r.date) === date) || null
+
+// The rest day on a date you don't train: the one picked for it, or its weekday's.
+function restOn(program, turns, date) {
+  const pick = restPick(program, date)
+  return (pick && program.days.find((d) => d.kind === 'rest' && d.id === pick.dayId)) || restDayOn(program, turns, mondayIndex(date))
 }
 
 // The weekday (Mon=0) a rest day stands for, or null: not this kind of split, a
@@ -925,6 +935,7 @@ export function toTurns(program, weekdays, { now = Date.now(), annotations = [],
   return {
     program: {
       ...withoutTurns(program),
+      ...(turnWeekdays(program) && program.restedOn ? { restedOn: program.restedOn } : {}),
       days,
       schedule: 'rotating',
       weekdays: picked,
@@ -975,7 +986,7 @@ function turnsToRotation(program, turns, { now }) {
       days.push(program.days[workoutAfter(program, index, placed++)])
       continue
     }
-    const rest = restDayOn(program, turns, mondayIndex(date))
+    const rest = restOn(program, turns, date)
     days.push(used.has(rest.id) || rest === PLAIN_REST ? { ...copyDay(rest), id: newId() } : rest)
     used.add(rest.id)
   }
@@ -989,8 +1000,9 @@ function turnsToRotation(program, turns, { now }) {
   }
 }
 
-// Do you train on this date? The weekday says, or today was picked by hand.
+// Do you train on this date? The weekday says, unless you picked for that day.
 function isTurnDate(program, turns, date, today) {
+  if (restPick(program, date)) return false
   return turns.includes(mondayIndex(date)) || (date === today && program.trainToday === today)
 }
 
@@ -1147,9 +1159,10 @@ export function todayPlan(program, { now = Date.now(), annotations = [], trained
   }
   const { index, anchor } = effectiveRotation(program, { now, annotations })
   const turns = turnWeekdays(program)
-  if (anchor > today) return { status: 'done', day: program.days[index], annotation }
+  // Resting today, picked after a workout was finished today: the pick shows.
+  if (anchor > today && !(turns && restPick(program, today))) return { status: 'done', day: program.days[index], annotation }
   const off = !!turns && !isTurnDate(program, turns, today, today)
-  const day = off ? restDayOn(program, turns, mondayIndex(today)) : program.days[index]
+  const day = off ? restOn(program, turns, today) : program.days[index]
   if (off && trainedToday) return { status: 'done', day, annotation }
   if (annotation) return { status: 'off', day, annotation }
   return { status: day.kind === 'rest' ? 'rest' : 'train', day, annotation }
@@ -1191,6 +1204,7 @@ export function advanceProgram(program, dayId, { sessionDate = Date.now(), now =
   }
   return {
     ...program,
+    ...(program.restedOn ? { restedOn: program.restedOn.filter((r) => startOfDay(r.date) !== stamp) } : {}),
     pointer: (from + 1) % program.days.length,
     lastAdvancedAt: stamp,
     advances: appendAdvance(program.advances, { date: stamp, dayId: program.days[from].id }),
@@ -1214,8 +1228,15 @@ export function setPointerToDay(program, dayId, { now = Date.now() } = {}) {
   const stamp = addDays(now, -1)
   const turns = turnWeekdays(program)
   const { trainToday: _t, ...rest } = program
+  const today = startOfDay(now)
+  const restedOn = (program.restedOn || []).filter((r) => startOfDay(r.date) !== today)
+  // On fixed weekdays a rest day isn't a slot: today is one, and what's up waits.
+  if (turns && program.days[idx].kind === 'rest') {
+    return { ...rest, restedOn: [...restedOn, { date: today, dayId }].slice(-MAX_ADVANCES), updatedAt: Date.now() }
+  }
   return {
     ...rest,
+    ...(program.restedOn ? { restedOn } : {}),
     // On a day off, picking a workout for today makes it a day you train.
     ...(turns && !turns.includes(mondayIndex(now)) ? { trainToday: startOfDay(now) } : {}),
     pointer: idx,
@@ -1329,6 +1350,7 @@ function turnForPastDate(program, turns, target, { annotations, references }) {
     if (i === -1 || program.days[i].kind !== 'rest') last = { i, date: ref.date }
   }
   if (last?.date === target) return program.days[last.i] || null
+  if (restPick(program, target)) return restOn(program, turns, target)
   if (program.weekdaysFrom != null && target < program.weekdaysFrom) return null
   if (!turns.includes(mondayIndex(target))) return restDayOn(program, turns, mondayIndex(target))
   if (!last || last.i === -1) return null
@@ -1376,10 +1398,11 @@ export function plannedDayForDate(program, date, { now = Date.now(), annotations
   const turns = turnWeekdays(program)
   if (turns) {
     const today = startOfDay(now)
-    if (!isTurnDate(program, turns, target, today)) return restDayOn(program, turns, mondayIndex(target))
+    if (!isTurnDate(program, turns, target, today)) return restOn(program, turns, target)
+    const resting = new Set([...pausedDays, ...(program.restedOn || []).map((r) => startOfDay(r.date))])
     // Today trained by hand on a day off is a turn the weekdays don't count.
     const extra = anchor === today && target > today && !turns.includes(mondayIndex(today)) && isTurnDate(program, turns, today, today) && !pausedDays.has(today)
-    return program.days[workoutAfter(program, index, turnsBetween(turns, anchor, target, pausedDays) + (extra ? 1 : 0))]
+    return program.days[workoutAfter(program, index, turnsBetween(turns, anchor, target, resting) + (extra ? 1 : 0))]
   }
   // Days from the anchor up to (not including) the target, less the paused ones
   // — those consume no slot. Counted arithmetically rather than walked: the grid
@@ -1492,19 +1515,25 @@ export function dayStatusesForRange(program, { start, end, sessions = [], annota
   return out
 }
 
-// The day the split page marks Up next, a rest day too: today's if it's still to
-// do, else tomorrow's.
+// The day the split page marks, a rest day too: { day, today }. Today's if it's
+// still to do, else tomorrow's (Up next).
 export function upNextDay(program, { now = Date.now(), annotations = [] } = {}) {
-  if (!program?.days?.length) return null
+  if (!program?.days?.length) return { day: null, today: false }
+  const today = startOfDay(now)
   const { index, anchor } = effectiveRotation(program, { now, annotations })
-  if (!turnWeekdays(program)) return program.days[index]
+  const turns = turnWeekdays(program)
+  if (!turns) return { day: program.days[index], today: anchor === today && !annotationDays(annotations).paused.has(today) }
   // A day off's cardio, once logged, is today done.
-  const done = anchor === startOfDay(now) && (program.advances || []).some((a) => startOfDay(a.date) === anchor)
-  for (let i = done ? 1 : 0; i <= PROJECTION_HORIZON_DAYS; i++) {
-    const day = plannedDayForDate(program, addDays(anchor, i), { now, annotations })
-    if (day && program.days.includes(day)) return day
+  const rested = !isTurnDate(program, turns, today, today) && (program.advances || []).some((a) => startOfDay(a.date) === today && program.days.find((d) => d.id === a.dayId)?.kind === 'rest')
+  const picked = !rested && restPick(program, today) ? restOn(program, turns, today) : null
+  if (picked && picked !== PLAIN_REST) return { day: picked, today: true }
+  const from = rested && anchor === today ? addDays(today, 1) : anchor
+  for (let i = 0; i <= PROJECTION_HORIZON_DAYS; i++) {
+    const date = addDays(from, i)
+    const day = plannedDayForDate(program, date, { now, annotations })
+    if (day && program.days.includes(day)) return { day, today: date === today }
   }
-  return program.days[index]
+  return { day: program.days[index], today: false }
 }
 
 // The next upcoming TRAINING day strictly after `now`'s date — { date, day }

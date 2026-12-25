@@ -173,18 +173,37 @@ is('the text brings it back', [P.turnWeekdays(back), P.shownDays(back).map((d) =
   is('dragging keeps the second turns', [P.hasRepeats(dragged), P.shownDays(dragged).map((d) => d.id).slice(0, 2)], [true, [P.shownDays(abc)[1].id, P.shownDays(abc)[0].id]])
   
   // ---- Up next stops on rest days ----------------------------------------------------
-  const next = (p, d, o = {}) => { const x = P.upNextDay(p, { now: at(d), ...o }); return x.kind === 'rest' ? `rest ${P.restWeekday(p, x)}` : x.name }
+  const next = (p, d, o = {}) => { const x = P.upNextDay(p, { now: at(d), ...o }).day; return x.kind === 'rest' ? `rest ${P.restWeekday(p, x)}` : x.name }
   is('Upper B is up on Thursday', next(m, 3), 'Upper B')
   // Hani, 2026-12-25: Lower A done on a Friday.
   for (const p of [six(), tail]) {
     const friday = finish(finish(p, 'Upper A', 3), 'Lower A', 4)
     is('Lower A done on Friday: Saturday’s rest is next', [next(friday, 4), next(friday, 5), next(friday, 6), next(friday, 7)], ['rest 5', 'rest 5', 'rest 6', 'Upper B'])
-    const sat = P.advanceProgram(friday, P.upNextDay(friday, { now: at(5) }).id, { sessionDate: at(5), now: at(5) })
+    const sat = P.advanceProgram(friday, P.upNextDay(friday, { now: at(5) }).day.id, { sessionDate: at(5), now: at(5) })
     is('Saturday’s cardio done: Sunday’s rest is next', [next(sat, 5), next(sat, 7)], ['rest 6', 'Upper B'])
   }
   is('sick today: the next day that isn’t', next(m, 3, mark(3, 'sick')), 'Upper B')
-  is('a plain rotation is as before', P.upNextDay(plainSix(), { now: at(0) }).name, 'Upper A')
+  is('a plain rotation is as before', P.upNextDay(plainSix(), { now: at(0) }).day.name, 'Upper A')
   
+  // ---- A rest day set as today --------------------------------------------------------
+  const badge = (p, d, o) => `${P.upNextDay(p, { now: at(d), ...o }).today ? 'Today' : 'Up next'}: ${next(p, d, o)}`
+  const restId = (p, wd) => p.days.find((d) => P.restWeekday(p, d) === wd).id
+  is('the badge says Today on the day itself', [badge(m, 3), badge(m, 5), badge(finish(m, 'Upper B', 3), 3)], ['Today: Upper B', 'Today: rest 5', 'Up next: Lower B'])
+  const r = P.setPointerToDay(m, restId(m, 2), { now: at(3) })
+  is('Thursday set as a rest day', [badge(r, 3), today(r, 3), planned(r, 3, { now: at(3) })], ['Today: rest 2', 'rest Rest', 'Rest'])
+  is('…Upper B waits for Friday', [today(r, 4), planned(r, 4, { now: at(3) }), planned(r, 7, { now: at(3) })], ['train Upper B', 'Upper B', 'Lower B'])
+  is('…and Thursday isn’t missed later', P.dayStatusForDate(r, at(3), { now: at(4) }).status, 'rest')
+  is('…training after all takes it back', today(finish(r, 'Upper B', 3), 3), 'done Lower B')
+  is('…so does setting a workout', today(P.setPointerToDay(r, 'Upper C', { now: at(3) }), 3), 'train Upper C')
+  is('…its cardio done: Friday is next', badge(P.advanceProgram(r, restId(r, 2), { sessionDate: at(3), now: at(3) }), 3), 'Up next: Upper B')
+  is('…kept when the days change', today(P.toTurns(r, [0, 3], { now: at(3) }).program, 3), 'rest Rest')
+  is('…gone in a plain rotation, which starts on it', [P.toRotation(r, { now: at(3) }).restedOn, today(P.toRotation(r, { now: at(3) }), 3)], [undefined, 'rest Rest'])
+  const did = finish(m, 'Upper B', 3)
+  is('already trained today: a rest day can still be picked', [badge(P.setPointerToDay(did, restId(did, 5), { now: at(3) }), 3), today(P.setPointerToDay(did, restId(did, 5), { now: at(3) }), 4)], ['Today: rest 5', 'train Lower B'])
+  is('…and a workout set as today says Today', badge(P.setPointerToDay(did, 'Upper C', { now: at(3) }), 3), 'Today: Upper C')
+  is('a rest day’s cardio on a training day: the workout is still today’s', badge(P.advanceProgram(m, restId(m, 2), { sessionDate: at(3), now: at(3) }), 3), 'Today: Upper B')
+  is('it travels with the rotation', SYNC.withRotationFrom(m, r).restedOn, r.restedOn)
+
   // ---- Start with ----------------------------------------------------------------------
   const from = (p, d, start) => P.toTurns(p, HIS, { now: at(d), start }).program
   const weeks = (p, d) => P.comingWeeks(p, { now: at(d) }).map((x) => x.days.map((y) => y.day.name).join())

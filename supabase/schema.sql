@@ -1881,6 +1881,13 @@ returns numeric language sql immutable set search_path = public as $$
   select case when p ~ '^-?[0-9]{1,6}(\.[0-9]{1,6})?$' then p::numeric end;
 $$;
 
+-- The day a phone's midnight (in milliseconds) stands for. Its own midnight, not
+-- UTC's, so twelve hours on is the same date nearly everywhere.
+create or replace function public.friend_day(p text)
+returns date language sql immutable set search_path = public as $$
+  select case when p ~ '^[0-9]{12,14}$' then (to_timestamp(p::bigint / 1000.0) at time zone 'UTC' + interval '12 hours')::date end;
+$$;
+
 -- One logged set, as a friend sees it: weight and reps, or time and distance.
 -- `added` in place of the weight wherever bodyweight is part of it.
 create or replace function public.friend_set(p_set jsonb, p_cardio boolean, p_bodyweight boolean)
@@ -1986,6 +1993,10 @@ declare
   at date;
   weekly boolean;
   on_days int[];
+  dow int;
+  picked text;
+  resting boolean := false;
+  rest_at int;
 begin
   if owner is null then
     return null;
@@ -2011,8 +2022,8 @@ begin
     i := extract(isodow from today)::int - 1;
   else
     i := mod(greatest(coalesce(public.friend_num(p->>'pointer'), 0), 0)::int, n);
-    if p->>'lastAdvancedAt' ~ '^[0-9]{12,14}$' then
-      stamp := least((to_timestamp((p->>'lastAdvancedAt')::bigint / 1000.0) at time zone 'UTC')::date, today);
+    stamp := least(public.friend_day(p->>'lastAdvancedAt'), today);
+    if public.friend_day(p->>'lastAdvancedAt') is not null then
       if stamp = today then
         at := today + 1;
       else
@@ -2022,8 +2033,8 @@ begin
         end loop;
       end if;
     end if;
-    -- Workouts taking turns on fixed weekdays (program.js turnWeekdays): the one
-    -- that's up, on the next day they train.
+    -- Workouts taking turns on fixed weekdays (program.js upNextDay): the one
+    -- that's up on a day they train, else that weekday's rest day.
     if p->>'schedule' = 'rotating' and jsonb_typeof(p->'weekdays') = 'array' then
       select array_agg(w::int) into on_days
         from jsonb_array_elements_text(p->'weekdays') w where w ~ '^[0-6]$';
@@ -2033,8 +2044,37 @@ begin
         exit when days->i->>'kind' is distinct from 'rest';
         i := mod(i + 1, n);
       end loop;
+      -- Today picked as a rest day, unless its cardio is done: then it's tomorrow.
+      if jsonb_typeof(p->'restedOn') = 'array' then
+        select x->>'dayId' into picked from jsonb_array_elements(p->'restedOn') x where public.friend_day(x->>'date') = today limit 1;
+        resting := found;
+      end if;
+      if jsonb_typeof(p->'advances') = 'array' and (resting or not (extract(isodow from today)::int - 1 = any(on_days)
+        or coalesce(public.friend_day(p->>'trainToday') = today, false))) then
+        if exists (select 1 from jsonb_array_elements(p->'advances') a join jsonb_array_elements(days) x on x->>'id' = a->>'dayId'
+          where x->>'kind' = 'rest' and public.friend_day(a->>'date') = today) then
+          resting := false;
+          at := today + 1;
+        end if;
+      end if;
+      if resting then
+        at := today;
+      end if;
       for step in 1..7 loop
-        exit when extract(isodow from at)::int - 1 = any(on_days);
+        dow := extract(isodow from at)::int - 1;
+        exit when not resting and (dow = any(on_days) or (at = today and coalesce(public.friend_day(p->>'trainToday') = today, false)));
+        -- The rest days stand for the weekdays off, in order.
+        select r.pos::int - 1 into rest_at from (
+          select x->>'id' as id, pos, row_number() over (order by pos) as nth
+            from jsonb_array_elements(days) with ordinality z(x, pos) where x->>'kind' = 'rest'
+        ) r
+        where (resting and r.id = picked) or r.nth = (select count(*) + 1 from generate_series(0, dow - 1) w where w <> all(on_days))
+        order by (resting and r.id = picked) desc nulls last limit 1;
+        if rest_at is not null then
+          i := rest_at;
+          exit;
+        end if;
+        resting := false;
         at := at + 1;
       end loop;
     end if;
@@ -2044,6 +2084,7 @@ begin
     'name', left(p->>'name', 60),
     'weekly', weekly,
     'next', json_build_object('index', i, 'day', at),
+    'weekdays', on_days,
     'days', (select json_agg(json_build_object(
         'name', left(x->>'name', 60),
         'rest', coalesce(x->>'kind' = 'rest', false),

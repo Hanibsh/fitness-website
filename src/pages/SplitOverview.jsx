@@ -106,7 +106,7 @@ function HowItWentCard({ program, isActive, splitHistory, to }) {
 // days are theirs to change — no editing here, just a way to a copy of your own.
 export default function SplitOverview() {
   const {
-    program, update, isActive, setActiveRoutine, deleteRoutine, isWeekly, todayWeekdayIndex, pointerIndex, highlightIndex,
+    program, update, isActive, setActiveRoutine, deleteRoutine, isWeekly, todayWeekdayIndex, pointerIndex, upNextToday = false, highlightIndex,
     mode = 'own', client = null, basePath = `/split/${program.id}`, listPath = '/programs',
     locked = false, duplicateRoutine = null, liveOnAccount = false, splitHistory = null, dayAnnotations = [],
   } = useOutletContext()
@@ -122,7 +122,7 @@ export default function SplitOverview() {
   const markedIndex = shownIndex(highlightIndex)
   const trainingDays = days.filter((d) => d.kind === 'train').length
   // Workouts taking turns on fixed weekdays: a rest day is a weekday off, not a
-  // slot to add, remove or start from.
+  // slot to add or remove.
   const turns = !!turnWeekdays(program)
   const weekdayOf = (day, i) => (isWeekly ? WEEKDAY_NAMES[i] : WEEKDAY_NAMES[restWeekday(program, day)] || null)
 
@@ -247,7 +247,8 @@ export default function SplitOverview() {
                         {day.kind === 'rest' ? <Moon className="w-4 h-4 text-text-light shrink-0" /> : <Dumbbell className="w-4 h-4 text-text-primary shrink-0" />}
                         {weekdayOf(day, dayIndex) && (
                           <span className="rounded-full shrink-0 text-[9px] font-medium uppercase tracking-wider text-text-muted border border-border bg-white px-2 py-0.5">
-                            {weekdayOf(day, dayIndex)}
+                            {/* Short on phones, where Set as today shares the row. */}
+                            {turns ? <><span className="sm:hidden">{weekdayOf(day, dayIndex).slice(0, 3)}</span><span className="hidden sm:inline">{weekdayOf(day, dayIndex)}</span></> : weekdayOf(day, dayIndex)}
                           </span>
                         )}
                         <span className="min-w-0 text-[14px] font-medium text-text-primary break-words group-hover:text-accent-hover transition-colors">
@@ -259,8 +260,8 @@ export default function SplitOverview() {
                           <span className="rounded-full shrink-0 text-[9px] font-semibold uppercase tracking-wider text-cream bg-text-primary px-2 py-0.5">Today</span>
                         )
                       ) : dayIndex === upNextIndex ? (
-                        <span className="rounded-full shrink-0 text-[9px] font-semibold uppercase tracking-wider text-cream bg-text-primary px-2 py-0.5">Up next</span>
-                      ) : !own || (turns && rest) ? null : (
+                        <span className="rounded-full shrink-0 text-[9px] font-semibold uppercase tracking-wider text-cream bg-text-primary px-2 py-0.5">{upNextToday ? 'Today' : 'Up next'}</span>
+                      ) : !own ? null : (
                         <button
                           onClick={() => update((p) => setPointerToDay(p, day.id))}
                           aria-label={`Set ${day.name || 'this day'} as today`}
