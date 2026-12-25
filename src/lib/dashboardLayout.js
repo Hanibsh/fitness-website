@@ -4,7 +4,9 @@
 // switched on first, in your order, then the ones that are off, alphabetically.
 // So a card switched on lands right after the last one that was on (2026-12-25).
 // `sizes` holds only the cards resized away from their own default. `v` is
-// missing in a layout saved before the first cards were set (FIRST below).
+// missing in a layout saved before the first cards were set (FIRST below). The
+// coach card isn't in here: it's fixed at the very top, and has its own small and
+// medium (Hani, 2026-12-25).
 //
 // `places` is there once you've moved a card on a PC: where each one sits on the
 // grid, gaps included (lib/dashboardGrid.js). Phones and tablets only use
@@ -15,7 +17,7 @@
 
 // `half` cards share a row on a wide screen whenever two sit next to each
 // other. `defaultOn: false` cards start switched off. `locked` cards can move
-// but never switch off: the first three, the coach card, and starting a workout.
+// but never switch off: the first three, and starting a workout.
 // `splitFrom` marks a card carved out of another: a saved layout that
 // predates it takes on that card's on/off state.
 //
@@ -30,7 +32,6 @@ export const DASHBOARD_CARDS = [
   { id: 'session', label: 'Today’s session', sub: 'Start, continue or log cardio', locked: true, pcOnly: true },
   { id: 'photos', label: 'Photos', sub: 'Up to 5 pictures', locked: true, sizes: [1, 2], tabletSizes: true },
   { id: 'calendar', label: 'Workout calendar', sub: 'Your training days, month by month', locked: true, size: 2, sizes: [2, 3] },
-  { id: 'coach', label: 'Coach', sub: '1:1 coaching with Leon', locked: true, size: 3, sizes: [2, 3] },
   // From here on: alphabetical by label.
   { id: 'advisor', label: 'Advisor', sub: 'What to change this week' },
   { id: 'cardio', label: 'Cardio', sub: 'This week and your goal', defaultOn: false },
@@ -58,7 +59,7 @@ export const DASHBOARD_CARDS = [
 // Where everyone starts. A layout from before this (no `v`) gets them at the top
 // once; after that they can be dragged anywhere, like any other card.
 const VERSION = 2
-const FIRST = ['today', 'session', 'photos', 'calendar', 'coach']
+const FIRST = ['today', 'session', 'photos', 'calendar']
 
 const CARD_BY_ID = new Map(DASHBOARD_CARDS.map((c) => [c.id, c]))
 
@@ -92,20 +93,15 @@ function foldCard(saved, [from, to]) {
 }
 
 // The first cards at the top, for a layout saved before they were set. Cards left
-// where you put them on a PC stay there: the coach card goes above them all, where
-// it always was, and one that used to be off goes under them.
+// where you put them on a PC stay there: one that used to be off goes under them.
 function withFirstCards(saved) {
   if (!Array.isArray(saved?.order) || saved.v >= VERSION) return saved
   const { order, places } = saved
   const off = (id) => !order.includes(id) || !!saved.hidden?.includes?.(id)
   const next = { ...saved, order: [...FIRST, ...order.filter((id) => !FIRST.includes(id))] }
   if (Array.isArray(places) && places.length) {
-    const added = FIRST.filter((id) => id !== 'coach' && off(id))
-    next.places = [
-      { id: 'coach', col: 0, space: 0 },
-      ...places.filter((p) => p?.id !== 'coach' && !added.includes(p?.id)),
-      ...added.map((id) => ({ id, col: 0, space: 0 })),
-    ]
+    const added = FIRST.filter(off)
+    next.places = [...places.filter((p) => !added.includes(p?.id)), ...added.map((id) => ({ id, col: 0, space: 0 }))]
   }
   return next
 }

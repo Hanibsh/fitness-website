@@ -52,7 +52,7 @@ test('a card held where it already is stays put, and one held over a reachable s
     assert.deepEqual([got.col, got.y], [goal.col, goal.y])
   }
 })
-const FIRST = ['today', 'session', 'photos', 'calendar', 'coach']
+const FIRST = ['today', 'session', 'photos', 'calendar']
 const label = (id) => DASHBOARD_CARDS.find((c) => c.id === id).label
 const byLabel = (ids) => [...ids].sort((a, b) => label(a).localeCompare(label(b), 'en'))
 // On first, then the ones that are off, alphabetically; the first ones always on.
@@ -63,36 +63,37 @@ const tidy = (l) => {
   for (const id of FIRST) assert(!l.hidden.includes(id))
   assert.deepEqual(normalizeLayout(l), l)
 }
-test('default: Today, Photos, Calendar, Coach, then alphabetical', () => {
+test('default: Today, Photos, Calendar, then alphabetical', () => {
   const l = defaultLayout()
   tidy(l)
   const on = shownCards(l)
-  assert.deepEqual(on.slice(0, 5), FIRST)
-  assert.deepEqual(on.slice(5), byLabel(on.slice(5)))
+  assert.deepEqual(on.slice(0, 4), FIRST)
+  assert.deepEqual(on.slice(4), byLabel(on.slice(4)))
 })
 test('a layout from before: the first cards go up once, the others that are on keep their order', () => {
-  const others = DASHBOARD_CARDS.map((c) => c.id).filter((id) => id !== 'coach' && id !== 'session')
+  const others = DASHBOARD_CARDS.map((c) => c.id).filter((id) => id !== 'session')
   const old = { order: ['volume', 'goals', ...others.filter((id) => id !== 'volume' && id !== 'goals')], hidden: others.filter((id) => !['goals', 'volume', 'calendar'].includes(id)) }
   const l = normalizeLayout(old)
   tidy(l)
   assert.deepEqual(shownCards(l), [...FIRST, 'volume', 'goals'])
   assert.deepEqual(l.sizes, {})
-  const moved = reorderCards(l, ['volume', 'coach', 'goals', 'photos', 'calendar', 'today', 'session'])
+  const moved = reorderCards(l, ['volume', 'goals', 'photos', 'calendar', 'today', 'session'])
   tidy(moved)
-  assert.deepEqual(shownCards(moved), ['volume', 'coach', 'goals', 'photos', 'calendar', 'today', 'session'])
+  assert.deepEqual(shownCards(moved), ['volume', 'goals', 'photos', 'calendar', 'today', 'session'])
 })
-test('a PC page arranged before: nothing on it moves but down, under the coach card; photos that were off go last', () => {
+test('a PC page arranged before: nothing on it moves, and photos that were off go last', () => {
   const places = [{ id: 'goals', col: 0, space: 12 }, { id: 'photos', col: 1, space: 0 }, { id: 'today', col: 1, space: 40 }, { id: 'session', col: 0, space: 0 }, { id: 'calendar', col: 1, space: 0 }]
   const old = { order: ['goals', 'photos', 'today', 'session', 'calendar'], hidden: ['photos', ...DASHBOARD_CARDS.map((c) => c.id).filter((id) => !['goals', ...FIRST].includes(id))], places }
   const l = normalizeLayout(old)
   tidy(l)
-  assert.deepEqual(l.places.map((p) => p.id), ['coach', 'goals', 'today', 'session', 'calendar', 'photos'])
+  assert.deepEqual(l.places.map((p) => p.id), ['goals', 'today', 'session', 'calendar', 'photos'])
   const items = (ids) => ids.map((id) => ({ id, w: cardSize(l, id), h: 200 }))
   const before = xy(freeCards(items(['goals', 'today', 'session', 'calendar']), places))
-  const { coach, photos, ...rest } = xy(freeCards(items(shownCards(l)), l.places))
-  assert.deepEqual(coach, [0, 0])
+  const { photos, ...rest } = xy(freeCards(items(shownCards(l)), l.places))
   assert(photos[1] >= rest.session[1] + 200 + GRID_GAP)
-  for (const id of Object.keys(before)) assert.deepEqual(rest[id], [before[id][0], before[id][1] + 200 + GRID_GAP])
+  assert.deepEqual(rest, before)
+  // The coach card was a card for an hour: a layout saved then just loses it.
+  assert.deepEqual(normalizeLayout({ ...l, order: ['coach', ...l.order], places: [{ id: 'coach', col: 0, space: 0 }, ...l.places] }), l)
 })
 test('switched on: right after the last one that is on. Off: back to its alphabetical spot', () => {
   let l = reorderCards(defaultLayout(), moveItem(shownCards(defaultLayout()), 0, 6))

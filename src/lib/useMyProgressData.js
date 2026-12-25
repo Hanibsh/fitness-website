@@ -15,7 +15,7 @@ const NONE = []
 
 export function useMyProgressData(coach = null) {
   const { user } = useAuth()
-  const { targets: coachTargets } = useFromCoach(!!coach, { markRead: false })
+  const { targets: coachTargets } = useFromCoach(!!coach)
   const [data, setData] = useState(null)
 
   useEffect(() => {

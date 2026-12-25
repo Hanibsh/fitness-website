@@ -4,7 +4,7 @@ import { motion } from 'framer-motion'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import {
   Flame, Trophy, Target, Activity,
-  ChevronRight, CalendarDays, Plus, Pencil, MessageCircle, ArrowRight, Crosshair,
+  ChevronRight, CalendarDays, Plus, Pencil, Crosshair,
   BatteryCharging, Lightbulb, CalendarRange, HelpCircle, PlayCircle, Wand2, X, Sparkles, Bandage,
   SlidersHorizontal, ArrowLeftRight, Info, LayoutGrid,
 } from 'lucide-react'
@@ -57,6 +57,7 @@ import { useWeeklyLog } from '../lib/useWeeklyLog'
 import { useDailyTargets, pickTargets } from '../lib/useDailyTargets'
 import { hasIntake } from '../lib/weeklyLog'
 import FromCoachCard from '../components/FromCoachCard'
+import CoachingBanner from '../components/CoachingBanner'
 import GetStarted from '../components/GetStarted'
 import { useHasMessaged, useMyUnreadMessages } from '../lib/useChat'
 import { DEV_CLIENT_ID } from '../lib/messages'
@@ -165,28 +166,6 @@ function ProgressGoal({ label, value, target, unit = '' }) {
         <div className="h-full bg-text-primary transition-all" style={{ width: `${pct}%` }} />
       </div>
     </div>
-  )
-}
-
-// The Coach card for someone without a coach. The only coaching card on the page:
-// a second, fuller one at the bottom was dropped 2026-10-03 (one is enough — Hani).
-function CoachingBanner() {
-  return (
-    <Link to="/contact" className="block group no-underline">
-      <div className="rounded-card bg-white border border-border p-4 sm:p-5 flex items-center gap-4 hover:border-border-hover transition-colors">
-        <div className="w-10 h-10 shrink-0 rounded-full bg-text-primary flex items-center justify-center">
-          <MessageCircle className="w-4 h-4 text-cream" />
-        </div>
-        <div className="flex-1 min-w-0">
-          <p className="text-[10px] uppercase tracking-wider text-text-light mb-0.5">1:1 online coaching</p>
-          <p className="text-[14px] font-medium text-text-primary">Train with Leon — a plan built around your life.</p>
-        </div>
-        <span className="rounded-full hidden sm:inline-flex items-center gap-1.5 bg-text-primary text-cream text-[13px] font-medium px-4 py-2 shrink-0 group-hover:bg-accent-hover transition-colors">
-          Book an intro chat <ArrowRight className="w-3.5 h-3.5" />
-        </span>
-        <ArrowRight className="w-4 h-4 text-text-light shrink-0 sm:hidden group-hover:text-text-primary transition-colors" />
-      </div>
-    </Link>
   )
 }
 
@@ -477,7 +456,10 @@ export default function Dashboard() {
   const person = usePlanPerson()
   // Coached by Leon: his card (notes, targets, check-in) replaces the coaching ad.
   const { coach } = useMyCoach()
-  const fromCoach = useFromCoach(!!coach)
+  // The coach card, always at the top: small or medium, switched by its own arrow.
+  const [coachSize, setCoachSize] = useStoredState('leon_coach_card', 'small', ['small', 'medium'])
+  const coachOpen = coachSize === 'medium'
+  const fromCoach = useFromCoach(!!coach, { markRead: coachOpen })
   const { checkins, saveCheckin } = useMyCheckins(coach?.coach_id || null)
   const thisWeek = thisWeeksCheckin(checkins)
   // The weekly food log: one copy for the weigh-in tile and the check-in.
@@ -721,6 +703,24 @@ export default function Dashboard() {
     </div>
   )
 
+  // Someone without a coach gets the coaching banner instead.
+  const coachToggle = { open: coachOpen, onToggle: () => setCoachSize(coachOpen ? 'small' : 'medium') }
+  const coachCard = coach ? (
+    <FromCoachCard
+      coachName={coach.coach_name}
+      notes={fromCoach.notes}
+      unread={fromCoach.unread}
+      newNotes={fromCoach.newNotes}
+      targets={fromCoach.targets}
+      sessions={sessions}
+      checkin={{ done: !!thisWeek, open: () => setCheckinOpen(true) }}
+      unreadMessages={unreadMessages}
+      {...coachToggle}
+    />
+  ) : (
+    <CoachingBanner {...coachToggle} />
+  )
+
   if (loading) {
     return (
       <div className="pt-28 pb-24 px-6 max-w-5xl mx-auto">
@@ -737,17 +737,7 @@ export default function Dashboard() {
       <div className="pt-24 pb-24 px-4 sm:px-6">
         <div className="max-w-2xl mx-auto space-y-6">
           {splitSyncedNote}
-          {coach ? (
-            <FromCoachCard
-              coachName={coach.coach_name}
-              notes={fromCoach.notes}
-              unread={fromCoach.unread}
-              targets={fromCoach.targets}
-              sessions={sessions}
-              checkin={{ done: !!thisWeek, open: () => setCheckinOpen(true) }}
-              unreadMessages={unreadMessages}
-            />
-          ) : null /* Get started's "Book an intro chat" step says what the coaching banner would */}
+          {coach && coachCard /* Get started's "Book an intro chat" step says what the coaching banner would */}
           {live && <SessionActions live={live} plannedDay={null} firstTime onStartNew={() => setConfirmStartNew(true)} onNewWorkout={canChooseWorkout ? () => setNewWorkoutOpen(true) : null} />}
           <div>
             <p className="text-[13px] text-text-light uppercase tracking-wider mb-2">{greeting()}</p>
@@ -1429,26 +1419,13 @@ export default function Dashboard() {
     time: <TrainingTimeCard own sessions={sessions} now={nowTs} />,
     friends: <FriendsCard sessions={sessions} />,
     photos: <PhotosCard size={cardSize(layout, 'photos')} pc={pc} fill={besidePhotos} />,
-    // Someone already coached gets their coach's card instead of the banner.
-    coach: coach ? (
-      <FromCoachCard
-        coachName={coach.coach_name}
-        notes={fromCoach.notes}
-        unread={fromCoach.unread}
-        targets={fromCoach.targets}
-        sessions={sessions}
-        checkin={{ done: !!thisWeek, open: () => setCheckinOpen(true) }}
-        unreadMessages={unreadMessages}
-      />
-    ) : (
-      <CoachingBanner />
-    ),
   }
 
   return (
     <div className="pt-24 pb-24 px-4 sm:px-6" style={{ paddingBottom: 'max(6rem, env(safe-area-inset-bottom))' }}>
       <div data-slide-page className={`${pc ? 'max-w-7xl' : 'max-w-5xl'} mx-auto space-y-6`}>
         {splitSyncedNote}
+        {coachCard}
         {/* Anything unfinished comes before the stats: "where was I?" is the
             question someone opening this mid-workout is actually asking. */}
         {besidePhotos ? (
