@@ -24,6 +24,7 @@ const P = await server.ssrLoadModule('/src/lib/program.js')
 const D = await server.ssrLoadModule('/src/lib/draftState.js')
 const S = await server.ssrLoadModule('/src/lib/workoutStore.js')
 const L = await server.ssrLoadModule('/src/lib/liveWorkout.js')
+const W = await server.ssrLoadModule('/src/lib/sessionPhases.js')
 
 let failed = 0
 let section = ''
@@ -202,6 +203,40 @@ group('A fixed week')
   is('filling in a missed day: none', say({ ...d, date: at(-1, 18), backdated: true }, start + 7 * MIN), 'none')
   is('already finished on another device: none', say(d, start + 7 * MIN, { program: split({ advances: [{ dayId: 'U1', date: at(0, 17) }] }) }), 'none')
   is('an older split saved here doesn\'t hide it', say(d, start + 7 * MIN, { program: split({ id: 'other' }) }), 'rest 60')
+
+  // ---- Warm-up and cool-down --------------------------------------------------
+  group('Warm-up and cool-down')
+  const min = (n) => start + n * MIN
+  const setAt = (n, extra = {}) => ({ id: `s${n}`, reps: '10', weight: '50', completedAt: min(n), ...extra })
+  const lifts = (...sets) => ({ ...draft(start, { sets: 0 }), exercises: [{ id: 'e', name: 'Bench', kind: 'strength', sets: [...sets, { id: 'last', reps: '', weight: '' }] }] })
+
+  // Ten minutes of cardio, then 20 of warming up, then the first set.
+  let w = W.startPhase({ ...lifts(), exercises: [cardio({ from: start, at: start, ms: 0 }), ...lifts().exercises] }, 'warmup', min(10))
+  const walk = w.exercises[0].sets[0].timer
+  check('starting the warm-up pauses cardio and keeps its time', walk.at === null && walk.ms === 10 * MIN, JSON.stringify(walk))
+  is('the bubble shows the warm-up', say(w, min(22)), 'warmup 720')
+  is('paused, it still shows it', say(W.pausePhase(w, 'warmup', min(15)), min(22)), 'warmup 300')
+  is('done: workout time, not the paused cardio', say(W.finishPhase(w, 'warmup', min(30)), min(31)), 'workout 1860')
+  check('starting cardio pauses the warm-up', W.pausePhases(w, min(15)).warmup.timer.ms === 5 * MIN)
+  check('nothing ticked: the warm-up goes on', W.settleWarmup(w) === w)
+  const ticked = { ...w, exercises: [w.exercises[0], ...lifts(setAt(30)).exercises] }
+  is('the first set ends it, even noticed later', W.settleWarmup(ticked).warmup.min, '20')
+  is('a set filled in from last time doesn\'t', String(W.settleWarmup({ ...w, exercises: lifts(setAt(12, { stampAuto: true })).exercises }).warmup.min), 'undefined')
+  is('rest counts from that first set', say(W.settleWarmup(ticked), min(31)), 'rest 60')
+  is('a warm-up between lifts stops the rest clock', String(L.restClock(W.startPhase(lifts(setAt(5)), 'warmup', min(6)), rest).anchorTs), 'null')
+  is('warm-up minutes put in by hand leave it alone', String(L.restClock(W.setPhaseMinutes(lifts(setAt(5)), 'warmup', '10', min(6)), rest).anchorTs), String(min(5)))
+
+  const cool = W.startPhase(lifts(setAt(5)), 'cooldown', min(6))
+  is('starting the cool-down stops the rest clock', String(L.restClock(cool, rest).anchorTs), 'null')
+  is('...and it stays stopped once done', String(L.restClock(W.finishPhase(cool, 'cooldown', min(11)), rest).anchorTs), 'null')
+  is('a set after it starts resting again', String(L.restClock({ ...cool, exercises: lifts(setAt(5), setAt(8)).exercises }, rest).anchorTs), String(min(8)))
+  is('starting the cool-down ends a warm-up left on', W.startPhase(w, 'cooldown', min(25)).warmup.min, '15')
+  is('finishing ends a running cool-down', String(W.phaseMs(cool.cooldown, min(14)) / MIN), '8')
+  is('one forgotten for hours isn\'t saved', String(W.phaseMs(cool.cooldown, min(600))), 'null')
+  is('minutes put in by hand are saved', String(S.makeSession(W.setPhaseMinutes(lifts(setAt(5)), 'warmup', '25'), 'kg').warmupMs), String(25 * MIN))
+  is('cleared, nothing is saved', String(S.makeSession(W.setPhaseMinutes(w, 'warmup', ''), 'kg').warmupMs), 'null')
+  is('neither changes how long the session took', String(S.sessionTimes(w, min(60)).durationMs), String(60 * MIN))
+  is('editing a saved session keeps it', String(W.phaseMs(W.phaseFromMs(20 * MIN))), String(20 * MIN))
 }
 
 await server.close()

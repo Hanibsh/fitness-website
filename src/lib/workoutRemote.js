@@ -23,6 +23,8 @@ function fromRow(row) {
     startedAt: row.started_at ? new Date(row.started_at).getTime() : null,
     endedAt: row.ended_at ? new Date(row.ended_at).getTime() : null,
     durationMs: row.duration_ms ?? null,
+    warmupMs: row.warmup_ms ?? null,
+    cooldownMs: row.cooldown_ms ?? null,
   }
 }
 
@@ -39,6 +41,8 @@ function toRow(userId, session) {
     started_at: session.startedAt ? new Date(session.startedAt).toISOString() : null,
     ended_at: session.endedAt ? new Date(session.endedAt).toISOString() : null,
     duration_ms: session.durationMs ?? null,
+    warmup_ms: session.warmupMs ?? null,
+    cooldown_ms: session.cooldownMs ?? null,
   }
 }
 
@@ -46,7 +50,8 @@ function toRow(userId, session) {
 // schema yet (schema.sql hasn't been re-run against this database). Lets us
 // retry without them so saving a workout never breaks on an older database —
 // you lose the timing, not the session.
-const TIMING_COLUMNS = ['duration_ms', 'started_at', 'ended_at']
+const PHASE_COLUMNS = ['warmup_ms', 'cooldown_ms']
+const TIMING_COLUMNS = ['duration_ms', 'started_at', 'ended_at', ...PHASE_COLUMNS]
 
 function missingTimingColumn(error) {
   if (!error) return false
@@ -56,9 +61,15 @@ function missingTimingColumn(error) {
   )
 }
 
-function stripTiming(row) {
-  const { duration_ms, started_at, ended_at, ...rest } = row // eslint-disable-line no-unused-vars
-  return rest
+const without = (row, columns) => Object.fromEntries(Object.entries(row).filter(([k]) => !columns.includes(k)))
+
+// Runs `send(shape)`, where `shape` drops the columns this database may not have
+// yet. Newest columns go first: a database missing only those keeps the rest.
+async function sendWithTiming(send) {
+  let { error } = await send((row) => row)
+  if (missingTimingColumn(error)) ({ error } = await send((row) => without(row, PHASE_COLUMNS)))
+  if (missingTimingColumn(error)) ({ error } = await send((row) => without(row, TIMING_COLUMNS)))
+  if (error) throw error
 }
 
 // The whole workout history, newest first.
@@ -143,11 +154,7 @@ const patchSessions = (userId, fn) => patchSnapshotPart(userId, 'sessions', fn)
 
 export async function insertRemoteSession(userId, session) {
   const row = toRow(userId, session)
-  let { error } = await supabase.from('sessions').insert(row)
-  if (missingTimingColumn(error)) {
-    ;({ error } = await supabase.from('sessions').insert(stripTiming(row)))
-  }
-  if (error) throw error
+  await sendWithTiming((shape) => supabase.from('sessions').insert(shape(row)))
   patchSessions(userId, (list) => upsertById(list, [fromRow(row)]))
   return session
 }
@@ -155,11 +162,7 @@ export async function insertRemoteSession(userId, session) {
 export async function insertRemoteSessions(userId, sessions) {
   if (!sessions.length) return
   const rows = sessions.map((s) => toRow(userId, s))
-  let { error } = await supabase.from('sessions').insert(rows)
-  if (missingTimingColumn(error)) {
-    ;({ error } = await supabase.from('sessions').insert(rows.map(stripTiming)))
-  }
-  if (error) throw error
+  await sendWithTiming((shape) => supabase.from('sessions').insert(rows.map(shape)))
   patchSessions(userId, (list) => upsertById(list, rows.map(fromRow)))
 }
 
@@ -204,11 +207,7 @@ export async function updateRemoteSessionTimes(id, startedAt, endedAt, durationM
 // existing row rather than inserting; RLS scopes it to the user's own rows.
 export async function updateRemoteSession(userId, session) {
   const row = toRow(userId, session)
-  let { error } = await supabase.from('sessions').update(row).eq('id', session.id)
-  if (missingTimingColumn(error)) {
-    ;({ error } = await supabase.from('sessions').update(stripTiming(row)).eq('id', session.id))
-  }
-  if (error) throw error
+  await sendWithTiming((shape) => supabase.from('sessions').update(shape(row)).eq('id', session.id))
   patchSessions(userId, (list) => updateById(list, session.id, () => fromRow(row)))
   return session
 }

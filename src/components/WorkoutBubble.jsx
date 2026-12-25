@@ -9,13 +9,13 @@ import { useTyping } from '../lib/useTyping'
 
 // You're in the middle of a workout and looking at another page: a bubble in
 // the rest timer's corner that says so, and takes you back to the log. One
-// bubble that changes — your rest, else the cardio stopwatch, else how long
+// bubble that changes — your rest, else the running stopwatch, else how long
 // you've been at it (lib/liveWorkout.js). The log has its own rest timer, so
 // this isn't shown there.
 //
 // It reads the workout from storage rather than from the log, which isn't
 // mounted here. Once a second is plenty, and only while there is one.
-const ICONS = { rest: Timer, cardio: Activity, workout: Dumbbell }
+const ICONS = { rest: Timer, cardio: Activity, warmup: Timer, cooldown: Timer, workout: Dumbbell }
 const read = () => workoutBubble(getDraft(), { restTimer: getRestTimer(), program: getProgram() })
 
 export default function WorkoutBubble() {

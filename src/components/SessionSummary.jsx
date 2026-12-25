@@ -58,6 +58,8 @@ export default function SessionSummary({
   const stats = sessionStats(session)
   const avgRest = formatRest(sessionAvgRest(session))
   const duration = formatDuration(session.durationMs)
+  const warmupTime = formatDuration(session.warmupMs)
+  const cooldownTime = formatDuration(session.cooldownMs)
   const groups = supersetLabels(session.exercises.filter((e) => e.kind !== 'cardio'))
 
   const prs = useMemo(() => sharedPrs || sessionPRs(session, history, sessionUnit), [sharedPrs, session, history, sessionUnit])
@@ -132,7 +134,9 @@ export default function SessionSummary({
           <Stat label={stats.sets === 1 ? 'Working set' : 'Working sets'} value={stats.sets} />
           {stats.volume > 0 && <Stat label={`Volume (${sessionUnit})`} value={stats.volume.toLocaleString()} />}
           {avgRest && <Stat label="Avg rest" value={avgRest} />}
-          {warmups > 0 && <Stat label={warmups === 1 ? 'Warm-up' : 'Warm-ups'} value={warmups} />}
+          {warmups > 0 && <Stat label={warmups === 1 ? 'Warm-up set' : 'Warm-up sets'} value={warmups} />}
+          {warmupTime && <Stat label="Warm-up" value={warmupTime} />}
+          {cooldownTime && <Stat label="Cool-down" value={cooldownTime} />}
           {cardioKcal > 0 && <Stat label="Cardio cal" value={cardioKcal.toLocaleString()} />}
         </div>
 

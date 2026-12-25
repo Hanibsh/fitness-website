@@ -45,7 +45,7 @@ const isPlannedDay = (d) => isText(d.name) && isText(d.kind) && (d.exercises == 
 const SHAPES = {
   exercise: (c) => isText(c.id) && isText(c.name) && isText(c.category),
   split: (c) => isObj(c.program) && isText(c.program.name) && listOf(c.program.days, isPlannedDay, 100) && maybe(c.program.settings),
-  workout: (c) => isObj(c.session) && isText(c.session.name) && isText(c.session.unit) && isPlain(c.session.date) && isPlain(c.session.durationMs) &&
+  workout: (c) => isObj(c.session) && isText(c.session.name) && isText(c.session.unit) && isPlain(c.session.date) && plainIn(c.session, ['durationMs', 'warmupMs', 'cooldownMs']) &&
     listOf(c.session.exercises, isLoggedExercise, 200) && (c.prs == null || listOf(c.prs, (p) => typeof p.name === 'string' && plainIn(p, PR_FIELDS))),
   checkin: (c) => isText(c.week_start) && maybe(c.answers, Object.keys(c.answers || {})) && maybe(c.food, FOOD_KEYS),
 }

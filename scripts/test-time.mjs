@@ -75,6 +75,13 @@ check('where the time goes adds up to the session', () => {
   assert.equal(x.lifting + x.rest + x.cardio + x.other, x.total)
   assert.equal(x.total, 60 * 60000)
 })
+check('warm-up and cool-down are their own parts, taken out of everything else', () => {
+  const plain = session(NOW, [lift(sets(NOW, [150, 150]))], 60)
+  const x = T.sessionSplit({ ...plain, warmupMs: 20 * 60000, cooldownMs: 5 * 60000 })
+  assert.deepEqual([x.warmup, x.cooldown, x.total], [20 * 60000, 5 * 60000, 60 * 60000])
+  assert.equal(x.other, T.sessionSplit(plain).other - 25 * 60000)
+  assert.equal(T.timeSplit([plain, { ...plain, warmupMs: 20 * 60000 }]).warmup, 10 * 60000)
+})
 check('a superset rests between its two lifts; two separate lifts do not', () => {
   const a = sets(NOW, [300])
   const b = sets(NOW + 60000, [300])

@@ -49,9 +49,11 @@ const restRange = (lo, hi) => (lo === hi ? formatRest(lo) : `${formatRest(lo)}â€
 
 // The chart colours every theme re-picks; what's left over stays neutral.
 const PARTS = [
+  { id: 'warmup', label: 'Warm-up', cls: 'bg-series-4' },
   { id: 'lifting', label: 'Lifting', cls: 'bg-series-1' },
   { id: 'rest', label: 'Rest between sets', cls: 'bg-series-2' },
   { id: 'cardio', label: 'Cardio', cls: 'bg-series-3' },
+  { id: 'cooldown', label: 'Cool-down', cls: 'bg-series-5' },
   { id: 'other', label: 'Everything else', sub: 'Setup, changing exercise, waiting', cls: 'bg-border-hover' },
 ]
 

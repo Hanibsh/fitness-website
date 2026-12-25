@@ -42,7 +42,8 @@ export function timeRange(sessions, rangeId, now = Date.now(), firstDate = now) 
 }
 
 // ---- Where the time goes ---------------------------------------------------------
-// One session cut into { total, lifting, rest, cardio, other } (ms). Rest is
+// One session cut into { total, warmup, lifting, rest, cardio, cooldown, other }
+// (ms). Rest is
 // the gap between two sets in a row of the same exercise or superset; `other`
 // is what's left: setting up, changing machines, waiting. Null when the session
 // can't say — no length, or sets filled in together instead of ticked off live.
@@ -78,19 +79,22 @@ export function sessionSplit(session) {
     rest += sec * 1000
   }
   if (measured < gaps / 2) return null
-  const known = lifting + rest + cardio
-  // More work than minutes: the length or the cardio was typed in wrong.
+  const warmup = Number(session.warmupMs) || 0
+  const cooldown = Number(session.cooldownMs) || 0
+  const known = warmup + lifting + rest + cardio + cooldown
+  // More work than minutes: the length, cardio or warm-up was put in wrong.
   if (known > session.durationMs * 1.1) return null
   const total = Math.max(session.durationMs, known)
-  return { total, lifting, rest, cardio, other: total - known }
+  return { total, warmup, lifting, rest, cardio, cooldown, other: total - known }
 }
 
-// The average of those since `from`: { count, total, lifting, rest, cardio, other }, or null.
+// The average of those since `from`: the same parts plus { count }, or null.
 export function timeSplit(sessions, from = -Infinity) {
   const all = sessions.filter((s) => s.date >= from).map(sessionSplit).filter(Boolean)
   if (!all.length) return null
   const avg = (key) => mean(all.map((x) => x[key]))
-  return { count: all.length, total: avg('total'), lifting: avg('lifting'), rest: avg('rest'), cardio: avg('cardio'), other: avg('other') }
+  const parts = Object.keys(all[0]).map((key) => [key, avg(key)])
+  return { count: all.length, ...Object.fromEntries(parts) }
 }
 
 // ---- By workout ---------------------------------------------------------------------

@@ -10,6 +10,7 @@ import { cardioBeforeIds } from './program'
 import { setHasWork, isStampedSet, REST_STALE_SEC } from './workoutStats'
 import { draftIsLive, isLeftoverDraft } from './draftState'
 import { timerElapsedMs, timerRunning } from './cardioTimer'
+import { PHASES, phaseRestStop } from './sessionPhases'
 import { firstSetAt } from './workoutStore'
 
 // What the rest clock counts from: the most recent set holding real work,
@@ -55,18 +56,19 @@ function lastLoggedLift(exercises) {
 // mid-session isn't moving on. Cardio between lifts pauses the clock until
 // the next set. A tap on the bubble still starts a rest. Starting a cardio
 // timer counts as moving on too — the clock stops the moment you press
-// Start, not when you finally log the minutes.
+// Start, not when you finally log the minutes. So does the warm-up stopwatch
+// or a cool-down (lib/sessionPhases.js).
 export function restClock(draft, restTimer) {
   const exercises = draft?.exercises || []
   const lastLogged = lastLoggedLift(exercises)
 
-  let lastAfterCardioAt = 0
+  let movedOnAt = phaseRestStop(draft)
   const warmup = cardioBeforeIds(exercises)
   for (const ex of exercises) {
     if (ex.kind !== 'cardio' || warmup.has(ex.id)) continue
     for (const s of ex.sets) {
-      if (isStampedSet(s, ex.kind) && s.completedAt > lastAfterCardioAt) lastAfterCardioAt = s.completedAt
-      if (s.timer?.from > lastAfterCardioAt) lastAfterCardioAt = s.timer.from
+      if (isStampedSet(s, ex.kind) && s.completedAt > movedOnAt) movedOnAt = s.completedAt
+      if (s.timer?.from > movedOnAt) movedOnAt = s.timer.from
     }
   }
 
@@ -82,7 +84,7 @@ export function restClock(draft, restTimer) {
   // must not come back to life once the derived anchor stops.
   const manualAnchor = (restTimer.anchor || 0) > (lastLogged?.at || 0) ? restTimer.anchor : 0
   const anchor = Math.max(manualAnchor, derivedAnchor)
-  const counts = anchor > (restTimer.dismissedAt || 0) && anchor >= lastAfterCardioAt && anchor >= liftsDoneAt
+  const counts = anchor > (restTimer.dismissedAt || 0) && anchor >= movedOnAt && anchor >= liftsDoneAt
 
   return { lastLogged, liftsFinished, liftsDoneAt, anchorTs: counts ? anchor : null }
 }
@@ -102,23 +104,29 @@ export function workoutBubble(draft, { restTimer, program = null, now = Date.now
 
   const { lastLogged, anchorTs } = restClock(draft, restTimer)
 
-  // The latest cardio stopwatch. One runs at a time; a paused one counts
-  // until you lift again.
+  // The latest stopwatch: cardio, warm-up or cool-down. One runs at a time; a
+  // paused one counts until you lift again.
   let timer = null
+  let watch = null
+  const consider = (t, kind, label) => {
+    if (!t || (timer && !timerRunning(t) && (timerRunning(timer) || t.from <= timer.from))) return
+    timer = t
+    watch = { kind, label, ms: timerElapsedMs(t, now) }
+  }
+  // Cardio paused by a warm-up or cool-down isn't what you're doing, even once
+  // that one is done.
+  const phaseFrom = Math.max(0, ...PHASES.map(({ id }) => draft[id]?.timer?.from || draft[id]?.from || 0))
   for (const ex of draft.exercises) {
     if (ex.kind !== 'cardio') continue
-    for (const s of ex.sets) {
-      if (!s.timer) continue
-      if (!timer || timerRunning(s.timer) || (!timerRunning(timer) && s.timer.from > timer.from)) timer = s.timer
-    }
+    for (const s of ex.sets) if (timerRunning(s.timer) || s.timer?.from > phaseFrom) consider(s.timer, 'cardio', 'Cardio')
   }
-  const cardio = timer && { kind: 'cardio', label: 'Cardio', ms: timerElapsedMs(timer, now) }
-  if (cardio && timerRunning(timer)) return cardio
+  for (const { id, label } of PHASES) consider(draft[id]?.timer, id, label)
+  if (timerRunning(timer)) return watch
 
   const rested = anchorTs ? now - anchorTs : -1
   if (restTimer.enabled && rested >= 0 && rested <= REST_STALE_SEC * 1000) return { kind: 'rest', label: 'Rest', ms: rested }
 
-  if (cardio && timer.from > (lastLogged?.at || 0)) return cardio
+  if (timer?.from > (lastLogged?.at || 0)) return watch
 
   const start = draft.sessionStartedAt || firstSetAt(draft.exercises)
   const ms = start ? Math.max(0, now - start) : null

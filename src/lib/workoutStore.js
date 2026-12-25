@@ -8,6 +8,7 @@
 import { convertWeight, canonicalExerciseId, REST_STALE_SEC } from './workoutStats'
 import { getExercise, exerciseIdForName, currentExerciseName } from './exerciseLibrary'
 import { lateralityFor, usesBodyweight } from './movements'
+import { phaseMs } from './sessionPhases'
 import { LOGGED_SETTING_FIELDS as CARDIO_SETTING_FIELDS, cardioOf, loggedActivity } from './cardio'
 import { GOALS, REST_TIMER_ON, TARGET_PREFIX, cleanChoices, mergeChoices, moveOldKeys, readChoice, readChoices, writeChoice } from './choices'
 
@@ -841,7 +842,8 @@ export function makeSession(draft, unit = 'kg') {
   // double-submit key in WorkoutTracker. The session's is "when you started
   // training", which is `draft.sessionStartedAt`. This object is built field by
   // field and never spreads the draft, so the two can't mix.
-  const { startedAt, endedAt, durationMs } = sessionTimes(draft)
+  const now = Date.now()
+  const { startedAt, endedAt, durationMs } = sessionTimes(draft, now)
   return {
     id: newId(),
     date: draft.date || Date.now(),
@@ -850,6 +852,9 @@ export function makeSession(draft, unit = 'kg') {
     startedAt,
     endedAt,
     durationMs,
+    // Minutes inside that length, not on top of it (sessionPhases.js).
+    warmupMs: phaseMs(draft.warmup, now),
+    cooldownMs: phaseMs(draft.cooldown, now),
     // Rows started from a split remember which split, so its stats page
     // (splitStats.js) can count the session even after a duplicate shares its
     // row ids. Kept on the rows, not the session: no table change.

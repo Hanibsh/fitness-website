@@ -93,7 +93,9 @@ import UnitHelp from '../components/UnitHelp'
 import LogTabs from '../components/LogTabs'
 import RestTimer from '../components/RestTimer'
 import CardioTimer from '../components/CardioTimer'
+import SessionPhase from '../components/SessionPhase'
 import { startTimer, pauseTimer, timerMinutes, timerRunning } from '../lib/cardioTimer'
+import { PHASES, startPhase, pausePhase, finishPhase, pausePhases, setPhaseMinutes, settleWarmup, phaseMs, phaseFromMs } from '../lib/sessionPhases'
 import ProgressRing from '../components/ProgressRing'
 import HintBar from '../components/HintBar'
 import NumberField from '../components/NumberField'
@@ -753,6 +755,11 @@ export default function WorkoutTracker() {
     return setSummary(filled, unit, ex.kind, distanceUnit(unit))
   }, [focusedSet, draft, unit])
 
+  // Your first set ends a warm-up still on the clock, however it was logged.
+  useEffect(() => {
+    setDraft(settleWarmup)
+  }, [draft])
+
   // Auto-save the draft on every change (skip the very first render).
   useEffect(() => {
     if (firstRender.current) {
@@ -1006,11 +1013,11 @@ export default function WorkoutTracker() {
   }
 
   // The entry stopwatch (lib/cardioTimer.js). One runs at a time: starting
-  // one pauses any other.
+  // one pauses any other, the warm-up and cool-down included.
   function startCardioTimer(exId, setId) {
     const now = Date.now()
     setDraft((d) => ({
-      ...d,
+      ...pausePhases(d, now),
       exercises: d.exercises.map((e) =>
         e.kind !== 'cardio'
           ? e
@@ -1076,6 +1083,25 @@ export default function WorkoutTracker() {
         }),
       }
     })
+  }
+
+  // Warm-up above the workout, cool-down below it (lib/sessionPhases.js).
+  function phaseRow(id, className) {
+    if (!draft.exercises.length) return null
+    const { label, start } = PHASES.find((p) => p.id === id)
+    return (
+      <SessionPhase
+        label={label}
+        start={start}
+        phase={draft[id]}
+        live={liveSession}
+        onStart={() => setDraft((d) => startPhase(d, id))}
+        onPause={() => setDraft((d) => pausePhase(d, id))}
+        onDone={() => setDraft((d) => finishPhase(d, id))}
+        onMinutes={(v) => setDraft((d) => setPhaseMinutes(d, id, v))}
+        className={className}
+      />
+    )
   }
 
   function addExercise(name, kind, exerciseId) {
@@ -1830,6 +1856,8 @@ export default function WorkoutTracker() {
         sessionStartedAt: session.startedAt ?? null,
         sessionEndedAt: session.endedAt ?? null,
         durationMs: session.durationMs ?? null,
+        warmup: phaseFromMs(session.warmupMs),
+        cooldown: phaseFromMs(session.cooldownMs),
       }
     })
     setOpenSession(null)
@@ -2278,6 +2306,8 @@ export default function WorkoutTracker() {
         startedAt: draft.sessionStartedAt ?? null,
         endedAt: draft.sessionEndedAt ?? null,
         durationMs: draft.durationMs ?? null,
+        warmupMs: phaseMs(draft.warmup),
+        cooldownMs: phaseMs(draft.cooldown),
         exercises: stripHints(exercises),
       }
       try {
@@ -2964,7 +2994,7 @@ export default function WorkoutTracker() {
                   <div className="sm:pl-6 mb-1.5">
                     <CardioTimer
                       timer={set.timer}
-                      entryNo={i + 1}
+                      name={`entry ${i + 1}`}
                       onStart={() => startCardioTimer(ex.id, set.id)}
                       onPause={() => pauseCardioTimer(ex.id, set.id)}
                       onDone={() => finishCardioTimer(ex.id, set.id)}
@@ -3679,6 +3709,7 @@ export default function WorkoutTracker() {
                 <Dumbbell className="w-4 h-4 text-text-primary" />
                 <h3 className="text-[12px] font-medium uppercase tracking-wider text-text-secondary">Workout</h3>
               </div>
+              {phaseRow('warmup', 'mb-3')}
               {renderSection(draft.exercises)}
               <ExercisePicker
                 onSelect={(name, _cat, id) => addExercise(name, 'strength', id)}
@@ -3737,6 +3768,7 @@ export default function WorkoutTracker() {
                   </button>
                 )
               )}
+              {phaseRow('cooldown', 'mt-3')}
             </div>
 
             {draft.exercises.length > 0 && (

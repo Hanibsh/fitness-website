@@ -278,6 +278,9 @@ create table if not exists public.sessions (
   -- Nullable: older rows, and sessions whose window wasn't plausible.
   started_at timestamptz,
   ended_at timestamptz,
+  -- Warm-up and cool-down, in milliseconds. Part of duration_ms, not on top.
+  warmup_ms bigint,
+  cooldown_ms bigint,
   created_at timestamptz not null default now()
 );
 
@@ -285,6 +288,8 @@ create table if not exists public.sessions (
 alter table public.sessions add column if not exists duration_ms bigint;
 alter table public.sessions add column if not exists started_at timestamptz;
 alter table public.sessions add column if not exists ended_at timestamptz;
+alter table public.sessions add column if not exists warmup_ms bigint;
+alter table public.sessions add column if not exists cooldown_ms bigint;
 -- When the row last changed, stamped by the database (the trigger below), never
 -- by the app. Lets the app download only the sessions changed since its last
 -- visit instead of the whole history (lib/workoutRemote.js fetchRemoteHistory).
