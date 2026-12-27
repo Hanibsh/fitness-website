@@ -205,8 +205,11 @@ function exposureIndex(sessions) {
   return { before, counts }
 }
 
-// One working set's fatigue deposits: entries per engine muscle (base τ in
-// hours — personalization scales it later) plus the systemic-pool amount.
+// One working set's fatigue deposits: one entry per engine muscle (base τ in
+// hours — personalization scales it later), one per atom for the drill-down,
+// plus the systemic-pool amount. A set drains a muscle once, by its best-trained
+// atom and never the sum — the same rule as the weekly volume: bench lists three
+// chest regions, and adding them up made one set drain the chest like two.
 // `extraMult` scales the muscle damage only (repeated-bout novelty).
 function setFatigueDeposits(set, ex, db, extraMult = 1) {
   const coef = FATIGUE_SCORE_COEF[db?.fatigueScore] || FATIGUE_SCORE_COEF[DEFAULT_FATIGUE_SCORE]
@@ -214,19 +217,23 @@ function setFatigueDeposits(set, ex, db, extraMult = 1) {
   const [lo, hi] = db?.recoveryWindowHours || DEFAULT_RECOVERY_WINDOW
   const tau = (lo + hi) / 2 / RECOVERY_DECAY_FACTOR
   const base = coef * rf * extraMult
-  const entries = []
+  const weights = {} // engine muscle -> its best-trained atom's contribution
+  const atomEntries = []
   if (db && db.muscles && Object.keys(db.muscles).length) {
     for (const [atom, w] of Object.entries(db.muscles)) {
       const g = ATOM_TO_GROUP[atom]
-      if (g) entries.push({ muscle: g, atom, f0: w * base, tau })
+      if (!g) continue
+      weights[g] = Math.max(weights[g] || 0, w)
+      atomEntries.push({ muscle: g, atom, f0: w * base, tau })
     }
   } else {
     const g = fallbackMuscle(ex.name)
-    if (g) entries.push({ muscle: g, atom: null, f0: base, tau })
+    if (g) weights[g] = 1
   }
+  const entries = Object.entries(weights).map(([muscle, w]) => ({ muscle, f0: w * base, tau }))
   const systemicF0 =
     coef * rf * (db?.axialLoading ? AXIAL_MULT : 1) * (db?.equipment === 'free weight' ? FREE_WEIGHT_MULT : 1)
-  return { entries, systemicF0 }
+  return { entries, atomEntries, systemicF0 }
 }
 
 // The engine muscles an exercise primarily trains (atoms ≥ TARGET_CONTRIBUTION_MIN,
@@ -426,13 +433,15 @@ export function muscleRecovery(sessions, { now = Date.now(), personalize = true 
     // Old logs predate per-set timestamps — fall back to the session's date.
     const ts = Math.min(set.completedAt || s.date, now)
     const novelty = noveltyMult((model.exposureBefore.get(s.id) || {})[exerciseKey(ex)] || 0)
-    const { entries, systemicF0 } = setFatigueDeposits(set, ex, db, novelty)
-    for (const { muscle, atom, f0, tau } of entries) {
+    const { entries, atomEntries, systemicF0 } = setFatigueDeposits(set, ex, db, novelty)
+    for (const { muscle, f0, tau } of entries) {
       ;(deposits[muscle] = deposits[muscle] || []).push({ f0, tau: tau * tauScale(muscle), ts })
-      // Atoms inherit their group's learned recovery-speed multiplier, so the
-      // drill-down and the group headline stay on one consistent scale.
-      if (atom) (atomDeposits[atom] = atomDeposits[atom] || []).push({ f0, tau: tau * tauScale(muscle), ts })
       if (!lastTrained[muscle] || ts > lastTrained[muscle]) lastTrained[muscle] = ts
+    }
+    // Atoms inherit their group's learned recovery-speed multiplier, so the
+    // drill-down and the group headline stay on one consistent scale.
+    for (const { muscle, atom, f0, tau } of atomEntries) {
+      ;(atomDeposits[atom] = atomDeposits[atom] || []).push({ f0, tau: tau * tauScale(muscle), ts })
     }
     systemicDeposits.push({ f0: systemicF0, ts })
   })
@@ -458,8 +467,8 @@ export function muscleRecovery(sessions, { now = Date.now(), personalize = true 
       }
     }
     // Per-sub-muscle breakdown for the drill-down: each trained atom in this
-    // group, over the SAME group capacity (so the group — carrying the summed
-    // load of all its atoms — sits at or below any single one), most-fatigued
+    // group, over the SAME group capacity (so the group — drained by the best-
+    // trained atom of every set — sits at or below any single one), most-fatigued
     // first. Mirrors effectiveWeeklyVolume's atoms[].
     const atoms = Object.entries(atomDeposits)
       .filter(([atom]) => ATOM_TO_GROUP[atom] === muscle)
