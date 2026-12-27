@@ -484,7 +484,14 @@ export async function saveRemoteClients(userId, clients, stamp) {
 // Mirrors the localStorage bodyweight functions but talks to the
 // `bodyweight_log` table. RLS keeps each user to their own rows.
 function bwFromRow(row) {
-  return { id: row.id, date: new Date(row.date).getTime(), weight: Number(row.weight), unit: row.unit || 'kg' }
+  return {
+    id: row.id,
+    date: new Date(row.date).getTime(),
+    weight: Number(row.weight),
+    unit: row.unit || 'kg',
+    // Only read for old weigh-ins saved without a time (workoutStats weighInTime).
+    addedAt: row.created_at ? new Date(row.created_at).getTime() : null,
+  }
 }
 
 function bwToRow(userId, entry) {

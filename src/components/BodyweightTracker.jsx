@@ -7,7 +7,7 @@ import {
 } from '../lib/workoutStore'
 import { fetchRemoteBodyweight, upsertRemoteBodyweight, deleteRemoteBodyweight } from '../lib/workoutRemote'
 import { useStoredState } from '../lib/useStoredState'
-import { BODYWEIGHT_RANGES, bodyweightSeries, convertWeight } from '../lib/workoutStats'
+import { BODYWEIGHT_RANGES, bodyweightSeries, convertWeight, weighInTime } from '../lib/workoutStats'
 import SlideClosed from './SlideClosed'
 import ShowMore from './ShowMore'
 import ProgressChart from './ProgressChart'
@@ -54,6 +54,12 @@ function fmt(value, unit) {
 
 function fullDate(ts) {
   return new Date(ts).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' })
+}
+
+// "Dec 27, 2026 · 7:42 AM", or just the day when the time isn't known.
+function dateAndTime(date, time) {
+  if (!time) return fullDate(date)
+  return `${fullDate(date)} · ${new Date(time).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' })}`
 }
 
 // Weekly averages, Monday to Sunday like the food log: a day's weigh-in jumps
@@ -161,15 +167,16 @@ export default function BodyweightTracker({ user, unit = 'kg', entries: given = 
     saveBodyweightEntry(entry)
   }, [useRemote, user])
 
-  async function addEntry() {
-    const w = Number(input)
+  // From the Add button, or straight from Done on the wheel.
+  async function addEntry(value) {
+    const w = Number(value)
     if (!(w > 0) || saving) return
     setSaving(true)
     // One weigh-in per day: reuse today's entry id so it updates instead of
-    // stacking a second point on the same date.
+    // stacking a second point on the same date. The time is the newest one's.
     const today = entries.find((e) => isSameDay(e.date, Date.now()))
     const entry = today
-      ? { ...today, weight: w, unit }
+      ? { ...today, weight: w, unit, date: Date.now() }
       : makeBodyweightEntry(w, unit)
     await persist(entry)
     setEntries((prev) => [entry, ...prev.filter((e) => e.id !== entry.id)].sort((a, b) => b.date - a.date))
@@ -233,6 +240,7 @@ export default function BodyweightTracker({ user, unit = 'kg', entries: given = 
               start={latest ?? undefined}
               value={input}
               onValueChange={setInput}
+              onDone={addEntry}
               placeholder="Today"
               title="Today's weight" aria-label={`Today's weight in ${unit}`}
               className="rounded-xl w-full bg-cream border border-border px-3 py-2 pr-10 text-[13px] text-text-primary outline-none focus:border-text-primary transition-colors"
@@ -240,7 +248,7 @@ export default function BodyweightTracker({ user, unit = 'kg', entries: given = 
             <span className="absolute right-3 top-1/2 -translate-y-1/2 text-[12px] text-text-light pointer-events-none">{unit}</span>
           </div>
           <button
-            onClick={addEntry}
+            onClick={() => addEntry(input)}
             disabled={!(Number(input) > 0) || saving}
             className="rounded-full inline-flex items-center gap-1.5 bg-text-primary text-cream text-[13px] font-medium px-4 py-2 border-none cursor-pointer hover:bg-accent-hover transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
           >
@@ -302,7 +310,7 @@ export default function BodyweightTracker({ user, unit = 'kg', entries: given = 
           {active && (
             <p className="text-[12px] text-text-muted mb-2">
               <span className="text-text-primary font-medium">{fmt(active.value, unit)}</span>
-              {' · '}{fullDate(active.date)}
+              {' · '}{dateAndTime(active.date, active.time)}
             </p>
           )}
 
@@ -320,7 +328,7 @@ export default function BodyweightTracker({ user, unit = 'kg', entries: given = 
             <div className="mt-5 pt-4 border-t border-border space-y-1.5">
               {recent.map((e) => (
                 <div key={e.id} data-slide-item={e.id} className="flex items-center justify-between text-[12px]">
-                  <span className="text-text-secondary">{fullDate(e.date)}</span>
+                  <span className="text-text-secondary">{dateAndTime(e.date, weighInTime(e))}</span>
                   <div className="flex items-center gap-3">
                     <span className="text-text-primary font-medium">{fmt(Number(e.weight), e.unit || unit)}</span>
                     {!readOnly && (

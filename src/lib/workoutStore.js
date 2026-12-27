@@ -976,16 +976,10 @@ export function getBodyweightLog() {
   return read(BODYWEIGHT_KEY, [])
 }
 
-// Build an entry. `date` defaults to noon today so there's one weigh-in per
-// calendar day and the timestamp never lands on a day boundary (tz-safe).
-export function makeBodyweightEntry(weight, unit = 'kg', date) {
-  let when = date
-  if (when == null) {
-    const d = new Date()
-    d.setHours(12, 0, 0, 0)
-    when = d.getTime()
-  }
-  return { id: newId(), date: when, weight: Number(weight), unit }
+// Build an entry. `date` is the moment it was added, shown beside the day.
+// (Until 2026-12-27 it was always noon; workoutStats weighInTime tells them apart.)
+export function makeBodyweightEntry(weight, unit = 'kg', date = Date.now()) {
+  return { id: newId(), date, weight: Number(weight), unit }
 }
 
 // Upsert by id, keeping the log sorted newest-first.

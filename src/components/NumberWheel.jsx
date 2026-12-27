@@ -15,6 +15,8 @@ import WheelField, { range } from './WheelPicker'
 //   format          how a number is written in the box and the wheel
 //   title           the wheel's heading (falls back to aria-label)
 //   clearable       offer Clear (default true)
+//   onDone          Done (or Enter) calls this with the number instead of
+//                   onValueChange, for a box where Done saves
 //
 // Fine decimal steps (0.1 on speed or a wrist) would make a wheel of
 // a hundred-plus rows, so past 100 rows it splits in two: whole | fraction,
@@ -36,6 +38,7 @@ export default function NumberWheel({
   format,
   title,
   clearable = true,
+  onDone,
   ...rest
 }) {
   const dp = decimalsOf(step)
@@ -57,6 +60,7 @@ export default function NumberWheel({
         values: fracs,
         current: opensOn - whole,
         label: `${heading} (decimal)`,
+        decimals: true,
         format: (f) => `.${f.toFixed(dp).split('.')[1]}`,
         suffix,
       },
@@ -78,6 +82,7 @@ export default function NumberWheel({
       display={blank ? '' : fmt(value)}
       placeholder={placeholder}
       onPick={(picks) => onValueChange(String(toValue(picks)))}
+      onDone={onDone ? (picks) => onDone(picks ? String(toValue(picks)) : value) : undefined}
       onClear={clearable ? () => onValueChange('') : undefined}
       {...rest}
     />

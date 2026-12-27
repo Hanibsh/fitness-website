@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { useEffect, useImperativeHandle, useLayoutEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { useSlideCloses } from '../lib/swipeLayers'
 
@@ -14,6 +14,8 @@ import { useSlideCloses } from '../lib/swipeLayers'
 // that's already filled and only peeked at stays exactly as it was. That
 // matters for heights like 66.9 in, which the whole-number wheel can't show.
 // Escape closes without changing anything.
+//
+// A box can treat Done (or Enter) as more than closing: see WheelField's `onDone`.
 
 const ITEM = 40 // px per row
 const ROWS = 5 // rows visible; the middle one is the pick
@@ -28,10 +30,12 @@ function nearestIndex(values, v) {
   return best
 }
 
-function WheelColumn({ values, initialIndex, suffix = '', format = String, label, onIndex, autoFocus }) {
+function WheelColumn({ values, initialIndex, suffix = '', format = String, label, onIndex, autoFocus, handle, decimals, isDecimals = false }) {
   const ref = useRef(null)
   const [idx, setIdx] = useState(initialIndex)
-  const target = useRef(null) // where wheel/keys are heading mid-animation
+  // Where wheel, keys or a tap are heading mid-glide. It's already the pick, so
+  // typing 81 and pressing Enter at once gives 81, not a number on the way.
+  const target = useRef(null)
   const settle = useRef(null)
 
   useLayoutEffect(() => {
@@ -46,14 +50,24 @@ function WheelColumn({ values, initialIndex, suffix = '', format = String, label
   function goTo(i) {
     const next = clamp(i)
     target.current = next
+    onIndex(next)
     clearTimeout(settle.current)
-    settle.current = setTimeout(() => { target.current = null }, 300)
+    settle.current = setTimeout(letGo, 2000) // in case it never lands
     ref.current?.scrollTo({ top: next * ITEM, behavior: 'smooth' })
+  }
+
+  // A finger took over (or the glide was cut short): the pick is what's in the band.
+  function letGo() {
+    clearTimeout(settle.current)
+    if (target.current == null || !ref.current) return
+    target.current = null
+    onIndex(clamp(Math.round(ref.current.scrollTop / ITEM)))
   }
 
   function onScroll() {
     const i = clamp(Math.round(ref.current.scrollTop / ITEM))
-    if (i !== idx) { setIdx(i); onIndex(i) }
+    if (i === target.current) target.current = null
+    if (i !== idx) { setIdx(i); if (target.current == null) onIndex(i) }
   }
 
   // One number per mouse-wheel notch. Left to itself the browser would scroll
@@ -85,16 +99,35 @@ function WheelColumn({ values, initialIndex, suffix = '', format = String, label
     goTo(i)
   }
 
+  // A number split over two wheels (whole | .1) types as one: a whole number
+  // sets the decimals to .0, and "." carries on typing in the decimal wheel.
+  // `decimals()` is that wheel, when there is one.
+  useImperativeHandle(handle, () => ({
+    toZero: () => goTo(0),
+    startTyping: () => {
+      typed.current = '.'
+      typedAt.current = Date.now()
+      ref.current?.focus({ preventScroll: true })
+      goTo(0)
+    },
+  }))
+
   function onKeyDown(e) {
     const base = target.current ?? idx
     if (e.key === 'ArrowDown') { e.preventDefault(); goTo(base + 1) }
     else if (e.key === 'ArrowUp') { e.preventDefault(); goTo(base - 1) }
-    else if (/^[0-9.]$/.test(e.key) && !e.ctrlKey && !e.metaKey && !e.altKey) {
+    else if (/^[0-9.,]$/.test(e.key) && !e.ctrlKey && !e.metaKey && !e.altKey) {
       e.preventDefault()
+      const key = e.key === ',' ? '.' : e.key
+      const next = decimals?.()
+      if (next && key === '.') { next.startTyping(); return }
       const now = Date.now()
-      typed.current = (now - typedAt.current > 1000 ? '' : typed.current) + e.key
+      const sofar = now - typedAt.current > 1000 ? '' : typed.current
       typedAt.current = now
+      if (key === '.' && sofar.includes('.')) return // already past the point
+      typed.current = (sofar || (isDecimals && key !== '.' ? '.' : '')) + key
       jumpTo(typed.current)
+      next?.toZero()
     } else if (e.key === 'Backspace' && typed.current) {
       e.preventDefault()
       typed.current = typed.current.slice(0, -1)
@@ -112,6 +145,7 @@ function WheelColumn({ values, initialIndex, suffix = '', format = String, label
       aria-valuenow={values[idx]}
       aria-valuetext={`${format(values[idx])}${suffix}`}
       onScroll={onScroll}
+      onPointerDown={letGo}
       onKeyDown={onKeyDown}
       className="relative z-[1] flex-1 min-w-0 overflow-y-scroll overscroll-contain snap-y snap-mandatory outline-none [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
       style={{ height: ITEM * ROWS }}
@@ -132,8 +166,11 @@ function WheelColumn({ values, initialIndex, suffix = '', format = String, label
   )
 }
 
+// `onDone(picks, pressed)`: `pressed` is true for the Done button and Enter,
+// false when it closed by a tap outside or a slide.
 function WheelPopup({ anchor, title, columns, onDone, onCancel, onClear }) {
   const picks = useRef(columns.map((c) => c.initialIndex))
+  const wheelsRef = useRef([])
   const phone = typeof window !== 'undefined' && window.matchMedia?.('(max-width: 639px)').matches
   const panelRef = useRef(null)
   const [pos, setPos] = useState(null)
@@ -142,12 +179,13 @@ function WheelPopup({ anchor, title, columns, onDone, onCancel, onClear }) {
   // each time. Read them through a ref so the listeners bind once.
   const cb = useRef({})
   cb.current = { onDone, onCancel }
-  useSlideCloses(() => onDone(picks.current)) // same as a tap outside
+  useSlideCloses(() => onDone(picks.current, false)) // same as a tap outside
 
   useEffect(() => {
     const onKey = (e) => {
       if (e.key === 'Escape') { e.preventDefault(); cb.current.onCancel() }
-      if (e.key === 'Enter') { e.preventDefault(); cb.current.onDone(picks.current) }
+      // Enter on Clear is Clear, not Done.
+      if (e.key === 'Enter' && !e.target.closest?.('[data-wheel-clear]')) { e.preventDefault(); cb.current.onDone(picks.current, true) }
     }
     document.addEventListener('keydown', onKey)
     const prevOverflow = document.body.style.overflow
@@ -175,11 +213,11 @@ function WheelPopup({ anchor, title, columns, onDone, onCancel, onClear }) {
       <span className="text-[13px] font-medium text-text-primary">{title}</span>
       <div className="flex items-center gap-3">
         {onClear && (
-          <button type="button" onClick={onClear} className="text-[13px] text-text-light hover:text-text-primary bg-transparent border-none cursor-pointer p-0">
+          <button type="button" data-wheel-clear="" onClick={onClear} className="text-[13px] text-text-light hover:text-text-primary bg-transparent border-none cursor-pointer p-0">
             Clear
           </button>
         )}
-        <button type="button" onClick={() => onDone(picks.current)} className="text-[13px] font-medium text-text-primary bg-transparent border-none cursor-pointer p-0">
+        <button type="button" onClick={() => onDone(picks.current, true)} className="text-[13px] font-medium text-text-primary bg-transparent border-none cursor-pointer p-0">
           Done
         </button>
       </div>
@@ -202,6 +240,9 @@ function WheelPopup({ anchor, title, columns, onDone, onCancel, onClear }) {
           format={c.format}
           label={c.label}
           autoFocus={ci === 0}
+          isDecimals={c.decimals}
+          handle={(h) => { wheelsRef.current[ci] = h }}
+          decimals={() => (columns[ci + 1]?.decimals ? wheelsRef.current[ci + 1] : null)}
           onIndex={(i) => { picks.current[ci] = i }}
         />
       ))}
@@ -212,7 +253,7 @@ function WheelPopup({ anchor, title, columns, onDone, onCancel, onClear }) {
     <div className="fixed inset-0 z-[110]" role="dialog" aria-modal="true" aria-label={title}>
       <div
         className={`fixed inset-0 ${phone ? 'bg-black/40' : ''}`}
-        onClick={() => onDone(picks.current)}
+        onClick={() => onDone(picks.current, false)}
         aria-hidden="true"
       />
       {phone ? (
@@ -238,9 +279,12 @@ function WheelPopup({ anchor, title, columns, onDone, onCancel, onClear }) {
   )
 }
 
-// The box itself. `columns`: [{ values, current, suffix, label, format? }], where
+// The box itself. `columns`: [{ values, current, suffix, label, format?, decimals? }],
+// `decimals` marking the wheel that holds the decimals of the one before it, and
 // `current` is the number to open on (the value, or the grey suggestion when
-// empty). `onPick` gets one number per column.
+// empty). `onPick` gets one number per column. `onDone`, when given, is called
+// instead when Done (or Enter) was pressed, moved or not, so a box can save
+// right away; it gets null when a filled box wasn't moved.
 export default function WheelField({
   columns,
   display,
@@ -250,6 +294,7 @@ export default function WheelField({
   blank,
   title,
   onPick,
+  onDone,
   onClear,
   className = '',
   ...rest
@@ -283,9 +328,11 @@ export default function WheelField({
           columns={cols}
           onCancel={close}
           onClear={onClear ? () => { onClear(); close() } : null}
-          onDone={(picks) => {
+          onDone={(picks, pressed) => {
             const moved = picks.some((p, i) => p !== cols[i].initialIndex)
-            if (blank || moved) onPick(picks.map((p, i) => cols[i].values[p]))
+            const picked = blank || moved ? picks.map((p, i) => cols[i].values[p]) : null
+            if (pressed && onDone) onDone(picked)
+            else if (picked) onPick(picked)
             close()
           }}
         />

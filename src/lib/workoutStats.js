@@ -553,6 +553,16 @@ export const BODYWEIGHT_RANGES = [
   { id: 'all', label: 'All', days: Infinity },
 ]
 
+// When a weigh-in was added, or null when that isn't known. Until 2026-12-27
+// every one was saved at noon exactly; for those, the account's own "first saved"
+// stamp (`addedAt`) says when, as long as it's from the same day.
+export function weighInTime(entry) {
+  // Noon is a whole quarter hour in every time zone, to the millisecond.
+  if (entry.date % 900000 !== 0) return entry.date
+  const { addedAt } = entry
+  return addedAt && new Date(addedAt).toDateString() === new Date(entry.date).toDateString() ? addedAt : null
+}
+
 // Turn stored bodyweight entries into a plotted series for the chosen range,
 // normalised to the display unit (entries keep the unit they were logged in),
 // oldest → newest. Weight keeps one decimal so half-kilo changes still show.
@@ -565,7 +575,7 @@ export function bodyweightSeries(entries, rangeId, displayUnit = 'kg') {
     const w = Number(e.weight)
     if (!(w > 0)) continue
     const value = Math.round(convertWeight(w, e.unit || 'kg', displayUnit) * 10) / 10
-    points.push({ date: e.date, value })
+    points.push({ date: e.date, value, time: weighInTime(e) })
   }
   points.sort((a, b) => a.date - b.date)
   return points
