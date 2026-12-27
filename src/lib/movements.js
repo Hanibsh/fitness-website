@@ -194,6 +194,8 @@ export function usesBodyweight(name) {
   // The DB mistags some bodyweight moves as "free weight" (to be fixed in the
   // ID reconciliation), so trust an explicit machine/cable tag to exclude, then
   // fall back to the name.
+  // A Roman chair is gym kit (tagged machine), but what you lift on it is you.
+  if (/^roman chair/.test(key)) return true
   if (/\b(machine|lever|cable|smith)\b/.test(key)) return false
   return BODYWEIGHT_RE.test(key)
 }

@@ -1,7 +1,7 @@
 {
   "version": 1,
-  "generatedAt": "2026-12-24",
-  "count": 303,
+  "generatedAt": "2026-12-27",
+  "count": 305,
   "exercises": [
     {
       "id": "cable-fly-high-to-low",
@@ -4285,7 +4285,7 @@
       "skill": "moderate",
       "limiter": "target",
       "programmable": true,
-      "notes": "Use a barbell across shoulders or hold a plate/dumbbell. Focus on spinal extension/flexion for erectors, or keep spine rigid to bias glutes/hamstrings.",
+      "notes": "Use a barbell across shoulders or hold a plate/dumbbell. Round and straighten the spine to work the lower back.",
       "video": null,
       "thumbnail": null,
       "pattern": "hip-hinge",
@@ -10003,15 +10003,15 @@
       "implement": "barbell"
     },
     {
-      "id": "roman-chair-single-leg-back-extension",
-      "name": "Roman Chair Single Leg Back Extension",
+      "id": "roman-chair-back-extension-hamstring-focus",
+      "name": "Roman Chair Back Extension - Hamstring Focus",
       "category": "Legs",
       "subCategory": "Hamstrings",
       "type": "isolation",
-      "laterality": "unilateral",
+      "laterality": "both",
       "muscles": {
         "Hamstrings": 1,
-        "Glute Max": 1,
+        "Glute Max": 0.5,
         "Spinal Erectors": 0.5
       },
       "fatigueScore": 1,
@@ -10029,16 +10029,16 @@
       "sfr": "excellent",
       "stretchMediated": "yes",
       "resistanceProfile": "balanced",
-      "equipment": "bodyweight",
+      "equipment": "machine",
       "axialLoading": false,
       "skill": "moderate",
       "limiter": "target",
       "programmable": true,
-      "notes": null,
+      "notes": "Back flat, legs almost straight, toes forward. Bend only at the hips.",
       "video": null,
       "thumbnail": null,
       "pattern": "hip-hinge",
-      "implement": "bodyweight"
+      "implement": "machine"
     },
     {
       "id": "smith-machine-staggered-stance-good-morning",
@@ -10155,6 +10155,44 @@
       "thumbnail": null,
       "pattern": "hip-hinge",
       "implement": "barbell"
+    },
+    {
+      "id": "romanian-deadlift-band",
+      "name": "Romanian Deadlift - Band",
+      "category": "Legs",
+      "subCategory": "Hamstrings",
+      "type": "compound",
+      "laterality": "bilateral",
+      "muscles": {
+        "Hamstrings": 1,
+        "Glute Max": 1,
+        "Spinal Erectors": 0.5
+      },
+      "fatigueScore": 2,
+      "recoveryWindowHours": [
+        24,
+        48
+      ],
+      "restSeconds": [
+        120,
+        180
+      ],
+      "progressiveOverload": "moderate",
+      "stability": "moderate",
+      "hypertrophyPotential": "moderate",
+      "sfr": "good",
+      "stretchMediated": "none",
+      "resistanceProfile": "shortened",
+      "equipment": "resistance band",
+      "axialLoading": false,
+      "skill": "moderate",
+      "limiter": "load cap",
+      "programmable": true,
+      "notes": "Stand on the band; push the hips back, knees soft.",
+      "video": null,
+      "thumbnail": null,
+      "pattern": "hip-hinge",
+      "implement": "band"
     },
     {
       "id": "v-squat",
@@ -10342,6 +10380,44 @@
       "video": null,
       "thumbnail": null,
       "pattern": "hip-extension-open",
+      "implement": "machine"
+    },
+    {
+      "id": "roman-chair-back-extension-glute-focus",
+      "name": "Roman Chair Back Extension - Glute Focus",
+      "category": "Legs",
+      "subCategory": "Glutes",
+      "type": "isolation",
+      "laterality": "both",
+      "muscles": {
+        "Glute Max": 1,
+        "Hamstrings": 0.5,
+        "Spinal Erectors": 0.25
+      },
+      "fatigueScore": 1,
+      "recoveryWindowHours": [
+        24,
+        48
+      ],
+      "restSeconds": [
+        120,
+        180
+      ],
+      "progressiveOverload": "moderate",
+      "stability": "stable",
+      "hypertrophyPotential": "excellent",
+      "sfr": "excellent",
+      "stretchMediated": "yes",
+      "resistanceProfile": "balanced",
+      "equipment": "machine",
+      "axialLoading": false,
+      "skill": "moderate",
+      "limiter": "target",
+      "programmable": true,
+      "notes": "Upper back rounded, chin tucked, toes out, knees soft. Squeeze the glutes at the top.",
+      "video": null,
+      "thumbnail": null,
+      "pattern": "hip-hinge",
       "implement": "machine"
     },
     {

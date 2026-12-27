@@ -96,6 +96,8 @@ function nameSynonyms(name) {
 const BODYWEIGHT_RE = /\b(pull-?up|chin-?up|push-?up|muscle-?up|dip|inverted row|pistol|sissy squat|nordic|dragon flag)\b/i
 function isBodyweight(equipment, name) {
   if (equipment === 'bodyweight') return true
+  // A Roman chair is gym kit (tagged machine), but what you lift on it is you.
+  if (/^roman chair/i.test(name)) return true
   if (/\b(machine|lever|cable|smith)\b/i.test(name)) return false
   return BODYWEIGHT_RE.test(name)
 }

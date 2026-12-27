@@ -110,6 +110,9 @@ export const EXERCISE_ID_ALIASES = {
   // 2026-10-02: "Hack Squats Machine" became the bare "Hack Squat" when its wide-
   // stance variant was renamed "Hack Squat - Wide Stance" (whose id didn't change).
   'hack-squats-machine': 'hack-squat',
+  // 2026-12-27: split into a glute and a hamstring version, each one leg or two.
+  // The old row sat under Hamstrings, so its history goes there.
+  'roman-chair-single-leg-back-extension': 'roman-chair-back-extension-hamstring-focus',
 }
 
 // Add alias keys to a Map<id, exercise> so a lookup by an old id resolves to the
