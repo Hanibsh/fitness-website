@@ -81,8 +81,10 @@ import NicknameModal from '../components/NicknameModal'
 import ConfirmModal from '../components/ConfirmModal'
 import ChangeTodayDay, { SwapDayButton } from '../components/ChangeTodayDay'
 
+// Evening runs past midnight, to 5 AM.
 function greeting(d = new Date()) {
   const h = d.getHours()
+  if (h < 5) return 'Good evening'
   if (h < 12) return 'Good morning'
   if (h < 18) return 'Good afternoon'
   return 'Good evening'
