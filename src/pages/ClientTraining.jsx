@@ -4,6 +4,7 @@ import { useOutletContext, useParams, useSearchParams } from 'react-router-dom'
 import { BarChart3, BatteryCharging, Bandage, ChevronRight, History, MessageCircle } from 'lucide-react'
 import Card from '../components/Card'
 import SectionHeading from '../components/SectionHeading'
+import SourceRow from '../components/MuscleSources'
 import BodyweightTracker from '../components/BodyweightTracker'
 import LiftProgress from '../components/LiftProgress'
 import WorkoutCalendar from '../components/WorkoutCalendar'
@@ -141,16 +142,22 @@ function MuscleVolume({ sessions, now }) {
         <div className="space-y-2">
           {volume.map((v) => (
             <div key={v.muscle}>
-              <div className="flex justify-between items-center gap-2 text-[12px] mb-1">
-                <span className="text-text-secondary">{v.muscle}</span>
-                <span className="text-text-muted tabular-nums">
-                  {v.sets}
-                  <span className="text-text-light"> sets · {v.tier?.label}</span>
-                </span>
-              </div>
-              <div className="rounded-full w-full h-2 bg-cream border border-border overflow-hidden">
-                <div className={`h-full ${TIER_BAR[v.status] || 'bg-amber-400'}`} style={{ width: `${Math.min(100, Math.round((v.sets / v.landmarks.high) * 100))}%` }} />
-              </div>
+              <SourceRow sources={v.sources} label={`${v.muscle}, ${v.sets} sets`}>
+                {(arrow) => (
+                  <>
+                    <div className="flex justify-between items-center gap-2 text-[12px] mb-1">
+                      <span className="text-text-secondary">{v.muscle}{arrow}</span>
+                      <span className="text-text-muted tabular-nums">
+                        {v.sets}
+                        <span className="text-text-light"> sets · {v.tier?.label}</span>
+                      </span>
+                    </div>
+                    <div className="rounded-full w-full h-2 bg-cream border border-border overflow-hidden">
+                      <div className={`h-full ${TIER_BAR[v.status] || 'bg-amber-400'}`} style={{ width: `${Math.min(100, Math.round((v.sets / v.landmarks.high) * 100))}%` }} />
+                    </div>
+                  </>
+                )}
+              </SourceRow>
             </div>
           ))}
         </div>

@@ -24,6 +24,7 @@ import {
   AXIAL_MULT, FREE_WEIGHT_MULT, SYSTEMIC_CAPACITY, systemicLevel,
 } from './engineConfig'
 import { CORE_CATEGORY } from './generatorConfig'
+import { addSource, groupSources, sourceList } from './muscleSources'
 
 // An ab movement — the work a split's set cap doesn't count (CORE_CATEGORY in
 // generatorConfig.js). The generator and the split pages both ask this, so a
@@ -157,6 +158,27 @@ function newAccumulator() {
   }
 }
 
+// What one set of a movement is worth to each muscle: { muscle: 0–1 }.
+//
+// Bucket the atoms and credit the BEST-trained one per bucket, never their sum —
+// incline bench listing Upper 1.0 / Middle 0.5 / Lower 0.25 says which region it
+// biases toward, not that it's 1.75 chest sets. Same rule (and same reasoning)
+// as effectiveWeeklyVolume in engine.js. A custom movement gets its muscle
+// guessed from the name, credited in full.
+function muscleCredits(ex, db) {
+  const out = {}
+  if (db?.muscles && Object.keys(db.muscles).length) {
+    for (const [atom, w] of Object.entries(db.muscles)) {
+      const g = ATOM_TO_GROUP[atom]
+      if (g) out[g] = Math.max(out[g] || 0, w)
+    }
+  } else {
+    const g = fallbackMuscle(ex.name)
+    if (g) out[g] = 1
+  }
+  return out
+}
+
 // Credit `n` sets of one movement to the accumulator. `ex` is anything carrying
 // {exerciseId, name, kind} — a planned row or a logged one; the only difference
 // between a plan and a session at this level is where `n` came from.
@@ -172,36 +194,16 @@ function creditExercise(acc, ex, n) {
   const db = getFullExercise(bankIdFor(ex))
   if (isCoreMovement(db)) acc.coreSets += n
 
-  if (db && db.muscles && Object.keys(db.muscles).length) {
-    // Bucket the atoms and credit the BEST-trained one per bucket, never their
-    // sum — incline bench listing Upper 1.0 / Middle 0.5 / Lower 0.25 says which
-    // region it biases toward, not that it's 1.75 chest sets. Same rule (and
-    // same reasoning) as effectiveWeeklyVolume in engine.js.
-    //
-    // The coarse bucket is filled from the atoms too, NOT by adding up the
-    // engine muscles afterwards — that would make the same mistake one level up,
-    // summing the three delt heads so a bench press reads as three quarters of a
-    // shoulder set on top of its chest set.
-    const byMuscle = {}
-    const byCoarse = {}
-    for (const [atom, w] of Object.entries(db.muscles)) {
-      const g = ATOM_TO_GROUP[atom]
-      if (!g) continue
-      byMuscle[g] = Math.max(byMuscle[g] || 0, w)
-      const c = ENGINE_MUSCLE_TO_COARSE[g]
-      if (c) byCoarse[c] = Math.max(byCoarse[c] || 0, w)
-    }
-    for (const [g, w] of Object.entries(byMuscle)) acc.muscleSets[g] = (acc.muscleSets[g] || 0) + n * w
-    for (const [c, w] of Object.entries(byCoarse)) acc.coarseSets[c] = (acc.coarseSets[c] || 0) + n * w
-  } else {
-    // Custom movement: guess the muscle from the name, credit it in full.
-    const g = fallbackMuscle(ex.name)
-    if (g) {
-      acc.muscleSets[g] = (acc.muscleSets[g] || 0) + n
-      const c = ENGINE_MUSCLE_TO_COARSE[g]
-      if (c) acc.coarseSets[c] = (acc.coarseSets[c] || 0) + n
-    }
+  // The coarse bucket takes its best muscle too, NOT their sum — that would make
+  // the same mistake one level up, summing the three delt heads so a bench press
+  // reads as three quarters of a shoulder set on top of its chest set.
+  const byCoarse = {}
+  for (const [g, w] of Object.entries(muscleCredits(ex, db))) {
+    acc.muscleSets[g] = (acc.muscleSets[g] || 0) + n * w
+    const c = ENGINE_MUSCLE_TO_COARSE[g]
+    if (c) byCoarse[c] = Math.max(byCoarse[c] || 0, w)
   }
+  for (const [c, w] of Object.entries(byCoarse)) acc.coarseSets[c] = (acc.coarseSets[c] || 0) + n * w
 
   // Systemic load, mirroring the per-set deposit in engine.js with the RIR term
   // left at 1. A plan doesn't know how hard you'll take a set; a session does,
@@ -235,6 +237,47 @@ export function dayStats(day) {
   const acc = newAccumulator()
   for (const ex of rows) creditExercise(acc, ex, Math.max(0, Number(ex.sets) || 0))
   return summarise(acc, rows.length)
+}
+
+// ---- The exercises behind the numbers --------------------------------------
+//
+// Asked for separately instead of carried by every dayStats: the generator calls
+// that thousands of times and never lists an exercise.
+
+function creditSources(into, ex, n, times) {
+  if (ex.kind === 'cardio' || !(n > 0) || !(times > 0)) return
+  const db = getFullExercise(bankIdFor(ex))
+  for (const [muscle, w] of Object.entries(muscleCredits(ex, db))) addSource(into, muscle, ex, n * times, n * w * times)
+}
+
+// Behind dayStats, for one day or several. `times(day)` is how often a day
+// counts, as in splitWeekMuscles.
+export function daySources(days, times = () => 1) {
+  const into = {}
+  for (const day of days) {
+    for (const ex of day?.exercises || []) creditSources(into, ex, Math.max(0, Number(ex.sets) || 0), times(day))
+  }
+  return into
+}
+
+// Behind sessionStats, for one workout or several. `times` scales them all (one
+// over the number of weeks, for a weekly average).
+export function sessionSources(sessions, times = 1) {
+  const into = {}
+  for (const s of sessions) for (const ex of s?.exercises || []) creditSources(into, ex, workingSetCount(ex), times)
+  return into
+}
+
+// Put the exercises on a chart's rows: donutRows' slices with `donut`, else rows
+// named after an engine muscle.
+export function withSources(rows, sources, { donut = false } = {}) {
+  const by = donut ? groupSources(sources, ENGINE_MUSCLE_TO_DONUT) : sources
+  // Which smaller muscle it hit, unless that's the name it's already under.
+  const own = (s, r) => s.parts?.length === 1 && s.parts[0].muscle === r.label
+  return rows.map((r) => ({
+    ...r,
+    sources: sourceList(by[r.muscle]).map((s) => (own(s, r) ? { ...s, parts: null } : s)),
+  }))
 }
 
 // Whether a logged set counts as work. Warm-ups are logged but never count, and

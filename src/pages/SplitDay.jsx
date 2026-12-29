@@ -5,7 +5,7 @@ import DayEditor from '../components/DayEditor'
 import LockedDay from '../components/LockedDay'
 import MuscleShareBars from '../components/MuscleShareBars'
 import { muscleHref } from '../data/muscleInfo'
-import { dayStats } from '../lib/planStats'
+import { dayStats, daySources, withSources } from '../lib/planStats'
 import { setDayName, setDayNote, splitSetCap, hasPlannedWork, shownDay, restWeekday, DAY_NOTE_MAX } from '../lib/program'
 import { usePlanPerson } from '../lib/profilePrefill'
 import BackButton from '../components/BackButton'
@@ -130,9 +130,8 @@ export default function SplitDay() {
                   <p className="text-[11px] uppercase tracking-wider text-text-light mb-2.5">What this day works</p>
                   <MuscleShareBars
                     showSets
-                    rows={stats.muscles
-                      .filter((m) => m.pct >= 1)
-                      .map((m) => ({ label: m.muscle, sets: m.sets, pct: m.pct, href: muscleHref(m.muscle) }))}
+                    rows={withSources(stats.muscles.filter((m) => m.pct >= 1), daySources([day]))
+                      .map((m) => ({ label: m.muscle, sets: m.sets, pct: m.pct, href: muscleHref(m.muscle), sources: m.sources }))}
                   />
                   <p data-slide-item="day-share" className="text-[11px] text-text-light mt-2.5">Share of this day’s planned sets, weighted by how much each movement loads the muscle.</p>
                 </div>

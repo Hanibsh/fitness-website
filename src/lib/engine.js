@@ -20,6 +20,7 @@ import {
   PERSONAL_LEARNING_RATE, TAU_MULT_MIN, TAU_MULT_MAX, TAU_MULT_NOTEWORTHY, noveltyMult,
 } from './engineConfig'
 import { exerciseIdForName, getExercise } from './exerciseLibrary'
+import { addSource, sourceList } from './muscleSources'
 import { estimatedOneRepMax, convertWeight, LATERALITIES, setLaterality } from './workoutStats'
 
 const DAY = 86400000
@@ -86,7 +87,7 @@ function forEachWorkingSet(sessions, since, cb) {
 
 // Effective weekly volume per muscle over the last `days` days (inclusive).
 // Returns one entry per ENGINE_MUSCLES group: { muscle, sets, atoms:[{atom,
-// sets}], landmarks:{low,high}, tier, status } where status is the tier id
+// sets}], sources:[{name, sets, credit}], landmarks:{low,high}, tier, status } where status is the tier id
 // ('under' | 'prime' | 'solid' | 'taxing' | 'excess') — a position on the
 // diminishing-returns curve, not a pass/fail band. One hard set credits at most
 // 1.0 to any one muscle.
@@ -95,6 +96,7 @@ export function effectiveWeeklyVolume(sessions, { days = 7, now = Date.now() } =
   const atomSets = {} // DB atom -> effective sets (regional detail, drill-down only)
   const groupSets = {} // engine muscle -> effective sets (the volume verdict)
   const groupFallback = {} // engine muscle -> effective sets (custom exercises, no DB atoms)
+  const sources = {} // engine muscle -> the exercises behind it
 
   // Within-session diminishing returns: per session, per muscle group, later
   // sets earn less credit. `k` = effective sets already credited this session.
@@ -126,13 +128,16 @@ export function effectiveWeeklyVolume(sessions, { days = 7, now = Date.now() } =
         const groupW = Math.max(...atoms.map(([, w]) => w))
         for (const [atom, w] of atoms) atomSets[atom] = (atomSets[atom] || 0) + w * eff * dim
         groupSets[g] = (groupSets[g] || 0) + groupW * eff * dim
+        addSource(sources, g, ex, 1, groupW * eff * dim)
         k[g] = (k[g] || 0) + groupW
       }
     } else {
       // Custom / unmatched exercise: guess the muscle from the name (no atoms).
       const g = fallbackMuscle(ex.name)
       if (g) {
-        groupFallback[g] = (groupFallback[g] || 0) + eff * withinSessionMult(k[g] || 0)
+        const credit = eff * withinSessionMult(k[g] || 0)
+        groupFallback[g] = (groupFallback[g] || 0) + credit
+        addSource(sources, g, ex, 1, credit)
         k[g] = (k[g] || 0) + 1
       }
     }
@@ -174,6 +179,7 @@ export function effectiveWeeklyVolume(sessions, { days = 7, now = Date.now() } =
       atoms: Object.entries(g.atoms)
         .map(([atom, s]) => ({ atom, sets: round1(s) }))
         .sort((a, b) => b.sets - a.sets),
+      sources: sourceList(sources[muscle]),
     }
   })
 }

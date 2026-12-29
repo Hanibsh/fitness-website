@@ -8,6 +8,7 @@ import { MOVEMENTS } from './movements'
 import exercisesDb from '../data/exercises.json'
 import { withAliases } from '../data/exerciseAliases'
 import { currentExerciseName } from './exerciseLibrary'
+import { addSource, sourceList } from './muscleSources'
 
 const DAY = 86400000
 
@@ -325,8 +326,9 @@ export function lifetimeStats(sessions, unit = 'kg') {
 }
 
 // ---- Weekly muscle volume (hard sets per muscle) ---------------------------
-// Count working sets per muscle group over an inclusive day window.
-function muscleSetsInRange(sessions, fromTs, toTs) {
+// Count working sets per muscle group over an inclusive day window. `sources`
+// collects the exercises behind each count (lib/muscleSources.js).
+function muscleSetsInRange(sessions, fromTs, toTs, sources = null) {
   const from = startOfDay(fromTs)
   const to = startOfDay(toTs)
   const counts = Object.fromEntries(MUSCLE_GROUPS.map((m) => [m, 0]))
@@ -337,7 +339,9 @@ function muscleSetsInRange(sessions, fromTs, toTs) {
       if (isCardio(ex)) continue
       const muscle = muscleForLoggedExercise(ex)
       if (!muscle) continue
-      counts[muscle] += workingSets(ex).length
+      const n = workingSets(ex).length
+      counts[muscle] += n
+      if (sources) addSource(sources, muscle, ex, null, n)
     }
   }
   return counts
@@ -351,8 +355,9 @@ export function weeklyMuscleSets(sessions, days = 7) {
 // Hard sets per muscle group for one calendar month — only groups that were
 // actually trained, biggest first. Feeds the summary donut.
 export function monthMuscleSets(sessions, year, month) {
-  const counts = muscleSetsInRange(sessions, new Date(year, month, 1).getTime(), new Date(year, month + 1, 0).getTime())
-  return MUSCLE_GROUPS.map((m) => ({ muscle: m, sets: counts[m] }))
+  const sources = {}
+  const counts = muscleSetsInRange(sessions, new Date(year, month, 1).getTime(), new Date(year, month + 1, 0).getTime(), sources)
+  return MUSCLE_GROUPS.map((m) => ({ muscle: m, sets: counts[m], sources: sourceList(sources[m]) }))
     .filter((x) => x.sets > 0)
     .sort((a, b) => b.sets - a.sets)
 }

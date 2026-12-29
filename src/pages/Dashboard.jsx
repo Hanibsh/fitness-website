@@ -40,6 +40,7 @@ import {
   exerciseBests, blockSummary, monthMuscleSets,
 } from '../lib/dashboard'
 import MuscleDonut from '../components/MuscleDonut'
+import { SourceList } from '../components/MuscleSources'
 import SplitCard from '../components/SplitCard'
 import { effectiveWeeklyVolume, muscleRecovery, formatReadyIn } from '../lib/engine'
 import { muscleHref } from '../data/muscleInfo'
@@ -1031,7 +1032,7 @@ export default function Dashboard() {
           {monthMuscles.length === 0 ? (
             <p className="text-[13px] text-text-muted">No sets logged this month yet.</p>
           ) : (
-            <MuscleDonut items={monthMuscles.map((x) => ({ muscle: x.muscle, label: displayMuscle(x.muscle), value: x.sets }))} />
+            <MuscleDonut items={monthMuscles.map((x) => ({ muscle: x.muscle, label: displayMuscle(x.muscle), value: x.sets, sources: x.sources }))} />
           )}
         </div>
       </Card>
@@ -1075,7 +1076,7 @@ export default function Dashboard() {
               .map((v) => {
               const barColor = TIER_BAR[v.status] || 'bg-amber-400'
               const pct = Math.min(100, Math.round((v.sets / v.landmarks.high) * 100))
-              const expandable = v.atoms.length > 0
+              const expandable = v.sources.length > 0
               const open = expandedMuscle === v.muscle
               const href = muscleHref(v.muscle)
               return (
@@ -1109,7 +1110,7 @@ export default function Dashboard() {
                       </div>
                     </button>
                   </div>
-                  {open && (
+                  {open && v.atoms.length > 0 && (
                     <div className="mt-1.5 ml-3 pl-3 border-l border-border space-y-1.5">
                       {v.atoms.map((a) => (
                         <div key={a.atom} className="flex justify-between items-center text-[11px]">
@@ -1119,6 +1120,7 @@ export default function Dashboard() {
                       ))}
                     </div>
                   )}
+                  {open && <SourceList sources={v.sources} className="mt-2.5 mb-3 ml-3" />}
                 </div>
               )
             })}

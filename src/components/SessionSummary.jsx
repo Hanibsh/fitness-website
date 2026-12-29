@@ -11,7 +11,7 @@ import { musclesForExercises } from '../lib/engine'
 import { sessionMessage } from '../lib/sessionMessage'
 import { reasonLabel } from '../lib/dayLog'
 import { loggedActivity } from '../lib/cardio'
-import { sessionStats as sessionMuscleStats, donutRows } from '../lib/planStats'
+import { sessionStats as sessionMuscleStats, donutRows, sessionSources, withSources } from '../lib/planStats'
 import MuscleDonut from './MuscleDonut'
 
 // What a finished workout looked like, in one card.
@@ -66,7 +66,7 @@ export default function SessionSummary({
 
   const muscles = useMemo(() => [...musclesForExercises(session.exercises)], [session])
   // Same weighted rows the calendar's day donut uses, so the two agree.
-  const donut = useMemo(() => donutRows(sessionMuscleStats(session).muscles), [session])
+  const donut = useMemo(() => withSources(donutRows(sessionMuscleStats(session).muscles), sessionSources([session]), { donut: true }), [session])
 
   // Net cardio calories stamped at finish (lib/cardio.js); 0 when none were.
   const cardioKcal = useMemo(() => {

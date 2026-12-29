@@ -13,7 +13,7 @@
 // for no split.
 
 import { dayForPlannedExercise, scheduleMode, shownDays, shownDay, timesAWeek, turnWeekdays } from './program'
-import { sessionStats, mainMuscleGroup } from './planStats'
+import { sessionStats, sessionSources, withSources, mainMuscleGroup } from './planStats'
 import {
   buildSeries, metricById, sessionPRs, sessionAvgRest, convertWeight,
   canonicalExerciseId, LATERALITIES,
@@ -290,10 +290,13 @@ export function splitStats(program, sessions = [], { allSessions = sessions, wei
     totalSets += st.sets
     for (const m of st.muscles) muscleTotals[m.muscle] = (muscleTotals[m.muscle] || 0) + m.sets
   }
-  const muscles = Object.entries(muscleTotals)
-    .map(([muscle, sets]) => ({ muscle, perWeek: Math.round((sets / weeksExact) * 10) / 10 }))
-    .filter((m) => m.perWeek > 0)
-    .sort((a, b) => b.perWeek - a.perWeek)
+  const muscles = withSources(
+    Object.entries(muscleTotals)
+      .map(([muscle, sets]) => ({ muscle, perWeek: Math.round((sets / weeksExact) * 10) / 10 }))
+      .filter((m) => m.perWeek > 0)
+      .sort((a, b) => b.perWeek - a.perWeek),
+    sessionSources(sessions, 1 / weeksExact)
+  )
 
   // Sessions.
   const durations = sessions.map((s) => s.durationMs).filter((ms) => ms > 0 && ms < MAX_SESSION_MS)

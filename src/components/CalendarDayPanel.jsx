@@ -5,7 +5,7 @@ import DayCard from './DayCard'
 import StatusChip from './StatusChip'
 import { dayStatusForDate, hasPlannedWork } from '../lib/program'
 import { cardioOf, cardioTargetText } from '../lib/cardio'
-import { dayStats, sessionStats, donutRows } from '../lib/planStats'
+import { dayStats, sessionStats, donutRows, sessionSources, withSources } from '../lib/planStats'
 import MuscleDonut from './MuscleDonut'
 import { formatDuration } from '../lib/dashboard'
 import { reasonLabel } from '../lib/dayLog'
@@ -132,7 +132,9 @@ export default function CalendarDayPanel({ selectedDay, program, annotations = [
   // same weighted rows each card is, so the donut and the counts agree. Empty
   // (and so hidden) when the day held no resistance work — cardio credits none.
   const dayDonut =
-    state.status === 'done' ? donutRows(state.sessions.flatMap((s) => sessionStats(s).muscles)) : []
+    state.status === 'done'
+      ? withSources(donutRows(state.sessions.flatMap((s) => sessionStats(s).muscles)), sessionSources(state.sessions), { donut: true })
+      : []
 
   const startState = startable
     ? { startPlannedDay: state.day.id, ...(state.status === 'missed' ? { sessionDate: date.getTime() } : {}) }
@@ -187,7 +189,7 @@ export default function CalendarDayPanel({ selectedDay, program, annotations = [
             // enough width to cut "Shoulders" short.
             <div className="pt-1">
               <p className="text-[11px] font-medium uppercase tracking-wider text-text-light mb-2">Muscles</p>
-              <MuscleDonut items={dayDonut} unitLabel="sets" compact showTotal={false} />
+              <MuscleDonut key={date.getTime()} items={dayDonut} unitLabel="sets" compact showTotal={false} />
             </div>
           )}
         </div>

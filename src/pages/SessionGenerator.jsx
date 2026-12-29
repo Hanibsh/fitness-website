@@ -12,7 +12,7 @@ import { generateSession, swapProposedRow } from '../lib/generator'
 import { SESSION_TYPES, VOLUME_PREFERENCES, DEFAULT_VOLUME_PREFERENCE, DEFAULT_EXPERIENCE } from '../lib/generatorConfig'
 import { EXPERIENCE_LEVELS, EQUIPMENT_PRESETS } from '../lib/profileFields'
 import { appendDay, copyDay, emptyProgram, placeDay, scheduleMode } from '../lib/program'
-import { dayStats, donutRows } from '../lib/planStats'
+import { dayStats, donutRows, daySources, withSources } from '../lib/planStats'
 import DayEditor from '../components/DayEditor'
 import MuscleDonut from '../components/MuscleDonut'
 import BackButton from '../components/BackButton'
@@ -186,7 +186,7 @@ export default function SessionGenerator() {
                   )}
                   {stats.muscles.length > 0 && (
                     <div className="mb-5">
-                      <MuscleDonut items={donutRows(stats.muscles)} unitLabel="sets" compact />
+                      <MuscleDonut items={withSources(donutRows(stats.muscles), daySources([day]), { donut: true })} unitLabel="sets" compact />
                     </div>
                   )}
                   <DayEditor

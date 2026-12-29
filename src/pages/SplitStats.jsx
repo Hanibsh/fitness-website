@@ -3,6 +3,7 @@ import { useOutletContext } from 'react-router-dom'
 import { CalendarCheck, TrendingUp, BarChart3, Timer, ArrowLeftRight, Star } from 'lucide-react'
 import Card from '../components/Card'
 import SectionHeading from '../components/SectionHeading'
+import SourceRow from '../components/MuscleSources'
 import MiniStat from '../components/MiniStat'
 import SplitRating from '../components/SplitRating'
 import SeeAllLink from '../components/SeeAllLink'
@@ -130,13 +131,19 @@ export default function SplitStats() {
             <ul className="m-0 p-0 list-none space-y-3">
               {stats.muscles.map((m) => (
                 <li key={m.muscle}>
-                  <div className="flex items-baseline justify-between gap-3">
-                    <p className="text-[13px] text-text-primary break-words min-w-0">{m.muscle}</p>
-                    <p className="text-[13px] text-text-primary shrink-0">{m.perWeek}</p>
-                  </div>
-                  <div className="h-1.5 rounded-full overflow-hidden bg-cream-dark mt-1">
-                    <div className="h-full bg-text-primary" style={{ width: `${(m.perWeek / maxSets) * 100}%` }} />
-                  </div>
+                  <SourceRow sources={m.sources} label={`${m.muscle}, ${m.perWeek} sets a week`}>
+                    {(arrow) => (
+                      <>
+                        <div className="flex items-baseline justify-between gap-3">
+                          <p className="text-[13px] text-text-primary break-words min-w-0">{m.muscle}{arrow}</p>
+                          <p className="text-[13px] text-text-primary shrink-0">{m.perWeek}</p>
+                        </div>
+                        <div className="h-1.5 rounded-full overflow-hidden bg-cream-dark mt-1">
+                          <div className="h-full bg-text-primary" style={{ width: `${(m.perWeek / maxSets) * 100}%` }} />
+                        </div>
+                      </>
+                    )}
+                  </SourceRow>
                 </li>
               ))}
             </ul>

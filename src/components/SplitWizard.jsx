@@ -19,7 +19,8 @@ import ComingWeeks from './ComingWeeks'
 import { setProgramName, setDayName, isOpenSlot, rirLabel, warmupLabel, splitRefresh, syncTwins, moveDayTo, shownDays, toTurns, splitShapeLabel } from '../lib/program'
 import { getHistory, saveExerciseNote, getExerciseNotesMap } from '../lib/workoutStore'
 import { fetchRemoteHistory, upsertRemoteExerciseNotes } from '../lib/workoutRemote'
-import { donutRows } from '../lib/planStats'
+import { donutRows, daySources, withSources } from '../lib/planStats'
+import SourceRow from './MuscleSources'
 import { readWizardDraft, saveWizardDraft, clearWizardDraft } from '../lib/wizardDraft'
 import { supersetLabels, exerciseNumbers } from '../lib/workoutStats'
 import { usePlanPerson } from '../lib/profilePrefill'
@@ -937,7 +938,8 @@ function Preview({ head, base, program, onWeekdays, summary, history, edited, up
   const rows = new Map(program.days.flatMap((d) => d.exercises.map((e) => [e.id, e])))
   const proposed = new Map(base.days.flatMap((d) => d.exercises.map((e) => [e.id, e.exerciseId])))
   const cardCls = 'rounded-card bg-white border border-border p-6 sm:p-8'
-  const trained = summary.volume.filter((v) => v.sets > 0)
+  const weekSources = daySources(program.days, () => summary.perWeek)
+  const trained = withSources(summary.volume.filter((v) => v.sets > 0), weekSources)
   const maxSets = Math.max(1, ...trained.map((v) => v.sets))
   // Two different reasons a planned muscle can end up with nothing, and they
   // deserve different sentences: the library has no movement for it at this
@@ -945,7 +947,7 @@ function Preview({ head, base, program, onWeekdays, summary, history, edited, up
   // The same rows the bars below are drawn from, rolled up to the chart's twelve
   // groups — so the donut and the bars are one dataset drawn twice, already
   // normalised to a week by summarize.
-  const weekDonut = donutRows(summary.volume)
+  const weekDonut = withSources(donutRows(summary.volume), weekSources, { donut: true })
   const unavailable = summary.volume.filter((v) => v.target != null && v.sets === 0 && !v.available)
   const squeezed = summary.volume.filter((v) => v.target != null && v.sets === 0 && v.available)
   // Each day's superset labels (A1/A2), by day id.
@@ -1004,7 +1006,7 @@ function Preview({ head, base, program, onWeekdays, summary, history, edited, up
                       answers. */}
                   {d.kind !== 'rest' && d.donut?.length > 0 && (
                     <div className="mt-2">
-                      <MuscleDonut items={d.donut} unitLabel="sets" compact />
+                      <MuscleDonut items={withSources(d.donut, daySources([days.get(d.id)]), { donut: true })} unitLabel="sets" compact />
                     </div>
                   )}
                   {!editing.has(d.id) && (
@@ -1224,18 +1226,25 @@ function Preview({ head, base, program, onWeekdays, summary, history, edited, up
       <div className="space-y-2 mb-3">
         {trained.map((v) => (
           <div key={v.muscle}>
-            <div className="flex items-baseline gap-2">
-              <span className={`text-[12px] truncate min-w-0 ${v.focus ? 'text-text-primary font-medium' : 'text-text-secondary'}`}>
-                {v.muscle}
-                {v.focus && <span className="text-text-light font-normal"> · focus</span>}
-              </span>
-              <span className="text-[11px] text-text-light shrink-0 ml-auto tabular-nums">
-                {v.sets} set{v.sets === 1 ? '' : 's'} · {v.sessions}×
-              </span>
-            </div>
-            <span className="block h-1.5 bg-border mt-1">
-              <span className={`block h-full ${TIER_BAR[v.status] || 'bg-green-500'}`} style={{ width: `${(100 * v.sets) / maxSets}%` }} />
-            </span>
+            <SourceRow sources={v.sources} label={`${v.muscle}, ${v.sets} sets`}>
+              {(arrow) => (
+                <>
+                  <div className="flex items-baseline gap-2">
+                    <span className={`text-[12px] truncate min-w-0 ${v.focus ? 'text-text-primary font-medium' : 'text-text-secondary'}`}>
+                      {v.muscle}
+                      {v.focus && <span className="text-text-light font-normal"> · focus</span>}
+                      {arrow}
+                    </span>
+                    <span className="text-[11px] text-text-light shrink-0 ml-auto tabular-nums">
+                      {v.sets} set{v.sets === 1 ? '' : 's'} · {v.sessions}×
+                    </span>
+                  </div>
+                  <span className="block h-1.5 bg-border mt-1">
+                    <span className={`block h-full ${TIER_BAR[v.status] || 'bg-green-500'}`} style={{ width: `${(100 * v.sets) / maxSets}%` }} />
+                  </span>
+                </>
+              )}
+            </SourceRow>
           </div>
         ))}
       </div>

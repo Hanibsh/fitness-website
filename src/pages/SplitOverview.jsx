@@ -12,7 +12,7 @@ import ScheduleSwitch from '../components/ScheduleSwitch'
 import { SortableList, SortableItem, DragHandle } from '../components/Sortable'
 import { createDay, appendDay, removeDay, moveDayTo, setProgramName, setPointerToDay, splitSetCap, hasPlannedWork, shownDays, shownDay, hasRepeats, splitShapeLabel, turnWeekdays, restWeekday, timesAWeek } from '../lib/program'
 import { cardioOf, cardioTargetText } from '../lib/cardio'
-import { dayStats, donutRows, splitWeekMuscles } from '../lib/planStats'
+import { dayStats, donutRows, splitWeekMuscles, daySources, withSources } from '../lib/planStats'
 import MuscleDonut from '../components/MuscleDonut'
 import Card from '../components/Card'
 import SectionHeading from '../components/SectionHeading'
@@ -35,10 +35,12 @@ function SplitVolumeDonut({ program, isWeekly }) {
   const [range, setRange] = useStoredState('leon_range_split_volume', 'week', ['week', 'month'])
   const week = donutRows(splitWeekMuscles(program, (day) => timesAWeek(program, day)))
   if (!week.length) return null
-  const items =
-    range === 'week'
-      ? week
-      : week.map((x) => ({ ...x, value: Math.round(x.value * WEEKS_PER_MONTH) })).filter((x) => x.value > 0)
+  const weeks = range === 'week' ? 1 : WEEKS_PER_MONTH
+  const items = withSources(
+    range === 'week' ? week : week.map((x) => ({ ...x, value: Math.round(x.value * weeks) })).filter((x) => x.value > 0),
+    daySources(program.days, (day) => timesAWeek(program, day) * weeks),
+    { donut: true }
+  )
   const span = range === 'week' ? 'week' : 'month'
   return (
     <div className="rounded-card bg-white border border-border p-5 sm:p-6 mt-6">
