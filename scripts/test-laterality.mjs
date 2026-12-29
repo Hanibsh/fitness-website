@@ -91,6 +91,24 @@ const kinds = (prs) => prs.map((p) => p.kind).sort().join(',')
   check('...two on the timeline', dash.recentPRs([a, b], 'kg', Infinity).length === 2)
 }
 
+// ---- Most reps: only on a set that beat the best estimated 1RM --------------------
+{
+  const best = (now, ...before) => {
+    const b = day(1, now)
+    return stats.sessionPRs(b, [...before.map((sets, i) => day(9 - i, sets)), b])
+  }
+  const is = (name, prs, want) => check(name, kinds(prs) === want, JSON.stringify(prs))
+  is('more reps with less weight is no best', best([bi(80, 12)], [bi(100, 8)]), '')
+  is('...nor beside a heavier set that is one', best([bi(105, 8), bi(50, 20)], [bi(100, 8)]), 'e1rm,weight')
+  is('same weight, more reps is', best([bi(100, 9)], [bi(100, 8)]), 'e1rm,reps')
+  is('less weight, but reps enough to beat the 1RM, is', best([bi(95, 12)], [bi(100, 8)]), 'e1rm,reps')
+  is('a new best with fewer reps than ever is no reps best', best([bi(105, 8)], [bi(100, 8)], [bi(40, 20)]), 'e1rm,weight')
+  is('one side at a time too', best([uni(40, 12)], [uni(50, 8)]), '')
+  is('without weight, more reps still counts', best([bi('', 12)], [bi('', 10)]), 'reps')
+  is('...also when weight was added before', best([bi('', 12)], [bi('', 10)], [bi(10, 5)]), 'reps')
+  is('...but not the first time without it', best([bi('', 12)], [bi(10, 5)]), '')
+}
+
 // ---- Warm-ups -------------------------------------------------------------------
 {
   const a = day(2, [bi(100, 10)])

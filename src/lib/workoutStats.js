@@ -642,6 +642,7 @@ export function exerciseSummary(sessions, exercise, displayUnit = 'kg', laterali
   let lastDate = null
   let bestWeight = null
   let bestReps = null
+  let noWeight = false // any set done without weight on it
   let bestE1rm = null
   let lifetimeVolume = 0
   // Rest is gathered from the RAW entries, not from `sets` — `setsForExercise`
@@ -667,6 +668,7 @@ export function exerciseSummary(sessions, exercise, displayUnit = 'kg', laterali
       const weight = convertWeight(Number(s.weight), sessionUnit, displayUnit)
       if (weight > 0 && (bestWeight === null || weight > bestWeight)) bestWeight = weight
       if (reps > 0 && (bestReps === null || reps > bestReps)) bestReps = reps
+      if (reps > 0 && !(weight > 0)) noWeight = true
       const e1 = estimatedOneRepMax(weight, reps)
       if (e1 !== null && (bestE1rm === null || e1 > bestE1rm)) bestE1rm = e1
       if (weight > 0 && reps > 0) lifetimeVolume += weight * reps
@@ -674,7 +676,7 @@ export function exerciseSummary(sessions, exercise, displayUnit = 'kg', laterali
   }
   if (!timesPerformed) return null
   const avgRest = restGaps.length ? Math.round(restGaps.reduce((a, b) => a + b, 0) / restGaps.length) : null
-  return { timesPerformed, firstDate, lastDate, bestWeight, bestReps, bestE1rm, lifetimeVolume, avgRest }
+  return { timesPerformed, firstDate, lastDate, bestWeight, bestReps, bestE1rm, noWeight, lifetimeVolume, avgRest }
 }
 
 // Which lifts in this session beat everything that came before it.
@@ -686,7 +688,10 @@ export function exerciseSummary(sessions, exercise, displayUnit = 'kg', laterali
 // Three kinds, because they answer different questions and a session can hit
 // one without the others: the heaviest you've handled, the most reps you've
 // managed, and the best estimated 1RM (which is what catches "same weight, two
-// more reps"). An exercise with no prior history at all is NOT a record —
+// more reps"). Reps only count on a set that beat your best estimated 1RM too:
+// more reps with less weight is an easier set, not a record. A set without weight
+// has no 1RM, so its reps count by themselves, if you've done it that way before.
+// An exercise with no prior history at all is NOT a record —
 // everything would be a PR on day one, which tells you nothing.
 //
 // Bilateral and unilateral each keep their own records, so the first time you do
@@ -721,8 +726,9 @@ export function sessionPRs(session, allSessions, displayUnit = 'kg') {
         const r = Number(s.reps)
         const w = convertWeight(Number(s.weight), sessionUnit, displayUnit)
         if (w > 0 && (weight === null || w > weight)) weight = w
-        if (r > 0 && (reps === null || r > reps)) reps = r
         const e = estimatedOneRepMax(w, r)
+        const repsCount = e === null ? before.noWeight : before.bestE1rm === null || e > before.bestE1rm
+        if (r > 0 && repsCount && (reps === null || r > reps)) reps = r
         if (e !== null && (e1rm === null || e > e1rm)) e1rm = e
       }
 
