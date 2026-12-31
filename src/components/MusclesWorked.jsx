@@ -27,7 +27,7 @@ function Names({ group, rows, className = '' }) {
         <p key={muscle} className="mt-1.5 flex flex-wrap items-baseline justify-between gap-x-3">
           <span className="text-[13px] text-text-primary">{muscle}</span>
           <span className="shrink-0 text-[11px] text-text-muted">
-            {tierLabel(weight)} · <span className="font-semibold text-text-primary">{weight} set</span>
+            {tierLabel(weight)} · <span className="font-semibold text-text-primary">{weight}x</span>
           </span>
         </p>
       ))}
@@ -47,7 +47,7 @@ export default function MusclesWorked({ muscles }) {
   const [group, rows] = main
   return (
     <>
-      <p className="-mt-2 mb-3 text-[12px] text-text-muted">What one hard set counts as</p>
+      <p className="-mt-2 mb-3 text-[12px] text-text-muted">How much each hard set counts</p>
       <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5 md:gap-4">
         {rest.length > 0 && (
           <div className={`${CARD} flex flex-col`}>
@@ -55,7 +55,7 @@ export default function MusclesWorked({ muscles }) {
           </div>
         )}
         <div className={`${CARD} flex flex-col`}>
-          <MuscleLit group={group} muscles={muscles} label={rows.map(([m, w]) => `${m} ${w} set`).join(', ')} className={PANEL} />
+          <MuscleLit group={group} muscles={muscles} label={rows.map(([m, w]) => `${m} ${w}x`).join(', ')} className={PANEL} />
           {/* The names are on the picture, but for a muscle it doesn't have. */}
           <Names group={group} rows={rows.filter(([muscle]) => !hasPart(muscle))} className="px-1.5 pt-2.5 pb-0.5" />
         </div>

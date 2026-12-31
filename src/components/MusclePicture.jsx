@@ -215,7 +215,7 @@ const SHORT = {
 }
 const ACROSS = 22 // how many letters high the picture is wide, names included
 
-// Each part an exercise works has its name and what one set counts as.
+// Each part an exercise works has its name and how much one set counts for it.
 export function MuscleLit({ group, muscles, label, className = '' }) {
   const art = MUSCLE_ART[group]
   const views = VIEWS[group] || [[0, 0, art.w, art.h]]
@@ -224,7 +224,7 @@ export function MuscleLit({ group, muscles, label, className = '' }) {
   const labels = Object.keys(art.parts)
     .map((part) => ({
       part,
-      rows: workedIn(part, muscles).map(([m, w]) => [SHORT[m] || m, `${w} set`]),
+      rows: workedIn(part, muscles).map(([m, w]) => [SHORT[m] || m, `${w}x`]),
       to: POINTS[part] || LAYOUT[group].names[part].to,
     }))
     .filter((l) => l.rows.length)
