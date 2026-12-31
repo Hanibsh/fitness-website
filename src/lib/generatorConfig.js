@@ -590,8 +590,10 @@ export const DEFAULT_EXPERIENCE = 'intermediate'
 export const BEGINNER_EXCLUDED = new Set(['close-grip-push-up', 'close-grip-push-up-with-bands', 'push-up-with-bands'])
 // A stronger pull to simple movements, on top of GYM_WEIGHTS.simplicity.
 export const BEGINNER_SIMPLICITY = 0.6
-// Sit down and push: the first squat to learn.
-export const BEGINNER_PREFERRED = { 'leg-press': 0.6 }
+// Sit down and push: the first squat to learn, so it's the first squat of the
+// week. It has to outweigh the deeper stretch the pendulum and hack squat are
+// rated for (under about 1 it comes second).
+export const BEGINNER_PREFERRED = { 'leg-press': 1.2 }
 
 // ---- Volume preference --------------------------------------------------------
 // How much work the person wants a session to hold — a separate choice from

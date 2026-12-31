@@ -1,5 +1,5 @@
 import { useState, useMemo, useEffect, useRef } from 'react'
-import { ArrowRight, Check, Dumbbell, FileOutput, Moon, Pencil, Plus, RefreshCw, Repeat, RotateCcw, Undo2, Wand2 } from 'lucide-react'
+import { ArrowRight, Check, ChevronDown, Dumbbell, FileOutput, Moon, Pencil, Plus, RefreshCw, Repeat, RotateCcw, Undo2, Wand2 } from 'lucide-react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { useAuth } from '../lib/auth'
 import { useProgramsState } from '../lib/useProgramsState'
@@ -16,7 +16,7 @@ import { SortableList, SortableItem, DragHandle } from './Sortable'
 import { generateProgram, swapProposedRow, summarizeProposal } from '../lib/generator'
 import { useInjuries } from '../lib/useInjuries'
 import ComingWeeks from './ComingWeeks'
-import { setProgramName, setDayName, isOpenSlot, rirLabel, warmupLabel, splitRefresh, syncTwins, moveDayTo, shownDays, toTurns, splitShapeLabel } from '../lib/program'
+import { setProgramName, setDayName, isOpenSlot, rirLabel, warmupLabel, effortLine, setsText, frequencyText, splitRefresh, syncTwins, moveDayTo, shownDays, toTurns, splitShapeLabel } from '../lib/program'
 import { getHistory, saveExerciseNote, getExerciseNotesMap } from '../lib/workoutStore'
 import { fetchRemoteHistory, upsertRemoteExerciseNotes } from '../lib/workoutRemote'
 import { donutRows, daySources, withSources } from '../lib/planStats'
@@ -30,11 +30,12 @@ import {
   DAYS_PER_WEEK_OPTIONS, DEFAULT_DAYS_PER_WEEK, DEFAULT_WEEKDAYS, MAX_DAYS_IN_A_ROW, daysInARow, defaultSchedule,
   DEFAULT_EXPERIENCE, shapesFor,
   VOLUME_PREFERENCES, DEFAULT_VOLUME_PREFERENCE, volumeNote,
-  rotationVersionsApply, isEveryOther, shapeById, focusNames } from '../lib/generatorConfig'
+  rotationVersionsApply, isEveryOther, shapeById, focusNames, focusPicks, CORE_MUSCLES } from '../lib/generatorConfig'
 import { EXPERIENCE_LEVELS, EQUIPMENT_PRESETS, cleanFocus } from '../lib/profileFields'
 import { useBlockSlide } from '../lib/swipeLayers'
 import { useLeaveFlow } from '../lib/back'
 import { useSplitMode } from '../lib/useSplitMode'
+import { useStoredState } from '../lib/useStoredState'
 
 // The split generator's questions and its preview, with no page around them.
 //
@@ -896,7 +897,7 @@ function CardioSection({ head, plan, onChange, program, person, client, signedIn
 // can't see the consequences of isn't a plan, it's a surprise.
 const signed = (n) => (n > 0 ? `+${n}` : `−${Math.abs(n)}`)
 
-function FocusTrade({ trade, short }) {
+function FocusTrade({ trade }) {
   const grew = trade.totalSets - trade.totalSetsBefore
   const flat = trade.raised.filter((r) => r.sets <= r.setsBefore).map((r) => r.muscle)
   const lead = trade.raised.length > 1 ? 'taking turns to open the day' : 'first in the day'
@@ -915,7 +916,7 @@ function FocusTrade({ trade, short }) {
       ))}
       {flat.length > 0 && (
         <span className="block text-amber-600 mt-1">
-          No room to add sets for {flat.join(', ')}. Pick fewer muscles{short ? ' or more days' : ', more days or a higher volume'}.
+          No room to add sets for {flat.join(', ')}. Pick fewer muscles, more days or a higher volume.
         </span>
       )}
       {/* Credit, not sets: swapping a press for a raise also moves what the
@@ -939,6 +940,57 @@ function FocusTrade({ trade, short }) {
         <span className="block text-text-light tabular-nums">
           Week total: {trade.totalSetsBefore} → {trade.totalSets} sets.
         </span>
+      )}
+    </div>
+  )
+}
+
+// What the user version says under the days, in place of the volume bars, the
+// movement paths and the focus trade: how often each focus muscle comes round,
+// and only the gaps they can do something about.
+function UserSummary({ summary, donut }) {
+  const [open, setOpen] = useStoredState('leon_split_muscles', false, [true, false])
+  const raised = summary.focusTrade?.raised || []
+  const flat = raised.filter((r) => r.sets <= r.setsBefore).map((r) => r.muscle)
+  // One line per frequency, so three delts don't take three lines. The abs come
+  // last in a day whatever the focus, so theirs doesn't say first.
+  const lines = [false, true].flatMap((core) => {
+    const some = raised.filter((r) => CORE_MUSCLES.includes(r.muscle) === core)
+    const first = core ? '' : focusPicks(some.map((r) => r.muscle)).length > 1 ? ', taking turns to go first' : ', first in the day'
+    return [...new Set(some.map((r) => r.sessions))].filter(Boolean).map((n) => ({
+      who: focusNames(some.filter((r) => r.sessions === n).map((r) => r.muscle)).join(', '),
+      what: `${n === 1 ? 'once' : `${n} times`} a week${first}`,
+    }))
+  })
+  const missing = summary.volume.filter((v) => v.target != null && v.sets === 0)
+  const unavailable = missing.filter((v) => !v.available).map((v) => v.muscle)
+  const squeezed = missing.filter((v) => v.available).map((v) => v.muscle)
+  const warnings = [
+    flat.length > 0 && `No room to add sets for ${flat.join(', ')}. Pick fewer muscles or more days.`,
+    unavailable.length > 0 && `No ${unavailable.join(' or ')} exercise for your equipment.`,
+    squeezed.length > 0 && `No room for ${squeezed.join(', ')}. Add a day to fit ${squeezed.length === 1 ? 'it' : 'them'}.`,
+  ].filter(Boolean)
+  return (
+    <div className="mb-6 text-[13px] leading-relaxed">
+      {lines.map((l) => (
+        <p key={l.who} className="text-text-secondary">
+          <span className="font-medium text-text-primary">{l.who}</span>: {l.what}.
+        </p>
+      ))}
+      {warnings.map((w) => <p key={w} className="text-amber-600 mt-1">{w}</p>)}
+      {donut.length > 0 && (
+        <>
+          <button
+            type="button"
+            aria-expanded={open}
+            onClick={() => setOpen(!open)}
+            className="w-full flex items-center justify-between min-h-11 mt-2 bg-transparent border-none cursor-pointer p-0 text-[13px] font-medium text-text-primary"
+          >
+            Muscles this week
+            <ChevronDown className={`w-4 h-4 text-text-light transition-transform ${open ? 'rotate-180' : ''}`} />
+          </button>
+          {open && <div className="mt-3"><MuscleDonut items={donut} unitLabel="sets per week" /></div>}
+        </>
       )}
     </div>
   )
@@ -985,6 +1037,22 @@ function Preview({ head, base, program, onWeekdays, summary, history, edited, up
   return (
     <section className={cardCls}>
       <h2 {...head}>{client?.name ? `${client.name}'s split` : 'Your split'}</h2>
+      {short ? (
+        <>
+          <p className="text-[13px] text-text-muted">
+            {frequencyText(program)}
+            {summary.focus.length ? ` · ${focusNames(summary.focus).join(' + ')} focus` : ''}
+          </p>
+          {summary.fromHistory && (
+            <p className="text-[12px] text-text-light">
+              Based on your last {summary.historySessions === 1 ? 'workout' : `${summary.historySessions} workouts`}.
+            </p>
+          )}
+          <p className="text-[13px] text-text-secondary leading-relaxed mt-4 mb-5">
+            {['Warm up first.', effortLine(program)].filter(Boolean).join(' ')}
+          </p>
+        </>
+      ) : (
       <p className="text-[12px] text-text-light mb-6">
         {summary.shape ? `${summary.shape.name} · ` : ''}
         {summary.versions && !summary.repeats ? `${summary.versions} versions · ` : ''}
@@ -994,6 +1062,7 @@ function Preview({ head, base, program, onWeekdays, summary, history, edited, up
           ? ` · volume and rep ranges taken from your last ${summary.historySessions} session${summary.historySessions !== 1 ? 's' : ''}`
           : ''}
       </p>
+      )}
 
       {onWeekdays && <ComingWeeks program={onWeekdays} className="mb-6" />}
 
@@ -1002,7 +1071,24 @@ function Preview({ head, base, program, onWeekdays, summary, history, edited, up
           follows the slot. */}
       <div className="rounded-box overflow-hidden border border-border divide-y divide-border mb-7">
         <SortableList ids={listed.map((d) => d.id)} onMove={(from, to) => update((p) => moveDayTo(p, from, to))}>
-        {listed.map((d, i) => (
+        {listed.map((d, i) => {
+          // A user's empty rest day is one line: its Add cardio sits beside it.
+          const restLine = short && d.kind === 'rest' && !d.exercises.length
+          const lifts = d.exercises.filter((e) => e.kind !== 'cardio').length
+          const editButton = (
+            <button
+              type="button"
+              onClick={() => toggleEditing(d.id)}
+              className={`inline-flex items-center gap-1.5 min-h-8 bg-transparent border-none cursor-pointer p-0 text-[12px] text-text-muted hover:text-text-primary transition-colors ${restLine ? 'ml-auto -my-1.5' : 'mt-1'}`}
+            >
+              {d.kind === 'rest' && !d.exercises.length ? (
+                <><Plus className="w-3.5 h-3.5" /> Add cardio</>
+              ) : (
+                <><Pencil className="w-3.5 h-3.5" /> Edit day</>
+              )}
+            </button>
+          )
+          return (
           <SortableItem key={d.id} id={d.id} className="px-3 py-3 bg-white">
             <div className="flex items-start gap-3">
               {d.kind === 'rest' ? (
@@ -1016,21 +1102,26 @@ function Preview({ head, base, program, onWeekdays, summary, history, edited, up
                     {d.weekday || (!onWeekdays ? `Day ${i + 1}` : d.kind === 'rest' ? 'Rest' : `Workout ${listed.slice(0, i + 1).filter((x) => x.kind !== 'rest').length}`)}
                   </span>
                   {d.kind !== 'rest' && <span className="text-[12px] text-text-secondary break-words">{d.name}</span>}
-                  {d.kind !== 'rest' && (
+                  {restLine && <span className="text-[12px] text-text-light">Rest</span>}
+                  {restLine && !editing.has(d.id) && editButton}
+                  {short && d.kind !== 'rest' && (
+                    <span className="text-[11px] text-text-light ml-auto shrink-0">{lifts} exercise{lifts === 1 ? '' : 's'}</span>
+                  )}
+                  {!short && d.kind !== 'rest' && (
                     <span className="inline-flex items-center gap-1.5 text-[11px] text-text-light ml-auto shrink-0">
                       <span className={`w-1.5 h-1.5 rounded-full ${LOAD_DOT[d.load.level]}`} />
                       {d.sets} sets{d.coreSets > 0 ? ` + ${d.coreSets} abs` : ''} · {d.load.label.toLowerCase()}
                     </span>
                   )}
                 </div>
-                {d.kind === 'rest' && (!onWeekdays || d.exercises.length > 0) && (
+                {d.kind === 'rest' && !restLine && (!onWeekdays || d.exercises.length > 0) && (
                   <p className="text-[11px] text-text-light mt-0.5">{onWeekdays ? 'Optional cardio' : d.exercises.length ? 'Rest · optional cardio' : 'Rest'}</p>
                 )}
                   {/* What this day is FOR, at a glance. The exercise list below
                       says what you will do; this says what it adds up to — which
                       is the question a day name like "Lower A" only half
                       answers. */}
-                  {d.kind !== 'rest' && d.donut?.length > 0 && (
+                  {!short && d.kind !== 'rest' && d.donut?.length > 0 && (
                     <div className="mt-2">
                       <MuscleDonut items={withSources(d.donut, daySources([days.get(d.id)]), { donut: true })} unitLabel="sets" compact />
                     </div>
@@ -1038,7 +1129,7 @@ function Preview({ head, base, program, onWeekdays, summary, history, edited, up
                   {!editing.has(d.id) && (
                   <>
                   {d.exercises.length > 0 && (
-                  <ul className="mt-2 space-y-1 list-none p-0 m-0">
+                  <ul className={`mt-2 list-none p-0 m-0 ${short ? 'space-y-2' : 'space-y-1'}`}>
                     {d.exercises.map((e) => {
                       const row = rows.get(e.id)
                       const added = !proposed.has(e.id)
@@ -1049,11 +1140,11 @@ function Preview({ head, base, program, onWeekdays, summary, history, edited, up
                       // says its path as its name), and whether it's still the
                       // generator's pick.
                       const tag = [
-                        e.pattern && !e.open && e.pattern.replace(/-/g, ' '),
+                        !short && e.pattern && !e.open && e.pattern.replace(/-/g, ' '),
                         changed && (added ? 'added' : proposed.get(e.id) ? 'swapped' : 'chosen'),
                       ].filter(Boolean).join(' · ')
                       return (
-                        <li key={e.id} className="text-[12px]">
+                        <li key={e.id} className={short ? 'text-[13px]' : 'text-[12px]'}>
                           <div className="flex items-baseline gap-2">
                             {/* In the day's icon column, so the names keep their width. */}
                             {numbers.get(d.id).size > 0 && (
@@ -1078,7 +1169,13 @@ function Preview({ head, base, program, onWeekdays, summary, history, edited, up
                               {/* The effort target, on its own line — "1–2 RIR,
                                   last set to failure" is too long to share the
                                   narrow sets column on a phone. */}
-                              {(rirLabel(e.rirTarget) || warmupLabel(e)) && (
+                              {short && e.kind !== 'cardio' && (
+                                <span className="block text-[12px] text-text-light tabular-nums">
+                                  {setsText(e)}
+                                  {e.rirTarget?.lastSetFailure && <span className="block">Last set: as many as you can</span>}
+                                </span>
+                              )}
+                              {!short && (rirLabel(e.rirTarget) || warmupLabel(e)) && (
                                 <span className={`block text-[11px] ${e.rirTarget?.lastSetFailure ? 'text-text-secondary' : 'text-text-light'}`}>
                                   {[warmupLabel(e), rirLabel(e.rirTarget)].filter(Boolean).join(' · ')}
                                 </span>
@@ -1096,7 +1193,7 @@ function Preview({ head, base, program, onWeekdays, summary, history, edited, up
                             <span className="text-text-light shrink-0 ml-auto tabular-nums">
                               {e.kind === 'cardio'
                                 ? e.cardio ? cardioTargetText(e.cardio.target) : null
-                                : `${e.sets} × ${e.repRange?.low ?? ''}–${e.repRange?.high ?? ''}`}
+                                : !short && `${e.sets} × ${e.repRange?.low ?? ''}–${e.repRange?.high ?? ''}`}
                             </span>
                             {/* A full-size tap target that takes up only a line
                                 of height: the negative margins hand the rest
@@ -1139,17 +1236,7 @@ function Preview({ head, base, program, onWeekdays, summary, history, edited, up
                     })}
                   </ul>
                   )}
-                  <button
-                    type="button"
-                    onClick={() => toggleEditing(d.id)}
-                    className="inline-flex items-center gap-1.5 min-h-8 mt-1 bg-transparent border-none cursor-pointer p-0 text-[12px] text-text-muted hover:text-text-primary transition-colors"
-                  >
-                    {d.kind === 'rest' && !d.exercises.length ? (
-                      <><Plus className="w-3.5 h-3.5" /> Add cardio</>
-                    ) : (
-                      <><Pencil className="w-3.5 h-3.5" /> Edit day</>
-                    )}
-                  </button>
+                  {!restLine && editButton}
                   </>
                   )}
               </div>
@@ -1204,7 +1291,8 @@ function Preview({ head, base, program, onWeekdays, summary, history, edited, up
               </div>
             )}
           </SortableItem>
-        ))}
+          )
+        })}
         </SortableList>
       </div>
 
@@ -1225,6 +1313,8 @@ function Preview({ head, base, program, onWeekdays, summary, history, edited, up
         </div>
       )}
 
+      {short ? <UserSummary summary={summary} donut={weekDonut} /> : (
+      <>
       {/* The week as one picture, before the per-muscle detail below it. A
           rotation whose cycle is not 7 days long is an AVERAGE, and it says so:
           the volume landmarks are all weekly, so weekly is the only form that
@@ -1296,7 +1386,7 @@ function Preview({ head, base, program, onWeekdays, summary, history, edited, up
       {/* What bringing a muscle up did, measured against the same week built
           without it — the macro tool's trade, for muscles: what it gained, who
           paid, and the week's total, which stays put. */}
-      {summary.focusTrade && <FocusTrade trade={summary.focusTrade} short={short} />}
+      {summary.focusTrade && <FocusTrade trade={summary.focusTrade} />}
 
       {/* Asked for a muscle to be brought up and the shape couldn't do it. Said
           here, beside the volume it did get, rather than left for the reader to
@@ -1337,6 +1427,8 @@ function Preview({ head, base, program, onWeekdays, summary, history, edited, up
           </>
         )}
       </p>
+      </>
+      )}
 
       <label className="block text-[11px] uppercase tracking-wider text-text-light mb-1.5" htmlFor="gen-name">
         Name
@@ -1364,7 +1456,9 @@ function Preview({ head, base, program, onWeekdays, summary, history, edited, up
         <FileOutput className="w-4 h-4" /> Export as text or Excel
       </button>
       <p className="text-[11px] text-text-light mt-3 leading-relaxed">
-        Nothing is saved until you tap {client ? 'Save' : 'Create'}, and everything stays editable afterwards.
+        {short
+          ? 'You can change everything later.'
+          : `Nothing is saved until you tap ${client ? 'Save' : 'Create'}, and everything stays editable afterwards.`}
       </p>
       {exporting && (
         <ExportModal

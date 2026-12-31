@@ -149,6 +149,38 @@ export function rirLabel(t) {
   return range ? `${range}, last set to failure` : 'Last set to failure'
 }
 
+// The same said without the jargon, for the user version of Build me a split
+// (SplitWizard): how hard every set of a split is, in one line, from the
+// rows' own targets. Null when none has one.
+export function effortLine(program) {
+  const targets = (program?.days || []).flatMap((d) => d.exercises || [])
+    .filter((e) => e.kind !== 'cardio' && e.rirTarget)
+    .flatMap(({ rirTarget: { low, high } }) => [low, high])
+    .filter((n) => n !== '' && n != null && Number.isFinite(Number(n))).map(Number)
+  if (!targets.length) return null
+  const low = Math.min(...targets)
+  const high = Math.max(...targets)
+  if (!high) return 'End each set when you can’t do another rep.'
+  return `End each set when you could still do ${low === high ? low : `${low}–${high}`} more rep${high === 1 ? '' : 's'}.`
+}
+
+// "2 sets of 6–10", in words.
+export function setsText(pe) {
+  const sets = Number(pe?.sets) || 0
+  const { low, high } = pe?.repRange || {}
+  const reps = [...new Set([low, high].filter((n) => n !== '' && n != null))].join('–')
+  return `${sets} set${sets === 1 ? '' : 's'}${reps ? ` of ${reps}` : ''}`
+}
+
+// How often a split trains, in words: days a week when its cycle is whole weeks.
+export function frequencyText(program) {
+  const total = program.days.length
+  const train = program.days.filter((d) => d.kind !== 'rest').length
+  const weekly = (train * 7) / total
+  if (Number.isInteger(weekly)) return `${weekly} day${weekly === 1 ? '' : 's'} a week`
+  return `${train} workouts every ${total} days`
+}
+
 // Is this row waiting for you to choose a movement?
 export function isOpenSlot(pe) {
   return !!pe?.slot && !pe.exerciseId

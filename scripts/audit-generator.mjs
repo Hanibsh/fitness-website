@@ -223,6 +223,13 @@ function audit(label, program, summary, inputs, opts) {
     }
   }
 
+  // A beginner's first squat of the week at a gym is the leg press (Hani,
+  // 2026-12-31).
+  if (opts.experience === 'beginner' && opts.equipment === 'gym') {
+    const squat = training.flatMap((d) => d.exercises).map((e) => getFullExercise(e.exerciseId)).find((db) => db?.pattern === 'squat')
+    check(label, !squat || squat.id === 'leg-press', `a beginner's first squat is ${squat?.name}`)
+  }
+
   // ---- complementary days (Hani, 2026-10-02)
   // One heavy movement per main muscle per day, everywhere. And at a full gym,
   // where the pool never runs out, no movement or movement family twice in a
