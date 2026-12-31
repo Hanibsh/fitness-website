@@ -1,12 +1,12 @@
 # Prompts for the missing muscle pictures (2026-12-31)
 
+**Done the same day:** the results are `legs.jpeg`, `arms.jpeg`, `body-front.jpeg` and `body-back.jpeg`.
+
 Each is an edit of a picture we already have: attach the named file, paste the block.
-Save the results as `art/muscles/<name>` with the name in the heading.
 
 Colours are only markers that say which part is where; the app never shows them.
 Red, green, blue, magenta and cyan are the only ones to use: yellow, orange and white
 get mixed up with the gold lines. A colour may repeat, never on two parts that touch.
-scripts/muscle-art.mjs needs cyan added, and parts told apart by place for the full body.
 
 ## 1. Legs: `legs-v2` (attach `art/muscles/legs.jpeg`)
 

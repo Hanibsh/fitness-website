@@ -2,10 +2,11 @@
 // lines as a see-through picture, and each part of the muscle as a shape that can
 // be tapped and lit (src/data/muscleArt.js).
 //
-//   node scripts/muscle-art.mjs
+//   node scripts/muscle-art.mjs            all of them
+//   node scripts/muscle-art.mjs legs arms  only these
 //
-// The art (art/muscles/<group>.jpeg) has its parts in flat red, green, blue and
-// magenta. Those colours only say which part is where; none of them reach the
+// The art (art/muscles/<group>.jpeg) has its parts in flat red, green, blue,
+// magenta and cyan. Those colours only say which part is where; none of them reach the
 // app. Nothing is traced by hand: a new group is a new entry in GROUPS and its
 // picture. One figure stands for everyone (Hani, 2026-12-31).
 import fs from 'node:fs'
@@ -14,9 +15,14 @@ import sharp from 'sharp'
 // A picture is one or more pieces cut out of the art: `cut` [x, y, w, h] in the
 // art's own pixels, put down at `at` in the picture. `card` is the small one on
 // an exercise card, cut closer. `parts`: colour → muscle, for a piece that
-// differs from the group's own.
+// differs from the group's own. A colour used for several muscles lists them,
+// each with where it is: [muscle, from, to, top, bottom], from and to counted
+// sideways from the middle of the body (`axis`), all in the art's own pixels.
+// `file`: the art, when it isn't the group's own.
 //   under  px each part reaches on under the gold line round it: about half a line
 //   edge   px, the gold edge round the whole muscle, for where the art has none
+const ARM_FRONT = { red: 'biceps', cyan: 'brachialis', blue: 'brachioradialis', green: 'wrist-flexors' }
+const ARM_BACK = { green: 'triceps', magenta: 'wrist-extensors' }
 const GROUPS = {
   chest: {
     parts: { red: 'upper-chest', green: 'middle-chest', blue: 'lower-chest' },
@@ -46,12 +52,12 @@ const GROUPS = {
   arms: {
     under: 3, edge: 3,
     big: [
-      { cut: [61, 275, 530, 315], at: [0, 0], parts: { red: 'biceps', blue: 'forearms' } },
-      { cut: [751, 275, 530, 315], at: [0, 325], parts: { green: 'triceps', blue: 'forearms' } },
+      { cut: [61, 275, 530, 315], at: [0, 0], parts: ARM_FRONT },
+      { cut: [751, 275, 530, 315], at: [0, 325], parts: ARM_BACK },
     ],
     card: [
-      { cut: [432, 284, 142, 284], at: [0, 0], parts: { red: 'biceps', blue: 'forearms' } },
-      { cut: [1121, 284, 142, 284], at: [142, 0], parts: { green: 'triceps', blue: 'forearms' } },
+      { cut: [432, 284, 142, 284], at: [0, 0], parts: ARM_FRONT },
+      { cut: [1121, 284, 142, 284], at: [142, 0], parts: ARM_BACK },
     ],
   },
   // Front and back side by side, with room between them for the names.
@@ -59,11 +65,11 @@ const GROUPS = {
     under: 3, edge: 3,
     big: [
       { cut: [204, 215, 252, 505], at: [0, 0], fade: [8, 46, 6], parts: { red: 'quads', green: 'adductors', blue: 'tibialis' } },
-      { cut: [888, 215, 252, 505], at: [438, 0], fade: [8, 46, 6], parts: { red: 'glutes', green: 'hamstrings', blue: 'calves', magenta: 'abductors' } },
+      { cut: [888, 215, 252, 505], at: [438, 0], fade: [8, 46, 6], parts: { red: 'glutes', green: 'hamstrings', blue: 'gastrocnemius', cyan: 'soleus', magenta: 'abductors' } },
     ],
     card: [
       { cut: [216, 218, 228, 427], at: [0, 0], parts: { red: 'quads', green: 'adductors', blue: 'tibialis' } },
-      { cut: [899, 218, 228, 427], at: [228, 0], parts: { red: 'glutes', green: 'hamstrings', blue: 'calves', magenta: 'abductors' } },
+      { cut: [899, 218, 228, 427], at: [228, 0], parts: { red: 'glutes', green: 'hamstrings', blue: 'gastrocnemius', cyan: 'soleus', magenta: 'abductors' } },
     ],
   },
   core: {
@@ -78,8 +84,35 @@ const GROUPS = {
     big: [{ cut: [112, 72, 800, 580], at: [0, 0], fade: [46, 10, 46] }],
     card: [{ cut: [250, 72, 524, 550], at: [0, 0] }],
   },
+  // Everyone's whole body, front and back. Only ever shown small, so its lines
+  // are saved at the art's own size and it has no card.
+  body: {
+    under: 3, edge: 2, scale: 1,
+    big: [
+      {
+        file: 'body-front', axis: 416, cut: [110, 40, 612, 1170], at: [0, 0], fade: 0,
+        parts: {
+          red: [['front-delts', 80, 180, 260, 390], ['abs', 0, 70, 395, 630], ['brachioradialis', 160, 260, 440, 630], ['quads', 0, 150, 610, 890]],
+          green: [['side-delts', 125, 200, 260, 400], ['lower-chest', 0, 124, 360, 415], ['wrist-flexors', 120, 260, 470, 630], ['adductors', 0, 80, 640, 800]],
+          blue: [['biceps', 115, 190, 350, 490], ['obliques', 50, 112, 415, 590], ['tibialis', 60, 140, 900, 1110]],
+          cyan: [['upper-chest', 0, 130, 280, 350], ['brachialis', 150, 210, 365, 470]],
+          magenta: [['upper-traps', 40, 120, 225, 285], ['middle-chest', 0, 135, 305, 385]],
+        },
+      },
+      {
+        file: 'body-back', axis: 416, cut: [110, 40, 612, 1170], at: [640, 0], fade: 0,
+        parts: {
+          red: [['upper-traps', 0, 115, 185, 300], ['lats', 20, 130, 375, 560]],
+          green: [['mid-traps', 0, 95, 275, 375], ['side-delts', 100, 185, 270, 380], ['wrist-extensors', 130, 250, 475, 635], ['hamstrings', 20, 125, 700, 920]],
+          blue: [['lower-traps', 0, 60, 310, 470], ['rear-delts', 75, 175, 280, 370], ['glutes', 0, 110, 550, 715], ['gastrocnemius', 30, 130, 870, 1030]],
+          cyan: [['triceps', 110, 195, 340, 485], ['spinal-erectors', 0, 65, 440, 600], ['soleus', 40, 120, 990, 1150]],
+          magenta: [['mid-back', 40, 130, 300, 400], ['abductors', 60, 140, 550, 860]],
+        },
+      },
+    ],
+  },
 }
-const SCALE = 2 // the lines are saved this much bigger than the art
+const scaleOf = (group) => group.scale || 2 // the lines are saved this much bigger than the art
 const FADE = [46, 46, 46] // px the lines fade out over at a piece's sides, top and bottom
 const CARD_H = 140 // px, the height of a card's lines: 3x what it shows at
 
@@ -90,6 +123,7 @@ const COLOURS = {
   green: (r, g, b) => (g - Math.max(r, b)) / 255,
   blue: (r, g, b) => (b - Math.max(r, g)) / 255,
   magenta: (r, g, b) => (Math.min(r, b) - g) / 255,
+  cyan: (r, g, b) => (Math.min(g, b) - r) / 255,
 }
 
 // The outline of everything over 0.5 in `field`, as closed loops with the
@@ -140,6 +174,32 @@ function outlines(field, W, H) {
 }
 const area = (p) => Math.abs(p.reduce((s, [x, y], i) => { const [u, w] = p[(i + 1) % p.length]; return s + x * w - u * y }, 0) / 2)
 
+// The part each patch of colour belongs to, by where its middle is.
+function placed(colourAt, names, parts, axis, W, H, file) {
+  const slugs = [], owner = new Int8Array(W * H).fill(-1), seen = new Uint8Array(W * H)
+  for (let start = 0; start < W * H; start++) {
+    if (seen[start] || colourAt[start] < 0) continue
+    const k = colourAt[start], patch = [start]
+    seen[start] = 1
+    let sx = 0, sy = 0
+    for (let n = 0; n < patch.length; n++) {
+      const i = patch[n]
+      sx += i % W
+      sy += Math.floor(i / W)
+      for (const j of [i - 1, i + 1, i - W, i + W]) if (!seen[j] && colourAt[j] === k) { seen[j] = 1; patch.push(j) }
+    }
+    if (patch.length < 12) continue // a speck
+    const x = sx / patch.length, y = sy / patch.length, off = Math.abs(x - axis)
+    const its = parts[names[k]]
+    const hits = typeof its === 'string' ? [[its]] : its.filter(([, from, to, top, bottom]) => off >= from && off <= to && y >= top && y <= bottom)
+    if (hits.length !== 1) throw new Error(`${file}: ${names[k]} patch at ${Math.round(x)},${Math.round(y)} (${patch.length} px) fits ${hits.length} parts`)
+    const [[slug]] = hits
+    if (!slugs.includes(slug)) slugs.push(slug)
+    for (const i of patch) owner[i] = slugs.indexOf(slug)
+  }
+  return { slugs, owner }
+}
+
 // Drops the points a straight line can stand in for (Douglas-Peucker).
 function simplify(p, slack) {
   if (p.length < 3) return p
@@ -174,7 +234,8 @@ const sizeOf = (pieces) => ({
 
 // One piece: its parts as paths, already in the picture's own pixels, and its
 // lines as a see-through picture.
-async function piece(art, group, { cut, at, parts = group.parts, fade = FADE }, slack) {
+async function piece(art, group, { cut, at, parts = group.parts, fade = FADE, axis }, slack) {
+  const SCALE = scaleOf(group)
   const { file, data, W, H } = art
   const [cx, cy, cw, ch] = cut
   const inside = (i) => { const x = i % W, y = Math.floor(i / W); return x >= cx && x < cx + cw && y >= cy && y < cy + ch }
@@ -183,13 +244,15 @@ async function piece(art, group, { cut, at, parts = group.parts, fade = FADE }, 
   // ---- The parts. Each pixel near one belongs to the nearest, so they meet
   // each other and carry on under the lines.
   const names = Object.keys(parts)
-  const owner = new Int8Array(N).fill(-1)
+  const colourAt = new Int8Array(N).fill(-1)
   const muscle = new Float32Array(N)
   let front = []
   for (let i = 0; i < N; i++) {
     const k = names.findIndex((c) => COLOURS[c](data[i * 3], data[i * 3 + 1], data[i * 3 + 2]) > 0.5)
-    if (k >= 0 && inside(i)) { owner[i] = k; front.push(i); muscle[i] = 1 }
+    if (k >= 0 && inside(i)) colourAt[i] = k
   }
+  const { slugs, owner } = placed(colourAt, names, parts, axis, W, H, file)
+  for (let i = 0; i < N; i++) if (owner[i] >= 0) { front.push(i); muscle[i] = 1 }
   for (let step = 0; step < group.under; step++) {
     const grown = []
     for (const i of front) {
@@ -205,10 +268,13 @@ async function piece(art, group, { cut, at, parts = group.parts, fade = FADE }, 
     .map((l) => `M${l.map(([x, y]) => `${+(x + 0.5 + dx).toFixed(1)} ${+(y + 0.5 + dy).toFixed(1)}`).join('L')}Z`)
     .join('')
   const shapes = {}
-  for (const [k, colour] of names.entries()) {
+  const wanted = Object.values(parts).flatMap((p) => (typeof p === 'string' ? [p] : p.map(([slug]) => slug)))
+  const missing = wanted.filter((slug) => !slugs.includes(slug))
+  if (missing.length) throw new Error(`${file}: no ${missing} found`)
+  for (const [k, slug] of slugs.entries()) {
     const path = trace(await blur(Float32Array.from(owner, (o) => (o === k ? 1 : 0)), W, H, 1.2), at[0] - cx, at[1] - cy)
-    if (!path) throw new Error(`${file}: no ${colour} part found`)
-    shapes[parts[colour]] = path
+    if (!path) throw new Error(`${file}: ${slug} is too small`)
+    shapes[slug] = path
   }
 
   // ---- The lines. Gold is the only colour here with all of red, green and blue
@@ -248,9 +314,10 @@ async function piece(art, group, { cut, at, parts = group.parts, fade = FADE }, 
   return { shapes, layer: { input, left: at[0] * SCALE, top: at[1] * SCALE } }
 }
 
-async function picture(art, name, group, pieces, card) {
+async function picture(name, group, pieces, card) {
+  const SCALE = scaleOf(group)
   const { w, h } = sizeOf(pieces)
-  const done = await Promise.all(pieces.map((p) => piece(art, group, card ? { ...p, fade: 0 } : p, card ? 1 : 0.35)))
+  const done = await Promise.all(pieces.map(async (p) => piece(await artOf(p.file || name), group, card ? { ...p, fade: 0 } : p, card ? 1 : 0.7 / scaleOf(group))))
   const parts = {}
   for (const { shapes } of done) for (const [slug, d] of Object.entries(shapes)) parts[slug] = (parts[slug] || '') + d
   const src = `images/muscles/${name}${card ? '-card' : ''}.webp`
@@ -260,15 +327,21 @@ async function picture(art, name, group, pieces, card) {
   return { src, w, h, parts }
 }
 
-async function build(name) {
-  const group = GROUPS[name]
+async function artOf(name) {
   const file = `art/muscles/${name}.jpeg`
   const { data, info } = await sharp(file).removeAlpha().raw().toBuffer({ resolveWithObject: true })
-  const art = { file, data, W: info.width, H: info.height }
-  const [big, card] = await Promise.all([picture(art, name, group, group.big, false), picture(art, name, group, group.card, true)])
-  return [name, { ...big, card }]
+  return { file, data, W: info.width, H: info.height }
+}
+
+async function build(name) {
+  const group = GROUPS[name]
+  const [big, card] = await Promise.all([picture(name, group, group.big, false), group.card && picture(name, group, group.card, true)])
+  return [name, { ...big, ...(card && { card }) }]
 }
 
 fs.mkdirSync('public/images/muscles', { recursive: true })
-const out = Object.fromEntries(await Promise.all(Object.keys(GROUPS).map(build)))
+const only = process.argv.slice(2)
+const before = only.length ? (await import('../src/data/muscleArt.js')).MUSCLE_ART : {}
+const made = Object.fromEntries(await Promise.all((only.length ? only : Object.keys(GROUPS)).map(build)))
+const out = Object.fromEntries(Object.keys(GROUPS).map((name) => [name, made[name] || before[name]]))
 fs.writeFileSync('src/data/muscleArt.js', `// Made by scripts/muscle-art.mjs from art/muscles. Don't edit by hand.\n// The parts are in their picture's own pixels (w x h).\nexport const MUSCLE_ART = ${JSON.stringify(out, null, 2)}\n`)

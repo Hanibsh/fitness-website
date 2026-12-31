@@ -1,13 +1,14 @@
 import { useId } from 'react'
 import { MUSCLE_ART } from '../data/muscleArt'
 import { SUBCATEGORIES } from '../data/muscleInfo'
+import { slugOf, workedIn } from '../data/muscleParts'
 import { asset } from '../lib/assets'
-import { ATOM_TO_GROUP } from '../lib/engineConfig'
 
 // A muscle group's own picture, with its parts lit (art: scripts/muscle-art.mjs).
 // MusclePicture is the big one on the group's page: tap a part to see its
-// exercises. MuscleLit and MuscleThumb are lit by what one exercise works: big
-// on its own page, small beside that and on an exercise card.
+// exercises. MuscleBody, MuscleLit and MuscleThumb are lit by what one exercise
+// works: the whole body and a group with names on the exercise's own page, and the
+// small one beside those and on an exercise card.
 
 // The parts' own golds, light to dark, while none is picked. Neighbours differ.
 const LIGHT = '#a88b45'
@@ -82,11 +83,12 @@ const LAYOUT = {
 }
 
 // How much an exercise works a part, 0 to 1: the most any of its muscles gets.
-function share(slug, muscles) {
-  const { atoms, value } = SUBCATEGORIES[slug]
-  const mine = Object.keys(muscles).filter((m) => (atoms ? atoms.includes(m) : ATOM_TO_GROUP[m] === value))
-  return Math.max(0, ...mine.map((m) => muscles[m]))
-}
+const share = (part, muscles) => workedIn(part, muscles)[0]?.[1] || 0
+
+// On the whole body the traps lie over the mid back, so they show it too, as
+// the back's own picture does.
+const bodyShare = (part, muscles) =>
+  Math.max(share(part, muscles), part === 'mid-traps' || part === 'lower-traps' ? share('mid-back', muscles) : 0)
 
 export const hasPicture = (group) => !!MUSCLE_ART[group]
 
@@ -97,6 +99,7 @@ export default function MusclePicture({ group, picked, onPick, className = '' })
   const { right = 0, middle, names } = LAYOUT[group]
   const [x, room] = middle || [art.w, right]
   const slugs = Object.keys(names)
+  const shapeOf = (slug) => Object.keys(art.parts).filter((part) => slugOf(part) === slug).map((part) => art.parts[part]).join('')
   const wide = art.w + right
   const size = wide / 24 // the names read the same size on every picture
   const tall = size * 1.55
@@ -111,12 +114,12 @@ export default function MusclePicture({ group, picked, onPick, className = '' })
         {/* The thin parts are a finger wide with this round them. The parts
             themselves are drawn after, so each keeps all of its own room. */}
         {slugs.map((slug) => (
-          <path key={slug} d={art.parts[slug]} {...button(slug)} fill="transparent" stroke="transparent" strokeWidth={size * 1.8} className="cursor-pointer" />
+          <path key={slug} d={shapeOf(slug)} {...button(slug)} fill="transparent" stroke="transparent" strokeWidth={size * 1.8} className="cursor-pointer" />
         ))}
         {slugs.map((slug) => (
           <path
             key={slug}
-            d={art.parts[slug]}
+            d={shapeOf(slug)}
             {...button(slug)}
             stroke={PANEL}
             strokeWidth={size * 0.075}
@@ -163,11 +166,11 @@ export default function MusclePicture({ group, picked, onPick, className = '' })
 
 // How much an exercise works each part, from its own numbers: the harder it
 // works, the brighter. The lines are dimmed, so what's lit stands out from them.
-function Lit({ art, muscles, gap, lines }) {
+function Lit({ art, muscles, gap, lines, shareOf = share }) {
   return (
     <>
       {Object.entries(art.parts).map(([slug, d]) => {
-        const s = share(slug, muscles)
+        const s = shareOf(slug, muscles)
         return <path key={slug} d={d} fill="#efc65b" fillOpacity={s && 0.1 + 0.9 * s * s} stroke={PANEL} strokeWidth={gap} />
       })}
       <image href={asset(art.src)} width={art.w} height={art.h} opacity={lines} />
@@ -175,32 +178,122 @@ function Lit({ art, muscles, gap, lines }) {
   )
 }
 
-// What the big one shows of a picture, [x, y, w, h] in its own pixels, side by
-// side. Without an entry it's all of it. The arms are cut out of the figure, so
-// their inner side fades out over what's left of the body.
+// Everything an exercise works, front and back.
+export function MuscleBody({ muscles, className = '' }) {
+  const art = MUSCLE_ART.body
+  return (
+    <svg viewBox={`0 0 ${art.w} ${art.h}`} role="img" aria-label="Whole body, front and back" className={`block bg-[#0d0e12] ${className}`}>
+      <Lit art={art} muscles={muscles} gap="1.5" lines="0.7" shareOf={bodyShare} />
+    </svg>
+  )
+}
+
+// What MuscleLit shows of a picture, [x, y, w, h] in its own pixels. Two of them
+// have the names in between, without an entry it's all of it with the names
+// beside it. The arms are cut out of the figure, so their inner side fades out
+// over what's left of the body.
 const VIEWS = {
   legs: [[0, 0, 252, 505], [438, 0, 252, 505]],
   arms: [[371, 5, 142, 292], [370, 330, 142, 292]],
 }
+// Where a name's line ends, for the parts the group's page has no name for.
+const POINTS = {
+  brachialis: [[448, 90]],
+  brachioradialis: [[466, 185]],
+  'wrist-flexors': [[440, 215]],
+  'wrist-extensors': [[464, 535]],
+  gastrocnemius: [[482, 305]],
+  soleus: [[498, 385]],
+}
+// The picture is under its group's name, so "Chest" isn't said again.
+const SHORT = {
+  'Upper Chest': 'Upper', 'Middle Chest': 'Middle', 'Lower Chest': 'Lower',
+  'Upper Traps': 'Upper', 'Mid Traps': 'Mid', 'Lower Traps': 'Lower',
+  'Rectus Abdominis': 'Abs', 'Transverse Abdominis': 'Deep abs', 'Spinal Erectors': 'Erectors',
+  'Glute Max': 'Glutes', Quadriceps: 'Quads', Gastrocnemius: 'Gastroc', 'Tibialis Anterior': 'Tibialis',
+  'Deep Finger Flexors': 'Finger flexors',
+}
+const ACROSS = 22 // how many letters high the picture is wide, names included
 
+// Each part an exercise works has its name and what one set counts as.
 export function MuscleLit({ group, muscles, className = '' }) {
   const art = MUSCLE_ART[group]
   const views = VIEWS[group] || [[0, 0, art.w, art.h]]
-  const [, , w, h] = views[0]
-  const between = w * 0.15
   const fade = useId()
+
+  const labels = Object.keys(art.parts)
+    .map((part) => ({
+      part,
+      rows: workedIn(part, muscles).map(([m, w]) => [SHORT[m] || m, `${w} set`]),
+      to: POINTS[part] || LAYOUT[group].names[part].to,
+    }))
+    .filter((l) => l.rows.length)
+  const letters = Math.max(0, ...labels.flatMap((l) => l.rows.flat().map((t) => t.length)))
+  const drawn = views.reduce((sum, [, , w]) => sum + w, 0)
+  const wide = drawn / (1 - (letters * 0.56 + 1.6) / ACROSS)
+  const size = wide / ACROSS
+  const room = wide - drawn
+  const left = views[0][2] // where the names start
+  const high = views[0][3]
+
+  // From the art's own pixels to where that bit is drawn.
+  const startOf = (i) => (i ? left + room : 0)
+  const place = ([px, py]) => {
+    const i = views.findIndex(([x, y, w, h]) => px >= x && px <= x + w && py >= y && py <= y + h)
+    return [px - views[i][0] + startOf(i), py - views[i][1]]
+  }
+  // Each name level with its part, then apart from each other and inside the picture.
+  for (const l of labels) {
+    l.to = l.to.map(place)
+    l.y = l.to.reduce((sum, [, y]) => sum + y, 0) / l.to.length
+    l.tall = l.rows.length * size * 2.3 + size * 0.5
+  }
+  labels.sort((a, b) => a.y - b.y)
+  const apart = size * 0.4
+  let edge = 0
+  for (const l of labels) {
+    l.y = Math.max(l.y, edge + l.tall / 2)
+    edge = l.y + l.tall / 2 + apart
+  }
+  const tall = Math.max(high, labels.reduce((sum, l) => sum + l.tall + apart, -apart))
+  edge = tall
+  for (const l of [...labels].reverse()) {
+    l.y = Math.min(l.y, edge - l.tall / 2)
+    edge = l.y - l.tall / 2 - apart
+  }
+
   return (
-    <svg viewBox={`0 0 ${views.length * (w + between) - between} ${h}`} aria-hidden="true" className={`block bg-[#0d0e12] ${className}`}>
+    <svg viewBox={`0 0 ${wide} ${tall}`} aria-hidden="true" className={`block bg-[#0d0e12] ${className}`}>
       {views.map((view, i) => (
-        <svg key={i} x={i * (w + between)} width={w} height={h} viewBox={view.join(' ')}>
-          <Lit art={art} muscles={muscles} gap={h / 250} lines="0.7" />
-          {group === 'arms' && <rect x={view[0]} y={view[1]} width="14" height={h} fill={`url(#${fade})`} />}
+        <svg key={i} x={startOf(i)} width={view[2]} height={high} viewBox={view.join(' ')}>
+          <Lit art={art} muscles={muscles} gap={high / 250} lines="0.7" />
+          {group === 'arms' && <rect x={view[0] - 2} y={view[1]} width="16" height={high} fill={`url(#${fade})`} />}
         </svg>
       ))}
       <linearGradient id={fade}>
         <stop offset="0.7" stopColor={PANEL} />
         <stop offset="1" stopColor={PANEL} stopOpacity="0" />
       </linearGradient>
+      {labels.map(({ part, rows, to, y, tall: h }) => (
+        <g key={part}>
+          {to.map(([px, py]) => (
+            <g key={py}>
+              <line x1={px < left + room / 2 ? left + size * 0.3 : left + room - size * 0.3} y1={y} x2={px} y2={py} stroke="#e9dcb4" strokeWidth={size * 0.075} />
+              <circle cx={px} cy={py} r={size * 0.18} fill="#e9dcb4" stroke={PANEL} strokeWidth={size * 0.075} />
+            </g>
+          ))}
+          <rect x={left + size * 0.25} y={y - h / 2} width={room - size * 0.5} height={h} rx={size * 0.6} fill="#1c1b1a" stroke="#4a4025" strokeWidth={size * 0.06} />
+          {rows.map(([name, sets], i) => {
+            const top = y - h / 2 + size * (0.25 + 2.3 * i)
+            return (
+              <text key={name} x={left + room / 2} y={top + size * 0.95} textAnchor="middle" fontSize={size} fill="#f4ecd4">
+                {name}
+                <tspan x={left + room / 2} y={top + size * 2.05} fill="#efc65b" fontWeight="600">{sets}</tspan>
+              </text>
+            )
+          })}
+        </g>
+      ))}
     </svg>
   )
 }
