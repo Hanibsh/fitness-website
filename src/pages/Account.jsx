@@ -2,7 +2,7 @@ import { useState, useEffect, useRef } from 'react'
 import Toggle from '../components/Toggle'
 import { motion } from 'framer-motion'
 import { Link, useLocation } from 'react-router-dom'
-import { ArrowLeftRight, LogOut } from 'lucide-react'
+import { ArrowLeftRight, ChevronRight, LogOut } from 'lucide-react'
 import { useAuth } from '../lib/auth'
 import { fetchProfile, saveProfile } from '../lib/profile'
 import { validateNickname, nicknameError, NICKNAME_MAX, mayBeLeon } from '../lib/nickname'
@@ -37,6 +37,8 @@ import SaveButton from '../components/SaveButton'
 import HoldToDelete from '../components/HoldToDelete'
 import { useBlockSlide } from '../lib/swipeLayers'
 import BackButton from '../components/BackButton'
+import VersionHistory from '../components/VersionHistory'
+import { STAGE, VERSION } from '../lib/version'
 
 const NOW_YEAR = new Date().getFullYear()
 const MIN_BIRTH_YEAR = NOW_YEAR - AGE_BOUNDS.max
@@ -67,6 +69,7 @@ export default function Account() {
   const [loading, setLoading] = useState(true)
   const [authOpen, setAuthOpen] = useState(false)
   const [switchOpen, setSwitchOpen] = useState(false)
+  const [versionsOpen, setVersionsOpen] = useState(false)
   const [leaving, setLeaving] = useState(false)
   const [saving, setSaving] = useState(false)
   const [saved, setSaved] = useState(false)
@@ -331,8 +334,8 @@ export default function Account() {
     </ProfileSection>
   )
 
-  // Theme + rest timer. Both work signed out, so both branches, and follow the
-  // account when signed in.
+  // Theme, rest timer and the version. All work signed out, so both branches;
+  // the first two follow the account when signed in.
   const settingsSection = (
     <ProfileSection id="settings" title="Settings" {...sec('settings')}>
       <div className="space-y-8">
@@ -350,6 +353,17 @@ export default function Account() {
             </span>
           </label>
         </div>
+        <button
+          type="button"
+          onClick={() => setVersionsOpen(true)}
+          className="w-full flex items-center justify-between gap-3 border-0 border-t border-solid border-border pt-6 pb-1 bg-transparent cursor-pointer text-left"
+        >
+          <span className="font-heading text-base font-medium text-text-primary">Version {VERSION} {STAGE}</span>
+          <span className="flex items-center gap-1 text-[13px] text-text-muted shrink-0">
+            What&apos;s new <ChevronRight className="w-4 h-4" />
+          </span>
+        </button>
+        {versionsOpen && <VersionHistory onClose={() => setVersionsOpen(false)} />}
       </div>
     </ProfileSection>
   )

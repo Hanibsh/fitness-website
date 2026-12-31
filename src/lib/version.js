@@ -1,25 +1,52 @@
-// App version + changelog. Bump VERSION/STAGE and prepend a CHANGELOG entry
-// whenever there's a release worth noting. STAGE drives the little badge shown
-// in the navbar; the full history lives in the version modal.
+// The version number and its history. For a release worth noting (about once a
+// month), put a new entry on top: the tag beside LEON and the row in
+// Profile → Settings follow it. Only what people would notice, five short
+// lines at most, never small fixes.
 
-export const VERSION = '0.1.0'
 export const STAGE = 'Beta'
 
-// Newest first. `stage` is the release stage at that point.
+// Newest first.
 export const CHANGELOG = [
   {
-    version: '0.1.0',
-    stage: 'Beta',
-    date: 'July 2026',
-    current: true,
+    version: '0.4',
+    date: 'December 2026',
     notes: [
-      'First public build — everything here is early and evolving.',
-      'Free calculators: TDEE, one-rep max, protein, creatine, strength standards, FFMI, muscle-gain potential, and calorie deficit.',
-      'Workout log with 100+ exercises, smart search, cardio tracking, and progress charts.',
-      'Personal dashboard: streaks, calendar, weekly muscle volume, records, goals, and lifetime stats.',
-      'Optional free account to sync your workouts across devices.',
-      'Installable to your home screen and works offline.',
+      'Friends: chat, cheers and shared weekly goals',
+      'Dashboard you arrange yourself, with your own photos',
+      'Pages for cardio, records, weight and training time',
+      'Muscle pictures on every exercise',
+      'Nine themes and a rounder look',
+    ],
+  },
+  {
+    version: '0.3',
+    date: 'October 2026',
+    notes: [
+      '1:1 coaching in the app: chat, notes, targets and check-ins',
+      'Progress page with charts you can compare',
+      'Cardio calculator, and cardio in your split',
+      'Export and import splits',
+    ],
+  },
+  {
+    version: '0.2',
+    date: 'August 2026',
+    notes: [
+      'Exercise library with a tappable body map',
+      'Your own splits, or one built for you',
+      'Muscle volume and recovery',
+      'Injury tracking',
+    ],
+  },
+  {
+    version: '0.1',
+    date: 'July 2026',
+    notes: [
+      'First version: calculators, workout log and dashboard',
+      'Sync across devices',
+      'Install it on your phone',
     ],
   },
 ]
 
+export const VERSION = CHANGELOG[0].version
