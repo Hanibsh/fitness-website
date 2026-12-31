@@ -208,6 +208,16 @@ function audit(label, program, summary, inputs, opts) {
         // balance or the equipment running out — see LIMITER_EXCLUDED.
         if (opts.experience === 'advanced') check(label, db.limiter === 'target', `"${e.name}" is limited by ${db.limiter}, not the muscle, in an advanced gym split`)
       }
+      // A beginner's movements are easy ones, and none goes to failure (Hani,
+      // 2026-12-31). Restated here, not borrowed from tooHardForBeginner.
+      if (opts.experience === 'beginner') {
+        check(label, !t?.lastSetFailure, `"${e.name}" goes to failure in a beginner's split`)
+        check(label, !db.axialLoading && db.stability !== 'unstable' && ['low', 'moderate'].includes(db.skill), `"${e.name}" is too hard for a beginner (${db.skill} skill, ${db.stability}${db.axialLoading ? ', loads the spine' : ''})`)
+        check(label, db.type !== 'compound' || db.equipment !== 'free weight', `"${e.name}" is a free-weight compound in a beginner's split`)
+        const own = ['bodyweight', 'weighted'].includes(db.implement)
+        check(label, !(own && (db.pattern === 'vertical-pull' || /\bdips?\b/i.test(db.name))), `"${e.name}" is an unassisted pull-up or dip in a beginner's split`)
+        check(label, !/push-up/i.test(db.name) || /knee|incline/i.test(db.name), `"${e.name}" is a floor push-up in a beginner's split`)
+      }
       // "Don't Program" rows stay in the bank, never in a generated split.
       check(label, db.programmable !== false, `"${e.name}" is marked Don't Program`)
     }
@@ -348,7 +358,7 @@ function audit(label, program, summary, inputs, opts) {
     )
     // The volume preference's hard-set cap is never waived, coverage included.
     const finishers = day.exercises.filter((e) => e.rirTarget?.lastSetFailure).length
-    const maxFinishers = volumePreference(opts.volume).failureSetsPerDay
+    const maxFinishers = opts.experience === 'beginner' ? 0 : volumePreference(opts.volume).failureSetsPerDay
     check(label, finishers <= maxFinishers, `"${day.name}" has ${finishers} failure finishers, the ${opts.volume} limit is ${maxFinishers}`)
     const cap = volumePreference(opts.volume).setCap
     const sets = counted.reduce((n, e) => n + (Number(e.sets) || 0), 0)

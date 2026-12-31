@@ -581,6 +581,18 @@ export const EXPERIENCE_POSTURE = {
 }
 export const DEFAULT_EXPERIENCE = 'intermediate'
 
+// ---- Beginners (Hani, 2026-12-31) ---------------------------------------------
+// Easier movements at the SAME volume: his call, so nothing here touches sets.
+// What's too hard is read from the database's columns (tooHardForBeginner in
+// generator.js); this is the rest of it.
+//
+// Floor push-ups, which the columns can't tell from the incline and knee ones.
+export const BEGINNER_EXCLUDED = new Set(['close-grip-push-up', 'close-grip-push-up-with-bands', 'push-up-with-bands'])
+// A stronger pull to simple movements, on top of GYM_WEIGHTS.simplicity.
+export const BEGINNER_SIMPLICITY = 0.6
+// Sit down and push: the first squat to learn.
+export const BEGINNER_PREFERRED = { 'leg-press': 0.6 }
+
 // ---- Volume preference --------------------------------------------------------
 // How much work the person wants a session to hold — a separate choice from
 // experience, on purpose. "Less volume, closer to failure" is a legitimate way
@@ -599,11 +611,13 @@ export const VOLUME_PREFERENCES = [
     value: 'lower', label: 'Lower', sub: '≤ 12 sets/day', setCap: 12, targetMult: 0.75, rirShift: 0,
     failureSetsPerDay: 2,
     note: 'Fewer sets, up to two last sets a day to failure. The least fatigue.',
+    beginnerNote: 'Fewer sets. The least fatigue.',
   },
   {
     value: 'standard', label: 'Standard', sub: '≤ 16 sets/day', setCap: 16, targetMult: 1, rirShift: 0,
     failureSetsPerDay: 1,
     note: 'Steady growth, no slog days. One last set a day to failure.',
+    beginnerNote: 'Steady growth, no slog days.',
   },
   {
     value: 'higher', label: 'Higher', sub: '≤ 20 sets/day', setCap: 20, targetMult: 1.25, rirShift: 1,
@@ -666,6 +680,17 @@ export const FAILURE_MAX_FATIGUE_SCORE = 4 // this score and above: no failure s
 export const CAPPED_LEAD_SLOTS = 3
 export function volumePreference(value) {
   return VOLUME_PREFERENCES.find((p) => p.value === value) || VOLUME_PREFERENCES.find((p) => p.value === DEFAULT_VOLUME_PREFERENCE)
+}
+
+// What a volume says about itself, to this person: a beginner takes no set to
+// failure at any volume, so theirs doesn't promise one.
+export function volumeNote(value, experience) {
+  const pref = volumePreference(value)
+  return (experience === 'beginner' && pref.beginnerNote) || pref.note
+}
+// The last sets a day that go to failure: the volume's number, none for a beginner.
+export function failureSetsPerDay(experience, volumePref) {
+  return experience === 'beginner' ? 0 : volumePref.failureSetsPerDay || 0
 }
 
 export const SKILL_RANK = { low: 1, moderate: 2, high: 3, 'very high': 4 }

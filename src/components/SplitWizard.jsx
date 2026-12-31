@@ -29,7 +29,7 @@ import { cardioTargetText, cardioSettingsText, cardioCounterpartText } from '../
 import {
   DAYS_PER_WEEK_OPTIONS, DEFAULT_DAYS_PER_WEEK, DEFAULT_WEEKDAYS, MAX_DAYS_IN_A_ROW, daysInARow, defaultSchedule,
   DEFAULT_EXPERIENCE, shapesFor,
-  VOLUME_PREFERENCES, DEFAULT_VOLUME_PREFERENCE, volumePreference,
+  VOLUME_PREFERENCES, DEFAULT_VOLUME_PREFERENCE, volumeNote,
   rotationVersionsApply, isEveryOther, shapeById, focusNames } from '../lib/generatorConfig'
 import { EXPERIENCE_LEVELS, EQUIPMENT_PRESETS, cleanFocus } from '../lib/profileFields'
 import { useBlockSlide } from '../lib/swipeLayers'
@@ -193,6 +193,9 @@ function Wizard({ base, short, client = null, onCreate = null, onStartOver }) {
   // Same rule for training age and equipment: the profile seeds them, a pick
   // here wins — even if the profile loads again under it.
   const experienceTouched = useRef(false)
+  // Nobody has said yet: a user starts as a beginner, the easier splits; the
+  // coach on the generator's own default.
+  const level = experience || (short ? 'beginner' : DEFAULT_EXPERIENCE)
   function chooseExperience(v) {
     touch()
     experienceTouched.current = true
@@ -369,7 +372,7 @@ function Wizard({ base, short, client = null, onCreate = null, onStartOver }) {
     daysPerWeek,
     schedule: 'rotation',
     focus,
-    experience: experience || undefined,
+    experience: level,
     volume: DEFAULT_VOLUME_PREFERENCE,
     equipment: equipment || undefined,
   } : {
@@ -676,7 +679,7 @@ function Wizard({ base, short, client = null, onCreate = null, onStartOver }) {
             <section className={cardCls}>
               <h2 {...headAlone}>{client ? 'Them and their gym' : 'You and your gym'}</h2>
               <label className={labelCls}>Training age</label>
-              <ToolSwitch snug options={EXPERIENCE_LEVELS} value={experience || DEFAULT_EXPERIENCE} onChange={chooseExperience} label="Training age" itemClass="py-2.5" className="mb-6" />
+              <ToolSwitch snug options={EXPERIENCE_LEVELS} value={level} onChange={chooseExperience} label="Training age" itemClass="py-2.5" className="mb-6" />
 
               <label className={labelCls}>Equipment</label>
               <ToolSwitch options={EQUIPMENT_PRESETS} value={equipment || 'gym'} onChange={chooseEquipment} label="Equipment" itemClass="py-2.5" />
@@ -692,7 +695,7 @@ function Wizard({ base, short, client = null, onCreate = null, onStartOver }) {
                   rather than something experience decides for you. */}
               <label className={labelCls}>Volume</label>
               <ToolSwitch snug options={VOLUME_PREFERENCES} value={volume} onChange={chooseVolume} label="Volume" itemClass="py-2.5" className="mb-2" />
-              <p className="text-[12px] text-text-light mb-6 leading-relaxed">{volumePreference(volume).note}</p>
+              <p className="text-[12px] text-text-light mb-6 leading-relaxed">{volumeNote(volume, level)}</p>
 
               {/* Whether the split names a movement or names the JOB. Either way
                   every row keeps its movement path and can be reopened later —

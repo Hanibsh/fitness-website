@@ -52,7 +52,7 @@ import {
   PENALTIES, PREFERRED_BONUS, DAY_LOAD_TARGET, DAY_LOAD_MAX, COMPOUND_LEAD_MIN_CONTRIBUTION,
   REP_RANGES, MAX_REPS, MIN_REP_SPAN, SWAP_MIN_CONTRIBUTION_RATIO,
   PATTERN_OPTION_LIMIT, DIRECT_WORK, DIRECT_WORK_TARGET_SLACK, LEAD_PATHS, COVERAGE_MIN_WEIGHT, HEAVY_FATIGUE_SCORE,
-  CORE_MUSCLES,
+  CORE_MUSCLES, BEGINNER_EXCLUDED, BEGINNER_SIMPLICITY, BEGINNER_PREFERRED, failureSetsPerDay,
   SAME_JOB, JOB_ALTERNATIVE_MIN, JOB_COVERED_MIN, IMPLEMENT_SCORE, EMPHASIS_WEIGHT, EMPHASIS_MIN_SHARE,
   SESSION_TYPES, SESSION_RECOMMENDABLE, SESSION_GAP_HOURS, SESSION_FATIGUED_BELOW, WARMUP_SETS,
   ROTATION_RHYTHM, ROTATION_DAYS, ROTATION_VERSIONS, rotationVersionsApply, isEveryOther, shapeById,
@@ -73,13 +73,30 @@ const POOL = (exercisesDb.exercises || []).filter(
   (e) => e.type !== 'isometric' && e.programmable !== false && e.muscles && Object.keys(e.muscles).length
 )
 
-// How the Limiting Factor column applies to this person (see LIMITER_PENALTY).
-// Experience falls back to the default for a split with none on record.
+// Too hard for a beginner to be handed (Hani, 2026-12-31): high skill, a loaded
+// spine, a hanging or otherwise unstable body, added weight on a dip or a
+// pull-up, and any big lift done with free weights or with a body they may not
+// be able to lift yet. Machines, cables, bands and the simple bodyweight rows
+// and push-ups are left. Read from the columns, so a movement added to the
+// database is judged by itself; BEGINNER_EXCLUDED is what they can't tell.
+export function tooHardForBeginner(db) {
+  if ((SKILL_RANK[db.skill] ?? 1) > SKILL_RANK.moderate) return true
+  if (db.axialLoading || db.stability === 'unstable' || db.implement === 'weighted') return true
+  if (BEGINNER_EXCLUDED.has(db.id)) return true
+  if (db.type !== 'compound') return false
+  return db.equipment === 'free weight' || (db.equipment === 'bodyweight' && db.skill !== 'low')
+}
+
+// What this person's experience says about which movements to pick: how the
+// Limiting Factor column applies (see LIMITER_PENALTY), and whether only easy
+// ones will do. Experience falls back to the default for a split with none on
+// record.
 export function limiterPolicy(experience, atGym) {
   const level = EXPERIENCE_POSTURE[experience] ? experience : DEFAULT_EXPERIENCE
   return {
     limiterPenalty: atGym ? LIMITER_PENALTY[level] : 0,
     excludeLimited: atGym && LIMITER_EXCLUDED[level],
+    easyOnly: level === 'beginner',
   }
 }
 
@@ -769,6 +786,9 @@ export function scoreExercise(db, ctx) {
   if (ctx.limiterPenalty && db.limiter && db.limiter !== 'target') score -= ctx.limiterPenalty
   score -= PENALTIES.perNameChar * db.name.length
   score += PREFERRED_BONUS[db.id] || 0
+  if (ctx.easyOnly) {
+    score += BEGINNER_SIMPLICITY * (SIMPLICITY_SCORE[db.skill] ?? 0.6) + (BEGINNER_PREFERRED[db.id] || 0)
+  }
 
   return { score, contribution }
 }
@@ -785,6 +805,7 @@ export function candidates(muscle, ctx) {
     if (ctx.excludedEquipment?.has(db.equipment)) return false
     if (ctx.excludedOverload?.has(db.progressiveOverload)) return false
     if (ctx.excludeLimited && db.limiter && db.limiter !== 'target') return false
+    if (ctx.easyOnly && tooHardForBeginner(db)) return false
     if ((SKILL_RANK[db.skill] ?? 1) > ctx.maxSkillRank + 1) return false
     if (ctx.dayIds?.has(db.id)) return false
     if (ctx.dayFamilies?.has(movementFamily(db))) return false
@@ -1025,6 +1046,7 @@ export function fillDay(template, alloc, gaps, ctx) {
       excludedOverload: ctx.excludedOverload,
       limiterPenalty: ctx.limiterPenalty,
       excludeLimited: ctx.excludeLimited,
+      easyOnly: ctx.easyOnly,
       weights: ctx.weights,
       maxSkillRank: ctx.maxSkillRank,
       dayIds,
@@ -1145,7 +1167,7 @@ export function fillDay(template, alloc, gaps, ctx) {
   // decided yet. Either way the row is UNPINNED: the generator proposes, it
   // doesn't insist.
   const effort = chosen.map(({ db }) => ({ db, rirTarget: rirTargetForExercise(db, ctx.experience, ctx.volumePref) }))
-  markFailureSets(effort, ctx.volumePref.failureSetsPerDay || 0)
+  markFailureSets(effort, failureSetsPerDay(ctx.experience, ctx.volumePref))
   day.exercises = chosen.map(({ db, sets, muscle }, i) => plannedRow(db, sets, muscle, effort[i].rirTarget, ctx))
   return day
 }
@@ -1180,6 +1202,7 @@ function addFocusMovement(day, muscle, trainingDays, ctx, repeatJobs = null) {
     excludedOverload: ctx.excludedOverload,
     limiterPenalty: ctx.limiterPenalty,
     excludeLimited: ctx.excludeLimited,
+    easyOnly: ctx.easyOnly,
     weights: ctx.weights,
     maxSkillRank: ctx.maxSkillRank,
     dayIds: new Set(today.map((db) => db.id)),
@@ -1491,6 +1514,7 @@ export function summarize(program, { targets, schedule, cycle, inputs, shape = n
     excludedEquipment: inputs.excludedEquipment,
     excludedOverload: inputs.excludedOverload,
     excludeLimited: inputs.excludeLimited,
+    easyOnly: inputs.easyOnly,
     maxSkillRank: SKILL_RANK[inputs.posture.maxSkill] ?? 2,
   }
   const volume = ENGINE_MUSCLES.map((muscle) => {
@@ -2007,6 +2031,7 @@ export function generateProgram({ answers = {}, profile = null, sessions = [], i
       excludedOverload: inputs.excludedOverload,
       limiterPenalty: inputs.limiterPenalty,
       excludeLimited: inputs.excludeLimited,
+      easyOnly: inputs.easyOnly,
       weights: inputs.weights,
       maxSkillRank: SKILL_RANK[inputs.posture.maxSkill] ?? 2,
       focus: inputs.focus,
@@ -2512,7 +2537,7 @@ function moveOut(day, muscle, opts) {
           const { lastSetFailure: _, ...rirTarget } = x.rirTarget || {}
           return { row: x, db: dbOf(x), rirTarget }
         })
-        markFailureSets(effort, gen.volumePref.failureSetsPerDay || 0)
+        markFailureSets(effort, failureSetsPerDay(gen.experience, gen.volumePref))
         for (const { row, rirTarget } of effort) row.rirTarget = rirTarget
       }
       return true
@@ -2698,6 +2723,7 @@ export function generateSession({ type = 'auto', answers = {}, profile = null, s
     excludedOverload: inputs.excludedOverload,
     limiterPenalty: inputs.limiterPenalty,
     excludeLimited: inputs.excludeLimited,
+    easyOnly: inputs.easyOnly,
     weights: inputs.weights,
     maxSkillRank: SKILL_RANK[inputs.posture.maxSkill] ?? 2,
     focus: [],
