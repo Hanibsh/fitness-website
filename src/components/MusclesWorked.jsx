@@ -1,14 +1,12 @@
 import { ENGINE_MUSCLE_TO_SLUG, SUBCATEGORIES, categoryBySlug } from '../data/muscleInfo'
+import { hasPart } from '../data/muscleParts'
 import { ATOM_TO_GROUP } from '../lib/engineConfig'
 import { tierLabel } from '../lib/exerciseBank'
 import { MuscleBody, MuscleLit, MuscleThumb } from './MusclePicture'
 
-// The pictures have no hip flexors. They count as abs, but on an exercise that
-// doesn't work the abs (a sissy squat) they go by name with the legs instead of
-// lighting them.
+// Hip flexors count as abs, but on an exercise that doesn't work the abs (a
+// sissy squat) they go with the legs.
 const hipsAlone = (muscle, muscles) => muscle === 'Hip Flexors' && !muscles['Rectus Abdominis'] && !muscles['Transverse Abdominis']
-
-const hasPart = (muscle, muscles) => !hipsAlone(muscle, muscles) && Object.values(SUBCATEGORIES).some((s) => (s.atoms ? s.atoms.includes(muscle) : s.value === ATOM_TO_GROUP[muscle]))
 
 // The muscle groups an exercise works, hardest first, each with its own muscles.
 function groupsOf(muscles) {
@@ -62,11 +60,11 @@ export default function MusclesWorked({ muscles }) {
         <div className={`${CARD} flex flex-col`}>
           <MuscleLit group={group} muscles={muscles} label={rows.map(([m, w]) => `${m} ${w}x`).join(', ')} className={PANEL} />
           {/* The names are on the picture, but for a muscle it doesn't have. */}
-          <Names group={group} rows={rows.filter(([muscle]) => !hasPart(muscle, muscles))} className="px-1.5 pt-2.5 pb-0.5" />
+          <Names group={group} rows={rows.filter(([muscle]) => !hasPart(muscle))} className="px-1.5 pt-2.5 pb-0.5" />
         </div>
         {rest.map(([slug, its]) => (
           <div key={slug} className={`${CARD} flex items-center gap-4`}>
-            {its.some(([muscle]) => hasPart(muscle, muscles)) && (
+            {its.some(([muscle]) => hasPart(muscle)) && (
               <span className="shrink-0 w-[104px] h-[92px] rounded-box bg-[#0d0e12] flex items-center justify-center">
                 <MuscleThumb group={slug} muscles={muscles} max={[92, 78]} />
               </span>
