@@ -66,6 +66,12 @@ const GROUPS = {
       { cut: [899, 218, 228, 427], at: [228, 0], parts: { red: 'glutes', green: 'hamstrings', blue: 'calves', magenta: 'abductors' } },
     ],
   },
+  core: {
+    parts: { red: 'abs', green: 'obliques' },
+    under: 3, edge: 2,
+    big: [{ cut: [110, 198, 804, 690], at: [0, 0], fade: [46, 16, 46] }],
+    card: [{ cut: [212, 206, 600, 636], at: [0, 0] }],
+  },
 }
 const SCALE = 2 // the lines are saved this much bigger than the art
 const FADE = [46, 46, 46] // px the lines fade out over at a piece's sides, top and bottom

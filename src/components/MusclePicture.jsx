@@ -62,6 +62,13 @@ const LAYOUT = {
       tibialis: { name: 'Tibialis', tone: DEEP, y: 429, to: [[208, 345]] },
     },
   },
+  core: {
+    right: 226,
+    names: {
+      abs: { name: 'Abs', tone: LIGHT, y: 150, to: [[486, 192]] },
+      obliques: { name: 'Obliques', tone: DEEP, y: 420, to: [[628, 402]] },
+    },
+  },
 }
 
 // How much an exercise works a part, 0 to 1: the most any of its muscles gets.
