@@ -216,7 +216,7 @@ const SHORT = {
 const ACROSS = 22 // how many letters high the picture is wide, names included
 
 // Each part an exercise works has its name and what one set counts as.
-export function MuscleLit({ group, muscles, className = '' }) {
+export function MuscleLit({ group, muscles, label, className = '' }) {
   const art = MUSCLE_ART[group]
   const views = VIEWS[group] || [[0, 0, art.w, art.h]]
   const fade = useId()
@@ -263,7 +263,7 @@ export function MuscleLit({ group, muscles, className = '' }) {
   }
 
   return (
-    <svg viewBox={`0 0 ${wide} ${tall}`} aria-hidden="true" className={`block bg-[#0d0e12] ${className}`}>
+    <svg viewBox={`0 0 ${wide} ${tall}`} role="img" aria-label={label} className={`block bg-[#0d0e12] ${className}`}>
       {views.map((view, i) => (
         <svg key={i} x={startOf(i)} width={view[2]} height={high} viewBox={view.join(' ')}>
           <Lit art={art} muscles={muscles} gap={high / 250} lines="0.7" />

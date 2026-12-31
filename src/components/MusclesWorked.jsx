@@ -1,5 +1,4 @@
-import { Link } from 'react-router-dom'
-import { ENGINE_MUSCLE_TO_SLUG, SUBCATEGORIES, categoryBySlug, hubPath } from '../data/muscleInfo'
+import { ENGINE_MUSCLE_TO_SLUG, SUBCATEGORIES, categoryBySlug } from '../data/muscleInfo'
 import { ATOM_TO_GROUP } from '../lib/engineConfig'
 import { tierLabel } from '../lib/exerciseBank'
 import { MuscleBody, MuscleLit, MuscleThumb } from './MusclePicture'
@@ -18,7 +17,7 @@ function groupsOf(muscles) {
   return Object.entries(groups).sort(([, a], [, b]) => b[0][1] - a[0][1] || total(b) - total(a))
 }
 
-const CARD = 'bg-white border border-border rounded-card p-2.5 no-underline hover:border-border-hover transition-colors'
+const CARD = 'bg-white border border-border rounded-card p-2.5'
 
 function Names({ group, rows, className = '' }) {
   return (
@@ -39,8 +38,8 @@ function Names({ group, rows, className = '' }) {
 const PANEL = 'w-full h-auto rounded-box p-2.5'
 
 // An exercise's muscles: the whole body, the main group big with names and
-// numbers on it, the others small beside it (under it on a phone). Each group
-// opens its page.
+// numbers on it, the others small beside it (under it on a phone). None of
+// them is a link: people often come here from the group's page (Hani, 2026-12-31).
 export default function MusclesWorked({ muscles }) {
   const [main, ...rest] = groupsOf(muscles)
   if (!main) return null
@@ -50,29 +49,25 @@ export default function MusclesWorked({ muscles }) {
     <>
       <p className="-mt-2 mb-3 text-[12px] text-text-muted">What one hard set counts as</p>
       <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5 md:gap-5 items-start">
-        <div className={`bg-white border border-border rounded-card p-2.5 ${alone ? '' : 'md:col-span-2'}`}>
+        <div className={`${CARD} ${alone ? '' : 'md:col-span-2'}`}>
           <MuscleBody muscles={muscles} className={`${PANEL} max-h-[300px]`} />
         </div>
-        <Link
-          to={hubPath(group)}
-          aria-label={`${categoryBySlug(group).name}: ${rows.map(([m, w]) => `${m} ${w} set`).join(', ')}`}
-          className={`${CARD} block`}
-        >
-          <MuscleLit group={group} muscles={muscles} className={PANEL} />
+        <div className={CARD}>
+          <MuscleLit group={group} muscles={muscles} label={rows.map(([m, w]) => `${m} ${w} set`).join(', ')} className={PANEL} />
           {/* The names are on the picture, but for a muscle it doesn't have. */}
           <Names group={group} rows={rows.filter(([muscle]) => !hasPart(muscle))} className="px-1.5 pt-2.5 pb-0.5" />
-        </Link>
+        </div>
         {!alone && (
           <div className="space-y-2.5">
             {rest.map(([slug, its]) => (
-              <Link key={slug} to={hubPath(slug)} className={`${CARD} flex items-center gap-4`}>
+              <div key={slug} className={`${CARD} flex items-center gap-4`}>
                 {its.some(([muscle]) => hasPart(muscle)) && (
                   <span className="shrink-0 w-[104px] h-[92px] rounded-box bg-[#0d0e12] flex items-center justify-center">
                     <MuscleThumb group={slug} muscles={muscles} max={[92, 78]} />
                   </span>
                 )}
                 <Names group={slug} rows={its} className="flex-1 pr-1.5" />
-              </Link>
+              </div>
             ))}
           </div>
         )}
