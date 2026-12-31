@@ -69,6 +69,14 @@ const LAYOUT = {
       obliques: { name: 'Obliques', tone: DEEP, y: 420, to: [[628, 402]] },
     },
   },
+  traps: {
+    right: 170,
+    names: {
+      'upper-traps': { name: 'Upper', tone: LIGHT, y: 110, to: [[538, 128]] },
+      'mid-traps': { name: 'Mid', tone: MID, y: 270, to: [[480, 260]] },
+      'lower-traps': { name: 'Lower', tone: DEEP, y: 430, to: [[448, 418]] },
+    },
+  },
 }
 
 // How much an exercise works a part, 0 to 1: the most any of its muscles gets.

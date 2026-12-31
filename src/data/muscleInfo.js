@@ -29,7 +29,7 @@ export const CATEGORIES = [
   { slug: 'shoulders', name: 'Shoulders', source: 'Shoulders', subs: ['front-delts', 'side-delts', 'rear-delts'] },
   { slug: 'arms', name: 'Arms', source: 'Arms', subs: ['biceps', 'triceps', 'forearms'] },
   { slug: 'legs', name: 'Legs', source: 'Legs', subs: ['glutes', 'quads', 'hamstrings', 'calves', 'adductors', 'abductors', 'tibialis'] },
-  { slug: 'traps', name: 'Neck and Traps', source: 'Neck and Traps' },
+  { slug: 'traps', name: 'Neck and Traps', source: 'Neck and Traps', subs: ['upper-traps', 'mid-traps', 'lower-traps'] },
   { slug: 'core', name: 'Core', source: 'Core', subs: ['abs', 'obliques'] },
 ]
 
@@ -59,6 +59,9 @@ export const SUBCATEGORIES = {
   adductors: { name: 'Adductors', parent: 'legs', value: 'Adductors' },
   abductors: { name: 'Abductors', parent: 'legs', value: 'Abductors' },
   tibialis: { name: 'Tibialis', parent: 'legs', value: 'Tibialis' },
+  'upper-traps': { name: 'Upper Traps', short: 'Upper', parent: 'traps', atoms: ['Upper Traps'] },
+  'mid-traps': { name: 'Mid Traps', short: 'Mid', parent: 'traps', atoms: ['Mid Traps'] },
+  'lower-traps': { name: 'Lower Traps', short: 'Lower', parent: 'traps', atoms: ['Lower Traps'] },
   // Hip flexors count as abs, as in the engine: leg raises train both.
   abs: { name: 'Abs', parent: 'core', atoms: ['Rectus Abdominis', 'Transverse Abdominis', 'Hip Flexors'] },
   obliques: { name: 'Obliques', parent: 'core', atoms: ['Obliques'] },
@@ -489,6 +492,47 @@ export const MUSCLE_INFO = {
       'Control the lowering; letting the toes drop fast skips half the work.',
     ],
     size: 'Small, but it fills out the lower leg from the front.',
+  },
+  'upper-traps': {
+    anatomy: [
+      'The slope from the base of the skull and neck out to the collarbone.',
+    ],
+    functions: [
+      'Lifts the shoulders toward the ears.',
+      'Helps turn the shoulder blades up when the arms go overhead.',
+    ],
+    training: [
+      'Shrugs: pause at the top, then lower all the way into the stretch.',
+      'On upright rows, stop at about shoulder height and use a wider grip if your shoulders pinch.',
+      'Heavy deadlifts and carries already work them hard, so count those too.',
+    ],
+  },
+  'mid-traps': {
+    anatomy: [
+      'The band from the upper spine straight across to the shoulder blades, on top of the rhomboids.',
+    ],
+    functions: [
+      'Pulls the shoulder blades together.',
+    ],
+    training: [
+      'Rows do most of the work. Let the blades spread at the bottom, then squeeze.',
+      'Kelso shrugs and T-raises add direct work without tiring the arms.',
+      'Go light on T-raises. Too heavy and the rear delts and arms take over.',
+    ],
+  },
+  'lower-traps': {
+    anatomy: [
+      'The V below the shoulder blades, narrowing down to the middle of the spine.',
+    ],
+    functions: [
+      'Pulls the shoulder blades down.',
+      'Tips them up and back when the arms go overhead.',
+    ],
+    training: [
+      'Incline Y-raises: thumbs up, arms in line with the fibers.',
+      'Light weight, 12–20 reps, with a short pause at the top.',
+      'Keep the shoulders away from the ears, or the upper traps take over.',
+    ],
   },
   abs: {
     anatomy: [

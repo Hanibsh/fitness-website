@@ -72,6 +72,12 @@ const GROUPS = {
     big: [{ cut: [110, 198, 804, 690], at: [0, 0], fade: [46, 16, 46] }],
     card: [{ cut: [212, 206, 600, 636], at: [0, 0] }],
   },
+  traps: {
+    parts: { red: 'upper-traps', green: 'mid-traps', blue: 'lower-traps' },
+    under: 3, edge: 3,
+    big: [{ cut: [112, 72, 800, 580], at: [0, 0], fade: [46, 10, 46] }],
+    card: [{ cut: [250, 72, 524, 550], at: [0, 0] }],
+  },
 }
 const SCALE = 2 // the lines are saved this much bigger than the art
 const FADE = [46, 46, 46] // px the lines fade out over at a piece's sides, top and bottom
