@@ -4,6 +4,8 @@ import { Link, useNavigate, useOutletContext } from 'react-router-dom'
 import { Plus, ChevronRight, Users, TrendingUp, TrendingDown, Minus } from 'lucide-react'
 import StatusChip from '../components/StatusChip'
 import JoinLinkCard from '../components/JoinLinkCard'
+import ToolSwitch from '../components/ToolSwitch'
+import { useSplitMode, SPLIT_MODES } from '../lib/useSplitMode'
 import { createClient, CLIENT_NAME_MAX, CLIENT_STATUSES, clientStatus } from '../lib/clients'
 import { linkForCard, fetchClientSummaries, SUMMARY_DAYS } from '../lib/coach'
 import { lastWorkoutLabel, noTrainingFlag, weightTrend } from '../lib/coachStats'
@@ -23,6 +25,7 @@ export default function Clients() {
   const navigate = useNavigate()
   const [name, setName] = useState('')
   const [summaries, setSummaries] = useState({})
+  const { mode, setMode } = useSplitMode()
 
   function add(e) {
     e.preventDefault()
@@ -97,6 +100,13 @@ export default function Clients() {
         </p>
 
         <JoinLinkCard user={user} />
+
+        {/* Which version of the split generator the coach gets: what users see,
+            or every question. */}
+        <section className="rounded-card bg-white border border-border p-5 sm:p-6 mb-6">
+          <h2 className="text-[11px] uppercase tracking-wider text-text-light mb-3">Build me a split</h2>
+          <ToolSwitch options={SPLIT_MODES} value={mode} onChange={setMode} label="Build me a split" itemClass="py-2.5" />
+        </section>
 
         <form onSubmit={add} className="rounded-card bg-white border border-border p-5 sm:p-6 mb-6">
           <label htmlFor="new-client" className="text-[11px] uppercase tracking-wider text-text-light block mb-2">

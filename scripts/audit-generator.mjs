@@ -22,10 +22,10 @@ const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..')
 const VERBOSE = process.argv.includes('--verbose')
 
 const server = await createServer({ root: ROOT, server: { middlewareMode: true, watch: null, hmr: false, ws: false }, appType: 'custom', logLevel: 'error' })
-const { generateProgram, failureSafe, primaryMuscleOf, movementFamily, supersetPartnerOk, pickTemplate, jobOf, muscleWeights } = await server.ssrLoadModule('/src/lib/generator.js')
+const { generateProgram, failureSafe, primaryMuscleOf, movementFamily, pickTemplate, jobOf, muscleWeights } = await server.ssrLoadModule('/src/lib/generator.js')
 const { ENGINE_MUSCLES, ATOM_TO_GROUP, mevFor, ceilingFor, ADVISOR_BLOCK_SLACK, SYSTEMIC_CAPACITY, SYSTEMIC_LEVELS } =
   await server.ssrLoadModule('/src/lib/engineConfig.js')
-const { PROGRAMMED_MUSCLES, SKILL_RANK, EXPERIENCE_POSTURE, DAY_LOAD_MAX, VOLUME_PREFERENCES, volumePreference, MIN_WORKING_RIR, shapesFor, DIRECT_WORK, HEAVY_FATIGUE_SCORE, FOCUS_TARGET_FREQUENCY, MIN_SETS_PER_EXERCISE, FOCUS_EXTRA_SESSION_SETS, FOCUS_PORTABLE_MUSCLES, focusAreaMuscles, focusAreaOf, MUSCLE_REGION, CORE_CATEGORY, CORE_PLACEMENTS, DEFAULT_CORE_PLACEMENT, MAX_REPS, JOB_COVERED_MIN, ROTATION_RHYTHM, rotationVersionsApply } =
+const { PROGRAMMED_MUSCLES, SKILL_RANK, EXPERIENCE_POSTURE, DAY_LOAD_MAX, VOLUME_PREFERENCES, volumePreference, MIN_WORKING_RIR, shapesFor, DIRECT_WORK, HEAVY_FATIGUE_SCORE, FOCUS_TARGET_FREQUENCY, MIN_SETS_PER_EXERCISE, FOCUS_EXTRA_SESSION_SETS, FOCUS_PORTABLE_MUSCLES, focusAreaMuscles, focusAreaOf, MUSCLE_REGION, CORE_CATEGORY, MAX_REPS, JOB_COVERED_MIN, ROTATION_RHYTHM, rotationVersionsApply } =
   await server.ssrLoadModule('/src/lib/generatorConfig.js')
 const { WARMUP_SETS } = await server.ssrLoadModule('/src/lib/generatorConfig.js')
 const { getFullExercise } = await server.ssrLoadModule('/src/lib/exerciseBank.js')
@@ -83,16 +83,12 @@ function check(label, ok, detail) {
 // shape (the first, what "Pick for me" takes) is held to everything below; the
 // others to everything except frequency and minimum volume, because training a
 // muscle once a week is what a bro split IS, and its picker note says so.
-//
-// Every week is built with the abs supersetted (the default); the recommended
-// shapes are built a second time with the abs at the end.
 for (const daysPerWeek of DAYS_CASES) {
   shapesFor(daysPerWeek).forEach(({ id: shape, everyOther }, rank) => {
     // Every other day (FBEOD) is offered at 3 and 4 days as the same split, and
     // sets its own schedule: audited once, asked for as a fixed week, and held
     // to the frequency and minimum volume a full-body split should reach.
     if (everyOther && daysPerWeek !== 3) return
-    const coreCases = rank === 0 ? CORE_PLACEMENTS.map((p) => p.value) : [DEFAULT_CORE_PLACEMENT]
     for (const focus of FOCUS_CASES.filter((_, i) => !FOCUS_ONLY || FOCUS_ONLY.includes(i))) {
       for (const equipment of EQUIPMENT_CASES) {
         for (const experience of EXPERIENCE_CASES) {
@@ -102,22 +98,20 @@ for (const daysPerWeek of DAYS_CASES) {
             const versionCases = rotationVersionsApply({ schedule, daysPerWeek, shape }) ? [undefined, 2, 3] : [undefined]
             for (const versions of versionCases) {
               for (const volume of VOLUME_CASES) {
-                for (const core of coreCases) {
-                  if (bucket(daysPerWeek, shape, equipment, experience, schedule, versions, volume, core) !== SHARD - 1) continue
-                  scenarios++
-                  const answers = { daysPerWeek, shape, focus, equipment, experience, schedule, volume, core, versions }
-                  const label = `${daysPerWeek}d/${shape}/${schedule}${versions ? `-${versions}v` : ''}/${equipment}/${experience}/${volume}/[${focus.join(',') || 'no focus'}]${core === DEFAULT_CORE_PLACEMENT ? '' : `/abs-${core}`}`
-                  const { program, summary, inputs } = generateProgram({ answers, plainWeeks })
-                  if (!versions && program.settings.versions) threeVersionWeeks[program.settings.versions === 3 ? 'picked' : 'notPicked']++
-                  if (everyOther) {
-                    const rhythm = program.days.map((d) => (d.kind === 'rest' ? 'R' : 'T')).join('')
-                    check(label, rhythm === 'TRTRTR', `every other day came out ${rhythm}`)
-                    const sig = (p) => JSON.stringify(p.days.map((d) => [d.name, d.exercises.map((e) => [e.exerciseId, e.sets])]))
-                    const atFour = generateProgram({ answers: { ...answers, daysPerWeek: 4 } }).program
-                    check(label, sig(atFour) === sig(program), 'asked for at 4 days it is a different split')
-                  }
-                  audit(label, program, summary, inputs, { focus, equipment, experience, daysPerWeek, schedule: everyOther ? 'rotation' : schedule, volume, core, shape, recommended: rank === 0 || !!everyOther })
+                if (bucket(daysPerWeek, shape, equipment, experience, schedule, versions, volume) !== SHARD - 1) continue
+                scenarios++
+                const answers = { daysPerWeek, shape, focus, equipment, experience, schedule, volume, versions }
+                const label = `${daysPerWeek}d/${shape}/${schedule}${versions ? `-${versions}v` : ''}/${equipment}/${experience}/${volume}/[${focus.join(',') || 'no focus'}]`
+                const { program, summary, inputs } = generateProgram({ answers, plainWeeks })
+                if (!versions && program.settings.versions) threeVersionWeeks[program.settings.versions === 3 ? 'picked' : 'notPicked']++
+                if (everyOther) {
+                  const rhythm = program.days.map((d) => (d.kind === 'rest' ? 'R' : 'T')).join('')
+                  check(label, rhythm === 'TRTRTR', `every other day came out ${rhythm}`)
+                  const sig = (p) => JSON.stringify(p.days.map((d) => [d.name, d.exercises.map((e) => [e.exerciseId, e.sets])]))
+                  const atFour = generateProgram({ answers: { ...answers, daysPerWeek: 4 } }).program
+                  check(label, sig(atFour) === sig(program), 'asked for at 4 days it is a different split')
                 }
+                audit(label, program, summary, inputs, { focus, equipment, experience, daysPerWeek, schedule: everyOther ? 'rotation' : schedule, volume, shape, everyOther, recommended: rank === 0 || !!everyOther })
               }
             }
           }
@@ -164,6 +158,12 @@ function audit(label, program, summary, inputs, opts) {
       }
     } else {
       check(label, training.length === opts.daysPerWeek, `${training.length} training days, wanted ${opts.daysPerWeek}`)
+      // Two and three days a week keep their weekdays (Hani, 2026-12-31): the
+      // rotation is exactly a week, with no two of them back to back.
+      if (opts.daysPerWeek <= 3 && !opts.everyOther) {
+        const rhythm = program.days.map((d) => (d.kind === 'rest' ? 'R' : 'T')).join('')
+        check(label, rhythm === (opts.daysPerWeek === 2 ? 'TRRTRRR' : 'TRTRTRR'), `${opts.daysPerWeek}-day rotation came out ${rhythm}`)
+      }
     }
     // Never more than three lifting days in a row (Hani, 2026-12-24), counted
     // over the join, where the last day runs into the first. Restated here, not
@@ -307,28 +307,18 @@ function audit(label, program, summary, inputs, opts) {
 
   // ---- abs (Hani, 2026-10-02): one ab movement a day at most — two different
   // ones when the abs are a focus (2026-10-06) — outside the set cap and the
-  // movement count (checked below), and where the user asked for them: each
-  // supersetted with its OWN light movement doing the SAME number of sets, or
-  // last. One with nothing light left to pair with goes last either way.
+  // movement count (checked below), after everything else and never paired:
+  // supersets are made by hand (2026-12-31).
   const absFocus = opts.focus.some((m) => m === 'Abs' || m === 'Obliques')
   for (const day of training) {
     const core = day.exercises.filter(isCoreRow)
     check(label, core.length <= (absFocus ? 2 : 1), `"${day.name}" has ${core.length} ab movements`)
     if (core.length === 2) check(label, core[0].exerciseId !== core[1].exerciseId, `"${day.name}" repeats ${core[0].name}`)
-    const partners = day.exercises.filter((e) => !isCoreRow(e) && supersetPartnerOk(getFullExercise(e.exerciseId)))
-    core.forEach((row, i) => {
+    for (const row of core) {
       const at = day.exercises.indexOf(row)
-      if (opts.core === 'end' || i >= partners.length) {
-        check(label, at >= day.exercises.length - core.length && !row.supersetId, `"${day.name}" has ${row.name} at ${at + 1} of ${day.exercises.length}, not last`)
-        return
-      }
-      const partner = day.exercises[at - 1]
-      const pair = day.exercises.filter((e) => row.supersetId && e.supersetId === row.supersetId)
-      check(label, !!partner && pair.length === 2 && partner.supersetId === row.supersetId, `"${day.name}" ab movement isn't supersetted with the movement before it`)
-      if (!partner) return
-      check(label, supersetPartnerOk(getFullExercise(partner.exerciseId)), `"${day.name}" pairs its abs with ${partner.name}, which is too heavy to superset`)
-      check(label, partner.sets === row.sets, `"${day.name}" supersets ${partner.sets} sets of ${partner.name} with ${row.sets} of ${row.name}`)
-    })
+      check(label, at >= day.exercises.length - core.length, `"${day.name}" has ${row.name} at ${at + 1} of ${day.exercises.length}, not last`)
+    }
+    for (const e of day.exercises) check(label, !e.supersetId, `"${day.name}" has ${e.name} in a superset`)
   }
 
   // ---- reps (Hani, 2026-10-02): never above 12. With no history to borrow a

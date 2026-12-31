@@ -27,7 +27,6 @@ import exercisesDb from '../data/exercises.json'
 import { withAliases } from '../data/exerciseAliases'
 import { createDay, createPlannedExercise, emptyProgram, substituteExercise, copyDay, hasRepeats, splitShapeLabel } from './program'
 import { dayStats, ENGINE_MUSCLE_TO_COARSE, plannedExerciseDbId, donutRows, isCoreMovement } from './planStats'
-import { newSupersetId } from './workoutStats'
 import { cardioOf } from './cardio'
 import { injuryRiskMap } from './injuries'
 import { effectiveWeeklyVolume, muscleRecovery } from './engine'
@@ -53,7 +52,7 @@ import {
   PENALTIES, PREFERRED_BONUS, DAY_LOAD_TARGET, DAY_LOAD_MAX, COMPOUND_LEAD_MIN_CONTRIBUTION,
   REP_RANGES, MAX_REPS, MIN_REP_SPAN, SWAP_MIN_CONTRIBUTION_RATIO,
   PATTERN_OPTION_LIMIT, DIRECT_WORK, DIRECT_WORK_TARGET_SLACK, LEAD_PATHS, COVERAGE_MIN_WEIGHT, HEAVY_FATIGUE_SCORE,
-  corePlacement, CORE_MUSCLES, SUPERSET_MAX_COMPOUND_FATIGUE,
+  CORE_MUSCLES,
   SAME_JOB, JOB_ALTERNATIVE_MIN, JOB_COVERED_MIN, IMPLEMENT_SCORE, EMPHASIS_WEIGHT, EMPHASIS_MIN_SHARE,
   SESSION_TYPES, SESSION_RECOMMENDABLE, SESSION_GAP_HOURS, SESSION_FATIGUED_BELOW, WARMUP_SETS,
   ROTATION_RHYTHM, ROTATION_DAYS, ROTATION_VERSIONS, rotationVersionsApply, isEveryOther, shapeById,
@@ -274,8 +273,6 @@ export function resolveInputs({ answers = {}, profile = null, sessions = [], inj
     experience,
     posture: EXPERIENCE_POSTURE[experience],
     volumePref: volumePreference(answers.volume),
-    // Where each day's ab movement goes: 'superset' or 'end' (CORE_PLACEMENTS).
-    core: corePlacement(answers.core),
     equipmentPreset: preset,
     allowedEquipment,
     excludedEquipment,
@@ -536,10 +533,10 @@ export function assignDirectWork(days, natural = null) {
 
 // Where the training days sit inside one cycle, and how long the cycle is.
 //
-// A fixed week is 7 slots with the chosen weekdays filled in. A rotation of five
-// or six days has its rest days placed by hand (ROTATION_DAYS), so it never runs
-// past three days in a row; a shorter one picks the rest-day count whose resulting weekly rate lands closest to the requested
-// frequency — never a 7-day cycle, a rule from before program.schedule was
+// A fixed week is 7 slots with the chosen weekdays filled in. A rotation has its
+// rest days placed by hand (ROTATION_DAYS) — at four days, which isn't in there,
+// it takes the rest-day count whose weekly rate lands closest to the requested
+// frequency, never a 7-day cycle, a rule from before program.schedule was
 // stored, when program.js read any 7-day program as a fixed week.
 //
 // An Upper/Lower rotation (`versions` set) runs on ROTATION_RHYTHM instead —
@@ -990,8 +987,7 @@ export function fillDay(template, alloc, gaps, ctx) {
     // The day's movement count and set budget bind everything but its ab
     // movements, which count toward neither — so a full day can still take one,
     // and only one: a second ab movement is just more crunches. Unless the abs
-    // are a focus: then two different ones (Hani, 2026-10-06), each paired with
-    // a light movement by placeCore.
+    // are a focus: then two different ones (Hani, 2026-10-06).
     const budgetFull =
       chosen.filter((c) => !isCoreMovement(c.db)).length + 1 + held(muscle) > ctx.posture.exerciseCap ||
       !setRoom(MIN_SETS_PER_EXERCISE * (1 + held(muscle)))
@@ -2143,7 +2139,7 @@ export function generateProgram({ answers = {}, profile = null, sessions = [], i
   }
   // The week as filled, before the abs are seated: what a focus falls back on.
   const plainWeek = baseline ? null : structuredClone(trainingDays)
-  placeCore(trainingDays, inputs.core)
+  placeCore(trainingDays)
   trimSecondCore(trainingDays, perWeek)
   if (baseline) trainingDays.forEach((day, i) => nameDay(day, templateDays[i]))
   for (const day of trainingDays) assignWarmups(day.exercises)
@@ -2159,7 +2155,6 @@ export function generateProgram({ answers = {}, profile = null, sessions = [], i
     experience: inputs.experience,
     focus: [...inputs.focus],
     shape: templateDays.shape?.id || null,
-    core: inputs.core,
     ...(inputs.versions ? { versions: inputs.versions } : {}),
   }
   const summary = summarize(program, { targets, schedule: inputs.schedule, cycle, inputs, shape: templateDays.shape, planned: templateDays })
@@ -2319,63 +2314,17 @@ function isCoreRow(planned) {
   return isCoreMovement(DB_BY_ID.get(plannedExerciseDbId(planned) || ''))
 }
 
-// Where each day's ab movements go, as the user asked (CORE_PLACEMENTS):
-// paired as a superset with a light movement, or after everything else. Run on
-// the finished week, so nothing a later pass adds can land between a pair. A
-// focus on the abs is paired too (Hani, 2026-10-06): its two movements take
-// the lightest partner and the next lightest.
-//
-// Partners in a superset do the same number of sets — you go back and forth
-// between them, so 2 sets can't pair with 4 (Hani). The partner is the light
-// movement (supersetPartnerOk) whose set count is closest to the ab row's, ties
-// to the lowest per-set systemic cost and then the later one, where the day's
-// heavy work is already done; the ab row then takes the partner's count. Ab
-// sets sit outside the day's cap, so matching them moves nothing else. Each
-// partner takes one ab movement; one left with nothing light to pair with goes
-// last.
-function placeCore(trainingDays, placement) {
+// Each day's ab movements go after everything else (CORE_CATEGORY). Run on the
+// finished week, so nothing a later pass adds can land behind them.
+function placeCore(trainingDays) {
   for (const day of trainingDays) {
-    const cores = day.exercises.filter(isCoreRow)
-    if (!cores.length) continue
-    let rest = day.exercises.filter((e) => !cores.includes(e))
-    const last = []
-    for (const core of cores) {
-      let partner = null
-      let lightest = Infinity
-      let closest = Infinity
-      if (placement === 'superset') {
-        for (const e of rest) {
-          if (e.supersetId) continue
-          const db = DB_BY_ID.get(plannedExerciseDbId(e) || '')
-          if (!supersetPartnerOk(db)) continue
-          const cost = setLoad(db)
-          const gap = Math.abs((Number(e.sets) || 0) - (Number(core.sets) || 0))
-          if (gap < closest || (gap === closest && cost <= lightest)) {
-            partner = e
-            lightest = cost
-            closest = gap
-          }
-        }
-      }
-      if (!partner) {
-        last.push(core)
-        continue
-      }
-      core.sets = partner.sets
-      const id = newSupersetId()
-      partner.supersetId = id
-      core.supersetId = id
-      rest = [...rest]
-      rest.splice(rest.indexOf(partner) + 1, 0, core)
-    }
-    day.exercises = [...rest, ...last]
+    day.exercises = [...day.exercises.filter((e) => !isCoreRow(e)), ...day.exercises.filter(isCoreRow)]
   }
 }
 
-// An ab focus gives a day two ab movements, and each takes its partner's set
-// count — on a long week that can carry the abs past their ceiling. Then the
-// second ab movement comes off, latest day first, until they fit; its partner
-// goes back to being a plain movement.
+// An ab focus gives a day two ab movements, and on a long week that can carry
+// the abs past their ceiling. Then the second one comes off, latest day first,
+// until they fit.
 function trimSecondCore(trainingDays, perWeek) {
   for (const muscle of CORE_MUSCLES) {
     const limit = ceilingFor(muscle) * ADVISOR_BLOCK_SLACK
@@ -2386,20 +2335,9 @@ function trimSecondCore(trainingDays, perWeek) {
       // With both ab muscles in focus, one of the muscle that's over: the other
       // is the only movement the day has for its own.
       const drop = cores.findLast((e) => e.slot?.muscle === muscle) || cores[cores.length - 1]
-      if (drop.supersetId) {
-        for (const e of day.exercises) if (e !== drop && e.supersetId === drop.supersetId) e.supersetId = null
-      }
       day.exercises = day.exercises.filter((e) => e !== drop)
     }
   }
-}
-
-// Light enough to superset abs with: nothing that loads the spine, and no
-// compound at SUPERSET_MAX_COMPOUND_FATIGUE or above — bracing for an RDL or a
-// hack squat between sets of crunches defeats both.
-export function supersetPartnerOk(db) {
-  if (!db || db.axialLoading) return false
-  return db.type !== 'compound' || (db.fatigueScore ?? DEFAULT_FATIGUE_SCORE) < SUPERSET_MAX_COMPOUND_FATIGUE
 }
 
 // `once`: a version's second turn in a long rotation (a twin) isn't counted
@@ -2777,11 +2715,11 @@ export function generateSession({ type = 'auto', answers = {}, profile = null, s
   }
   const template = { name: t.label, muscles: [...t.muscles], direct: t.direct.filter((m) => week.targets[m]), repeatJobs: t.repeatJobs || null }
   const day = fillDay(template, alloc, gaps, ctx)
-  placeCore([day], inputs.core)
+  placeCore([day])
   assignWarmups(day.exercises)
 
   const program = emptyProgram(`${t.label} session`)
   program.days = [day]
-  program.settings = { volume: inputs.volumePref.value, experience: inputs.experience, session: t.id, core: inputs.core }
+  program.settings = { volume: inputs.volumePref.value, experience: inputs.experience, session: t.id }
   return { program, day, type: t, recommendation, inputs, trimmed }
 }

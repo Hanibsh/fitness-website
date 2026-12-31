@@ -420,9 +420,16 @@ export function rotationVersionsApply({ schedule, daysPerWeek, shape }) {
 // and six days a rotation's rest days are placed by hand to keep to it: two on,
 // one off, three on, one off (exactly five a week), and three on, one off,
 // which also keeps each Push / Pull / Legs block together (5.25 a week).
-// Fewer days than that are spread by cycleShape and never come close.
+//
+// Two and three days are placed too, over exactly a week (Hani, 2026-12-31):
+// spread by cycleShape they ran 6 and 8 days, so someone training Mon, Wed and
+// Fri saw "rest" on gym days from the second week on. Four days outside
+// Upper/Lower are still spread by cycleShape, and never come close to three in
+// a row.
 export const MAX_DAYS_IN_A_ROW = 3
 export const ROTATION_DAYS = {
+  2: { length: 7, offsets: [0, 3] },
+  3: { length: 7, offsets: [0, 2, 4] },
   5: { length: 7, offsets: [0, 1, 3, 4, 5] },
   6: { length: 8, offsets: [0, 1, 2, 4, 5, 6] },
 }
@@ -616,9 +623,9 @@ export const DEFAULT_VOLUME_PREFERENCE = 'standard'
 //
 // Which rows are core is the database's call, not a list kept here: every
 // movement whose category is CORE_CATEGORY (crunches, leg raises, planks,
-// twists). A day carries at most one, its extra sets go on that one row, and
-// the user picks where it goes: paired with the day's least fatiguing movement,
-// or after everything else.
+// twists). A day carries at most one, its extra sets go on that one row, and it
+// goes after everything else (Hani, 2026-12-31: abs are their own movement for
+// everyone; pairing them as a superset is done by hand, in the day editor).
 export const CORE_CATEGORY = 'Core'
 // The muscles only a core movement trains, and the only ones a core movement is
 // picked for (candidates). Without the first half, a day that already had its
@@ -626,17 +633,6 @@ export const CORE_CATEGORY = 'Core'
 // multi-muscle credit — a Copenhagen adduction, a weighted chin-up on leg day.
 // Without the second, toes-to-bar got picked for the lats.
 export const CORE_MUSCLES = ['Abs', 'Obliques']
-// The heaviest compound an ab movement may be supersetted with (supersetPartnerOk
-// in generator.js): below this fatigue score, and never axially loaded.
-export const SUPERSET_MAX_COMPOUND_FATIGUE = 3
-export const CORE_PLACEMENTS = [
-  { value: 'superset', label: 'Superset', sub: 'With the lightest movement' },
-  { value: 'end', label: 'At the end', sub: 'After everything else' },
-]
-export const DEFAULT_CORE_PLACEMENT = 'superset'
-export function corePlacement(value) {
-  return CORE_PLACEMENTS.some((p) => p.value === value) ? value : DEFAULT_CORE_PLACEMENT
-}
 
 // ---- Effort (RIR) targets ---------------------------------------------------
 // How close to failure a generated row's WORKING sets should go, by training

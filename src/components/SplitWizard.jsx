@@ -30,10 +30,11 @@ import {
   DAYS_PER_WEEK_OPTIONS, DEFAULT_DAYS_PER_WEEK, DEFAULT_WEEKDAYS, MAX_DAYS_IN_A_ROW, daysInARow, defaultSchedule,
   DEFAULT_EXPERIENCE, shapesFor,
   VOLUME_PREFERENCES, DEFAULT_VOLUME_PREFERENCE, volumePreference,
-  CORE_PLACEMENTS, DEFAULT_CORE_PLACEMENT, corePlacement, rotationVersionsApply, isEveryOther, shapeById, focusNames } from '../lib/generatorConfig'
+  rotationVersionsApply, isEveryOther, shapeById, focusNames } from '../lib/generatorConfig'
 import { EXPERIENCE_LEVELS, EQUIPMENT_PRESETS, cleanFocus } from '../lib/profileFields'
 import { useBlockSlide } from '../lib/swipeLayers'
 import { useLeaveFlow } from '../lib/back'
+import { useSplitMode } from '../lib/useSplitMode'
 
 // The split generator's questions and its preview, with no page around them.
 //
@@ -42,6 +43,10 @@ import { useLeaveFlow } from '../lib/back'
 // (/coach/:clientId/generate). Those want different framing around it — your
 // own split, or someone else's — but neither should own a second copy of the
 // wizard.
+//
+// It comes in two versions (lib/useSplitMode.js): everyone gets the short one,
+// a few questions a beginner can answer and the app deciding the rest; the
+// coach gets every question.
 //
 // One card at a time (STEPS), each with an address of its own under `base`, so
 // Back, the slide and the phone's own back all go to the card before. The
@@ -71,13 +76,19 @@ const LOAD_DOT = { fresh: 'bg-green-500', moderate: 'bg-amber-400', high: 'bg-re
 const NO_PROFILE = {}
 
 
-const STEPS = [
+const COACH_STEPS = [
   { id: 'days', label: 'Days' },
   { id: 'shape', label: 'Shape' },
   { id: 'focus', label: 'Focus' },
   { id: 'you', label: 'Experience & gym' },
   { id: 'style', label: 'Volume & style' },
   { id: 'cardio', label: 'Cardio' },
+  { id: 'split', label: 'The split' },
+]
+const USER_STEPS = [
+  { id: 'days', label: 'Days' },
+  { id: 'you', label: 'Experience & gym' },
+  { id: 'focus', label: 'Focus' },
   { id: 'split', label: 'The split' },
 ]
 const LAST_STEP = 'split'
@@ -111,13 +122,23 @@ export default function SplitWizard(props) {
   // "Start over" clears the saved draft and mounts a fresh wizard: every
   // answer back to its default and seeded from the profile again.
   const [round, setRound] = useState(0)
-  return <Wizard key={round} {...props} onStartOver={() => setRound((r) => r + 1)} />
+  // Which cards there are depends on who's asking, so nothing opens before
+  // that's known. Once open it stays open, whatever is checked again under it.
+  const { checking, mode } = useSplitMode()
+  const [ready, setReady] = useState(!checking)
+  if (!checking && !ready) setReady(true)
+  if (!ready) return <p className="text-[13px] text-text-muted">Loading…</p>
+  return <Wizard key={round} {...props} short={mode === 'user'} onStartOver={() => setRound((r) => r + 1)} />
 }
 
-function Wizard({ base, client = null, onCreate = null, onStartOver }) {
+// `short`: the user version. The questions it leaves out keep their answers in
+// state (a draft may hold them, and the coach can switch back), but none of
+// them reach the split: see `answers` and `cardio`.
+function Wizard({ base, short, client = null, onCreate = null, onStartOver }) {
   const navigate = useNavigate()
   const leave = useLeaveFlow(base)
   const params = useParams()
+  const STEPS = short ? USER_STEPS : COACH_STEPS
   // The first card is `base` itself; an address nobody knows opens it too.
   const at = Math.max(0, STEPS.findIndex((s) => s.id === params.step))
   const step = STEPS[at].id
@@ -185,18 +206,13 @@ function Wizard({ base, client = null, onCreate = null, onStartOver }) {
     volumeTouched.current = true
     setVolume(v)
   }
-  // Where the abs go — supersetted or last. Same reopen rule as volume.
-  const [core, setCore] = useState(DEFAULT_CORE_PLACEMENT)
-  const coreTouched = useRef(false)
-  function chooseCore(v) {
-    touch()
-    coreTouched.current = true
-    setCore(v)
-  }
   // Cardio on lifting days and on rest days, each its own amount. Laid over
   // the generated week rather than fed into it (applyCardioPlan): it changes no
   // lifting, so changing it never plans a new week. Same reopen rule as volume.
-  const [cardio, setCardio] = useState(DEFAULT_CARDIO_PLAN)
+  const [pickedCardio, setCardio] = useState(DEFAULT_CARDIO_PLAN)
+  // Users aren't asked: the split has none, and they add it to a day or log it
+  // whenever they do some.
+  const cardio = short ? DEFAULT_CARDIO_PLAN : pickedCardio
   const cardioTouched = useRef(false)
   function chooseCardio(kind, patch) {
     touch()
@@ -228,13 +244,13 @@ function Wizard({ base, client = null, onCreate = null, onStartOver }) {
     touch()
     setVersions(v)
   }
-  const versionsApply = rotationVersionsApply({ schedule: 'rotation', daysPerWeek, shape })
+  const versionsApply = !short && rotationVersionsApply({ schedule: 'rotation', daysPerWeek, shape })
   // A, B and C on fixed weekdays: planned as the rotation it is, then put on the
   // weekdays (lib/program.js toTurns).
   const takesTurns = versionsApply && schedule === 'weekly' && versions === 3
   // Full body every other day is its own schedule: the answer on the Days card
   // stands aside, and is still there if another shape is picked.
-  const everyOther = isEveryOther({ daysPerWeek, shape })
+  const everyOther = !short && isEveryOther({ daysPerWeek, shape })
   const [name, setNameState] = useState('')
   function setName(v) {
     touch()
@@ -299,8 +315,8 @@ function Wizard({ base, client = null, onCreate = null, onStartOver }) {
   )
   const refresh = useMemo(() => splitRefresh(active), [active])
 
-  // Reopen on what the ACTIVE split was generated with — volume and the abs
-  // always (the profile has no such fields), training age only when the
+  // Reopen on what the ACTIVE split was generated with — volume
+  // always (the profile has no such field), training age only when the
   // profile didn't say. Focus and shape never reopen from the split: they're
   // its emphasis, and a new split is the moment to choose that again.
   //
@@ -312,7 +328,6 @@ function Wizard({ base, client = null, onCreate = null, onStartOver }) {
     const settings = active?.settings
     if (!settings) return
     if (settings.volume && !volumeTouched.current) setVolume(settings.volume)
-    if (settings.core && !coreTouched.current) setCore(corePlacement(settings.core))
     if (settings.cardio && !cardioTouched.current) setCardio(cardioPlanFrom(settings.cardio))
     if (settings.experience && !profile?.experience_level && !experienceTouched.current) setExperience((e) => e || settings.experience)
   }, [programsLoading, loading, active, client, profile])
@@ -346,14 +361,24 @@ function Wizard({ base, client = null, onCreate = null, onStartOver }) {
   // (below) come back with it rather than being thrown away by a tap spent
   // looking at "Higher". Profile, history and injuries settle once, at load;
   // when they change, every kept week is stale and goes.
-  const answers = {
+  //
+  // The short version fixes what it doesn't ask: a rotation, the shape and the
+  // versions the generator picks, Standard volume whatever the experience (the
+  // focus decides which muscles get more), a movement in every slot.
+  const answers = short ? {
+    daysPerWeek,
+    schedule: 'rotation',
+    focus,
+    experience: experience || undefined,
+    volume: DEFAULT_VOLUME_PREFERENCE,
+    equipment: equipment || undefined,
+  } : {
     daysPerWeek,
     schedule: everyOther || takesTurns ? 'rotation' : schedule,
     weekdays: weekdays.length === daysPerWeek ? weekdays : null,
     focus,
     experience: experience || undefined,
     volume,
-    core,
     equipment: equipment || undefined,
     shape: shape || undefined,
     versions: versionsApply && (takesTurns || schedule !== 'weekly') ? versions : null,
@@ -451,7 +476,7 @@ function Wizard({ base, client = null, onCreate = null, onStartOver }) {
     const a = d.answers
     // Everything comes back as it was left, and counts as picked: the profile
     // and the active split seed only what nobody has chosen.
-    focusTouched.current = volumeTouched.current = coreTouched.current = cardioTouched.current = true
+    focusTouched.current = volumeTouched.current = cardioTouched.current = true
     experienceTouched.current = equipmentTouched.current = true
     dirty.current = true
     if (DAYS_PER_WEEK_OPTIONS.includes(a.daysPerWeek)) setDaysPerWeek(a.daysPerWeek)
@@ -467,7 +492,6 @@ function Wizard({ base, client = null, onCreate = null, onStartOver }) {
     if (!dropFocus) setFocus(oldFocus)
     setExperience(a.experience || '')
     if (a.volume) setVolume(a.volume)
-    if (a.core) setCore(corePlacement(a.core))
     if (d.cardio) setCardio(cardioPlanFrom(d.cardio))
     setEquipment(a.equipment || '')
     setOpenSlots(a.openSlots === true)
@@ -491,12 +515,12 @@ function Wizard({ base, client = null, onCreate = null, onStartOver }) {
     if (!who || !dirty.current || pendingEdit.current) return
     const draft = edits[answersKey]
     saveWizardDraft(who, {
-      answers: { daysPerWeek, schedule, weekdays, focus, experience, volume, core, equipment, openSlots, shape, versions },
-      cardio,
+      answers: { daysPerWeek, schedule, weekdays, focus, experience, volume, equipment, openSlots, shape, versions },
+      cardio: pickedCardio,
       name,
       edit: built && draft?.base === built ? { key: answersKey, base: built.program, program: draft.program, cardio: draft.cardio } : null,
     })
-  }, [who, answersKey, built, edits, cardio, name, daysPerWeek, schedule, weekdays, focus, experience, volume, core, equipment, openSlots, shape, versions])
+  }, [who, answersKey, built, edits, pickedCardio, name, daysPerWeek, schedule, weekdays, focus, experience, volume, equipment, openSlots, shape, versions])
   function startOver() {
     if (who) clearWizardDraft(who)
     onStartOver?.()
@@ -570,7 +594,7 @@ function Wizard({ base, client = null, onCreate = null, onStartOver }) {
         <p className="text-[13px] text-text-muted">Loading…</p>
       ) : (
         <div className="space-y-6">
-          <StepBar step={step} onStep={goTo} />
+          <StepBar steps={STEPS} step={step} onStep={goTo} />
           {restored && (
             <div className="flex items-center gap-3 -mt-3 mb-2">
               <p className="min-w-0 flex-1 text-[12px] text-text-light">Picked up where you left off.</p>
@@ -583,16 +607,16 @@ function Wizard({ base, client = null, onCreate = null, onStartOver }) {
               </button>
             </div>
           )}
-          {step === 'days' && refresh && <RefreshNote refresh={refresh} />}
+          {step === 'days' && refresh && <RefreshNote refresh={refresh} short={short} />}
 
           {step === 'days' && (
             <section className={cardCls}>
               <h2 {...head}>How often do you train?</h2>
               <p className="text-[12px] text-text-light mb-5">Days a week you can reliably get to a session.</p>
-              <ToolSwitch options={DAY_OPTIONS} value={daysPerWeek} onChange={chooseDays} label="Days a week" itemClass="py-2.5" className="mb-6" />
+              <ToolSwitch options={DAY_OPTIONS} value={daysPerWeek} onChange={chooseDays} label="Days a week" itemClass="py-2.5" />
 
-              <label className={labelCls}>Schedule</label>
-              {everyOther ? (
+              {!short && <label className={`${labelCls} mt-6`}>Schedule</label>}
+              {short ? null : everyOther ? (
                 <p className="text-[12px] text-text-light leading-relaxed">
                   Every other day, from the {shapeById(shape).name} shape you picked.
                 </p>
@@ -670,15 +694,6 @@ function Wizard({ base, client = null, onCreate = null, onStartOver }) {
               <ToolSwitch snug options={VOLUME_PREFERENCES} value={volume} onChange={chooseVolume} label="Volume" itemClass="py-2.5" className="mb-2" />
               <p className="text-[12px] text-text-light mb-6 leading-relaxed">{volumePreference(volume).note}</p>
 
-              {/* Ab work sits outside the volume setting (CORE_CATEGORY): it
-                  costs next to nothing in fatigue, so it's a question of where it
-                  goes, not of how much room it takes. */}
-              <label className={labelCls}>Abs</label>
-              <ToolSwitch options={CORE_PLACEMENTS} value={core} onChange={chooseCore} label="Abs" itemClass="py-2.5" className="mb-2" />
-              <p className="text-[12px] text-text-light mb-6 leading-relaxed">
-                Ab sets don&apos;t count toward the day&apos;s sets.
-              </p>
-
               {/* Whether the split names a movement or names the JOB. Either way
                   every row keeps its movement path and can be reopened later —
                   this only decides what the split says on the day it's created. */}
@@ -721,6 +736,7 @@ function Wizard({ base, client = null, onCreate = null, onStartOver }) {
               onCreate={create}
               client={client}
               person={person}
+              short={short}
             />
           )}
 
@@ -753,17 +769,17 @@ function Wizard({ base, client = null, onCreate = null, onStartOver }) {
 
 // Where you are: one segment per card, filled up to the open one. Tap any to go
 // straight there.
-function StepBar({ step, onStep }) {
-  const at = STEPS.findIndex((s) => s.id === step)
+function StepBar({ steps, step, onStep }) {
+  const at = steps.findIndex((s) => s.id === step)
   return (
     <nav aria-label="Steps">
       <div className="flex gap-1.5">
-        {STEPS.map((s, i) => (
+        {steps.map((s, i) => (
           <button
             key={s.id}
             type="button"
             onClick={() => onStep(s.id)}
-            aria-label={`${s.label}, step ${i + 1} of ${STEPS.length}`}
+            aria-label={`${s.label}, step ${i + 1} of ${steps.length}`}
             aria-current={i === at ? 'step' : undefined}
             className="flex-1 min-w-0 h-10 flex items-center p-0 bg-transparent border-none cursor-pointer"
           >
@@ -772,8 +788,8 @@ function StepBar({ step, onStep }) {
         ))}
       </div>
       <div className="flex items-baseline justify-between text-[12px]" aria-hidden="true">
-        <span className="font-medium text-text-primary">{STEPS[at].label}</span>
-        <span className="text-text-light tabular-nums">{at + 1} of {STEPS.length}</span>
+        <span className="font-medium text-text-primary">{steps[at].label}</span>
+        <span className="text-text-light tabular-nums">{at + 1} of {steps.length}</span>
       </div>
     </nav>
   )
@@ -783,12 +799,13 @@ function StepBar({ step, onStep }) {
 // once, at the top, in the shape of the dashboard's nudges — and that's all it
 // does. It names no new muscle and picks nothing below: what to bring up next is
 // theirs to choose, and choosing the same emphasis again is one tap away.
-function RefreshNote({ refresh }) {
+// Users aren't asked for a shape, so theirs doesn't mention one.
+function RefreshNote({ refresh, short }) {
   const { weeks, focus, shape } = refresh
   // What it brought up, on what shape — each half only when the split recorded
   // it. A split from before focus was stored says nothing about focus at all.
   const emphasis = focus == null ? null : focus.length ? `${focusNames(focus).join(' + ')} focus` : 'balanced'
-  const last = [emphasis, shape?.name].filter(Boolean).join(', on ')
+  const last = [emphasis, !short && shape?.name].filter(Boolean).join(', on ')
   return (
     <div className="rounded-card bg-white border border-border p-4 sm:p-5">
       <div className="flex items-start gap-3">
@@ -796,8 +813,8 @@ function RefreshNote({ refresh }) {
         <div className="min-w-0 flex-1">
           <p className="text-[13px] font-medium text-text-primary break-words">Your split has run {weeks} weeks</p>
           <p className="text-[12px] text-text-light mt-0.5 leading-relaxed break-words">
-            Programs like this are built for three to four months, so this is a good time to switch the emphasis:
-            bring up something new, or try a different shape.
+            Programs like this are built for three to four months, so this is a good time to
+            {short ? ' bring up something new.' : ' switch the emphasis: bring up something new, or try a different shape.'}
             {last && ` Last time: ${last}.`}
           </p>
         </div>
@@ -876,7 +893,7 @@ function CardioSection({ head, plan, onChange, program, person, client, signedIn
 // can't see the consequences of isn't a plan, it's a surprise.
 const signed = (n) => (n > 0 ? `+${n}` : `−${Math.abs(n)}`)
 
-function FocusTrade({ trade }) {
+function FocusTrade({ trade, short }) {
   const grew = trade.totalSets - trade.totalSetsBefore
   const flat = trade.raised.filter((r) => r.sets <= r.setsBefore).map((r) => r.muscle)
   const lead = trade.raised.length > 1 ? 'taking turns to open the day' : 'first in the day'
@@ -895,7 +912,7 @@ function FocusTrade({ trade }) {
       ))}
       {flat.length > 0 && (
         <span className="block text-amber-600 mt-1">
-          No room to add sets for {flat.join(', ')}. Pick fewer muscles, more days or a higher volume.
+          No room to add sets for {flat.join(', ')}. Pick fewer muscles{short ? ' or more days' : ', more days or a higher volume'}.
         </span>
       )}
       {/* Credit, not sets: swapping a press for a raise also moves what the
@@ -924,7 +941,7 @@ function FocusTrade({ trade }) {
   )
 }
 
-function Preview({ head, base, program, onWeekdays, summary, history, edited, update, onSwap, onUndoEdits, name, setName, onCreate, client, person }) {
+function Preview({ head, base, program, onWeekdays, summary, history, edited, update, onSwap, onUndoEdits, name, setName, onCreate, client, person, short }) {
   const [exporting, setExporting] = useState(false)
   // The row whose swap panel is open — one at a time, as in the split editor.
   const [swapOpenFor, setSwapOpenFor] = useState(null)
@@ -1041,8 +1058,8 @@ function Preview({ head, base, program, onWeekdays, summary, history, edited, up
                                 {numbers.get(d.id).has(e.id) && `${numbers.get(d.id).get(e.id)}.`}
                               </span>
                             )}
-                            {/* A1/A2: the abs paired with the day's lightest
-                                movement — the same badge the split page shows. */}
+                            {/* A1/A2: movements paired by hand in Edit day —
+                                the same badge the split page shows. */}
                             {pairs.get(d.id)?.get(e.id) && (
                               <span className="rounded-full shrink-0 text-[9px] font-semibold text-cream bg-text-primary px-1 py-0.5">
                                 {pairs.get(d.id).get(e.id).label}
@@ -1276,7 +1293,7 @@ function Preview({ head, base, program, onWeekdays, summary, history, edited, up
       {/* What bringing a muscle up did, measured against the same week built
           without it — the macro tool's trade, for muscles: what it gained, who
           paid, and the week's total, which stays put. */}
-      {summary.focusTrade && <FocusTrade trade={summary.focusTrade} />}
+      {summary.focusTrade && <FocusTrade trade={summary.focusTrade} short={short} />}
 
       {/* Asked for a muscle to be brought up and the shape couldn't do it. Said
           here, beside the volume it did get, rather than left for the reader to
@@ -1290,7 +1307,7 @@ function Preview({ head, base, program, onWeekdays, summary, history, edited, up
                 ? ` — you train ${summary.daysPerWeek} days.`
                 : f.reason === 'room'
                 ? ' — the other days are full.'
-                : ' — no other day in this shape trains that half of the body. It still leads on the days it has.'}
+                : ' — no other day in this split trains that half of the body. It still leads on the days it has.'}
             </span>
           ))}
         </p>
