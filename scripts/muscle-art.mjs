@@ -42,6 +42,18 @@ const GROUPS = {
       { cut: [1124, 244, 164, 184], at: [164, 0], parts: { green: 'side-delts', blue: 'rear-delts' } },
     ],
   },
+  // Front above, back below. A card has one arm of each.
+  arms: {
+    under: 3, edge: 3,
+    big: [
+      { cut: [61, 275, 530, 315], at: [0, 0], parts: { red: 'biceps', blue: 'forearms' } },
+      { cut: [751, 275, 530, 315], at: [0, 325], parts: { green: 'triceps', blue: 'forearms' } },
+    ],
+    card: [
+      { cut: [432, 284, 142, 284], at: [0, 0], parts: { red: 'biceps', blue: 'forearms' } },
+      { cut: [1121, 284, 142, 284], at: [142, 0], parts: { green: 'triceps', blue: 'forearms' } },
+    ],
+  },
 }
 const SCALE = 2 // the lines are saved this much bigger than the art
 const FADE = 46 // px the lines fade out over, at the edges of a piece

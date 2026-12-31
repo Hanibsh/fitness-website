@@ -1,6 +1,7 @@
 import { MUSCLE_ART } from '../data/muscleArt'
 import { SUBCATEGORIES } from '../data/muscleInfo'
 import { asset } from '../lib/assets'
+import { ATOM_TO_GROUP } from '../lib/engineConfig'
 
 // A muscle group's own picture, with its parts lit (art: scripts/muscle-art.mjs).
 // MusclePicture is the big one on the group's page: tap a part to see its
@@ -40,6 +41,21 @@ const LAYOUT = {
       'rear-delts': { name: 'Rear', tone: DEEP, y: 398, to: [[462, 330]] },
     },
   },
+  arms: {
+    right: 190,
+    names: {
+      biceps: { name: 'Biceps', tone: LIGHT, y: 70, to: [[412, 83]] },
+      forearms: { name: 'Forearms', tone: DEEP, y: 225, to: [[462, 200]] },
+      triceps: { name: 'Triceps', tone: MID, y: 385, to: [[402, 390]] },
+    },
+  },
+}
+
+// How much an exercise works a part, 0 to 1: the most any of its muscles gets.
+function share(slug, muscles) {
+  const { atoms, value } = SUBCATEGORIES[slug]
+  const mine = Object.keys(muscles).filter((m) => (atoms ? atoms.includes(m) : ATOM_TO_GROUP[m] === value))
+  return Math.max(0, ...mine.map((m) => muscles[m]))
 }
 
 export const hasPicture = (group) => !!MUSCLE_ART[group]
@@ -118,11 +134,10 @@ export default function MusclePicture({ group, picked, onPick, className = '' })
 export function MuscleThumb({ group, muscles, className = '' }) {
   const { card } = MUSCLE_ART[group]
   const width = Math.min(72, (48 * card.w) / card.h) // px: up to 72 wide or 48 tall
-  const share = (slug) => Math.max(0, ...SUBCATEGORIES[slug].atoms.map((a) => muscles[a] || 0))
   return (
     <svg viewBox={`0 0 ${card.w} ${card.h}`} aria-hidden="true" width={width} height={(width * card.h) / card.w} className={`rounded-lg bg-[#0d0e12] ${className}`}>
       {Object.entries(card.parts).map(([slug, d]) => {
-        const s = share(slug)
+        const s = share(slug, muscles)
         return <path key={slug} d={d} fill="#efc65b" fillOpacity={s && 0.1 + 0.9 * s * s} stroke={PANEL} strokeWidth={card.h / 41} />
       })}
       {/* Dimmed, so what's lit stands out from the lines. */}
