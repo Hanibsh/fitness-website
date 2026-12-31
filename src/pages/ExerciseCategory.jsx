@@ -6,6 +6,7 @@ import { categoryExercises, subcategoryExercises, subcategoryTiles, EXERCISE_COU
 import { searchExercises } from '../lib/exerciseLibrary'
 import { loggedNames } from '../lib/loggedExercises'
 import { useSearchQuery } from '../lib/useSearchQuery'
+import { useFigureSex } from '../lib/useFigureSex'
 import { useTyping } from '../lib/useTyping'
 import { matchesFilters, useBankFilters } from '../lib/useBankFilters'
 import { categoryBySlug, SUBCATEGORIES, MUSCLE_INFO } from '../data/muscleInfo'
@@ -13,6 +14,7 @@ import BankFilters from '../components/BankFilters'
 import GlideSwitch from '../components/GlideSwitch'
 import ExerciseGrid, { useMyExercises } from '../components/ExerciseGrid'
 import MuscleGuide from '../components/MuscleGuide'
+import MusclePicture, { hasPicture } from '../components/MusclePicture'
 import SearchField from '../components/SearchField'
 import BackButton from '../components/BackButton'
 
@@ -25,19 +27,25 @@ function NotFound() {
   )
 }
 
-// The group's muscles, so you can hop between them; All is the whole group.
-// Hopping keeps the search and filters and replaces the history step: Back leaves
-// the group instead of replaying every muscle you tapped. The screen never jumps.
-function MuscleSwitch({ category, sub, total, onHop, itemClass = 'px-3 py-2 text-[13px]', className = '' }) {
+// Hop to another of the group's muscles; '' is the whole group. It keeps the
+// search and filters and replaces the history step: Back leaves the group instead
+// of replaying every muscle you tapped. The screen never jumps.
+function useHop(slug) {
   const navigate = useNavigate()
   const { search } = useLocation()
+  return (v) => navigate(`/exercises/group/${slug}${v ? `/${v}` : ''}${search}`, { replace: true, state: { keepScroll: true } })
+}
+
+// The group's muscles, so you can hop between them; All is the whole group.
+function MuscleSwitch({ category, sub, total, onHop, itemClass = 'px-3 py-2 text-[13px]', className = '' }) {
+  const go = useHop(category.slug)
   const options = [
     { value: '', label: 'All', count: total, words: `All ${category.name}, ${total}` },
     ...subcategoryTiles(category.slug).map((t) => ({ value: t.slug, label: t.short, count: t.count, words: `${t.name}, ${t.count}` })),
   ]
   function hop(v) {
     onHop?.()
-    navigate(`/exercises/group/${category.slug}${v ? `/${v}` : ''}${search}`, { replace: true, state: { keepScroll: true } })
+    go(v)
   }
   return (
     <GlideSwitch
@@ -110,11 +118,11 @@ function BottomSwitch(props) {
 }
 
 // The hub's exercises, yours first.
-function Exercises({ rows, mine }) {
+function Exercises({ rows, mine, lit }) {
   if (!rows.length) {
     return <p className="text-text-muted text-[14px] py-10 text-center">No exercises here yet.</p>
   }
-  return <ExerciseGrid rows={mine.order(rows)} mine={mine} />
+  return <ExerciseGrid rows={mine.order(rows)} mine={mine} {...lit} />
 }
 
 // Search box for a hub's exercises. It sits under the title rather than over
@@ -138,7 +146,7 @@ function HubSearch({ name, query, setQuery }) {
 // guide steps aside): best match first for a search, yours
 // first otherwise. Nothing here? Hand it all to the whole bank rather than
 // leaving a dead end — the movement may simply live under another group.
-function Results({ name, rows, query, filters, mine }) {
+function Results({ name, rows, query, filters, mine, lit }) {
   const { search } = useLocation()
   const q = query.trim()
   const byId = new Map(rows.map((e) => [e.id, e]))
@@ -162,7 +170,7 @@ function Results({ name, rows, query, filters, mine }) {
         {hits.length} of {rows.length} {rows.length === 1 ? 'exercise' : 'exercises'}
       </p>
       {hits.length ? (
-        <ExerciseGrid rows={hits} mine={mine} />
+        <ExerciseGrid rows={hits} mine={mine} {...lit} />
       ) : (
         <div className="text-center py-10">
           <p className="text-text-muted text-[14px] mb-2">{empty}</p>
@@ -189,6 +197,8 @@ export default function ExerciseCategory() {
   const { show, gear, type } = filters
   const narrowed = query.trim().length > 0 || filters.any
   const mine = useMyExercises(`${cat}/${sub}|${show}|${gear}|${type}`)
+  const go = useHop(cat)
+  const [sex, chooseSex] = useFigureSex()
   const category = categoryBySlug(cat)
   if (!category) return <NotFound />
   const muscle = sub ? SUBCATEGORIES[sub] : null
@@ -198,6 +208,8 @@ export default function ExerciseCategory() {
   const rows = muscle ? subcategoryExercises(sub) : all
   const { name } = muscle || category
   const hops = { category, sub, total: all.length }
+  const pictured = hasPicture(cat)
+  const lit = pictured ? { group: cat, sex } : null
   // Chrome scrolls by itself to follow a card that's in both lists; Safari doesn't.
   // Off, so switching muscle leaves the page where it is in both.
   return (
@@ -211,14 +223,21 @@ export default function ExerciseCategory() {
           <HubSearch name={name} query={query} setQuery={setQuery} />
           <BankFilters filters={filters} rows={rows} canClear={narrowed} className="mt-3" />
           {narrowed ? (
-            <Results name={name} rows={rows} query={query} filters={filters} mine={mine} />
+            <Results name={name} rows={rows} query={query} filters={filters} mine={mine} lit={lit} />
           ) : (
             <>
-              <MuscleGuide info={MUSCLE_INFO[sub || cat]} />
+              {pictured ? (
+                <div className="md:grid md:grid-cols-2 md:gap-6 md:items-start">
+                  <MusclePicture group={cat} picked={sub} onPick={go} sex={sex} onSex={chooseSex} className="mt-6 max-sm:-mx-3" />
+                  <MuscleGuide info={MUSCLE_INFO[sub || cat]} />
+                </div>
+              ) : (
+                <MuscleGuide info={MUSCLE_INFO[sub || cat]} />
+              )}
               <p className="text-text-light text-[12px] mb-4">
                 {category.subs && !muscle ? 'All ' : ''}{rows.length} {rows.length === 1 ? 'exercise' : 'exercises'}
               </p>
-              <Exercises rows={rows} mine={mine} />
+              <Exercises rows={rows} mine={mine} lit={lit} />
             </>
           )}
           {category.subs && <EndSwitch {...hops} />}

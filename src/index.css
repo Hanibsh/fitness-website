@@ -801,6 +801,47 @@ html[data-chat-app] [data-top-bar] {
     opacity: 1;
   }
 }
+/* A muscle group's picture (components/MusclePicture.jsx): the picked part and
+   its name take the theme's colours, the rest their own gold (--part). */
+.muscle-part {
+  fill: var(--part);
+  cursor: pointer;
+  transition: fill 0.15s ease;
+}
+.muscle-part.is-on,
+.muscle-name.is-on .muscle-name-pill {
+  fill: var(--map-pill);
+}
+.muscle-name {
+  cursor: pointer;
+  outline: none;
+  fill: var(--map-text);
+}
+.muscle-name.is-on {
+  fill: var(--map-ink);
+}
+.muscle-name-pill {
+  fill: transparent;
+}
+.muscle-name:focus-visible .muscle-name-pill {
+  stroke: var(--map-text);
+  stroke-width: 3;
+}
+@media (hover: hover) {
+  .muscle-part:not(.is-on):hover {
+    fill: #c9a650;
+  }
+  .muscle-name:not(.is-on):hover .muscle-name-pill {
+    stroke: var(--map-text);
+    stroke-width: 3;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .muscle-part {
+    transition: none;
+  }
+}
+
 /* Data-driven chips (dashboard body map): here the tint IS the value, so it is
    always on and the fill comes from the `values` prop rather than this rule.
    That fill is an rgba() whose alpha encodes magnitude, so fill-opacity stays
