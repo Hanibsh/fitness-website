@@ -12,6 +12,7 @@ import DayEditor from './DayEditor'
 import CardioFields from './CardioFields'
 import Toggle from './Toggle'
 import ToolSwitch from './ToolSwitch'
+import GlideSwitch from './GlideSwitch'
 import { SortableList, SortableItem, DragHandle } from './Sortable'
 import { generateProgram, swapProposedRow, summarizeProposal } from '../lib/generator'
 import { useInjuries } from '../lib/useInjuries'
@@ -34,7 +35,7 @@ import {
 import { EXPERIENCE_LEVELS, EQUIPMENT_PRESETS, cleanFocus } from '../lib/profileFields'
 import { useBlockSlide } from '../lib/swipeLayers'
 import { useLeaveFlow } from '../lib/back'
-import { useSplitMode } from '../lib/useSplitMode'
+import { useSplitMode, SPLIT_MODES } from '../lib/useSplitMode'
 import { useStoredState } from '../lib/useStoredState'
 
 // The split generator's questions and its preview, with no page around them.
@@ -93,6 +94,8 @@ const USER_STEPS = [
   { id: 'split', label: 'The split' },
 ]
 const LAST_STEP = 'split'
+// The coach's switch between the two, small: just the names.
+const MODE_OPTIONS = SPLIT_MODES.map(({ value, label }) => ({ value, label }))
 
 const DAY_OPTIONS = DAYS_PER_WEEK_OPTIONS.map((n) => ({ value: n, label: n, sub: 'days' }))
 const SCHEDULE_OPTIONS = [
@@ -125,17 +128,20 @@ export default function SplitWizard(props) {
   const [round, setRound] = useState(0)
   // Which cards there are depends on who's asking, so nothing opens before
   // that's known. Once open it stays open, whatever is checked again under it.
-  const { checking, mode } = useSplitMode()
+  const { checking, isCoach, mode, setMode } = useSplitMode()
   const [ready, setReady] = useState(!checking)
   if (!checking && !ready) setReady(true)
   if (!ready) return <p className="text-[13px] text-text-muted">Loading…</p>
-  return <Wizard key={round} {...props} short={mode === 'user'} onStartOver={() => setRound((r) => r + 1)} />
+  return <Wizard key={round} {...props} short={mode === 'user'} onMode={isCoach ? setMode : null} onStartOver={() => setRound((r) => r + 1)} />
 }
 
 // `short`: the user version. The questions it leaves out keep their answers in
 // state (a draft may hold them, and the coach can switch back), but none of
 // them reach the split: see `answers` and `cardio`.
-function Wizard({ base, short, client = null, onCreate = null, onStartOver }) {
+//
+// `onMode`: the coach's way to flip between the two right here. A card only the
+// coach has opens the first one for a user, and is back when they flip again.
+function Wizard({ base, short, onMode = null, client = null, onCreate = null, onStartOver }) {
   const navigate = useNavigate()
   const leave = useLeaveFlow(base)
   const params = useParams()
@@ -598,6 +604,16 @@ function Wizard({ base, short, client = null, onCreate = null, onStartOver }) {
         <p className="text-[13px] text-text-muted">Loading…</p>
       ) : (
         <div className="space-y-6">
+          {onMode && (
+            <GlideSwitch
+              options={MODE_OPTIONS}
+              value={short ? 'user' : 'coach'}
+              onChange={onMode}
+              label="Version"
+              itemClass="px-4 py-2 text-[12px]"
+              className="w-max mb-1"
+            />
+          )}
           <StepBar steps={STEPS} step={step} onStep={goTo} />
           {restored && (
             <div className="flex items-center gap-3 -mt-3 mb-2">
