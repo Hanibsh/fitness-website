@@ -1,8 +1,8 @@
 import { motion } from 'framer-motion'
 import { useParams, useNavigate } from 'react-router-dom'
 import { Plus } from 'lucide-react'
-import { getFullExercise, titleCase, fmtRecovery, fmtRest, tierLabel } from '../lib/exerciseBank'
-import MuscleMap from '../components/MuscleMap'
+import { getFullExercise, titleCase, fmtRecovery, fmtRest } from '../lib/exerciseBank'
+import MusclesWorked from '../components/MusclesWorked'
 import ExercisePerformance from '../components/ExercisePerformance'
 import FavouriteButton from '../components/FavouriteButton'
 import InjuryBadge from '../components/InjuryBadge'
@@ -13,9 +13,7 @@ import { useMyCoach } from '../lib/useMyCoach'
 import { exerciseCard } from '../lib/chatCards'
 import BackButton from '../components/BackButton'
 
-// Detail page for one exercise. Commit 1: header + coach stats + muscle list.
-// Commit 3 polishes the layout + adds the "Log this" CTA; commit 4 slots in the
-// muscle heatmap.
+// Detail page for one exercise.
 export default function ExerciseDetail() {
   const { id } = useParams()
   const navigate = useNavigate()
@@ -47,7 +45,6 @@ export default function ExerciseDetail() {
     ['Skill', titleCase(ex.skill)],
     ['Axial load', ex.axialLoading ? 'Yes' : 'No'],
   ]
-  const muscles = Object.entries(ex.muscles || {}).sort((a, b) => b[1] - a[1])
 
   return (
     <div className="pt-24 pb-16 px-6">
@@ -101,22 +98,7 @@ export default function ExerciseDetail() {
           </div>
 
           <h2 className="font-heading text-base font-medium text-text-primary mt-10 mb-3">Muscles worked</h2>
-          <div className="grid md:grid-cols-2 gap-6 items-start">
-            <div className="bg-white border border-border rounded-xl p-4">
-              <MuscleMap muscles={ex.muscles} />
-            </div>
-            <div className="space-y-1.5">
-              {muscles.map(([m, w]) => (
-                <div
-                  key={m}
-                  className="flex items-center justify-between bg-white border border-border rounded-lg px-3 py-2"
-                >
-                  <span className="text-[13px] text-text-primary">{m}</span>
-                  <span className="text-[11px] text-text-muted">{tierLabel(w)} · {w}</span>
-                </div>
-              ))}
-            </div>
-          </div>
+          <MusclesWorked muscles={ex.muscles || {}} />
 
           {ex.notes && <p className="text-text-muted text-[13px] mt-6 leading-relaxed">{ex.notes}</p>}
 

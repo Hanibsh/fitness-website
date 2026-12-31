@@ -1,3 +1,4 @@
+import { useId } from 'react'
 import { MUSCLE_ART } from '../data/muscleArt'
 import { SUBCATEGORIES } from '../data/muscleInfo'
 import { asset } from '../lib/assets'
@@ -5,7 +6,8 @@ import { ATOM_TO_GROUP } from '../lib/engineConfig'
 
 // A muscle group's own picture, with its parts lit (art: scripts/muscle-art.mjs).
 // MusclePicture is the big one on the group's page: tap a part to see its
-// exercises. MuscleThumb is the small one on an exercise card.
+// exercises. MuscleLit and MuscleThumb are lit by what one exercise works: big
+// on its own page, small beside that and on an exercise card.
 
 // The parts' own golds, light to dark, while none is picked. Neighbours differ.
 const LIGHT = '#a88b45'
@@ -160,18 +162,56 @@ export default function MusclePicture({ group, picked, onPick, className = '' })
 }
 
 // How much an exercise works each part, from its own numbers: the harder it
-// works, the brighter.
-export function MuscleThumb({ group, muscles, className = '' }) {
+// works, the brighter. The lines are dimmed, so what's lit stands out from them.
+function Lit({ art, muscles, gap, lines }) {
+  return (
+    <>
+      {Object.entries(art.parts).map(([slug, d]) => {
+        const s = share(slug, muscles)
+        return <path key={slug} d={d} fill="#efc65b" fillOpacity={s && 0.1 + 0.9 * s * s} stroke={PANEL} strokeWidth={gap} />
+      })}
+      <image href={asset(art.src)} width={art.w} height={art.h} opacity={lines} />
+    </>
+  )
+}
+
+// What the big one shows of a picture, [x, y, w, h] in its own pixels, side by
+// side. Without an entry it's all of it. The arms are cut out of the figure, so
+// their inner side fades out over what's left of the body.
+const VIEWS = {
+  legs: [[0, 0, 252, 505], [438, 0, 252, 505]],
+  arms: [[371, 5, 142, 292], [370, 330, 142, 292]],
+}
+
+export function MuscleLit({ group, muscles, className = '' }) {
+  const art = MUSCLE_ART[group]
+  const views = VIEWS[group] || [[0, 0, art.w, art.h]]
+  const [, , w, h] = views[0]
+  const between = w * 0.15
+  const fade = useId()
+  return (
+    <svg viewBox={`0 0 ${views.length * (w + between) - between} ${h}`} aria-hidden="true" className={`block bg-[#0d0e12] ${className}`}>
+      {views.map((view, i) => (
+        <svg key={i} x={i * (w + between)} width={w} height={h} viewBox={view.join(' ')}>
+          <Lit art={art} muscles={muscles} gap={h / 250} lines="0.7" />
+          {group === 'arms' && <rect x={view[0]} y={view[1]} width="14" height={h} fill={`url(#${fade})`} />}
+        </svg>
+      ))}
+      <linearGradient id={fade}>
+        <stop offset="0.7" stopColor={PANEL} />
+        <stop offset="1" stopColor={PANEL} stopOpacity="0" />
+      </linearGradient>
+    </svg>
+  )
+}
+
+// `max`: the most room it takes, [wide, tall] in px.
+export function MuscleThumb({ group, muscles, max = [72, 48], className = '' }) {
   const { card } = MUSCLE_ART[group]
-  const width = Math.min(72, (48 * card.w) / card.h) // px: up to 72 wide or 48 tall
+  const width = Math.min(max[0], (max[1] * card.w) / card.h)
   return (
     <svg viewBox={`0 0 ${card.w} ${card.h}`} aria-hidden="true" width={width} height={(width * card.h) / card.w} className={`rounded-lg bg-[#0d0e12] ${className}`}>
-      {Object.entries(card.parts).map(([slug, d]) => {
-        const s = share(slug, muscles)
-        return <path key={slug} d={d} fill="#efc65b" fillOpacity={s && 0.1 + 0.9 * s * s} stroke={PANEL} strokeWidth={card.h / 41} />
-      })}
-      {/* Dimmed, so what's lit stands out from the lines. */}
-      <image href={asset(card.src)} width={card.w} height={card.h} opacity="0.55" />
+      <Lit art={card} muscles={muscles} gap={card.h / 41} lines="0.55" />
     </svg>
   )
 }
