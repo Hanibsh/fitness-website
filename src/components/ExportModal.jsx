@@ -3,10 +3,11 @@ import { Copy, Check, Share2, FileText, FileSpreadsheet } from 'lucide-react'
 import Modal from './Modal'
 import { useAuth } from '../lib/auth'
 import { useInjuries } from '../lib/useInjuries'
+import { useCoachName } from '../lib/useClientsState'
 import { openInjuries, injuryTitle } from '../lib/injuries'
 import { getHistory, getUnit, noteForRow, getExportPrefs, saveExportPrefs } from '../lib/workoutStore'
 import { fetchRemoteHistory } from '../lib/workoutRemote'
-import { buildExportModel, exportText, exportFileName, DEFAULT_EXPORT_PREFS, COACH_NOTES_HEADING } from '../lib/programExport'
+import { buildExportModel, exportText, exportFileName, DEFAULT_EXPORT_PREFS } from '../lib/programExport'
 import { copyText, canShareText, shareText, downloadText, downloadBlob } from '../lib/download'
 import { workbookBlob } from '../lib/excelExport'
 import { usePlanPerson } from '../lib/profilePrefill'
@@ -28,6 +29,7 @@ const NO_PROFILE = {}
 export default function ExportModal({ program, client = null, onClose }) {
   const { user, profile, nickname } = useAuth()
   const { injuries } = useInjuries()
+  const coachName = useCoachName()
   const own = !client
   const [sessions, setSessions] = useState([])
   const [prefs, setPrefs] = useState(() => ({ ...DEFAULT_EXPORT_PREFS, ...(getExportPrefs() || {}) }))
@@ -79,9 +81,10 @@ export default function ExportModal({ program, client = null, onClose }) {
             extra: client.extra,
             injuries: client.injuries,
             coachNotes: client.notes,
+            coachName,
             weightKg: person.weightKg,
           }),
-    [own, program, profile, nickname, sessions, injuries, client, person]
+    [own, program, profile, nickname, sessions, injuries, client, person, coachName]
   )
   const text = useMemo(() => exportText(model, prefs), [model, prefs])
 
@@ -130,7 +133,7 @@ export default function ExportModal({ program, client = null, onClose }) {
     parts.some((p) => p.note) && { key: 'notes', label: 'Exercise notes' },
     parts.some((p) => p.weight) && { key: 'weights', label: 'Last weights' },
     model.weeklySets.length > 0 && { key: 'weeklySets', label: 'Weekly sets' },
-    model.coachNotes && { key: 'coachNotes', label: COACH_NOTES_HEADING },
+    model.coachNotes && { key: 'coachNotes', label: model.coachNotesHeading },
   ].filter(Boolean)
   const hidden = new Set(prefs.hidden || [])
 

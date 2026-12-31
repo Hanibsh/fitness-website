@@ -7,7 +7,7 @@ import { Send } from 'lucide-react'
 //
 // `makeCard` instead of `card` when building it costs something (a workout's
 // PRs), so it only runs on tap.
-export default function SendToCoachButton({ card, makeCard, coachId, coachName = 'Leon', variant = 'link' }) {
+export default function SendToCoachButton({ card, makeCard, coachId, coachName = 'your coach', variant = 'link' }) {
   const navigate = useNavigate()
   if (!coachId) return null
 

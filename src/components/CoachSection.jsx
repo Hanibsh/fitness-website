@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { Check, Link2Off } from 'lucide-react'
 import ProfileSection from './ProfileSection'
 import ConfirmModal from './ConfirmModal'
-import { COACH_SEES } from '../lib/coach'
+import { COACH_SEES, OWNER_SEES } from '../lib/coach'
 
 const fmt = (iso) => new Date(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })
 
@@ -28,13 +28,14 @@ export default function CoachSection({ coach, onStop, sectionProps }) {
         Coached by {name}{coach.since ? ` since ${fmt(coach.since)}` : ''}.
       </p>
       <p className="text-[12px] text-text-muted mb-2">{name} sees:</p>
-      <ul className="space-y-2 m-0 p-0 list-none mb-6">
+      <ul className="space-y-2 m-0 p-0 list-none mb-4">
         {COACH_SEES.map((line) => (
           <li key={line} className="flex items-start gap-2 text-[13px] text-text-secondary">
             <Check className="w-4 h-4 shrink-0 mt-px text-text-muted" /> {line}
           </li>
         ))}
       </ul>
+      {coach.by_owner === false && <p className="text-[13px] text-text-secondary mb-4">{OWNER_SEES}</p>}
       <button
         onClick={() => setConfirm(true)}
         className="rounded-full inline-flex items-center gap-1.5 text-[13px] font-medium text-text-muted hover:text-red-600 bg-white border border-border hover:border-border-hover px-4 py-2.5 cursor-pointer transition-colors"

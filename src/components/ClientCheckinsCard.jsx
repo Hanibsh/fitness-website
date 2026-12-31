@@ -10,9 +10,10 @@ const SHOWN = 3
 // A linked client's weekly check-ins, newest first, each with a reply box.
 // Sits on the client's page (ClientDetail).
 // `weekly`: their weekly food log, for the food line under each week.
-export default function ClientCheckinsCard({ clientName, clientUserId, weekly = [] }) {
+// `readOnly` with `coachId`: the owner, looking at another coach's client.
+export default function ClientCheckinsCard({ clientName, clientUserId, weekly = [], coachId, readOnly = false }) {
   const checkins = useClientCheckins(clientUserId)
-  const { notes, addNote, removeNote } = useClientNotes(clientUserId)
+  const { notes, addNote, removeNote } = useClientNotes(clientUserId, coachId)
   const [all, setAll] = useState(false)
   const shown = all ? checkins : checkins.slice(0, SHOWN)
 
@@ -46,7 +47,8 @@ export default function ClientCheckinsCard({ clientName, clientUserId, weekly = 
                 onAdd={(body) => addNote({ kind: 'checkin', targetId: c.id, body })}
                 onRemove={removeNote}
                 placeholder="Reply"
-                label="Your reply"
+                label={readOnly ? 'Reply' : 'Your reply'}
+                readOnly={readOnly}
               />
             </div>
           ))}

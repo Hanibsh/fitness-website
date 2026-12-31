@@ -5,6 +5,8 @@ import { Plus, ChevronRight, Users, TrendingUp, TrendingDown, Minus } from 'luci
 import StatusChip from '../components/StatusChip'
 import JoinLinkCard from '../components/JoinLinkCard'
 import ToolSwitch from '../components/ToolSwitch'
+import SeeAllLink from '../components/SeeAllLink'
+import { useCoachAccess } from '../lib/useClientsState'
 import { useSplitMode, SPLIT_MODES } from '../lib/useSplitMode'
 import { createClient, CLIENT_NAME_MAX, CLIENT_STATUSES, clientStatus } from '../lib/clients'
 import { linkForCard, fetchClientSummaries, SUMMARY_DAYS } from '../lib/coach'
@@ -16,8 +18,8 @@ const TREND_ICON = { up: TrendingUp, down: TrendingDown, flat: Minus }
 const STATUS_ORDER = Object.fromEntries(CLIENT_STATUSES.map((s, i) => [s.id, i]))
 
 // The coach's client list — /coach, a tab of the pill at the bottom
-// (ChatTabs). Only the coach's account reaches it
-// (CoachLayout). Each client is a person with a profile and the programs
+// (ChatTabs). Only a coach's account reaches it (CoachLayout), and each coach
+// has their own list; the owner's also leads to the other coaches. Each client is a person with a profile and the programs
 // written for them; tapping one opens all of that. A client whose account is
 // linked also shows how they're doing at a glance.
 export default function Clients() {
@@ -26,6 +28,7 @@ export default function Clients() {
   const [name, setName] = useState('')
   const [summaries, setSummaries] = useState({})
   const { mode, setMode } = useSplitMode()
+  const { isOwner, underOwner } = useCoachAccess()
 
   function add(e) {
     e.preventDefault()
@@ -96,8 +99,19 @@ export default function Clients() {
         <h1 className="font-heading text-4xl font-medium text-text-primary mb-3">Clients</h1>
         <p className="text-text-muted text-[15px] mb-10 leading-relaxed">
           Programs you write for other people — each with their own profile, built by the same generator and
-          editor as your splits, and exported with their name on it. Only you can see this page.
+          editor as your splits, and exported with their name on it.{' '}
+          {underOwner ? 'Leon, who runs the app, can see your linked clients’ training.' : 'Only you can see this page.'}
         </p>
+
+        {isOwner && (
+          <section className="rounded-card bg-white border border-border p-5 sm:p-6 mb-6 flex items-center justify-between gap-3">
+            <div className="min-w-0">
+              <h2 className="text-[11px] uppercase tracking-wider text-text-light mb-1">Coaches</h2>
+              <p className="text-[13px] text-text-muted">Add coaches and see their clients.</p>
+            </div>
+            <span className="shrink-0"><SeeAllLink to="/coach/coaches" /></span>
+          </section>
+        )}
 
         <JoinLinkCard user={user} />
 

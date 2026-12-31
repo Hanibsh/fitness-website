@@ -14,18 +14,21 @@ import { weekStart } from './checkins'
 import { sendMessage, DEV_CLIENT_ID } from './messages'
 import { checkinCard } from './chatCards'
 
-export function useClientNotes(clientUserId) {
+// `coachId`: whose notes, when they aren't yours (the owner looking at another
+// coach's client; reading only).
+export function useClientNotes(clientUserId, coachId) {
   const { user } = useAuth()
+  const from = coachId || user?.id
   const [notes, setNotes] = useState([])
 
   useEffect(() => {
     if (!clientUserId) return
     let cancelled = false
-    fetchClientNotes(user?.id, clientUserId)
+    fetchClientNotes(from, clientUserId)
       .then((rows) => { if (!cancelled) setNotes(rows) })
       .catch(() => {})
     return () => { cancelled = true }
-  }, [user, clientUserId])
+  }, [from, clientUserId])
 
   const add = useCallback(
     async (note) => {

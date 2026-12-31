@@ -45,6 +45,10 @@ const ClientGenerate = lazy(() => import('./pages/ClientGenerate'))
 const ClientSplitLayout = lazy(() => import('./pages/ClientSplitLayout'))
 const ClientTraining = lazy(() => import('./pages/ClientTraining'))
 const ClientMessages = lazy(() => import('./pages/ClientMessages'))
+const OwnerLayout = lazy(() => import('./pages/OwnerLayout'))
+const Coaches = lazy(() => import('./pages/Coaches'))
+const CoachPage = lazy(() => import('./pages/CoachPage'))
+const OwnerClient = lazy(() => import('./pages/OwnerClient'))
 const Messages = lazy(() => import('./pages/Messages'))
 const Progress = lazy(() => import('./pages/Progress'))
 const Cardio = lazy(() => import('./pages/Cardio'))
@@ -154,6 +158,12 @@ function App() {
         <Route path="/coach" element={<CoachLayout />}>
           <Route index element={<Clients />} />
           <Route path="messages" element={<CoachInbox />} />
+          {/* The owner only: who's a coach, and their clients (read-only). */}
+          <Route path="coaches" element={<OwnerLayout />}>
+            <Route index element={<Coaches />} />
+            <Route path=":coachId" element={<CoachPage />} />
+            <Route path=":coachId/:clientId" element={<OwnerClient />} />
+          </Route>
           <Route path=":clientId" element={<ClientDetail />} />
           <Route path=":clientId/generate/:step?" element={<ClientGenerate />} />
           <Route path=":clientId/training" element={<ClientTraining />} />

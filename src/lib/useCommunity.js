@@ -4,6 +4,7 @@ import { useState, useEffect, useCallback, useRef } from 'react'
 import { useAuth } from './auth'
 import { useCoachAccess } from './useClientsState'
 import { useMyCoach } from './useMyCoach'
+import { useStoredState } from './useStoredState'
 import { devCoachSample, devClientSample } from './coach'
 import {
   fetchFeed, fetchNames, fetchComments, fetchLatestOtherPost, subscribeToFeed,
@@ -40,12 +41,18 @@ export function setDevRole(role) {
   }
 }
 
-// { coachId, meId, isCoach, loading, devBoth }. coachId is null for anyone
-// outside a community (signed out, or not coached).
+// { coachId, meId, isCoach, coachName, loading, devBoth }. coachId is null for
+// anyone outside a community (signed out, or not coached). A coach with a coach
+// of their own is in two: `side` is the one that's open ('mine' or 'coach'),
+// `setSide` switches it, both null for everyone else.
 export function useCommunityAccess() {
   const { user, loading: authLoading } = useAuth()
   const { isCoach, checking } = useCoachAccess()
   const { coach, coachLoading } = useMyCoach()
+  const [saved, setSide] = useStoredState('leon_community_side', 'mine', ['mine', 'coach'])
+  const both = !!user && isCoach && !!coach
+  const side = both ? { side: saved, setSide } : { side: null, setSide: null }
+  const coachName = coach?.coach_name || null
 
   if (!user && !authLoading) {
     const role = devRole()
@@ -56,11 +63,13 @@ export function useCommunityAccess() {
         : { coachId: DEV_COMMUNITY_COACH, meId: 'dev-client', isCoach: false, loading: false, devBoth }
     }
   }
-  if (user && isCoach) return { coachId: user.id, meId: user.id, isCoach: true, loading: false, devBoth: false }
+  if (user && isCoach && !(both && saved === 'coach')) return { coachId: user.id, meId: user.id, isCoach: true, coachName, loading: false, devBoth: false, ...side }
   return {
     coachId: user ? coach?.coach_id || null : null,
     meId: user?.id || null,
     isCoach: false,
+    coachName,
+    ...side,
     loading: authLoading || (!!user && (checking || coachLoading)),
     devBoth: false,
   }
@@ -245,6 +254,6 @@ export function useCommunityNew(coachId, meId, enabled, refreshKey = null) {
     }
   }, [coachId, meId, enabled, refreshKey])
   if (!enabled || !latest) return false
-  const seen = lastSeen(meId)
+  const seen = lastSeen(meId, coachId)
   return !seen || latest > seen
 }

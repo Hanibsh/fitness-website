@@ -106,7 +106,7 @@ export default function SplitList({ programs }) {
                     )}
                     {/* Sent by your coach, who keeps it up to date (lib/coachSync.js). */}
                     {isLockedProgram(p) && (
-                      <span className="rounded-full shrink-0 text-[9px] font-semibold uppercase tracking-wider text-text-muted border border-border px-1.5 py-0.5">From Leon</span>
+                      <span className="rounded-full shrink-0 text-[9px] font-semibold uppercase tracking-wider text-text-muted border border-border px-1.5 py-0.5">From coach</span>
                     )}
                   </div>
                   <p className="text-[11px] text-text-light mt-0.5 truncate">{splitShapeLabel(p)}</p>

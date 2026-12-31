@@ -95,7 +95,7 @@ const MESSAGES = {
   long: `Nickname can be at most ${NICKNAME_MAX} characters.`,
   characters: "Only letters, numbers, spaces and . _ - ' are allowed.",
   blocked: "That nickname isn't allowed — try another one.",
-  reserved: 'Leon is the coach. Add an initial, like Leon K.',
+  reserved: 'Leon is taken. Add an initial, like Leon K.',
 }
 
 // What the database said when it turned a nickname down (nickname_problem), as
@@ -104,16 +104,20 @@ export function nicknameError(err) {
   return MESSAGES[/^nickname_(\w+)$/.exec(err?.message || '')?.[1]] || null
 }
 
+// Whether this account may be called Leon: the owner. A profile from before the
+// owner column existed only says who the coach is.
+export const mayBeLeon = (profile) => (profile?.is_owner ?? profile?.is_coach) === true
+
 // Returns { ok: true, value } with the cleaned value ('' means "clear it"),
-// or { ok: false, error } with a user-facing message. `coach`: the coach's own
+// or { ok: false, error } with a user-facing message. `owner`: the owner's
 // account, which may be called Leon.
-export function validateNickname(input, { coach = false } = {}) {
+export function validateNickname(input, { owner = false } = {}) {
   const value = (input || '').trim().replace(/\s+/g, ' ')
   if (!value) return { ok: true, value: '' } // optional — empty clears it
   if (value.length < NICKNAME_MIN) return { ok: false, error: MESSAGES.short }
   if (value.length > NICKNAME_MAX) return { ok: false, error: MESSAGES.long }
   if (!/^[\p{L}\p{N} ._'-]+$/u.test(value) || INVISIBLE.test(value)) return { ok: false, error: MESSAGES.characters }
   if (isBlocked(value)) return { ok: false, error: MESSAGES.blocked }
-  if (!coach && isReserved(value)) return { ok: false, error: MESSAGES.reserved }
+  if (!owner && isReserved(value)) return { ok: false, error: MESSAGES.reserved }
   return { ok: true, value }
 }

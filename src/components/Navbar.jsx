@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import { motion, AnimatePresence } from 'framer-motion'
-import { Menu, X, MessagesSquare, UsersRound, ClipboardList, Contact, Calculator, RefreshCw } from 'lucide-react'
+import { Menu, X, MessagesSquare, UsersRound, ClipboardList, Contact, Calculator, RefreshCw, UserStar } from 'lucide-react'
 import { toggleCalculator } from '../lib/calculator'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../lib/auth'
@@ -59,17 +59,21 @@ export default function Navbar() {
   const showChat = coached || friendsNews.ready
   const me = user?.id || (isCoach ? DEV_COACH_ID : DEV_CLIENT_ID)
   const messagesTo = isCoach ? '/coach/messages' : '/messages'
-  const myUnread = useMyUnreadMessages(me, coached && !isCoach, location.pathname)
+  // A coach can have a coach of their own: then both chats are here.
+  const myUnread = useMyUnreadMessages(user?.id || DEV_CLIENT_ID, !!coach, location.pathname)
   const coachUnread = useCoachUnread(me, isCoach, location.pathname)
-  const unreadMessages = isCoach ? Object.values(coachUnread).reduce((a, n) => a + n, 0) : myUnread
+  const clientsUnread = Object.values(coachUnread).reduce((a, n) => a + n, 0)
+  const unreadMessages = clientsUnread + myUnread
   // A dot when someone posted since this device last looked.
   const onCommunity = location.pathname === '/community'
-  const newPosts = useCommunityNew(isCoach ? me : coach?.coach_id, me, coached && !onCommunity, location.pathname)
+  const newOwn = useCommunityNew(me, me, isCoach && !onCommunity, location.pathname)
+  const newTheirs = useCommunityNew(coach?.coach_id, me, !!coach && !onCommunity, location.pathname)
+  const newPosts = newOwn || newTheirs
   const onFriends = location.pathname === '/friends' || location.pathname.startsWith('/friends/')
   const onChat = onCommunity || onFriends || location.pathname === '/messages' || location.pathname === '/coach' || location.pathname.startsWith('/coach/')
   // Opens on friends (Hani, 2026-12-23), unless the only news is somewhere else.
   // Before schema.sql is run there are no friends, so on messages.
-  const chatNews = friendsCount ? '/friends' : unreadMessages ? messagesTo : newPosts ? '/community' : null
+  const chatNews = friendsCount ? '/friends' : clientsUnread ? '/coach/messages' : myUnread ? '/messages' : newPosts ? '/community' : null
   const chatTo = chatNews || (friendsNews.ready ? '/friends' : messagesTo)
   const chatCount = unreadMessages + friendsCount
   const chatName = coached ? 'Messages and friends' : 'Friends'
@@ -79,8 +83,9 @@ export default function Navbar() {
     ...(friendsNews.ready ? [{ id: 'friends', to: '/friends', label: 'Friends', Icon: Contact, count: friendsCount }] : []),
     ...(coached ? [
       { id: 'community', to: '/community', label: 'Community', Icon: UsersRound, dot: newPosts },
-      { id: 'messages', to: messagesTo, label: isCoach ? 'Messages' : 'Coach', Icon: MessagesSquare, count: unreadMessages },
     ] : []),
+    ...(coach ? [{ id: 'coach', to: '/messages', label: 'Coach', Icon: isCoach ? UserStar : MessagesSquare, count: myUnread }] : []),
+    ...(isCoach ? [{ id: 'messages', to: '/coach/messages', label: 'Messages', Icon: MessagesSquare, count: clientsUnread }] : []),
     ...(isCoach ? [{ id: 'clients', to: '/coach', label: 'Clients', Icon: ClipboardList }] : []),
   ]
 

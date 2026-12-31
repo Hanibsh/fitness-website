@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { Copy, Check, Share2, QrCode, Download } from 'lucide-react'
 import ConfirmModal from './ConfirmModal'
 import { fetchJoinCode, inviteUrl } from '../lib/coach'
+import { useCoachName } from '../lib/useClientsState'
 
 // The coach's one permanent invite link, for anyone (lib/coach.js "join link").
 // Copy it, share it, or show the QR code; whoever accepts lands in the list.
@@ -14,6 +15,7 @@ export default function JoinLinkCard({ user }) {
   const [showQr, setShowQr] = useState(false)
   const [confirmReset, setConfirmReset] = useState(false)
   const [busy, setBusy] = useState(false)
+  const coachName = useCoachName()
 
   function fail(e) {
     // The function doesn't exist until schema.sql has been run.
@@ -55,7 +57,7 @@ export default function JoinLinkCard({ user }) {
 
   const canShare = typeof navigator !== 'undefined' && typeof navigator.share === 'function'
   function share() {
-    navigator.share({ title: 'Train with Leon', text: 'Join me on Leon so I can coach you:', url }).catch(() => {})
+    navigator.share({ title: `Train with ${coachName}`, text: 'Join me on Leon so I can coach you:', url }).catch(() => {})
   }
 
   async function reset() {

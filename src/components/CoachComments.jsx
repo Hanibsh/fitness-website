@@ -7,8 +7,9 @@ const fmt = (iso) => new Date(iso).toLocaleDateString('en-GB', { day: 'numeric',
 
 // The coach's notes on one thing — a session, a check-in, or the client in
 // general — and a box to add another. The client sees them on their
-// dashboard's "From Leon" card.
-export default function CoachComments({ notes, onAdd, onRemove, placeholder = 'Add a comment', label = 'Your comments' }) {
+// dashboard's coach card. `readOnly`: the owner looking at another coach's
+// client; just what was said.
+export default function CoachComments({ notes, onAdd, onRemove, placeholder = 'Add a comment', label = 'Your comments', readOnly = false }) {
   const [text, setText] = useState('')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
@@ -26,6 +27,7 @@ export default function CoachComments({ notes, onAdd, onRemove, placeholder = 'A
     setBusy(false)
   }
 
+  if (readOnly && !notes.length) return null
   return (
     <div>
       <SlideClosed ids={notes.map((n) => n.id)} />
@@ -40,19 +42,21 @@ export default function CoachComments({ notes, onAdd, onRemove, placeholder = 'A
                   {fmt(n.created_at)}
                   {n.read_at ? ' · seen' : ''}
                 </span>
-                <button
-                  onClick={() => onRemove(n.id).catch(() => {})}
-                  aria-label="Delete comment"
-                  className="shrink-0 text-text-light hover:text-red-600 bg-transparent border-none cursor-pointer p-0.5"
-                >
-                  <X className="w-3.5 h-3.5" />
-                </button>
+                {!readOnly && (
+                  <button
+                    onClick={() => onRemove(n.id).catch(() => {})}
+                    aria-label="Delete comment"
+                    className="shrink-0 text-text-light hover:text-red-600 bg-transparent border-none cursor-pointer p-0.5"
+                  >
+                    <X className="w-3.5 h-3.5" />
+                  </button>
+                )}
               </div>
             ))}
           </div>
         </>
       )}
-      <div className="flex gap-2 items-end">
+      {!readOnly && <div className="flex gap-2 items-end">
         <textarea
           value={text}
           onChange={(e) => setText(e.target.value.slice(0, NOTE_MAX))}
@@ -69,7 +73,7 @@ export default function CoachComments({ notes, onAdd, onRemove, placeholder = 'A
         >
           <Send className="w-4 h-4" />
         </button>
-      </div>
+      </div>}
       {error && <p className="text-[12px] text-red-600 mt-2">{error}</p>}
     </div>
   )

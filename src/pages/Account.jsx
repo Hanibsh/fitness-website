@@ -5,7 +5,7 @@ import { Link, useLocation } from 'react-router-dom'
 import { ArrowLeftRight, LogOut } from 'lucide-react'
 import { useAuth } from '../lib/auth'
 import { fetchProfile, saveProfile } from '../lib/profile'
-import { validateNickname, nicknameError, NICKNAME_MAX } from '../lib/nickname'
+import { validateNickname, nicknameError, NICKNAME_MAX, mayBeLeon } from '../lib/nickname'
 import {
   GOALS, EXPERIENCE_LEVELS, EQUIPMENT_PRESETS, HEIGHT_BOUNDS, AGE_BOUNDS, cleanFocus,
   WRIST_BOUNDS, ANKLE_BOUNDS, BODY_FAT_BOUNDS, STEPS_BOUNDS, DIETS, MAX_TRAINING_YEARS,
@@ -52,7 +52,7 @@ const UNIT_OPTIONS = [{ value: 'kg', label: 'Metric (kg/cm)' }, { value: 'lbs', 
 
 export default function Account() {
   const { user, profile, nickname: savedNickname, signOut, deleteAccount, setNickname: setAuthNickname, refreshProfile } = useAuth()
-  const { isCoach } = useCoachAccess()
+  const { isCoach, underOwner } = useCoachAccess()
   const [deleteError, setDeleteError] = useState('')
   async function removeAccount() {
     setDeleteError('')
@@ -214,7 +214,7 @@ export default function Account() {
     }
     // One saved before a rule existed stays, or nothing else here would save.
     const same = nickname === savedNickname
-    const nick = same ? { ok: true, value: nickname } : validateNickname(nickname, { coach: profile?.is_coach === true })
+    const nick = same ? { ok: true, value: nickname } : validateNickname(nickname, { owner: mayBeLeon(profile) })
     if (!nick.ok) { openSection('about'); setError(nick.error); return }
     if (birthYear !== '') {
       const y = Number(birthYear)
@@ -594,7 +594,9 @@ export default function Account() {
                     <ul className="space-y-1.5 m-0 p-0 list-none mb-5 text-[13px] text-text-secondary leading-relaxed">
                       <li>
                         {coach
-                          ? <><span className="font-medium text-text-primary">You and {coach.coach_name}</span> (your coach) see your data.</>
+                          ? coach.by_owner === false
+                            ? <><span className="font-medium text-text-primary">You, {coach.coach_name}</span> (your coach) and Leon, who runs the app, see your data.</>
+                            : <><span className="font-medium text-text-primary">You and {coach.coach_name}</span> (your coach) see your data.</>
                           : <><span className="font-medium text-text-primary">Only you</span> see your data.</>}
                       </li>
                       {coach && <li>In the community, others see only what you post, under your nickname.</li>}
@@ -611,7 +613,12 @@ export default function Account() {
                       Full privacy policy →
                     </Link>
 
-                    {/* Not for the coach account — deleting it would cut off every client. */}
+                    {/* Not for a coach — deleting it would cut off every client. */}
+                    {underOwner && (
+                      <p className="border-t border-border mt-6 pt-6 text-[13px] text-text-muted leading-relaxed">
+                        To delete your account, ask Leon to remove your coach access first.
+                      </p>
+                    )}
                     {!isCoach && (
                       <div className="border-t border-border mt-6 pt-6">
                         <p className="text-[13px] font-medium text-text-primary mb-1">Delete account</p>

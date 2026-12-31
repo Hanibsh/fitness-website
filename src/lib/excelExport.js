@@ -5,7 +5,7 @@
 // it costs nothing on any page until then. `write-excel-file/universal` builds
 // the file entirely in the browser (MIT-licensed, no server, no account).
 
-import { dayHeading, COACH_NOTES_HEADING, DEFAULT_EXPORT_PREFS } from './programExport'
+import { dayHeading, DEFAULT_EXPORT_PREFS } from './programExport'
 
 export const LOG_WEEKS = 8
 
@@ -75,7 +75,7 @@ export function workbookSheets(model, prefs = DEFAULT_EXPORT_PREFS) {
   const about = [[bold('Field'), bold('Value')]]
   for (const f of model.about) if (!hidden.has(f.key)) about.push([{ value: f.label }, { value: f.value }])
   if (prefs.program && model.programLine) about.push([{ value: 'Split' }, { value: model.programLine }])
-  if (prefs.coachNotes && model.coachNotes) about.push([{ value: COACH_NOTES_HEADING }, { value: model.coachNotes, wrap: true }])
+  if (prefs.coachNotes && model.coachNotes) about.push([{ value: model.coachNotesHeading }, { value: model.coachNotes, wrap: true }])
 
   const sheets = [
     { data: program, sheet: 'Program', columns: cols.map((c) => ({ width: c.width })), stickyRowsCount: sub ? 4 : 3 },

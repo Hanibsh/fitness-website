@@ -21,6 +21,7 @@ import SeeAllLink from '../components/SeeAllLink'
 import { splitStats, spanLabel } from '../lib/splitStats'
 import { getUnit } from '../lib/workoutStore'
 import BackButton from '../components/BackButton'
+import { useMyCoach } from '../lib/useMyCoach'
 
 const WEEKDAY_NAMES = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday']
 
@@ -113,6 +114,7 @@ export default function SplitOverview() {
     locked = false, duplicateRoutine = null, liveOnAccount = false, splitHistory = null, dayAnnotations = [],
   } = useOutletContext()
   const own = mode !== 'client'
+  const { coach } = useMyCoach()
   const navigate = useNavigate()
   const [confirmDelete, setConfirmDelete] = useState(false)
   const [exporting, setExporting] = useState(false)
@@ -189,7 +191,7 @@ export default function SplitOverview() {
           )}
           {locked && (
             <div className="rounded-box flex items-center justify-between gap-3 flex-wrap bg-cream border border-border px-3 py-2.5 mt-3">
-              <p className="text-[12px] text-text-secondary">From Leon. He keeps it up to date.</p>
+              <p className="text-[12px] text-text-secondary">From {coach?.coach_name || 'your coach'}, who keeps it up to date.</p>
               <button
                 onClick={makeOwnCopy}
                 className="rounded-full inline-flex items-center gap-1.5 text-[12px] font-medium text-text-muted hover:text-text-primary bg-white border border-border hover:border-border-hover px-3 py-1.5 cursor-pointer transition-colors"

@@ -75,10 +75,13 @@ create table if not exists public.profiles (
   share_data boolean not null default false,
   -- Set by the coach in the dashboard to mark who's a client.
   coaching_status text not null default 'none' check (coaching_status in ('none', 'lead', 'client')),
-  -- The coach's own account: shows the client list (/coach). Set by hand in the
-  -- SQL editor, never by the app. Setting it on yourself only reveals an empty
-  -- client list of your own — the clients table below is per-user under RLS.
+  -- A coach: has a client list (/coach) and can invite clients. Only the owner
+  -- can switch it, on /coach/coaches (section 2o), or the SQL editor.
   is_coach boolean not null default false,
+  -- The one account that runs the app: gives and takes away coach access and
+  -- sees every coach's linked clients (section 2o). Only ever set by hand in the
+  -- SQL editor.
+  is_owner boolean not null default false,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
 );
@@ -112,6 +115,18 @@ alter table public.profiles add column if not exists view_choices jsonb;
 alter table public.profiles add column if not exists favorite_exercises text[];
 alter table public.profiles add column if not exists theme text;
 alter table public.profiles add column if not exists is_coach boolean not null default false;
+-- The owner (added 2026-12-31). To choose the account, in the SQL editor:
+--   update public.profiles set is_owner = true, is_coach = true
+--   where id = (select id from auth.users where email = '...');
+alter table public.profiles add column if not exists is_owner boolean not null default false;
+create unique index if not exists profiles_one_owner on public.profiles (is_owner) where is_owner;
+
+-- True for the owner's own requests. Security definer so policies on profiles
+-- can ask it.
+create or replace function public.is_owner()
+returns boolean language sql stable security definer set search_path = public as $$
+  select exists (select 1 from public.profiles where id = auth.uid() and is_owner);
+$$;
 
 alter table public.profiles enable row level security;
 
@@ -139,20 +154,24 @@ create trigger on_auth_user_created
   after insert on auth.users
   for each row execute function public.handle_new_user();
 
--- is_coach and coaching_status are set by hand in the SQL editor, never by the
--- app — but the "update their own profile" policy above covers every column,
--- so without this anyone could make themselves a coach and send invites
--- (section 2i). A request from the app always carries a signed-in user
--- (auth.uid() set); the SQL editor and Table Editor don't, so they still can.
+-- The "update their own profile" policy above covers every column, so without
+-- this anyone could make themselves a coach or the owner. From the app (a
+-- signed-in user, auth.uid() set) is_owner and coaching_status never change, and
+-- is_coach only when the owner changes someone else's (owner_set_coach, section
+-- 2o). The SQL editor and Table Editor carry no user, so they still can.
 create or replace function public.protect_profile_flags()
 returns trigger language plpgsql set search_path = public as $$
 begin
   if auth.uid() is not null then
     if tg_op = 'INSERT' then
       new.is_coach := false;
+      new.is_owner := false;
       new.coaching_status := 'none';
     else
-      new.is_coach := old.is_coach;
+      if old.id = auth.uid() or not public.is_owner() then
+        new.is_coach := old.is_coach;
+      end if;
+      new.is_owner := old.is_owner;
       new.coaching_status := old.coaching_status;
     end if;
   end if;
@@ -208,7 +227,8 @@ begin
     ] then
     return 'blocked';
   end if;
-  -- Nobody passes for the coach, doubled letters ("Leeon") or not. "Leon K" is
+  -- Nobody passes for Leon (the owner; p_coach is for that account), doubled
+  -- letters ("Leeon") or not. "Leon K" is
   -- fine. In a name with our letters in it, any other letter counts as the one
   -- it stands in for ("Leoո" with an Armenian letter).
   if not p_coach then
@@ -228,7 +248,7 @@ create or replace function public.check_nickname()
 returns trigger language plpgsql set search_path = public as $$
 declare
   was text;
-  coach boolean;
+  owner boolean;
   problem text;
 begin
   if auth.uid() is null then
@@ -236,7 +256,7 @@ begin
   end if;
   -- Read from the table, not "old": the app saves with an upsert, which comes
   -- through here as an insert first.
-  select display_name, is_coach into was, coach from public.profiles where id = new.id;
+  select display_name, is_owner into was, owner from public.profiles where id = new.id;
   if new.display_name is not distinct from was then
     return new;
   end if;
@@ -244,7 +264,7 @@ begin
   if new.display_name is null then
     return new;
   end if;
-  problem := public.nickname_problem(new.display_name, coalesce(coach, false));
+  problem := public.nickname_problem(new.display_name, coalesce(owner, false));
   if problem is not null then
     raise exception 'nickname_%', problem using errcode = '22023';
   end if;
@@ -615,6 +635,25 @@ returns boolean language sql stable security definer set search_path = public as
   );
 $$;
 
+-- What a coach is called where their clients see them. Internal: the functions
+-- that hand it out decide who may ask.
+create or replace function public.coach_name(p_coach uuid)
+returns text language sql stable security definer set search_path = public as $$
+  select coalesce(
+    (select coalesce(nullif(btrim(display_name), ''), case when is_owner then 'Leon' end)
+      from public.profiles where id = p_coach),
+    'Your coach');
+$$;
+revoke execute on function public.coach_name(uuid) from public, anon, authenticated;
+
+-- Whether a coach is the owner. If not, the owner sees their clients too, and
+-- the invite says so. Internal, like the one above.
+create or replace function public.coach_is_owner(p_coach uuid)
+returns boolean language sql stable security definer set search_path = public as $$
+  select exists (select 1 from public.profiles where id = p_coach and is_owner);
+$$;
+revoke execute on function public.coach_is_owner(uuid) from public, anon, authenticated;
+
 -- The name the client goes by, saved when they accept — the coach can't read
 -- an email, and a card made from the join link needs something to be called.
 alter table public.coach_links add column if not exists client_name text;
@@ -710,18 +749,17 @@ returns json language plpgsql stable security definer set search_path = public a
 declare
   l public.coach_links;
   j public.coach_join_codes;
-  coach_name text;
 begin
   -- The coach's permanent join link: open, except to someone the coach removed.
   select * into j from public.coach_join_codes where code = p_code;
   if found then
-    select display_name into coach_name from public.profiles where id = j.coach_id;
     return json_build_object(
       'state', case when exists (
         select 1 from public.coach_links
         where coach_id = j.coach_id and client_id = auth.uid() and status = 'active'
       ) then 'linked' when public.removed_by_coach(j.coach_id, auth.uid()) then 'removed' else 'open' end,
-      'coach_name', coalesce(nullif(coach_name, ''), 'Leon'),
+      'coach_name', public.coach_name(j.coach_id),
+      'by_owner', public.coach_is_owner(j.coach_id),
       'is_self', auth.uid() is not null and j.coach_id = auth.uid()
     );
   end if;
@@ -729,10 +767,10 @@ begin
   if not found then
     return json_build_object('state', 'invalid');
   end if;
-  select display_name into coach_name from public.profiles where id = l.coach_id;
   return json_build_object(
     'state', case when l.status <> 'pending' then 'used' when l.expires_at < now() then 'expired' else 'open' end,
-    'coach_name', coalesce(nullif(coach_name, ''), 'Leon'),
+    'coach_name', public.coach_name(l.coach_id),
+    'by_owner', public.coach_is_owner(l.coach_id),
     'is_self', auth.uid() is not null and l.coach_id = auth.uid()
   );
 end;
@@ -810,11 +848,11 @@ returns json language sql stable security definer set search_path = public as $$
   select json_build_object(
     'link_id', l.id,
     'coach_id', l.coach_id,
-    'coach_name', coalesce(nullif(p.display_name, ''), 'Leon'),
+    'coach_name', public.coach_name(l.coach_id),
+    'by_owner', public.coach_is_owner(l.coach_id),
     'since', l.accepted_at
   )
   from public.coach_links l
-  left join public.profiles p on p.id = l.coach_id
   where l.client_id = auth.uid() and l.status = 'active'
   limit 1;
 $$;
@@ -1382,7 +1420,7 @@ create or replace function public.community_names(p_coach uuid)
 returns table (id uuid, name text, is_coach boolean)
 language sql stable security definer set search_path = public as $$
   select p.id,
-    case when p.id = p_coach then coalesce(nullif(trim(p.display_name), ''), 'Leon') else nullif(trim(p.display_name), '') end,
+    case when p.id = p_coach then public.coach_name(p.id) else nullif(trim(p.display_name), '') end,
     p.id = p_coach
   from public.profiles p
   where public.community_sees(p_coach, p.id)
@@ -2515,6 +2553,117 @@ end;
 $$;
 
 -- ---------------------------------------------------------------------------
+-- 2o) OWNER AND COACHES (added 2026-12-31) — three roles: user, coach
+--     (profiles.is_coach) and the owner (profiles.is_owner, one account, a coach
+--     too). The owner gives and takes away coach access, and READS the training
+--     of every coach's linked clients. Never writes to any of it, and never sees
+--     the chats, the coaches' own card on a client, or cards without a linked
+--     account. The invite tells the client before they accept.
+-- ---------------------------------------------------------------------------
+
+-- True for the owner about anyone who has a coach right now.
+create or replace function public.owner_sees(target uuid)
+returns boolean language sql stable security definer set search_path = public as $$
+  select public.is_owner() and exists (
+    select 1 from public.coach_links where client_id = target and status = 'active'
+  );
+$$;
+
+-- "(select is_owner())" is asked once per query, not per row, so nobody else's
+-- reads get slower.
+do $$
+declare
+  r record;
+begin
+  for r in select * from (values
+    ('profiles', 'id'), ('sessions', 'user_id'), ('bodyweight_log', 'user_id'), ('weekly_log', 'user_id'),
+    ('programs', 'user_id'), ('injuries', 'user_id'), ('day_annotations', 'user_id'), ('checkins', 'user_id'),
+    ('coach_notes', 'client_id'), ('coach_targets', 'client_id')
+  ) t(tbl, col) loop
+    execute format('drop policy if exists "Owner can view coached clients" on public.%I', r.tbl);
+    execute format('create policy "Owner can view coached clients" on public.%I for select using ((select public.is_owner()) and public.owner_sees(%I))', r.tbl, r.col);
+  end loop;
+end;
+$$;
+
+-- Every other coach, by name, with their linked clients.
+create or replace function public.owner_coaches()
+returns json language plpgsql stable security definer set search_path = public as $$
+begin
+  if not public.is_owner() then
+    raise exception 'Only the owner' using errcode = '42501';
+  end if;
+  return (
+    select coalesce(json_agg(json_build_object(
+      'id', p.id,
+      'name', public.coach_name(p.id),
+      'email', u.email,
+      'clients', (
+        select coalesce(json_agg(json_build_object(
+          'id', l.client_id,
+          'name', coalesce(nullif(btrim(c.display_name), ''), l.client_name, 'Client'),
+          'since', l.accepted_at
+        ) order by l.accepted_at desc), '[]'::json)
+        from public.coach_links l left join public.profiles c on c.id = l.client_id
+        where l.coach_id = p.id and l.status = 'active'
+      )
+    ) order by lower(public.coach_name(p.id)), p.id), '[]'::json)
+    from public.profiles p join auth.users u on u.id = p.id
+    where p.is_coach and not p.is_owner
+  );
+end;
+$$;
+
+-- The account behind an email, to check before giving it access. Null when
+-- there's none.
+create or replace function public.owner_find_user(p_email text)
+returns json language plpgsql stable security definer set search_path = public as $$
+begin
+  if not public.is_owner() then
+    raise exception 'Only the owner' using errcode = '42501';
+  end if;
+  return (
+    select json_build_object('id', u.id, 'email', u.email, 'name', nullif(btrim(p.display_name), ''),
+      'is_coach', coalesce(p.is_coach, false), 'is_self', u.id = auth.uid())
+    from auth.users u left join public.profiles p on p.id = u.id
+    where lower(u.email) = lower(btrim(p_email))
+    limit 1
+  );
+end;
+$$;
+
+-- Gives or takes away coach access. A new coach needs a nickname: it's what
+-- their clients see. Taking it away ends their client links and invites; the
+-- clients keep everything of theirs, and may join again if access comes back.
+create or replace function public.owner_set_coach(p_user uuid, p_on boolean)
+returns void language plpgsql security definer set search_path = public as $$
+begin
+  if not public.is_owner() then
+    raise exception 'Only the owner' using errcode = '42501';
+  end if;
+  if p_user is null or p_on is null or p_user = auth.uid() then
+    raise exception 'Not this account' using errcode = '22023';
+  end if;
+  if p_on and not exists (select 1 from public.profiles where id = p_user and nullif(btrim(display_name), '') is not null) then
+    raise exception 'name_needed' using errcode = '22023';
+  end if;
+  update public.profiles set is_coach = p_on where id = p_user;
+  if not p_on then
+    delete from public.coach_join_codes where coach_id = p_user;
+    update public.coach_links set status = 'ended', ended_at = now(), ended_by = auth.uid()
+      where coach_id = p_user and status in ('pending', 'active');
+  end if;
+end;
+$$;
+
+revoke execute on function public.owner_coaches() from public, anon;
+revoke execute on function public.owner_find_user(text) from public, anon;
+revoke execute on function public.owner_set_coach(uuid, boolean) from public, anon;
+grant execute on function public.owner_coaches() to authenticated;
+grant execute on function public.owner_find_user(text) to authenticated;
+grant execute on function public.owner_set_coach(uuid, boolean) to authenticated;
+
+-- ---------------------------------------------------------------------------
 -- 3) SHARED_LIFTS — anonymized data for analysis. NO user identity is stored.
 --    Signed-in users may contribute (insert), but the app can't read it back
 --    (no select policy) — only the Supabase dashboard can, for your analysis.
@@ -2612,8 +2761,8 @@ create index if not exists submission_log_ip_time_idx on public.submission_log (
 --    everything else with it: every table above references auth.users with
 --    "on delete cascade". The app removes the user's chat photos/videos
 --    and dashboard photos through the Storage API first (Supabase blocks deleting storage files
---    from SQL). The coach account can't delete itself here — that would cut
---    off every client.
+--    from SQL). A coach can't delete their account here — that would cut off
+--    every client. The owner takes their coach access away first (2o).
 -- ---------------------------------------------------------------------------
 create or replace function public.delete_my_account()
 returns void language plpgsql security definer set search_path = public as $$
@@ -2622,7 +2771,7 @@ begin
     raise exception 'Not signed in';
   end if;
   if exists (select 1 from public.profiles where id = auth.uid() and is_coach) then
-    raise exception 'The coach account can''t be deleted here';
+    raise exception 'A coach account can''t be deleted here';
   end if;
   delete from auth.users where id = auth.uid();
 end;

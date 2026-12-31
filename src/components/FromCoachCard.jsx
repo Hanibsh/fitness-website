@@ -13,7 +13,7 @@ const COLS = { 1: 'sm:grid-cols-1', 2: 'sm:grid-cols-2', 3: 'sm:grid-cols-3', 4:
 // one line that says what's waiting; `open` (medium) adds the coach's targets,
 // their latest notes and comments, and the weekly check-in. `newNotes`: how many
 // they haven't seen yet, the card having been small.
-export default function FromCoachCard({ coachName = 'Leon', notes, unread, targets, sessions, checkin = null, unreadMessages = 0, newNotes = 0, open, onToggle }) {
+export default function FromCoachCard({ coachName = 'your coach', notes, unread, targets, sessions, checkin = null, unreadMessages = 0, newNotes = 0, open, onToggle }) {
   const [all, setAll] = useState(false)
   const sessionName = useMemo(() => new Map(sessions.map((s) => [s.id, s])), [sessions])
 

@@ -4,6 +4,7 @@ import { Link2, Link2Off, Copy, Check, Share2, MessageCircle, Activity } from 'l
 import ConfirmModal from './ConfirmModal'
 import GlideSwitch from './GlideSwitch'
 import { inviteUrl, linkForCard } from '../lib/coach'
+import { useCoachName } from '../lib/useClientsState'
 import { CLIENT_NAME_MAX, CLIENT_STATUSES, clientStatus } from '../lib/clients'
 
 const STATUS_OPTIONS = CLIENT_STATUSES.map((s) => ({ value: s.id, label: s.label }))
@@ -20,6 +21,7 @@ export default function ClientHeader({ client, edit, links, invite, unlink, unre
   const [copied, setCopied] = useState(false)
   const [confirm, setConfirm] = useState(false)
   const name = client.name || 'this client'
+  const coachName = useCoachName()
 
   async function run(fn) {
     setBusy(true)
@@ -48,7 +50,7 @@ export default function ClientHeader({ client, edit, links, invite, unlink, unre
 
   const canShare = typeof navigator !== 'undefined' && typeof navigator.share === 'function'
   function share() {
-    navigator.share({ title: 'Train with Leon', text: 'Link your account so I can coach you:', url }).catch(() => {})
+    navigator.share({ title: `Train with ${coachName}`, text: 'Link your account so I can coach you:', url }).catch(() => {})
   }
 
   const btn = 'rounded-full inline-flex items-center gap-1.5 text-[13px] font-medium text-text-muted hover:text-text-primary bg-white border border-border hover:border-border-hover px-3 py-2 cursor-pointer transition-colors disabled:opacity-40 disabled:cursor-not-allowed'

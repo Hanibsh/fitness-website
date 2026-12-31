@@ -37,7 +37,7 @@ import { getFullExercise } from './exerciseBank'
 import { PATTERNS, patternPhrase } from '../data/movementPatterns'
 import { VOLUME_PREFERENCES, DAYS_PER_WEEK_OPTIONS, shapesFor } from './generatorConfig'
 import { primaryMuscleOf } from './generator'
-import { WEEKDAY_NAMES, COACH_NOTES_HEADING, WEEKLY_SETS_HEADING, REST_DAY_HEADING } from './programExport'
+import { WEEKDAY_NAMES, isCoachNotesHeading, WEEKLY_SETS_HEADING, REST_DAY_HEADING } from './programExport'
 import { activityById, activityForMovement, defaultCardioParams, DEFAULT_CARDIO_TARGET, mphToKmh } from './cardio'
 
 const EXERCISE_LINE = /^(\d+)\.\s+(.*)$/
@@ -368,7 +368,7 @@ export function parseExportText(input, { now = Date.now() } = {}) {
   }
 
   // The trailing sections end the days.
-  const sectionAt = (x) => x.l.trim() === WEEKLY_SETS_HEADING || x.l.trim() === COACH_NOTES_HEADING
+  const sectionAt = (x) => x.l.trim() === WEEKLY_SETS_HEADING || isCoachNotesHeading(x.l)
   const rest = nonEmpty.slice(k)
   const end = rest.findIndex(sectionAt)
   const body = end === -1 ? rest : rest.slice(0, end)
@@ -405,7 +405,7 @@ export function parseExportText(input, { now = Date.now() } = {}) {
   // Trailing sections: weekly sets are worked out again from the split, so
   // they're skipped; the coach's notes are kept, line breaks and all.
   if (end !== -1) {
-    const notesAt = rest.findIndex((x) => x.l.trim() === COACH_NOTES_HEADING)
+    const notesAt = rest.findIndex((x) => isCoachNotesHeading(x.l))
     if (notesAt !== -1) {
       const fromLine = rest[notesAt].i + 1
       out.coachNotes = lines.slice(fromLine).join('\n').trim()

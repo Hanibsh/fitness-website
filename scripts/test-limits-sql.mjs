@@ -36,7 +36,7 @@ function check(name, ok, detail) {
 const id = (n) => `${String(n).repeat(8)}-0000-4000-8000-000000000000`
 const LEON = id(1), ANNA = id(2), BO = id(3), CARL = id(4)
 for (const u of [LEON, ANNA, BO, CARL]) await db.query('insert into auth.users (id, email) values ($1, $2)', [u, `${u[0]}@example.test`])
-await db.query('update profiles set is_coach = true where id = $1', [LEON])
+await db.query('update profiles set is_coach = true, is_owner = true where id = $1', [LEON])
 for (const c of [ANNA, BO]) await db.query(`insert into coach_links (coach_id, client_id, status, card_id, code) values ($1, $2, 'active', $3, $3)`, [LEON, c, `card-${c[0]}`])
 
 async function as(user, sql, params = [], topic = '') {
@@ -57,7 +57,7 @@ check('a line break becomes a space', (await name(ANNA, 'Anna\nK')) === null && 
 check('too long', (await name(ANNA, 'x'.repeat(21))) === 'nickname_long')
 check('too short', (await name(ANNA, 'x')) === 'nickname_short')
 check('a client can’t be Leon', (await name(ANNA, 'Leon')) === 'nickname_reserved')
-check('the coach can', (await name(LEON, 'Leon')) === null)
+check('the owner can', (await name(LEON, 'Leon')) === null)
 check('a plain update is checked too', (await refused(as(ANNA, 'update profiles set display_name = $2 where id = $1', [ANNA, '<b>hi</b>']))) === 'nickname_characters')
 check('a turned-down name changes nothing', (await nameOf(ANNA)) === 'Anna K')
 check('clearing it works', (await name(ANNA, '')) === null && (await nameOf(ANNA)) === null)

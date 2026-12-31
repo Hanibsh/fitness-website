@@ -36,7 +36,7 @@ export default function Messages() {
   const mineData = useMyProgressData(coach)
   // Signed out, only the dev client sample has a coach.
   const me = user?.id || DEV_CLIENT_ID
-  const name = coach?.coach_name || 'Leon'
+  const name = coach?.coach_name || 'Your coach'
   const history = mineData.sessions
 
   const active = programsState.programs.find((p) => p.id === programsState.activeId) || null

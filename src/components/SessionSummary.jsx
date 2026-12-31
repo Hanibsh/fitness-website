@@ -49,7 +49,7 @@ export default function SessionSummary({
   actions = null,
   // Your coach's comments on this session, if you have one (lib/coach.js).
   coachNotes = null,
-  coachName = 'Leon',
+  coachName = 'your coach',
   // A workout shared in the chat: its PRs as worked out on the sender's side
   // (the reader doesn't have their log), and no "vs last time" line.
   sharedPrs = null,

@@ -36,8 +36,10 @@ import { cardioOf, cardioTargetText, cardioSettingsText, cardioCounterpartText }
 
 export const WEEKDAY_NAMES = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday']
 
-// The heading the coach's notes go under, in a client's export.
-export const COACH_NOTES_HEADING = 'Notes from Leon'
+// The heading a coach's notes go under, in a client's export: "Notes from Leon".
+// Any coach's reads back in.
+export const coachNotesHeading = (coachName) => `Notes from ${coachName}`
+export const isCoachNotesHeading = (line) => /^Notes from \S.{0,29}$/.test(line.trim())
 export const WEEKLY_SETS_HEADING = 'Weekly sets'
 // A rest day that holds cardio is written under this name, so it reads back in
 // as a rest day.
@@ -218,7 +220,7 @@ function programLine(program, weekly) {
 //               per-movement notes; a client's split only its own rows.
 //   extra     — custom "Label: value" lines (a client's profile extras).
 //   injuries  — free text, said as one line.
-//   coachNotes — free text under COACH_NOTES_HEADING.
+//   coachNotes — free text under coachNotesHeading(coachName).
 //   weightKg  — for cardio rows' estimates; the profile's bodyweight when left
 //               out, and none at all when that's blank.
 export function buildExportModel({
@@ -231,6 +233,7 @@ export function buildExportModel({
   extra = [],
   injuries = '',
   coachNotes = '',
+  coachName = 'Leon',
   weightKg,
   now = Date.now(),
 }) {
@@ -281,6 +284,7 @@ export function buildExportModel({
     days,
     weeklySets: weeklySetsFor(program),
     coachNotes: (coachNotes || '').trim(),
+    coachNotesHeading: coachNotesHeading(coachName),
   }
 }
 
@@ -365,7 +369,7 @@ export function exportText(model, prefs = DEFAULT_EXPORT_PREFS) {
   if (prefs.weeklySets && model.weeklySets.length) {
     tail.push(`${WEEKLY_SETS_HEADING}\n${model.weeklySets.map((r) => `${r.muscle} ${r.sets}`).join(' · ')}`)
   }
-  if (prefs.coachNotes && model.coachNotes) tail.push(`${COACH_NOTES_HEADING}\n${model.coachNotes}`)
+  if (prefs.coachNotes && model.coachNotes) tail.push(`${model.coachNotesHeading}\n${model.coachNotes}`)
 
   return [top, ...days, ...tail].filter(Boolean).join('\n\n\n') + '\n'
 }

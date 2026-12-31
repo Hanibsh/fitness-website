@@ -35,9 +35,6 @@ export default function ClientTraining() {
   const { clients } = useOutletContext()
   const client = clients.find((c) => c.id === clientId) || null
   const { linked, link, data, loading } = useLinkedClient(clientId)
-  const [params, setParams] = useSearchParams()
-  const tab = ['log', 'progress'].includes(params.get('tab')) ? params.get('tab') : 'overview'
-  const { targets } = useClientTargets(linked ? link.client_id : null)
   const name = client?.name || 'Client'
 
   const back = <BackButton />
@@ -57,18 +54,42 @@ export default function ClientTraining() {
     <>
       {back}
       <h1 className="font-heading text-3xl sm:text-4xl font-medium text-text-primary mb-6 break-words">{name}’s training</h1>
+      <TrainingTabs id={client.id} clientUserId={link.client_id} data={data} loading={loading} />
+    </>
+  )
+}
+
+const TABS = [{ value: 'overview', label: 'Overview' }, { value: 'progress', label: 'Progress' }, { value: 'log', label: 'Log' }]
+const NO_TABS = []
+
+// Overview | Progress | Log of someone's training. `id` keys what's remembered
+// per client. The owner opens another coach's client with it too (OwnerClient):
+// `coachId` is that coach, `readOnly` leaves out writing comments,
+// `overviewExtra` goes under the first numbers and `extraTabs` ({ value, label,
+// content }) after the tabs.
+export function TrainingTabs({ id, clientUserId, data, loading, coachId, readOnly = false, overviewExtra = null, extraTabs = NO_TABS }) {
+  const [params, setParams] = useSearchParams()
+  const options = [...TABS, ...extraTabs]
+  const tab = options.some((o) => o.value === params.get('tab')) ? params.get('tab') : 'overview'
+  const { targets } = useClientTargets(clientUserId)
+  const extra = extraTabs.find((t) => t.value === tab)
+
+  return (
+    <>
       <GlideSwitch
-        options={[{ value: 'overview', label: 'Overview' }, { value: 'progress', label: 'Progress' }, { value: 'log', label: 'Log' }]}
+        options={options}
         value={tab}
-        onChange={(id) => setParams(id === 'overview' ? {} : { tab: id }, { replace: true })}
+        onChange={(t) => setParams(t === 'overview' ? {} : { tab: t }, { replace: true })}
         label="Section"
-        itemClass="flex-1 px-4 py-2 text-[13px]"
-        className="mb-6 max-w-xs"
+        itemClass={`flex-1 py-2 text-[13px] ${options.length > 3 ? 'px-1' : 'px-4'}`}
+        className={`mb-6 ${options.length > 3 ? 'max-w-sm' : 'max-w-xs'}`}
       />
       {loading || !data ? (
         <p className="text-[13px] text-text-muted">Loading…</p>
+      ) : extra ? (
+        extra.content
       ) : tab === 'log' ? (
-        <ClientLog data={data} clientUserId={link.client_id} />
+        <ClientLog data={data} clientUserId={clientUserId} coachId={coachId} readOnly={readOnly} />
       ) : tab === 'progress' ? (
         <section className="rounded-card bg-white border border-border p-5 sm:p-7">
           <ProgressView
@@ -79,11 +100,11 @@ export default function ClientTraining() {
             activeId={data.activeId}
             targets={pickTargets(targets, null)}
             unit={data.profile?.unit === 'lbs' ? 'lbs' : 'kg'}
-            compareKey={compareStoreKey(client.id)}
+            compareKey={compareStoreKey(id)}
           />
         </section>
       ) : (
-        <Overview clientId={client.id} data={data} />
+        <Overview clientId={id} data={data}>{overviewExtra}</Overview>
       )}
     </>
   )
@@ -95,7 +116,7 @@ function useUnit(data) {
 
 // ---- Overview --------------------------------------------------------------------
 
-function Overview({ clientId, data }) {
+function Overview({ clientId, data, children }) {
   const now = useMemo(() => Date.now(), [])
   const unit = useUnit(data)
   const { sessions, annotations, program, injuries, bodyweight, profile } = data
@@ -110,6 +131,7 @@ function Overview({ clientId, data }) {
   return (
     <div className="space-y-4">
       <ClientTrainingSummary clientId={clientId} data={data} loading={false} hideOpen />
+      {children}
       <BodyweightTracker entries={bodyweight} unit={unit} />
       {program && <AdherenceCard sessions={sessions} annotations={annotations} program={program} now={now} />}
       <Card>
@@ -228,12 +250,12 @@ function Injuries({ injuries, now }) {
 
 const PAGE = 15
 
-function ClientLog({ data, clientUserId }) {
+function ClientLog({ data, clientUserId, coachId, readOnly }) {
   const unit = useUnit(data)
   const { sessions, annotations, program, injuries } = data
   const [open, setOpen] = useState(null) // session
   // Your comments on their sessions — they see them on their dashboard.
-  const { notes, addNote, removeNote } = useClientNotes(clientUserId)
+  const { notes, addNote, removeNote } = useClientNotes(clientUserId, coachId)
   const commentsOn = (id) => notes.filter((n) => n.kind === 'session' && n.target_id === id)
   const commented = useMemo(() => new Set(notes.filter((n) => n.kind === 'session').map((n) => n.target_id)), [notes])
   const [shown, setShown] = useState(PAGE)
@@ -289,16 +311,18 @@ function ClientLog({ data, clientUserId }) {
           unit={unit}
           annotation={annotationForDate(annotations, open.date)}
           onClose={() => setOpen(null)}
-          actions={
+          actions={(!readOnly || commentsOn(open.id).length > 0) && (
             <div className="w-full">
               <CoachComments
+                readOnly={readOnly}
+                label={readOnly ? 'Their coach’s comments' : undefined}
                 notes={commentsOn(open.id)}
                 onAdd={(body) => addNote({ kind: 'session', targetId: open.id, body })}
                 onRemove={removeNote}
                 placeholder="Comment on this workout"
               />
             </div>
-          }
+          )}
         />
       )}
     </div>

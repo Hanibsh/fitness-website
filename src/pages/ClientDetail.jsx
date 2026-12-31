@@ -19,6 +19,7 @@ import SendProgramModal from '../components/SendProgramModal'
 import ClientTargetsCard from '../components/ClientTargetsCard'
 import ClientCheckinsCard from '../components/ClientCheckinsCard'
 import { useLinkedClient } from '../lib/useClientData'
+import { useCoachName } from '../lib/useClientsState'
 import { InjuryScope } from '../lib/useInjuries'
 import { blankClientProgram, withProgram, withoutProgram, withAccountProfile, sameProfile } from '../lib/clients'
 import { GOALS, EXPERIENCE_LEVELS, EQUIPMENT_PRESETS, DIETS, HEIGHT_BOUNDS, WRIST_BOUNDS, ANKLE_BOUNDS, AGE_BOUNDS, BODY_FAT_BOUNDS, MAX_TRAINING_YEARS, cleanFocus } from '../lib/profileFields'
@@ -38,6 +39,7 @@ export default function ClientDetail() {
   const { clientId } = useParams()
   const { user, clients, updateClient, deleteClient, links, invite, unlink, sent, send, unsend, unread = {} } = useOutletContext()
   const navigate = useNavigate()
+  const coachName = useCoachName()
   const [confirm, setConfirm] = useState(null) // { kind: 'client' } | { kind: 'program', program }
   const [exporting, setExporting] = useState(null) // program | null
   const [sending, setSending] = useState(null) // program | null
@@ -399,7 +401,7 @@ export default function ClientDetail() {
               </button>
             </div>
             <div>
-              <label className={labelCls} htmlFor="client-notes">Notes from Leon</label>
+              <label className={labelCls} htmlFor="client-notes">Notes from {coachName}</label>
               <textarea
                 id="client-notes"
                 value={client.notes}

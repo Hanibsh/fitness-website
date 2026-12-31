@@ -4,7 +4,7 @@ import { Link, useNavigate, useParams } from 'react-router-dom'
 import { Check } from 'lucide-react'
 import { useAuth } from '../lib/auth'
 import AuthModal from '../components/AuthModal'
-import { inviteInfo, acceptInvite, COACH_SEES } from '../lib/coach'
+import { inviteInfo, acceptInvite, COACH_SEES, OWNER_SEES } from '../lib/coach'
 import { rememberInvite, forgetInvite } from '../lib/pendingInvite'
 
 // /join/:code — the invite a coach sends a client. Open it, sign in, accept.
@@ -12,7 +12,7 @@ export default function Join() {
   const { code } = useParams()
   const { user, loading } = useAuth()
   const navigate = useNavigate()
-  const [info, setInfo] = useState(null) // { state, coach_name, is_self }
+  const [info, setInfo] = useState(null) // { state, coach_name, is_self, by_owner }
   const [authOpen, setAuthOpen] = useState(false)
   const [busy, setBusy] = useState(false)
   const [done, setDone] = useState(false)
@@ -55,7 +55,7 @@ export default function Join() {
     navigate('/', { replace: true })
   }
 
-  const coach = info?.coach_name || 'Leon'
+  const coach = info?.coach_name || 'your coach'
   const primary = 'rounded-full inline-flex items-center justify-center gap-2 bg-text-primary text-cream font-medium px-7 py-3 border-none cursor-pointer text-[14px] hover:bg-accent-hover transition-colors disabled:opacity-50 no-underline'
   const secondary = 'rounded-full inline-flex items-center justify-center px-5 py-3 text-text-muted hover:text-text-primary bg-white border border-border hover:border-border-hover cursor-pointer text-[13px] transition-colors'
 
@@ -120,6 +120,7 @@ export default function Join() {
               </li>
             ))}
           </ul>
+          {info.by_owner === false && <p className="text-[13px] text-text-secondary mt-4">{OWNER_SEES}</p>}
           <p className="text-[12px] text-text-light mt-4">Stop sharing any time in your profile.</p>
         </div>
         {error && <p className="text-[13px] text-red-600 mb-4">{error}</p>}

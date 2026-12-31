@@ -3,7 +3,7 @@ import Toggle from './Toggle'
 import { FileInput, Dumbbell, Moon, AlertTriangle } from 'lucide-react'
 import ExercisePicker from './ExercisePicker'
 import { parseExportText, resolveUnmatched, measuresInUnit } from '../lib/programImport'
-import { PROFILE_EXPORT_FIELDS, WEEKDAY_NAMES, COACH_NOTES_HEADING } from '../lib/programExport'
+import { PROFILE_EXPORT_FIELDS, WEEKDAY_NAMES } from '../lib/programExport'
 import { supersetLabels } from '../lib/workoutStats'
 import { cardioTargetText } from '../lib/cardio'
 import { scheduleMode, warmupLabel, turnWeekdays, restWeekday, shownDays, splitShapeLabel } from '../lib/program'
@@ -246,7 +246,7 @@ export default function ImportReview({ currentProfile = null, canSaveProfile = t
               tick(bring.extra, () => setBring((b) => ({ ...b, extra: !b.extra })), 'Their own lines', parsed.extra.map((x) => (x.label ? `${x.label}: ${x.value}` : x.value)).join(' · '))}
             {parsed.injuries && tick(bring.injuries, () => setBring((b) => ({ ...b, injuries: !b.injuries })), 'Injuries', parsed.injuries)}
             {parsed.coachNotes &&
-              tick(bring.coachNotes, () => setBring((b) => ({ ...b, coachNotes: !b.coachNotes })), COACH_NOTES_HEADING, parsed.coachNotes.split('\n')[0])}
+              tick(bring.coachNotes, () => setBring((b) => ({ ...b, coachNotes: !b.coachNotes })), 'Coach’s notes', parsed.coachNotes.split('\n')[0])}
           </div>
         </div>
       )}

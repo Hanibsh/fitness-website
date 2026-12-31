@@ -318,19 +318,21 @@ export async function deleteComment(comment, post) {
 }
 
 // ---- "New posts" dot ---------------------------------------------------------------
-// When this device last opened the feed, per account.
+// When this device last opened the feed, per account and community (a coach
+// with a coach of their own is in two). Before that it was kept per account.
 const SEEN_KEY = 'leon_community_seen'
-export function lastSeen(meId) {
+export function lastSeen(meId, coachId) {
   try {
-    return JSON.parse(localStorage.getItem(SEEN_KEY) || '{}')[meId] || null
+    const all = JSON.parse(localStorage.getItem(SEEN_KEY) || '{}')
+    return all[`${meId}:${coachId}`] || all[meId] || null
   } catch {
     return null
   }
 }
-export function markSeen(meId, iso = new Date().toISOString()) {
+export function markSeen(meId, coachId, iso = new Date().toISOString()) {
   try {
     const all = JSON.parse(localStorage.getItem(SEEN_KEY) || '{}')
-    all[meId] = iso
+    all[`${meId}:${coachId}`] = iso
     localStorage.setItem(SEEN_KEY, JSON.stringify(all))
   } catch {
     // no storage — the dot just shows again

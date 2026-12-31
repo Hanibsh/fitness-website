@@ -463,7 +463,11 @@ export async function fetchClientSummaries(coachId, clientUserIds) {
 // again on your profile's Coach section.
 export const COACH_SEES = ['Your workout log, past and future', 'Your bodyweight, weekly food log and injuries', 'Your profile and weekly check-ins']
 
-// { state: 'open' | 'linked' | 'used' | 'expired' | 'invalid', coach_name, is_self }
+// Said under that list when their coach isn't the owner, who sees every coach's clients
+// (`by_owner` false; missing before schema.sql is run, when Leon is the only coach).
+export const OWNER_SEES = 'Leon, who runs the app, sees this too.'
+
+// { state: 'open' | 'linked' | 'used' | 'expired' | 'invalid', coach_name, is_self, by_owner }
 // ('linked': you already accepted this coach's join link.)
 export async function inviteInfo(code) {
   if (isDevCode(code)) return { state: 'open', coach_name: 'Leon', is_self: false }
@@ -486,7 +490,7 @@ export async function acceptInvite(code) {
   if (error) throw error
 }
 
-// Who coaches this account: { link_id, coach_id, coach_name, since } or null.
+// Who coaches this account: { link_id, coach_id, coach_name, by_owner, since } or null.
 export async function fetchMyCoach(userId) {
   if (!userId && devClientSample()) {
     return devRead().clientEnded ? null : { link_id: DEV_COACH_LINK, coach_id: 'dev-coach', coach_name: 'Leon', since: new Date(Date.now() - 20 * 86400000).toISOString() }

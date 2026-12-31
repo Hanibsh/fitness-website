@@ -9,6 +9,7 @@ import { fetchRemoteClients } from './workoutRemote'
 import { mergeClients, sameClients } from './clientsMerge'
 import { syncClients } from './clientsSync'
 import { normalizeClient } from './clients'
+import { mayBeLeon } from './nickname'
 
 const SAVE_AFTER_MS = 700
 const LOOK_AGAIN_MS = 15000 // coming back into view, at most this often
@@ -161,19 +162,22 @@ export function useClientsState() {
   return { user, clients, loading, addClient, updateClient, deleteClient }
 }
 
-// Whether this account sees the coach area: `profiles.is_coach`, set by hand in
-// the SQL editor. `checking` holds the page while the profile is still on its
+// Whether this account sees the coach area (`profiles.is_coach`, which only the
+// owner can switch) and the owner's part of it (`profiles.is_owner`). `checking` holds the page while the profile is still on its
 // way, so the coach isn't bounced off their own page on a slow load.
 //
 // In local development only, localStorage `leon_dev_coach` = '1' stands in for
-// the flag, so the area can be worked on without signing in. Production builds
+// the flag, so the area can be worked on without signing in; `leon_dev_owner`
+// = '1' beside it makes that coach the owner (lib/owner.js). Production builds
 // drop the branch entirely (import.meta.env.DEV is false at build time).
 export function useCoachAccess() {
   const { loading, profileLoading, profile } = useAuth()
   let devCoach = false
+  let devOwner = false
   if (import.meta.env.DEV) {
     try {
       devCoach = localStorage.getItem('leon_dev_coach') === '1'
+      devOwner = devCoach && localStorage.getItem('leon_dev_owner') === '1'
     } catch {
       // storage unavailable — no override
     }
@@ -182,5 +186,17 @@ export function useCoachAccess() {
   // answers (row-level security still guards the data); it never shuts anyone
   // out — only the server's answer does.
   const isCoach = devCoach || profile?.is_coach === true
-  return { checking: !devCoach && (loading || (profileLoading && !isCoach)), isCoach }
+  const isOwner = devOwner || profile?.is_owner === true
+  // Someone else owns the app. Not simply "not the owner": until schema.sql has
+  // the column, nobody is, and Leon's own account mustn't be told about Leon.
+  const underOwner = isCoach && !devCoach && profile?.is_owner === false
+  return { checking: !devCoach && (loading || (profileLoading && !isCoach)), isCoach, isOwner, underOwner }
+}
+
+// What this coach goes by in what they send out (invites, exports): Leon for
+// the owner, the nickname for any other coach.
+export function useCoachName() {
+  const { user, profile, nickname } = useAuth()
+  if (!user || mayBeLeon(profile)) return 'Leon'
+  return nickname?.trim() || 'your coach'
 }

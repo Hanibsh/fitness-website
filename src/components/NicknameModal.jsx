@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import Modal from './Modal'
 import { useAuth } from '../lib/auth'
-import { validateNickname, nicknameError, NICKNAME_MAX } from '../lib/nickname'
+import { validateNickname, nicknameError, NICKNAME_MAX, mayBeLeon } from '../lib/nickname'
 
 // Small editor for the optional display nickname. Validates + runs the
 // inappropriate-name filter locally, then hands the cleaned value to onSave
@@ -13,7 +13,7 @@ export default function NicknameModal({ current = '', onSave, onClose }) {
   const [saving, setSaving] = useState(false)
 
   async function save() {
-    const res = validateNickname(value, { coach: profile?.is_coach === true })
+    const res = validateNickname(value, { owner: mayBeLeon(profile) })
     if (!res.ok) {
       setError(res.error)
       return

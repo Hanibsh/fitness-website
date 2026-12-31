@@ -17,9 +17,13 @@ import { useTyping } from '../lib/useTyping'
 // It sits above a chat's message box (Chat sets --composer-h), and gets out of
 // the way while you type on a phone. The pages leave --tabs-room for it.
 //
+// Up to four, or five for a coach who has a coach too: a little narrower then,
+// so the box still fits the smallest phone.
+//
 //   tabs  [{ id, to, label, Icon, count, dot }]
 const SHUT = 44 // px, a closed tab: a finger's width
-const OPEN = 132
+const OPEN_WIDE = 132
+const OPEN_NARROW = 112 // with five tabs
 const ICON = 18
 const SPACE = 7 // between an icon and its name
 const ROOM = 68 // the box plus air above and below it
@@ -27,6 +31,7 @@ const ROOM = 68 // the box plus air above and below it
 const move = `transform ${GLIDE_MS}ms ${GLIDE_EASE}`
 
 export default function ChatTabs({ tabs }) {
+  const OPEN = tabs.length > 4 ? OPEN_NARROW : OPEN_WIDE
   const location = useLocation()
   // As in the Navbar: the tap moves the block, the page catches up.
   const [tapped, setTapped] = useState(null)

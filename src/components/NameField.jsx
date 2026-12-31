@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useAuth } from '../lib/auth'
 import { saveProfile } from '../lib/profile'
-import { NICKNAME_MAX, nicknameError, validateNickname } from '../lib/nickname'
+import { NICKNAME_MAX, nicknameError, validateNickname, mayBeLeon } from '../lib/nickname'
 
 // The name others see, asked for before a first community post, or
 // adding a friend — nobody is ever shown an email.
@@ -14,7 +14,7 @@ export default function NameField({ onSaved }) {
   async function save(e) {
     e.preventDefault()
     if (!value.trim() || saving) return
-    const checked = validateNickname(value, { coach: profile?.is_coach === true })
+    const checked = validateNickname(value, { owner: mayBeLeon(profile) })
     if (!checked.ok) return setError(checked.error)
     const name = checked.value
     setSaving(true)

@@ -83,6 +83,7 @@ export function parentOf(url) {
     case 'friends': return c === 'chat' ? `/friends/${b}` : b ? '/friends' : '/'
     case 'coach':
       if (b === 'messages') return '/'
+      if (b === 'coaches') return d ? `/coach/coaches/${c}` : c ? '/coach/coaches' : '/coach'
       if (c === 'split' && e) return `/coach/${b}/split/${d}`
       if (c === 'generate' && d) return `/coach/${b}/generate`
       if (c) return `/coach/${b}`

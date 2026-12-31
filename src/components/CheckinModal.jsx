@@ -11,7 +11,7 @@ const SCALE = [1, 2, 3, 4, 5]
 // Any part can be left out; it sends once something is filled in. Opens on this week's answers and food when there are
 // some, so it doubles as the edit. `food`: this week's weekly-log entry.
 // `onSave(answers, food)` — food as lib/weeklyLog.js parseIntake gives it.
-export default function CheckinModal({ coachName = 'Leon', initial = null, food = null, onSave, onClose }) {
+export default function CheckinModal({ coachName = 'Your coach', initial = null, food = null, onSave, onClose }) {
   const [answers, setAnswers] = useState(() => ({ ...(initial || {}) }))
   const [foodText, setFoodText] = useState(() => foodForm(food))
   const [foodError, setFoodError] = useState(null)

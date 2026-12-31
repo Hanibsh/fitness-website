@@ -4,6 +4,7 @@ import { Plus, X, Loader2 } from 'lucide-react'
 import NameField from '../components/NameField'
 import PostCard from '../components/PostCard'
 import ShowMore from '../components/ShowMore'
+import ToolSwitch from '../components/ToolSwitch'
 import SlideClosed from '../components/SlideClosed'
 import SharePickers, { ShareMenu, cardMenuItems } from '../components/SharePickers'
 import { useAuth } from '../lib/auth'
@@ -117,7 +118,7 @@ function Composer({ onPost, splits, sessions, initialCard, nameGate }) {
   )
 }
 
-function Feed({ access, attach }) {
+function Feed({ access, attach, onAttached }) {
   const { user, nickname } = useAuth()
   const { coachId, meId, isCoach } = access
   const feed = useCommunity(coachId, meId)
@@ -137,10 +138,10 @@ function Feed({ access, attach }) {
   // for posts that arrive while it's open.
   const newest = feed.posts[0]?.created_at
   useEffect(() => {
-    if (meId) markSeen(meId)
-  }, [meId, newest])
+    if (meId) markSeen(meId, coachId)
+  }, [meId, coachId, newest])
 
-  // The coach always has a name (Leon); a client needs a nickname first.
+  // A coach always has a name here; a client needs a nickname first.
   const needsName = !!user && !isCoach && !nickname?.trim()
   const nameGate = needsName ? <NameField /> : null
 
@@ -153,7 +154,7 @@ function Feed({ access, attach }) {
   return (
     <>
       <Composer
-        onPost={feed.post}
+        onPost={async (...what) => { await feed.post(...what); onAttached() }}
         splits={programsState.programs}
         sessions={history ? { list: history, unit: getUnit() } : null}
         initialCard={attach}
@@ -198,8 +199,9 @@ function Feed({ access, attach }) {
   )
 }
 
-// /community — Leon and his clients sharing wins: a post box, then the feed.
-// Anyone else sees what it is and how to get in.
+// /community — a coach and their clients sharing wins: a post box, then the feed.
+// Anyone else sees what it is and how to get in. A coach who is coached too
+// switches between the two.
 //
 // "Share to community" elsewhere (ShareToCommunityButton) lands here with its
 // card in the router state: the post box starts with it attached, and the back
@@ -210,7 +212,7 @@ export default function Community() {
   const access = useCommunityAccess()
   // Kept once, then cleared from the history entry so a reload doesn't attach
   // it again.
-  const [attach] = useState(() => location.state?.attach || null)
+  const [attach, setAttach] = useState(() => location.state?.attach || null)
   useEffect(() => {
     if (location.state?.attach) {
       navigate(location.pathname, { replace: true })
@@ -241,8 +243,20 @@ export default function Community() {
           <p className="text-[13px] text-text-muted mt-4">Loading…</p>
         ) : access.coachId ? (
           <>
-            <p className="text-[13px] text-text-muted mb-6">Wins, PRs and splits from Leon’s clients.</p>
-            <Feed access={access} attach={attach} />
+            <p className="text-[13px] text-text-muted mb-6">
+              Wins, PRs and splits from {access.isCoach ? 'your' : `${access.coachName || 'Leon'}’s`} clients.
+            </p>
+            {access.side && (
+              <ToolSwitch
+                options={[{ value: 'mine', label: 'My clients' }, { value: 'coach', label: access.coachName }]}
+                value={access.side}
+                onChange={access.setSide}
+                label="Community"
+                className="mb-6"
+                itemClass="py-2.5 truncate"
+              />
+            )}
+            <Feed key={access.coachId} access={access} attach={attach} onAttached={() => setAttach(null)} />
           </>
         ) : (
           <>

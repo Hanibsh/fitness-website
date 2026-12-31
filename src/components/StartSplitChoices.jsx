@@ -9,7 +9,7 @@ import { ChevronRight } from 'lucide-react'
 // `onHistory` is optional: the "from my workouts" row shows only when the host
 // passes it (there's enough logged history to build from).
 const OTHERS = [
-  { key: 'import', title: 'I have a program', text: 'Open Leon’s .txt file or paste the text.' },
+  { key: 'import', title: 'I have a program', text: 'Open your coach’s .txt file or paste the text.' },
   { key: 'manual', title: 'I’ll make my own', text: 'Pick every day and exercise yourself.' },
   { key: 'history', title: 'Build from my workouts', text: 'Turns your recent sessions into a split.' },
 ]
