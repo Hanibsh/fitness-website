@@ -32,6 +32,14 @@ const LAYOUT = {
       'spinal-erectors': { name: 'Erectors', tone: DEEP, y: 660, to: [[430, 610]] },
     },
   },
+  shoulders: {
+    right: 150,
+    names: {
+      'front-delts': { name: 'Front', tone: MID, y: 62, to: [[466, 92]] },
+      'side-delts': { name: 'Side', tone: LIGHT, y: 230, to: [[528, 105], [530, 333]] },
+      'rear-delts': { name: 'Rear', tone: DEEP, y: 398, to: [[462, 330]] },
+    },
+  },
 }
 
 export const hasPicture = (group) => !!MUSCLE_ART[group]
@@ -117,7 +125,8 @@ export function MuscleThumb({ group, muscles, className = '' }) {
         const s = share(slug)
         return <path key={slug} d={d} fill="#efc65b" fillOpacity={s && 0.1 + 0.9 * s * s} stroke={PANEL} strokeWidth={card.h / 41} />
       })}
-      <image href={asset(card.src)} width={card.w} height={card.h} />
+      {/* Dimmed, so what's lit stands out from the lines. */}
+      <image href={asset(card.src)} width={card.w} height={card.h} opacity="0.55" />
     </svg>
   )
 }

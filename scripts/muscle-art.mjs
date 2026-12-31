@@ -30,6 +30,18 @@ const GROUPS = {
     big: [{ cut: [150, 165, 724, 795], at: [0, 0] }],
     card: [{ cut: [215, 190, 594, 775], at: [0, 0] }],
   },
+  // Front above, back below. A card has one shoulder of each, side by side.
+  shoulders: {
+    under: 3, edge: 3,
+    big: [
+      { cut: [37, 225, 570, 225], at: [0, 0], parts: { red: 'front-delts', green: 'side-delts' } },
+      { cut: [736, 225, 570, 225], at: [0, 235], parts: { green: 'side-delts', blue: 'rear-delts' } },
+    ],
+    card: [
+      { cut: [428, 244, 164, 184], at: [0, 0], parts: { red: 'front-delts', green: 'side-delts' } },
+      { cut: [1124, 244, 164, 184], at: [164, 0], parts: { green: 'side-delts', blue: 'rear-delts' } },
+    ],
+  },
 }
 const SCALE = 2 // the lines are saved this much bigger than the art
 const FADE = 46 // px the lines fade out over, at the edges of a piece
