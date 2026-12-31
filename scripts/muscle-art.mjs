@@ -54,9 +54,21 @@ const GROUPS = {
       { cut: [1121, 284, 142, 284], at: [142, 0], parts: { green: 'triceps', blue: 'forearms' } },
     ],
   },
+  // Front and back side by side, with room between them for the names.
+  legs: {
+    under: 3, edge: 3,
+    big: [
+      { cut: [204, 215, 252, 505], at: [0, 0], fade: [8, 46, 6], parts: { red: 'quads', green: 'adductors', blue: 'tibialis' } },
+      { cut: [888, 215, 252, 505], at: [438, 0], fade: [8, 46, 6], parts: { red: 'glutes', green: 'hamstrings', blue: 'calves', magenta: 'abductors' } },
+    ],
+    card: [
+      { cut: [216, 218, 228, 427], at: [0, 0], parts: { red: 'quads', green: 'adductors', blue: 'tibialis' } },
+      { cut: [899, 218, 228, 427], at: [228, 0], parts: { red: 'glutes', green: 'hamstrings', blue: 'calves', magenta: 'abductors' } },
+    ],
+  },
 }
 const SCALE = 2 // the lines are saved this much bigger than the art
-const FADE = 46 // px the lines fade out over, at the edges of a piece
+const FADE = [46, 46, 46] // px the lines fade out over at a piece's sides, top and bottom
 const CARD_H = 140 // px, the height of a card's lines: 3x what it shows at
 
 const GOLD = [212, 175, 55]
@@ -216,7 +228,7 @@ async function piece(art, group, { cut, at, parts = group.parts, fade = FADE }, 
   const rgba = Buffer.alloc(w * h * 4)
   for (let i = 0; i < gold.length; i++) {
     const x = (i % w) / SCALE, y = Math.floor(i / w) / SCALE
-    const out = fade ? clamp(Math.min(x, cw - x, y, ch - y) / fade) : 1
+    const out = fade ? clamp(Math.min(x / fade[0], (cw - x) / fade[0], y / fade[1], (ch - y) / fade[2])) : 1
     for (let c = 0; c < 3; c++) rgba[i * 4 + c] = Math.min(255, Math.max(0, Math.round(tint[c][0] + (tint[c][1] * x) / cw + (tint[c][2] * y) / ch)))
     rgba[i * 4 + 3] = Math.round(Math.max(gold[i], edged[i] / 255) * out * out * (3 - 2 * out) * 255)
   }

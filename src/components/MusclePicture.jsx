@@ -15,7 +15,8 @@ const PANEL = '#0d0e12'
 
 // Names sit beside the picture, each with a line to its part, as on the body
 // map. `y` is the name's height and `to` where its lines end, in the picture's
-// own pixels. `left` and `right` are how much room the names take on that side.
+// own pixels. `right` is the room they take on that side; `middle` [x, width] is
+// a gap in the picture that holds them instead.
 const LAYOUT = {
   chest: {
     right: 196,
@@ -49,6 +50,18 @@ const LAYOUT = {
       triceps: { name: 'Triceps', tone: MID, y: 385, to: [[402, 390]] },
     },
   },
+  legs: {
+    middle: [252, 186],
+    names: {
+      glutes: { name: 'Glutes', tone: LIGHT, y: 45, to: [[520, 55]] },
+      adductors: { name: 'Adductors', tone: LIGHT, y: 109, to: [[143, 110]] },
+      abductors: { name: 'Abductors', tone: DEEP, y: 173, to: [[473, 150]] },
+      quads: { name: 'Quads', tone: MID, y: 237, to: [[200, 180]] },
+      hamstrings: { name: 'Hamstrings', tone: MID, y: 301, to: [[502, 200]] },
+      calves: { name: 'Calves', tone: LIGHT, y: 365, to: [[482, 305]] },
+      tibialis: { name: 'Tibialis', tone: DEEP, y: 429, to: [[208, 345]] },
+    },
+  },
 }
 
 // How much an exercise works a part, 0 to 1: the most any of its muscles gets.
@@ -64,16 +77,20 @@ export const hasPicture = (group) => !!MUSCLE_ART[group]
 // again gives ''.
 export default function MusclePicture({ group, picked, onPick, className = '' }) {
   const art = MUSCLE_ART[group]
-  const { left = 0, right = 0, names } = LAYOUT[group]
+  const { right = 0, middle, names } = LAYOUT[group]
+  const [x, room] = middle || [art.w, right]
   const slugs = Object.keys(names)
-  const wide = left + art.w + right
+  const wide = art.w + right
   const size = wide / 24 // the names read the same size on every picture
   const tall = size * 1.55
+  // Each name is a finger tall to tap, without reaching into the next one.
+  const ys = slugs.map((slug) => names[slug].y).sort((a, b) => a - b)
+  const tap = Math.min(size * 3.4, ...ys.slice(1).map((y, i) => y - ys[i]))
 
   const button = (slug) => ({ onClick: () => onPick(slug === picked ? '' : slug) })
   return (
     <div className={`rounded-2xl border border-[#2a2c34] bg-[#0d0e12] p-3 sm:p-4 ${className}`}>
-      <svg viewBox={`${-left} 0 ${wide} ${art.h}`} className="block w-full h-auto select-none" role="group" aria-label="Parts of the muscle">
+      <svg viewBox={`0 0 ${wide} ${art.h}`} className="block w-full h-auto select-none" role="group" aria-label="Parts of the muscle">
         {/* The thin parts are a finger wide with this round them. The parts
             themselves are drawn after, so each keeps all of its own room. */}
         {slugs.map((slug) => (
@@ -92,10 +109,8 @@ export default function MusclePicture({ group, picked, onPick, className = '' })
         ))}
         <image href={asset(art.src)} width={art.w} height={art.h} className="pointer-events-none" />
         {slugs.map((slug) => {
-          const { name, y, to, side = 'right' } = names[slug]
+          const { name, y, to } = names[slug]
           const on = slug === picked
-          const room = side === 'left' ? left : right
-          const x = side === 'left' ? -left : art.w
           return (
             <g
               key={slug}
@@ -114,11 +129,11 @@ export default function MusclePicture({ group, picked, onPick, className = '' })
             >
               {to.map(([px, py]) => (
                 <g key={py} className="pointer-events-none">
-                  <line x1={side === 'left' ? -2 : art.w + 2} y1={y} x2={px} y2={py} stroke="#e9dcb4" strokeWidth={size * 0.075} />
+                  <line x1={px < x ? x + 2 : x + room - 2} y1={y} x2={px} y2={py} stroke="#e9dcb4" strokeWidth={size * 0.075} />
                   <circle cx={px} cy={py} r={size * 0.18} fill="#e9dcb4" stroke={PANEL} strokeWidth={size * 0.075} />
                 </g>
               ))}
-              <rect x={x} y={y - size * 1.7} width={room} height={size * 3.4} fill="transparent" />
+              <rect x={x} y={y - tap / 2} width={room} height={tap} fill="transparent" />
               <rect x={x + 4} y={y - tall / 2} width={room - 8} height={tall} rx={tall / 2} className="muscle-name-pill" />
               <text x={x + room / 2} y={y} dy="0.35em" textAnchor="middle" fontSize={size} fontWeight="500">{name}</text>
             </g>
