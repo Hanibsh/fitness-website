@@ -1,6 +1,5 @@
-// The in-depth muscle guide that leads every hub — whichever of the structured
-// sections (anatomy / functions / training) the entry has, then the optional
-// size line.
+// The short muscle guide that leads every hub: anatomy, what it does and how to
+// train it.
 const SECTIONS = [
   ['anatomy', 'Anatomy'],
   ['functions', 'What it does'],
@@ -25,11 +24,6 @@ export default function MuscleGuide({ info }) {
           </ul>
         </div>
       ))}
-      {info.size && (
-        <p className="text-[13px] text-accent-hover pt-3 border-t border-border font-medium">
-          {info.size}
-        </p>
-      )}
     </div>
   )
 }

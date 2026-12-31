@@ -13,8 +13,8 @@
 // under Legs for volume purposes. Slugs below also power the dashboard's
 // "what is this muscle?" deep-links, so keep them stable.
 //
-// COPY NOTE (Leon): the guide bullets are a scientific first draft —
-// rewrite in your own voice before leaning on them publicly.
+// COPY NOTE: anatomy and function lines were checked against anatomy references
+// (StatPearls, Kenhub, Elsevier) on 2026-12-31. Check any new claim too.
 
 // Home categories in landing order. A category either:
 //   - `subs`   → splits into subcategory hubs (genuinely different muscles or
@@ -68,499 +68,462 @@ export const SUBCATEGORIES = {
 }
 
 // Educational copy, keyed by category OR subcategory slug.
-//   anatomy   → bullets: what/where the muscle actually is
-//   functions → bullets: what it does mechanically
-//   training  → bullets: how to train it for growth (angles, reps, stretch
-//               bias, common mistakes) — hypertrophy-first, no fluff
-//   size      → optional closing line: "how much muscle is this, really"
-// Say each point once: the three lists sit on one card, so an idea repeated
-// across them (or in `size`) reads as padding. Leave `size` out when the
-// bullets already cover it.
+//   anatomy   → where the muscle is
+//   functions → what it does
+//   training  → which exercises to pick and how to do them well. Never reps,
+//               sets, frequency, volume or recovery: those belong to the split.
+// One to three short lines each, no closing line, each point said once.
 export const MUSCLE_INFO = {
   // ---- Categories ----
   chest: {
     anatomy: [
-      'Three regions of one muscle: upper fibers from the collarbone, middle from the breastbone, lower from the ribs — all meeting in one tendon on the upper arm.',
-      'Each region’s fibers run a different way, which is why pressing angle changes what works hardest.',
-      'The pec minor and serratus anterior sit underneath, steadying the shoulder blade so the pec has a base to press from.',
+      'One muscle with three regions: upper from the collarbone, middle from the breastbone, lower from the ribs.',
+      'All three meet in one tendon on the upper arm.',
     ],
     functions: [
-      'Pulls the upper arm across the body — the motion in every press, flye and dip.',
-      'Upper fibers help raise the arm, lower fibers drive it down, and the whole muscle rotates the shoulder inward.',
+      'Pulls the upper arm across the body and turns it inward.',
+      'The upper fibers raise the arm, the lower fibers pull it down.',
     ],
     training: [
-      'Cover incline, flat and dip/decline angles across the week. The most common gap is flat-only pressing, which leaves the upper chest behind.',
-      'Pair heavy presses (5–10 reps) with a stretch-focused move like flyes or deep push-ups (10–20 reps).',
-      'Press through a full range — shoulder blades back, a real stretch at the bottom.',
+      'Use incline, flat and decline or dip angles to cover all three regions.',
+      'Combine presses with flyes.',
+      'Get a full stretch at the bottom.',
     ],
   },
   back: {
     anatomy: [
-      'Lats: a huge fan from the lower spine and pelvis to the upper arm — the width muscle.',
-      'Rhomboids, mid-traps and teres major between the shoulder blades — the thickness muscles.',
-      'Erectors: long columns running up the spine.',
+      'Lats: a wide fan from the lower spine and pelvis to the upper arm.',
+      'Mid back: the rhomboids, mid traps and teres major, around the shoulder blades.',
+      'Erectors: long columns along the spine.',
     ],
     functions: [
-      'Lats pull the arm down and in (pull-ups, pulldowns, pullovers).',
-      'Rhomboids and mid-traps squeeze the shoulder blades together (rows).',
-      'Erectors straighten the spine and stop it rounding in hinges and squats.',
+      'Lats pull the arm down and back.',
+      'The mid back pulls the shoulder blades together.',
+      'Erectors straighten the spine and keep it from rounding.',
     ],
     training: [
-      'Every week, do a vertical pull (pulldown, pull-up) for the lats and a row for the mid-back.',
-      'Chest-supported rows take momentum out, so the back does the work.',
-      'Let the shoulder blades move: full stretch at the bottom of a pulldown, full squeeze at the top of a row.',
-      'Hinges (RDLs, good mornings) and heavy compounds cover the erectors — they rarely need isolation.',
+      'Pulldowns and pull-ups for the lats, rows for the mid back.',
+      'Back extensions and deadlifts for the erectors.',
+      'Let the shoulder blades move through every rep.',
     ],
-    size: 'One of the largest muscle areas in the body.',
   },
   shoulders: {
     anatomy: [
-      'Three heads capping the shoulder: front, side and rear. Each has its own line of pull, so they act like three small muscles.',
-      'The four rotator-cuff muscles sit underneath, keeping the ball centered in the socket.',
+      'Three heads around the shoulder: front, side and rear.',
+      'The four rotator cuff muscles sit underneath and keep the joint centered.',
     ],
     functions: [
-      'Front raises the arm forward and works in all pressing.',
-      'Side lifts the arm out to the side — this builds width.',
-      'Rear pulls the arm back and rotates it out — rows and reverse flyes.',
+      'Front raises the arm forward.',
+      'Side lifts it out to the side.',
+      'Rear pulls it back and turns it outward.',
     ],
     training: [
-      'Front: presses already cover it — little direct work needed.',
-      'Side: the priority. Lateral raises, 10–20+ reps, and they handle high frequency.',
-      'Rear: chronically undertrained — give it direct reverse flyes or face pulls, not just rows.',
+      'Front: overhead and incline presses.',
+      'Side: lateral raises.',
+      'Rear: reverse flyes and face pulls.',
     ],
   },
   arms: {
     anatomy: [
-      'Front: the biceps (two heads) with the thick brachialis underneath.',
-      'Back: the triceps (three heads).',
-      'The forearms continue down to the grip.',
+      'Front: the biceps, with the brachialis underneath.',
+      'Back: the triceps, with three heads.',
+      'Below the elbow: the forearms.',
     ],
     functions: [
-      'Biceps and brachialis bend the elbow; the biceps also turns the palm up.',
-      'Triceps straightens the elbow, and its long head helps pull the arm down at the shoulder.',
+      'Biceps and brachialis bend the elbow. The biceps also turns the palm up.',
+      'Triceps straightens the elbow.',
+      'Forearms move the wrist and close the hand.',
     ],
     training: [
-      'Arms grow most from direct work — curls and extensions, not just presses and pulls.',
-      'Give both sides similar volume; a lagging triceps caps how big the arm looks.',
-      'Moderate loads and strict reps — elbows are the joint you least want to anger.',
+      'Curls for the front, extensions and pushdowns for the back.',
+      'Keep the upper arm still so the elbow does the work.',
     ],
-    size: 'The triceps is about two-thirds of your arm — bigger than the biceps.',
   },
   forearms: {
     anatomy: [
-      'Inner (palm) side: the wrist and finger flexors that close your grip.',
-      'Outer side: the wrist extensors, plus the brachioradialis running up toward the elbow.',
-      'Dozens of small muscles rather than one big one.',
+      'About twenty small muscles.',
+      'Palm side: the flexors. Outer side: the extensors.',
+      'The brachioradialis runs along the thumb side, up past the elbow.',
     ],
     functions: [
-      'Flexors curl the wrist and squeeze the hand shut — every deadlift, row and carry uses them.',
-      'Extensors lift the back of the hand and steady the wrist on curls and presses.',
-      'Brachioradialis bends the elbow in a neutral grip — the muscle hammer curls build.',
+      'Flexors curl the wrist and close the hand.',
+      'Extensors bend the wrist back and open the hand.',
+      'The brachioradialis helps bend the elbow.',
     ],
     training: [
-      'Every pulling session already works them — add direct work only if they lag or your grip fails first.',
-      'Wrist curls, reverse curls and hammer curls at 12–25 reps; they recover fast, so train them often.',
-      'Heavy holds and carries count as both grip and forearm work.',
+      'Wrist curls for the flexors, reverse wrist curls for the extensors.',
+      'Reverse and hammer curls for the brachioradialis.',
     ],
   },
   traps: {
     anatomy: [
-      'One diamond-shaped sheet from the base of the skull out to both shoulders and down to the mid-back.',
-      'Three regions, not separate muscles: upper (the neck-to-shoulder slope), middle (between the blades) and lower (down the spine).',
-      'The neck adds its own flexors and extensors, so this group covers both.',
+      'The traps run from the base of the skull to the shoulders and down to the mid back.',
+      'Three regions: upper, middle and lower.',
+      'The neck has its own muscles in front and behind.',
     ],
     functions: [
-      'Upper fibers shrug the shoulders and support the neck under load.',
-      'Middle fibers pull the shoulder blades together; lower fibers pull them down and help rotate them on overhead work.',
-      'Neck muscles bend, straighten and turn the head, and stiffen it under heavy carries and deadlifts.',
+      'Upper fibers lift the shoulders, middle fibers pull the blades together, lower fibers pull them down.',
+      'Upper and lower fibers turn the blades up when you reach overhead.',
+      'Neck muscles bend, straighten and turn the head.',
     ],
     training: [
-      'Upper traps: shrugs and heavy carries — a controlled squeeze, no bouncing.',
-      'Mid and lower traps get plenty from rows and face pulls; add prone Y-raises only if they lag.',
-      'Direct neck work pays off for contact sports or a neck that visually lags — start light, high reps, slow progression.',
+      'Upper: shrugs and upright rows.',
+      'Middle: rows and T-raises.',
+      'Lower: Y-raises.',
     ],
   },
   core: {
     anatomy: [
-      'Front: the rectus abdominis — one long muscle whose tendon lines make the six-pack.',
-      'Sides: the external and internal obliques, layered diagonally.',
-      'Deepest: the transverse abdominis, wrapping the waist like a belt.',
+      'Front: the rectus abdominis, the six-pack muscle.',
+      'Sides: the external and internal obliques, in two layers.',
+      'Deepest: the transverse abdominis, wrapped around the waist like a belt.',
     ],
     functions: [
-      'Rectus abdominis curls the ribcage toward the pelvis.',
-      'Obliques rotate and side-bend the trunk — and resist being rotated.',
-      'The whole wall braces to transfer force in squats, deadlifts and presses.',
+      'The rectus abdominis curls the ribs toward the pelvis.',
+      'The obliques turn the trunk and bend it sideways.',
+      'Together they brace the spine under load.',
     ],
     training: [
-      'Abs grow from resisted flexion (weighted crunches, hanging knee/leg raises) at 8–20 reps, not from hundreds of free reps.',
-      'Add one anti-movement drill (planks, ab wheel) for the deep bracing layer.',
-      'Seeing them is about body fat, not reps — training builds them, nutrition reveals them.',
+      'Crunches and leg raises for the front.',
+      'Twists and cable work for the sides.',
+      'Planks for bracing.',
     ],
   },
   legs: {
     anatomy: [
-      'Hips: the glutes.',
-      'Thigh: quads in front, hamstrings behind, adductors on the inner side.',
-      'Below the knee: the calves (gastrocnemius and soleus).',
+      'Hips: the glutes, with the abductors on the side.',
+      'Thigh: quads in front, hamstrings behind, adductors on the inside.',
+      'Lower leg: calves behind, tibialis in front.',
     ],
     functions: [
-      'Glutes and hamstrings extend the hip; quads straighten the knee — together they make squats, hinges and lunges.',
-      'Adductors pull the legs together and help in deep squats.',
-      'Calves point the foot and drive every step.',
+      'Glutes and hamstrings straighten the hip.',
+      'Quads straighten the knee, hamstrings bend it.',
+      'Calves point the foot down, the tibialis pulls it up.',
     ],
     training: [
-      'Build sessions around one squat and one hinge — that pair covers most of the leg.',
-      'Isolation (extensions, curls, calf raises, adduction) tops up what compounds miss.',
-      'Legs need hard sets close to failure, but they’re the most fatiguing to train — manage them through volume.',
+      'Start with a squat or leg press, and a hinge like the RDL.',
+      'Add extensions, curls and calf raises for what those miss.',
     ],
-    size: 'The largest muscle mass in the body, by far.',
   },
   glutes: {
     anatomy: [
-      'The gluteus maximus runs from the pelvis and sacrum to the upper thigh.',
-      'The gluteus medius and minimus sit above and to the side (see Abductors).',
+      'The gluteus maximus runs from the pelvis and tailbone to the outer thigh.',
+      'The gluteus medius and minimus sit on the side of the hip.',
     ],
     functions: [
-      'Extends the hip — standing up from a squat, locking out a deadlift, sprinting, climbing stairs.',
-      'Rotates the thigh outward and tilts the pelvis back.',
+      'Straightens the hip: standing up, climbing, sprinting.',
+      'Turns the thigh outward and tucks the pelvis.',
     ],
     training: [
-      'Mix a stretch-position move (deep squat, split squat, RDL) with a peak-contraction move (hip thrust, kickback).',
-      'Go deep: the glute max is most stretched — and most stimulated — near full hip flexion.',
-      'It recovers well and handles heavy loads and frequent training.',
+      'Hip thrusts and deep squats both build them.',
+      'Kickbacks and glute-focused back extensions add direct work.',
+      'Straighten the hip fully at the top without arching the lower back.',
     ],
-    size: 'The biggest muscle in your body by volume.',
   },
 
   // ---- Subcategories: chest regions ----
   'upper-chest': {
     anatomy: [
-      'A region of the pec major, not a separate muscle: fibers run diagonally from the inner collarbone down to the upper arm.',
+      'The top region of the chest, from the inner collarbone down to the upper arm.',
     ],
     functions: [
-      'Pulls the arm up and across the body, and helps the front delt raise the arm.',
+      'Raises the arm and pulls it across the body, together with the front delt.',
     ],
     training: [
-      'Incline presses at about 15–30° — steeper turns it into a shoulder press.',
-      'Low-to-high cable flyes follow the fiber direction exactly.',
-      'If your chest looks bottom-heavy, swap a flat press for an incline instead of adding sets.',
+      'Incline presses and low-to-high flyes.',
+      'Use a low incline. A steep one shifts the work to the front delts.',
     ],
-    size: 'The smallest chest region — and the first to visibly lag.',
   },
   'middle-chest': {
     anatomy: [
-      'Fibers run nearly horizontally from the breastbone to the upper arm.',
+      'The middle region of the chest, running from the breastbone across to the upper arm.',
     ],
     functions: [
-      'Pulls the arm straight across the chest — a flat press or a chest-height crossover.',
+      'Pulls the arm straight across the chest.',
     ],
     training: [
-      'Flat barbell, dumbbell and machine presses are the staples.',
-      'Chest-height flyes and crossovers keep tension on the pec without the triceps taking over.',
-      'Dumbbells and deficit push-ups stretch deeper than a barbell — worth a slot for that.',
+      'Flat presses, push-ups and chest-height flyes.',
+      'Dumbbells allow a deeper stretch than a barbell.',
     ],
-    size: 'The bulk of the pec — most chest mass lives here.',
   },
   'lower-chest': {
     anatomy: [
-      'Fibers run upward from the ribs and abdominal sheath to the arm — the mirror image of the upper chest.',
+      'The bottom region of the chest, running from the lower ribs up to the upper arm.',
     ],
     functions: [
-      'Drives the arm down and forward — the bottom of a dip.',
+      'Pulls the arm down and across the body.',
     ],
     training: [
-      'Dips are king — lean slightly forward and let the chest stretch at the bottom.',
-      'High-to-low cable flyes match the fiber direction.',
-      'Flat pressing already trains it a lot — most people need little dedicated work.',
+      'Dips, decline presses and high-to-low flyes.',
+      'On dips, lean slightly forward.',
     ],
-    size: 'A small slice that finishes the lower line of the chest.',
   },
 
   // ---- Subcategories: back muscles ----
   lats: {
     anatomy: [
-      'Starts across the lower spine, pelvis and lower ribs, then twists to attach on the front of the upper arm.',
-      'That twist means it’s fully stretched with the arm overhead and slightly across the body.',
+      'From the lower half of the spine, the pelvis and the lower ribs to the front of the upper arm.',
     ],
     functions: [
-      'Pulls the arm down and into the body — pull-ups, pulldowns, pullovers.',
-      'Drives the elbow back and down in rows.',
-      'Rotates the shoulder inward and helps extend the spine.',
+      'Pulls the arm down, back and in toward the body.',
+      'Turns the arm inward.',
     ],
     training: [
-      'Vertical pulls give the biggest loaded stretch — let your arms go fully long at the top.',
-      'In rows, keep the elbow close to the body to bias lats over upper back.',
-      'Half-kneeling or single-arm versions let you lean away for a deeper stretch.',
+      'Pulldowns, pull-ups and pullovers. Reach all the way up at the top.',
+      'In rows, keep the elbows close to the body.',
     ],
-    size: 'The widest muscle you have — this is the V-taper.',
   },
   'mid-back': {
     anatomy: [
-      'Rhomboids run from the spine to the inner edge of each shoulder blade, under the mid-traps, which pull the same way.',
-      'Teres major runs from the bottom of the shoulder blade to the front of the arm — a small lat.',
+      'The rhomboids run from the spine to the inner edge of each shoulder blade, under the traps.',
+      'The teres major runs from the bottom of the blade to the upper arm.',
     ],
     functions: [
-      'Squeezes the shoulder blades together — the finish of every row.',
-      'Keeps the blades pinned so presses and pulls have a stable base.',
-      'Teres major pulls the arm down and back with the lat.',
+      'The rhomboids pull the shoulder blades together and hold them steady.',
+      'The teres major helps the lats pull the arm down and back.',
     ],
     training: [
-      'Rows with the elbows flared ~45–60° shift work from the lats to the mid-back.',
-      'A deliberate squeeze and controlled return beat heavier weight with a shrug.',
-      'Chest-supported and cable rows take the body English out.',
+      'Rows with the elbows out to the sides.',
+      'Let the blades spread, then squeeze them together.',
+      'Chest support takes the momentum out.',
     ],
-    size: 'The thickness muscles — depth between the shoulder blades.',
   },
   'spinal-erectors': {
     anatomy: [
-      'Three parallel columns (iliocostalis, longissimus, spinalis) from the pelvis up to the ribs, neck and skull — thickest in the lower back.',
+      'Three columns on each side of the spine, from the pelvis up to the skull.',
     ],
     functions: [
-      'Straighten the spine — standing tall out of a hinge, arching in a back extension.',
-      'Their main job under load: holding the spine rigid in squats, deadlifts and rows.',
+      'Straighten the spine and bend it sideways.',
+      'Hold it steady in squats, deadlifts and rows.',
     ],
     training: [
-      'Hinges (RDLs, good mornings) and back extensions train them directly.',
-      'Every heavy compound already works them — count that before adding more.',
-      'They recover slowly when trained hard; a little direct work goes a long way.',
+      'Back extensions and deadlifts.',
+      'RDLs and good mornings work them too.',
     ],
   },
 
   // ---- Subcategories: delt heads ----
   'front-delts': {
     anatomy: [
-      'The front third of the deltoid, from the collarbone to the outer arm.',
+      'The front head of the shoulder, from the collarbone to the outer upper arm.',
     ],
     functions: [
-      'Raises the arm forward and rotates the shoulder inward.',
+      'Raises the arm forward and turns it inward.',
     ],
     training: [
-      'Bench, incline and overhead pressing already train them well.',
-      'When you want more, overhead pressing is the best direct choice.',
-      'Front raises are rarely worth a slot — spend that set on side or rear delts.',
+      'Overhead presses are the main lift.',
+      'Bench and incline presses train them too.',
     ],
   },
   'side-delts': {
     anatomy: [
-      'The middle third of the deltoid, right over the point of the shoulder.',
+      'The middle head, from the bony tip of the shoulder to the outer upper arm.',
     ],
     functions: [
-      'Lifts the arm out to the side — the motion of a lateral raise, and what builds shoulder width.',
-      'Helps overhead pressing once the arm is away from the body.',
+      'Lifts the arm out to the side.',
     ],
     training: [
-      'Lateral raises are the staple — dumbbells, cables or machines.',
-      'Cables and lean-away versions keep tension at the bottom, where dumbbells give none.',
-      '10–20+ reps with strict form; they recover fast, so extra volume and frequency pay off.',
+      'Lateral raises: cable, machine or dumbbell.',
+      'Cables keep tension at the bottom, where dumbbells have almost none.',
+      'Lead with the elbows and don’t swing.',
     ],
   },
   'rear-delts': {
     anatomy: [
-      'The back third of the deltoid, from the shoulder-blade ridge to the outer arm, with the rotator cuff underneath.',
+      'The back head, from the ridge of the shoulder blade to the outer upper arm.',
+      'The rotator cuff sits underneath.',
     ],
     functions: [
-      'Pulls the arm back — reverse flyes, face pulls, wide rows.',
-      'Rotates the shoulder outward with the cuff.',
+      'Pulls the arm back and turns it outward.',
     ],
     training: [
-      'Rows help but rarely suffice — give them direct sets (reverse flyes, face pulls, rear-delt rows).',
-      'Light weight, strict reps: momentum steals rear-delt tension instantly.',
-      'They handle lots of frequency — easy to add at the end of any session.',
+      'Reverse flyes, face pulls and wide-grip rows.',
+      'Go light enough that you don’t swing.',
     ],
-    size: 'Key for posture and balanced shoulders.',
   },
 
   // ---- Subcategories: arms ----
   biceps: {
     anatomy: [
-      'Two heads: the long head on the outside (crosses the shoulder), the short head on the inside.',
-      'The brachialis lies underneath and pushes the biceps up as it grows.',
+      'Two heads: long on the outside, short on the inside. Both cross the shoulder and the elbow.',
+      'The brachialis lies underneath.',
     ],
     functions: [
-      'Bends the elbow and turns the palm up; the long head helps slightly at the shoulder.',
+      'Bends the elbow and turns the palm up.',
+      'Helps a little to raise the arm at the shoulder.',
     ],
     training: [
-      'Full range, controlled lowering — the stretch half of the rep drives growth.',
-      'Incline or behind-the-body curls stretch the long head; hammer and reverse curls hit the brachialis and brachioradialis.',
-      'Chin-ups double as heavy biceps work. 8–15 strict reps is the sweet spot.',
+      'Incline curls stretch the long head.',
+      'Hammer and reverse curls shift work to the brachialis.',
+      'Lower slowly, all the way down.',
     ],
-    size: 'About a third of your upper-arm mass — smaller than the triceps.',
   },
   triceps: {
     anatomy: [
-      'Three heads: the long head (crosses the shoulder, and the biggest), plus the lateral and medial heads.',
+      'Three heads: long, lateral and medial.',
+      'Only the long head crosses the shoulder.',
     ],
     functions: [
-      'Straightens the elbow on every press and pushdown.',
-      'The long head also pulls the arm down at the shoulder.',
+      'Straightens the elbow.',
+      'The long head also helps pull the arm down and back.',
     ],
     training: [
-      'Overhead extensions stretch the long head — the highest-value triceps slot, and the one most training misses.',
-      'Pushdowns and close-grip presses cover the lateral and medial heads.',
-      'Presses give heavy indirect work; extensions drive the extra growth.',
+      'Overhead extensions stretch the long head.',
+      'Pushdowns, skull crushers and dips cover the rest.',
+      'Straighten the elbow fully at the end.',
     ],
-    size: 'About two-thirds of your upper-arm size — the bigger arm muscle.',
   },
 
   // ---- Subcategories: legs ----
   quads: {
     anatomy: [
-      'Four muscles: vastus lateralis (outer sweep), vastus medialis (the teardrop), vastus intermedius (underneath) and rectus femoris on top.',
-      'The rectus femoris also crosses the hip, so it behaves differently from the other three.',
+      'Four muscles on the front of the thigh: three vastus muscles and the rectus femoris.',
+      'Only the rectus femoris crosses the hip as well as the knee.',
     ],
     functions: [
-      'All four straighten the knee; the rectus femoris also lifts the thigh (knee raises, sprinting).',
+      'All four straighten the knee.',
+      'The rectus femoris also lifts the thigh.',
     ],
     training: [
-      'Deep knee bend is the growth signal — full-depth squats, leg presses and split squats beat half reps.',
-      'Leg extensions are the only move that fully loads the rectus femoris — worth a slot.',
-      'Quad work is very fatiguing; manage weekly hard sets rather than stacking more.',
+      'Squats, leg presses and split squats, as deep as you can control.',
+      'Add leg extensions for the rectus femoris, which squats train less.',
     ],
-    size: 'The biggest muscle group in your legs.',
   },
   hamstrings: {
     anatomy: [
-      'Three muscles: biceps femoris on the outside, semitendinosus and semimembranosus on the inside.',
-      'All but the short head of biceps femoris cross both the hip and the knee.',
+      'Three muscles on the back of the thigh: biceps femoris, semitendinosus and semimembranosus.',
+      'They cross the hip and the knee, except the short head of the biceps femoris.',
     ],
     functions: [
-      'Extend the hip and bend the knee.',
-      'Slow the leg down every stride — why sprinters tear them.',
+      'Bend the knee and straighten the hip.',
+      'Slow the leg down when you run.',
     ],
     training: [
-      'Do both: a hinge (RDL, good morning) for the hip and a curl for the knee — neither alone trains everything.',
-      'Seated curls beat lying curls: the bent hip pre-stretches the hamstrings.',
-      'In hinges, the stretch near the bottom is what counts — deep, controlled, no bouncing.',
+      'Do both a curl and a hinge like the RDL.',
+      'Seated curls stretch them more than lying curls.',
+      'In hinges, lower slowly into the stretch.',
     ],
   },
   calves: {
     anatomy: [
-      'The gastrocnemius is the visible two-headed bulge; it crosses the knee, so it only works fully with a straight leg.',
-      'The soleus lies underneath and crosses only the ankle — bent-knee work is soleus work.',
+      'The gastrocnemius is the visible part, with two heads. It crosses the knee and the ankle.',
+      'The soleus lies underneath and crosses only the ankle.',
     ],
     functions: [
-      'Point the foot and push you off the ground — every step, jump and sprint.',
-      'The soleus works constantly to hold you upright.',
+      'Point the foot down and push you off the ground.',
+      'The soleus also keeps you upright when you stand.',
     ],
     training: [
-      'Straight-leg raises for the gastroc, seated raises for the soleus — do both.',
-      'Pause deep in the stretch; bouncing lets the Achilles do the work.',
-      'They take high reps and high frequency, and progress is slow. Be patient.',
+      'Straight-leg raises train both.',
+      'Seated raises train mostly the soleus.',
+      'Pause in the stretch instead of bouncing.',
     ],
   },
   adductors: {
     anatomy: [
-      'A group of five on the inner thigh, led by the adductor magnus — one of the biggest muscles in the body.',
+      'Five muscles on the inner thigh. The adductor magnus is the largest.',
     ],
     functions: [
-      'Pull the leg toward the midline.',
-      'The adductor magnus also extends the hip from deep positions, like a hamstring in a deep squat.',
+      'Pull the leg in toward the midline.',
+      'The adductor magnus also helps straighten the hip out of a deep squat.',
     ],
     training: [
-      'Deep, wider-stance squats already train them hard.',
-      'The adduction machine adds direct volume if the inner thigh lags.',
-      'Copenhagen planks build them and protect the groin from strains.',
+      'The adduction machine and cable adductions.',
+      'Copenhagen adductions need no machine.',
+      'Deep squats work them too.',
     ],
-    size: 'A surprisingly large share of total thigh mass.',
   },
   abductors: {
     anatomy: [
-      'The gluteus medius and minimus on the outer hip, above and beneath the glute max.',
+      'The gluteus medius and minimus on the side of the hip, partly under the gluteus maximus.',
     ],
     functions: [
       'Lift the leg out to the side.',
-      'Keep the pelvis level whenever you stand on one leg — every step, lunge and split squat.',
+      'Keep the pelvis level when you stand on one leg.',
     ],
     training: [
-      'Single-leg work (split squats, lunges, step-ups) trains them automatically.',
-      'The abduction machine or banded side-steps add direct volume for outer-hip shape.',
-      '12–20 reps with a deliberate pause beat heavy stack-slamming.',
+      'The abduction machine, with a pause when the legs are wide.',
+      'Lunges and split squats work them too.',
     ],
-    size: 'Small stabilisers, but key for hip health.',
   },
   tibialis: {
     anatomy: [
-      'Runs down the outer front of the shin bone, from just below the knee to the inside of the foot.',
+      'Front of the shin, from below the knee to the inside of the foot.',
     ],
     functions: [
-      'Pulls the foot and toes up — the opposite of the calves. It controls every downhill step.',
-      'Absorbs impact when the foot lands, which is why it matters for shin splints and knee-friendly running.',
+      'Pulls the foot up, the opposite of the calves.',
+      'Lowers the foot softly after the heel lands.',
     ],
     training: [
-      'Toe raises are the whole menu: tib bar, dumbbell on the foot, cable over the forefoot, or heels-forward wall raises. Nothing else in a normal program trains it.',
-      '15–25 reps, and it recovers fast — train it like the calves, just in the other direction.',
-      'Control the lowering; letting the toes drop fast skips half the work.',
+      'Toe raises: tib bar, cable, dumbbell or against a wall.',
+      'Lower slowly.',
     ],
-    size: 'Small, but it fills out the lower leg from the front.',
   },
   'upper-traps': {
     anatomy: [
-      'The slope from the base of the skull and neck out to the collarbone.',
+      'From the base of the skull and the neck to the collarbone and the tip of the shoulder.',
     ],
     functions: [
-      'Lifts the shoulders toward the ears.',
+      'Lifts the shoulders.',
       'Helps turn the shoulder blades up when the arms go overhead.',
     ],
     training: [
-      'Shrugs: pause at the top, then lower all the way into the stretch.',
-      'On upright rows, stop at about shoulder height and use a wider grip if your shoulders pinch.',
-      'Heavy deadlifts and carries already work them hard, so count those too.',
+      'Shrugs: pause at the top, then lower into the stretch.',
+      'Upright rows: use a wide grip and stop at shoulder height.',
     ],
   },
   'mid-traps': {
     anatomy: [
-      'The band from the upper spine straight across to the shoulder blades, on top of the rhomboids.',
+      'From the upper spine straight across to the shoulder blades, on top of the rhomboids.',
     ],
     functions: [
       'Pulls the shoulder blades together.',
     ],
     training: [
-      'Rows do most of the work. Let the blades spread at the bottom, then squeeze.',
-      'Kelso shrugs and T-raises add direct work without tiring the arms.',
-      'Go light on T-raises. Too heavy and the rear delts and arms take over.',
+      'Rows, Kelso shrugs and T-raises.',
+      'Let the blades spread, then squeeze.',
+      'Go light on T-raises, or the rear delts take over.',
     ],
   },
   'lower-traps': {
     anatomy: [
-      'The V below the shoulder blades, narrowing down to the middle of the spine.',
+      'From the middle and lower part of the upper back, up to the shoulder blades.',
     ],
     functions: [
       'Pulls the shoulder blades down.',
-      'Tips them up and back when the arms go overhead.',
+      'Helps turn them up when the arms go overhead.',
     ],
     training: [
-      'Incline Y-raises: thumbs up, arms in line with the fibers.',
-      'Light weight, 12–20 reps, with a short pause at the top.',
+      'Incline Y-raises, thumbs up.',
       'Keep the shoulders away from the ears, or the upper traps take over.',
     ],
   },
   abs: {
     anatomy: [
-      'The rectus abdominis: one long muscle from the ribs to the pelvis. Tendon lines split it into the six-pack.',
-      'The transverse abdominis sits underneath, wrapped around the waist like a belt.',
+      'The rectus abdominis runs from the pubic bone to the ribs. Bands of tendon make the six-pack.',
+      'The transverse abdominis sits deeper, wrapped around the waist like a belt.',
     ],
     functions: [
       'Curls the ribs and pelvis toward each other.',
-      'Stops the lower back arching under load.',
+      'Keeps the lower back from arching under load.',
     ],
     training: [
-      'Add weight to crunches and cable crunches like any other lift, 8–20 reps.',
-      'On leg and knee raises, curl the pelvis up at the top. Without that, the hip flexors do most of the work.',
-      'Round the spine on the way up and stretch all the way back down.',
+      'Crunches: round the spine up, then stretch all the way back.',
+      'Leg raises: curl the pelvis up at the top, or the hip flexors do most of the work.',
     ],
   },
   obliques: {
     anatomy: [
-      'Two layers on each side of the waist: external on top, internal underneath, with fibers running in opposite diagonals.',
+      'Two layers on each side of the waist, external over internal, with fibers in opposite diagonals.',
     ],
     functions: [
       'Turn the trunk and bend it to the side.',
       'Keep it from twisting when the load is on one side.',
     ],
     training: [
-      'Turn from the ribs, not just the arms, on Russian twists and cable work.',
-      '10–20 slow reps a side. Momentum takes over when you rush.',
-      'Crunches already train them a little, so a few direct sets a week go a long way.',
+      'Russian twists and cable twists.',
+      'Turn from the ribs, not just the arms.',
+      'Go slowly, without momentum.',
     ],
   },
 }
