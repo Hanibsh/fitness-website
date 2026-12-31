@@ -56,14 +56,15 @@ function PlannedCardioMark() {
 // small phone. The word's margin in DayWords follows this size.
 // The number sits in its wide upper half: on the full calendar `top` is the
 // number's middle, with the split's word below the heart's point (DayWords). The
-// viewBox is cropped to lucide's heart so the width here is its real width.
+// viewBox is cropped to lucide's heart so the width here is its real width; its
+// tip ends at exactly 21, and `overflow-visible` keeps rounding from shaving it.
 // The tint is SVG fill-opacity, not a /opacity class (iOS 15.8 floor).
 function CardioHeart({ lg }) {
   return (
     <svg
       aria-hidden="true"
-      viewBox="2 4 20 16.9"
-      className={`absolute left-1/2 -translate-x-1/2 w-[3.15em] max-w-[85%] pointer-events-none text-heart ${lg ? 'top-5 md:top-6 -translate-y-[44%]' : 'top-1/2 -translate-y-1/2'}`}
+      viewBox="2 4 20 17"
+      className={`absolute left-1/2 -translate-x-1/2 w-[3.15em] max-w-[85%] overflow-visible pointer-events-none text-heart ${lg ? 'top-5 md:top-6 -translate-y-[44%]' : 'top-1/2 -translate-y-1/2'}`}
     >
       <path
         d="M2 9.5a5.5 5.5 0 0 1 9.591-3.676.56.56 0 0 0 .818 0A5.49 5.49 0 0 1 22 9.5c0 2.29-1.5 4-3 5.5l-5.492 5.313a2 2 0 0 1-3 .019L5 15c-1.5-1.5-3-3.2-3-5.5"
