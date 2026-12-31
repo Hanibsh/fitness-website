@@ -4,6 +4,9 @@
 //
 //   node scripts/anatomy-zones.mjs public/images/anatomy-male.webp male
 //
+// The served picture is the art enlarged (anatomy-sharpen.mjs); everything here
+// is in the art's own pixels.
+//
 // Method (matches how the original rects were produced):
 //   1. Figure boxes: mask every non-background pixel, find the empty vertical
 //      gutter between the two figures, take a tight bbox per side (front left,
@@ -25,58 +28,32 @@
 import sharp from 'sharp'
 
 // Expected labels per sex/view, top-to-bottom as drawn in the art.
-const LABELS = {
-  male: {
-    front: [
-      ['traps', 'Neck and Trapezius'],
-      ['shoulders', 'Shoulders'],
-      ['chest', 'Chest'],
-      ['biceps', 'Biceps'],
-      ['core', 'Core'],
-      ['forearms', 'Forearms'],
-      ['quads', 'Quadriceps'],
-      ['adductors', 'Inner Thighs'],
-      ['tibialis', 'Tibialis Anterior'],
-    ],
-    back: [
-      ['traps', 'Neck and Trapezius'],
-      ['shoulders', 'Shoulders'],
-      ['triceps', 'Triceps'],
-      ['lats', 'Lats'],
-      ['spinal-erectors', 'Lower Back'],
-      ['forearms', 'Forearms'],
-      ['glutes', 'Glutes'],
-      ['abductors', 'Outer Thighs'],
-      ['hamstrings', 'Hamstrings'],
-      ['calves', 'Calves'],
-    ],
-  },
-  female: {
-    front: [
-      ['traps', 'Neck and Trapezius'],
-      ['shoulders', 'Shoulders'],
-      ['chest', 'Chest'],
-      ['biceps', 'Biceps'],
-      ['forearms', 'Forearms'],
-      ['core', 'Core'],
-      ['adductors', 'Inner Thighs'],
-      ['quads', 'Quadriceps'],
-      ['tibialis', 'Tibialis Anterior'],
-    ],
-    back: [
-      ['traps', 'Neck and Trapezius'],
-      ['shoulders', 'Shoulders'],
-      ['triceps', 'Triceps'],
-      ['lats', 'Lats'],
-      ['spinal-erectors', 'Lower Back'],
-      ['forearms', 'Forearms'],
-      ['glutes', 'Glutes'],
-      ['abductors', 'Outer Thighs'],
-      ['hamstrings', 'Hamstrings'],
-      ['calves', 'Calves'],
-    ],
-  },
+const NAMES = {
+  front: [
+    ['traps', 'Neck and Trapezius'],
+    ['shoulders', 'Shoulders'],
+    ['chest', 'Chest'],
+    ['biceps', 'Biceps'],
+    ['core', 'Core'],
+    ['forearms', 'Forearms'],
+    ['quads', 'Quadriceps'],
+    ['adductors', 'Inner Thighs'],
+    ['tibialis', 'Tibialis Anterior'],
+  ],
+  back: [
+    ['traps', 'Neck and Trapezius'],
+    ['shoulders', 'Shoulders'],
+    ['triceps', 'Triceps'],
+    ['lats', 'Lats'],
+    ['spinal-erectors', 'Lower Back'],
+    ['forearms', 'Forearms'],
+    ['glutes', 'Glutes'],
+    ['abductors', 'Outer Thighs'],
+    ['hamstrings', 'Hamstrings'],
+    ['calves', 'Calves'],
+  ],
 }
+const LABELS = { male: NAMES, female: NAMES }
 
 const [, , file, sex] = process.argv
 if (!file || !LABELS[sex]) {
@@ -84,7 +61,9 @@ if (!file || !LABELS[sex]) {
   process.exit(1)
 }
 
-const { data, info } = await sharp(file).ensureAlpha().raw().toBuffer({ resolveWithObject: true })
+const SCALE = 3 // keep in step with anatomy-sharpen.mjs
+const { width } = await sharp(file).metadata()
+const { data, info } = await sharp(file).resize({ width: Math.round(width / SCALE) }).ensureAlpha().raw().toBuffer({ resolveWithObject: true })
 const { width: W, height: H } = info
 const px = (x, y) => {
   const i = (y * W + x) * 4
@@ -256,7 +235,7 @@ for (const l of textLines) {
 
 // ---- 3. assign + print ------------------------------------------------------
 const PAD_X = 8 // keep in step with LABEL_PAD in anatomyRegions.js
-const PILL_H = 26
+const PILL_H = 30
 // Capitals and tall letters: the usual height of a name with nothing hanging down.
 const heights = textLines.map((l) => l.h).sort((a, b) => a - b)
 const CAP_H = heights[Math.floor(heights.length / 4)]

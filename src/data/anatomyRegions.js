@@ -18,23 +18,24 @@
 import { ENGINE_MUSCLE_TO_SLUG, SUBCATEGORIES } from './muscleInfo'
 import { ENGINE_MUSCLES } from '../lib/engineConfig'
 
-// Boxes are natural-pixel {x,y,w,h} of each figure (plus its labels) within its
-// image. The two figures are separated by an empty gutter, so each box covers one
-// figure and only the labels that point at it.
+// Boxes are {x,y,w,h} of each figure (plus its labels) within its image, in the
+// art's own pixels: the served file is the same picture 3x as big, made by
+// scripts/anatomy-sharpen.mjs. The two figures are separated by an empty gutter,
+// so each box covers one figure and only the labels that point at it.
 export const ANATOMY_SOURCES = {
   male: {
     src: 'images/anatomy-male.webp',
-    w: 1137,
-    h: 561,
-    front: { x: 38, y: 20, w: 530, h: 521 },
-    back: { x: 568, y: 20, w: 484, h: 521 },
+    w: 1268,
+    h: 624,
+    front: { x: 8, y: 7, w: 629, h: 617 },
+    back: { x: 684, y: 7, w: 577, h: 617 },
   },
   female: {
     src: 'images/anatomy-female.webp',
-    w: 1318,
-    h: 652,
-    front: { x: 86, y: 26, w: 570, h: 602 },
-    back: { x: 664, y: 26, w: 515, h: 601 },
+    w: 1268,
+    h: 624,
+    front: { x: 8, y: 7, w: 629, h: 617 },
+    back: { x: 684, y: 7, w: 577, h: 617 },
   },
 }
 
@@ -68,54 +69,54 @@ export function writeAnatomySex(id) {
 // drawn in the art, which is plainer than the hub titles it links to (the art
 // says "Inner Thighs", the hub is "Adductors") — that's deliberate.
 export const ANATOMY_ZONES = {
-  female: {
-    front: [
-      { slug: 'traps', label: 'Neck and Trapezius', rect: [0, 0.0756, 0.3474, 0.0432] },
-      { slug: 'shoulders', label: 'Shoulders', rect: [0.1807, 0.1852, 0.1912, 0.0432] },
-      { slug: 'chest', label: 'Chest', rect: [0.2719, 0.2699, 0.1193, 0.0432] },
-      { slug: 'biceps', label: 'Biceps', rect: [0.2316, 0.3679, 0.1351, 0.0432] },
-      { slug: 'forearms', label: 'Forearms', rect: [0.0526, 0.4792, 0.1825, 0.0432] },
-      { slug: 'core', label: 'Core', rect: [0.2509, 0.5556, 0.1, 0.0432] },
-      { slug: 'adductors', label: 'Inner Thighs', rect: [0.0281, 0.6952, 0.2316, 0.0432] },
-      { slug: 'quads', label: 'Quadriceps', rect: [0.1298, 0.8181, 0.2175, 0.0432] },
-      { slug: 'tibialis', label: 'Tibialis Anterior', rect: [0.1333, 0.9128, 0.2842, 0.0432] },
-    ],
-    back: [
-      { slug: 'traps', label: 'Neck and Trapezius', rect: [0.6, 0.0275, 0.3806, 0.0433] },
-      { slug: 'shoulders', label: 'Shoulders', rect: [0.7262, 0.1339, 0.2136, 0.0433] },
-      { slug: 'triceps', label: 'Triceps', rect: [0.7359, 0.2438, 0.1592, 0.0433] },
-      { slug: 'lats', label: 'Lats', rect: [0.7592, 0.3319, 0.101, 0.0433] },
-      { slug: 'spinal-erectors', label: 'Lower Back', rect: [0.6777, 0.4218, 0.2408, 0.0433] },
-      { slug: 'forearms', label: 'Forearms', rect: [0.7379, 0.5366, 0.2, 0.0433] },
-      { slug: 'glutes', label: 'Glutes', rect: [0.7282, 0.6181, 0.1456, 0.0433] },
-      { slug: 'abductors', label: 'Outer Thighs', rect: [0.7301, 0.693, 0.268, 0.0433] },
-      { slug: 'hamstrings', label: 'Hamstrings', rect: [0.7165, 0.8012, 0.2427, 0.0433] },
-      { slug: 'calves', label: 'Calves', rect: [0.699, 0.8943, 0.1456, 0.0433] },
-    ],
-  },
   male: {
     front: [
-      { slug: 'traps', label: 'Neck and Trapezius', rect: [0, 0.0681, 0.3264, 0.0499] },
-      { slug: 'shoulders', label: 'Shoulders', rect: [0.2585, 0.143, 0.183, 0.0499] },
-      { slug: 'chest', label: 'Chest', rect: [0.2113, 0.2006, 0.1151, 0.0499] },
-      { slug: 'biceps', label: 'Biceps', rect: [0.3075, 0.2678, 0.1283, 0.0499] },
-      { slug: 'core', label: 'Core', rect: [0.2245, 0.3791, 0.0981, 0.0499] },
-      { slug: 'forearms', label: 'Forearms', rect: [0.2679, 0.4386, 0.1717, 0.0499] },
-      { slug: 'quads', label: 'Quadriceps', rect: [0.117, 0.5422, 0.2038, 0.0499] },
-      { slug: 'adductors', label: 'Inner Thighs', rect: [0.2113, 0.7035, 0.2189, 0.0499] },
-      { slug: 'tibialis', label: 'Tibialis Anterior', rect: [0.234, 0.7956, 0.266, 0.0499] },
+      { slug: 'traps', label: 'Neck and Trapezius', rect: [0, 0.0681, 0.3227, 0.0486] },
+      { slug: 'shoulders', label: 'Shoulders', rect: [0.2607, 0.1426, 0.1781, 0.0486] },
+      { slug: 'chest', label: 'Chest', rect: [0.213, 0.201, 0.1113, 0.0486] },
+      { slug: 'biceps', label: 'Biceps', rect: [0.31, 0.2674, 0.124, 0.0486] },
+      { slug: 'core', label: 'Core', rect: [0.2273, 0.3744, 0.0938, 0.0486] },
+      { slug: 'forearms', label: 'Forearms', rect: [0.2687, 0.4392, 0.1685, 0.0486] },
+      { slug: 'quads', label: 'Quadriceps', rect: [0.1192, 0.5446, 0.1987, 0.0486] },
+      { slug: 'adductors', label: 'Inner Thighs', rect: [0.213, 0.7066, 0.2146, 0.0486] },
+      { slug: 'tibialis', label: 'Tibialis Anterior', rect: [0.2337, 0.7974, 0.2655, 0.0486] },
     ],
     back: [
-      { slug: 'traps', label: 'Neck and Trapezius', rect: [0.6488, 0.047, 0.3512, 0.0499] },
-      { slug: 'shoulders', label: 'Shoulders', rect: [0.5124, 0.1641, 0.2004, 0.0499] },
-      { slug: 'triceps', label: 'Triceps', rect: [0.7397, 0.2083, 0.1529, 0.0499] },
-      { slug: 'lats', label: 'Lats', rect: [0.7686, 0.285, 0.0992, 0.0499] },
-      { slug: 'spinal-erectors', label: 'Lower Back', rect: [0.5021, 0.3464, 0.2252, 0.0499] },
-      { slug: 'forearms', label: 'Forearms', rect: [0.7438, 0.4539, 0.188, 0.0499] },
-      { slug: 'glutes', label: 'Glutes', rect: [0.5702, 0.5269, 0.1364, 0.0499] },
-      { slug: 'abductors', label: 'Outer Thighs', rect: [0.6798, 0.5806, 0.25, 0.0499] },
-      { slug: 'hamstrings', label: 'Hamstrings', rect: [0.531, 0.6766, 0.2252, 0.0499] },
-      { slug: 'calves', label: 'Calves', rect: [0.5021, 0.7745, 0.1364, 0.0499] },
+      { slug: 'traps', label: 'Neck and Trapezius', rect: [0.6516, 0.0454, 0.3466, 0.0486] },
+      { slug: 'shoulders', label: 'Shoulders', rect: [0.5165, 0.1637, 0.1941, 0.0486] },
+      { slug: 'triceps', label: 'Triceps', rect: [0.7435, 0.2075, 0.1456, 0.0486] },
+      { slug: 'lats', label: 'Lats', rect: [0.7712, 0.2853, 0.0936, 0.0486] },
+      { slug: 'spinal-erectors', label: 'Lower Back', rect: [0.5043, 0.3468, 0.2201, 0.0486] },
+      { slug: 'forearms', label: 'Forearms', rect: [0.747, 0.4554, 0.182, 0.0486] },
+      { slug: 'glutes', label: 'Glutes', rect: [0.5719, 0.5284, 0.1334, 0.0486] },
+      { slug: 'abductors', label: 'Outer Thighs', rect: [0.6846, 0.5818, 0.2426, 0.0486] },
+      { slug: 'hamstrings', label: 'Hamstrings', rect: [0.5338, 0.6775, 0.2184, 0.0486] },
+      { slug: 'calves', label: 'Calves', rect: [0.5026, 0.7763, 0.1334, 0.0486] },
+    ],
+  },
+  female: {
+    front: [
+      { slug: 'traps', label: 'Neck and Trapezius', rect: [0, 0.0681, 0.3227, 0.0486] },
+      { slug: 'shoulders', label: 'Shoulders', rect: [0.2607, 0.1426, 0.1781, 0.0486] },
+      { slug: 'chest', label: 'Chest', rect: [0.213, 0.201, 0.1113, 0.0486] },
+      { slug: 'biceps', label: 'Biceps', rect: [0.31, 0.2674, 0.124, 0.0486] },
+      { slug: 'core', label: 'Core', rect: [0.2273, 0.3744, 0.0938, 0.0486] },
+      { slug: 'forearms', label: 'Forearms', rect: [0.2687, 0.4392, 0.1669, 0.0486] },
+      { slug: 'quads', label: 'Quadriceps', rect: [0.1176, 0.5446, 0.2003, 0.0486] },
+      { slug: 'adductors', label: 'Inner Thighs', rect: [0.213, 0.7066, 0.2162, 0.0486] },
+      { slug: 'tibialis', label: 'Tibialis Anterior', rect: [0.2337, 0.7974, 0.2655, 0.0486] },
+    ],
+    back: [
+      { slug: 'traps', label: 'Neck and Trapezius', rect: [0.6516, 0.0454, 0.3466, 0.0486] },
+      { slug: 'shoulders', label: 'Shoulders', rect: [0.5165, 0.1637, 0.1941, 0.0486] },
+      { slug: 'triceps', label: 'Triceps', rect: [0.7435, 0.2075, 0.1456, 0.0486] },
+      { slug: 'lats', label: 'Lats', rect: [0.7712, 0.2853, 0.0936, 0.0486] },
+      { slug: 'spinal-erectors', label: 'Lower Back', rect: [0.5043, 0.3468, 0.2201, 0.0486] },
+      { slug: 'forearms', label: 'Forearms', rect: [0.747, 0.4554, 0.182, 0.0486] },
+      { slug: 'glutes', label: 'Glutes', rect: [0.5719, 0.5284, 0.1317, 0.0486] },
+      { slug: 'abductors', label: 'Outer Thighs', rect: [0.6846, 0.5818, 0.2426, 0.0486] },
+      { slug: 'hamstrings', label: 'Hamstrings', rect: [0.5338, 0.6791, 0.2184, 0.0486] },
+      { slug: 'calves', label: 'Calves', rect: [0.5043, 0.778, 0.1317, 0.0486] },
     ],
   },
 }

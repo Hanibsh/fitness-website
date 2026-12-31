@@ -38,15 +38,15 @@ function TapRoom({ r }) {
 
 // The two figures are the same size in the art, but their boxes are not: the
 // labels sit further from the front figure than the back one, so the front box
-// is wider (female 577 vs 522). Sizing both to the same column width therefore
-// renders them at different SCALES — the back figure came out ~10% bigger.
+// is wider (female 629 vs 577). Sizing both to the same column width therefore
+// renders them at different SCALES — the back figure came out ~9% bigger.
 //
 // So every width is a fraction of the widest box on show, which lands both on one
 // scale in either layout: side by side the narrower figure takes ~90% of its equal
 // column, stacked it takes ~90% of the single one.
 //
 // The whole figure always shows: it shrinks to its column, never cropped or
-// scrolled sideways, and never grows past the art's native width (blurry).
+// scrolled sideways, and never grows past the art's own width.
 function sizing(box, ref) {
   const share = box.w / ref
   return {
