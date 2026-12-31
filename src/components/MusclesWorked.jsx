@@ -35,42 +35,40 @@ function Names({ group, rows, className = '' }) {
   )
 }
 
-const PANEL = 'w-full h-auto rounded-box p-2.5'
+const PANEL = 'grow w-full h-auto rounded-box p-2.5'
 
 // An exercise's muscles: the whole body, the main group big with names and
-// numbers on it, the others small beside it (under it on a phone). None of
-// them is a link: people often come here from the group's page (Hani, 2026-12-31).
+// numbers on it, and the others small underneath. With only one group the body
+// would show the same thing twice, so it's left out. None of them is a link:
+// people often come here from the group's page (Hani, 2026-12-31).
 export default function MusclesWorked({ muscles }) {
   const [main, ...rest] = groupsOf(muscles)
   if (!main) return null
   const [group, rows] = main
-  const alone = !rest.length
   return (
     <>
       <p className="-mt-2 mb-3 text-[12px] text-text-muted">What one hard set counts as</p>
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5 md:gap-5 items-start">
-        <div className={`${CARD} ${alone ? '' : 'md:col-span-2'}`}>
-          <MuscleBody muscles={muscles} className={`${PANEL} max-h-[300px]`} />
-        </div>
-        <div className={CARD}>
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5 md:gap-4">
+        {rest.length > 0 && (
+          <div className={`${CARD} flex flex-col`}>
+            <MuscleBody muscles={muscles} className={PANEL} />
+          </div>
+        )}
+        <div className={`${CARD} flex flex-col`}>
           <MuscleLit group={group} muscles={muscles} label={rows.map(([m, w]) => `${m} ${w} set`).join(', ')} className={PANEL} />
           {/* The names are on the picture, but for a muscle it doesn't have. */}
           <Names group={group} rows={rows.filter(([muscle]) => !hasPart(muscle))} className="px-1.5 pt-2.5 pb-0.5" />
         </div>
-        {!alone && (
-          <div className="space-y-2.5">
-            {rest.map(([slug, its]) => (
-              <div key={slug} className={`${CARD} flex items-center gap-4`}>
-                {its.some(([muscle]) => hasPart(muscle)) && (
-                  <span className="shrink-0 w-[104px] h-[92px] rounded-box bg-[#0d0e12] flex items-center justify-center">
-                    <MuscleThumb group={slug} muscles={muscles} max={[92, 78]} />
-                  </span>
-                )}
-                <Names group={slug} rows={its} className="flex-1 pr-1.5" />
-              </div>
-            ))}
+        {rest.map(([slug, its]) => (
+          <div key={slug} className={`${CARD} flex items-center gap-4`}>
+            {its.some(([muscle]) => hasPart(muscle)) && (
+              <span className="shrink-0 w-[104px] h-[92px] rounded-box bg-[#0d0e12] flex items-center justify-center">
+                <MuscleThumb group={slug} muscles={muscles} max={[92, 78]} />
+              </span>
+            )}
+            <Names group={slug} rows={its} className="flex-1 pr-1.5" />
           </div>
-        )}
+        ))}
       </div>
     </>
   )
