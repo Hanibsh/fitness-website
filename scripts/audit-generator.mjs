@@ -21,18 +21,25 @@ import { dirname, join } from 'node:path'
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..')
 const VERBOSE = process.argv.includes('--verbose')
 
-const server = await createServer({ root: ROOT, server: { middlewareMode: true }, appType: 'custom', logLevel: 'error' })
+const server = await createServer({ root: ROOT, server: { middlewareMode: true, watch: null, hmr: false, ws: false }, appType: 'custom', logLevel: 'error' })
 const { generateProgram, failureSafe, primaryMuscleOf, movementFamily, supersetPartnerOk, pickTemplate, jobOf, muscleWeights } = await server.ssrLoadModule('/src/lib/generator.js')
 const { ENGINE_MUSCLES, ATOM_TO_GROUP, mevFor, ceilingFor, ADVISOR_BLOCK_SLACK, SYSTEMIC_CAPACITY, SYSTEMIC_LEVELS } =
   await server.ssrLoadModule('/src/lib/engineConfig.js')
-const { PROGRAMMED_MUSCLES, SKILL_RANK, EXPERIENCE_POSTURE, DAY_LOAD_MAX, VOLUME_PREFERENCES, volumePreference, MIN_WORKING_RIR, shapesFor, DIRECT_WORK, HEAVY_FATIGUE_SCORE, FOCUS_TARGET_FREQUENCY, MIN_SETS_PER_EXERCISE, FOCUS_EXTRA_SESSION_SETS, FOCUS_PORTABLE_MUSCLES, MUSCLE_REGION, CORE_CATEGORY, CORE_PLACEMENTS, DEFAULT_CORE_PLACEMENT, MAX_REPS, JOB_COVERED_MIN, ROTATION_RHYTHM, rotationVersionsApply } =
+const { PROGRAMMED_MUSCLES, SKILL_RANK, EXPERIENCE_POSTURE, DAY_LOAD_MAX, VOLUME_PREFERENCES, volumePreference, MIN_WORKING_RIR, shapesFor, DIRECT_WORK, HEAVY_FATIGUE_SCORE, FOCUS_TARGET_FREQUENCY, MIN_SETS_PER_EXERCISE, FOCUS_EXTRA_SESSION_SETS, FOCUS_PORTABLE_MUSCLES, focusAreaMuscles, focusAreaOf, MUSCLE_REGION, CORE_CATEGORY, CORE_PLACEMENTS, DEFAULT_CORE_PLACEMENT, MAX_REPS, JOB_COVERED_MIN, ROTATION_RHYTHM, rotationVersionsApply } =
   await server.ssrLoadModule('/src/lib/generatorConfig.js')
 const { WARMUP_SETS } = await server.ssrLoadModule('/src/lib/generatorConfig.js')
 const { getFullExercise } = await server.ssrLoadModule('/src/lib/exerciseBank.js')
 const { AT_HOME_EQUIPMENT } = await server.ssrLoadModule('/src/data/equipmentGroups.js')
 const EXERCISES = (await server.ssrLoadModule('/src/data/exercises.json')).default.exercises
 
-const FOCUS_CASES = [[], ['Side Delts'], ['Chest', 'Lats', 'Glutes'], ['Abs']]
+// Whole areas (one pick, several muscles — FOCUS_AREAS) alone and as three picks
+// at once, which is the most a focus can ask for (2026-12-31).
+const SHOULDERS = ['Side Delts', 'Rear Delts', 'Front Delts']
+const BACK = ['Lats', 'Upper Back']
+const FOCUS_CASES = [
+  [], ['Side Delts'], ['Chest', 'Lats', 'Glutes'], ['Abs'],
+  SHOULDERS, BACK, [...SHOULDERS, 'Chest', 'Biceps'], [...SHOULDERS, ...BACK, 'Glutes'], [...SHOULDERS, ...BACK, 'Abs', 'Obliques'],
+]
 const EQUIPMENT_CASES = ['gym', 'bodyweight']
 const EXPERIENCE_CASES = ['beginner', 'intermediate', 'advanced']
 const SCHEDULE_CASES = ['weekly', 'rotation']
@@ -42,6 +49,22 @@ const INDIRECT_OK_IN_TIGHT_WEEK = ['Rear Delts', 'Upper Back']
 const VOLUME_ONLY =process.argv.find((a) => a.startsWith('--volume='))?.slice('--volume='.length)
 const VOLUME_CASES = VOLUME_PREFERENCES.map((p) => p.value).filter((v) => !VOLUME_ONLY || v === VOLUME_ONLY)
 const DAYS_CASES = [2, 3, 4, 5, 6]
+// `--shard=1/4` … `--shard=4/4` split the scenarios evenly, to run side by side.
+// `--focus=5,6` keeps only those FOCUS_CASES (by index); `--all` lists every
+// violation rather than samples of each kind.
+const arg = (name) => process.argv.find((a) => a.startsWith(`--${name}=`))?.slice(name.length + 3)
+const [SHARD, SHARDS] = (arg('shard') || '1/1').split('/').map(Number)
+const FOCUS_ONLY = arg('focus')?.split(',').map(Number)
+const LIST_ALL = process.argv.includes('--all')
+// Split by everything but the focus, so the weeks that share a no-focus week
+// (`plainWeeks`) land in the same shard and it's built once.
+const buckets = new Map()
+const bucket = (...key) => {
+  const k = key.join('|')
+  if (!buckets.has(k)) buckets.set(k, buckets.size % SHARDS)
+  return buckets.get(k)
+}
+const plainWeeks = new Map()
 
 const round = (n) => Math.round(n * 10) / 10
 // Does the library hold ANY movement for this muscle at this equipment level?
@@ -70,7 +93,7 @@ for (const daysPerWeek of DAYS_CASES) {
     // to the frequency and minimum volume a full-body split should reach.
     if (everyOther && daysPerWeek !== 3) return
     const coreCases = rank === 0 ? CORE_PLACEMENTS.map((p) => p.value) : [DEFAULT_CORE_PLACEMENT]
-    for (const focus of FOCUS_CASES) {
+    for (const focus of FOCUS_CASES.filter((_, i) => !FOCUS_ONLY || FOCUS_ONLY.includes(i))) {
       for (const equipment of EQUIPMENT_CASES) {
         for (const experience of EXPERIENCE_CASES) {
           for (const schedule of everyOther ? ['weekly'] : SCHEDULE_CASES) {
@@ -80,10 +103,11 @@ for (const daysPerWeek of DAYS_CASES) {
             for (const versions of versionCases) {
               for (const volume of VOLUME_CASES) {
                 for (const core of coreCases) {
+                  if (bucket(daysPerWeek, shape, equipment, experience, schedule, versions, volume, core) !== SHARD - 1) continue
                   scenarios++
                   const answers = { daysPerWeek, shape, focus, equipment, experience, schedule, volume, core, versions }
                   const label = `${daysPerWeek}d/${shape}/${schedule}${versions ? `-${versions}v` : ''}/${equipment}/${experience}/${volume}/[${focus.join(',') || 'no focus'}]${core === DEFAULT_CORE_PLACEMENT ? '' : `/abs-${core}`}`
-                  const { program, summary, inputs } = generateProgram({ answers })
+                  const { program, summary, inputs } = generateProgram({ answers, plainWeeks })
                   if (!versions && program.settings.versions) threeVersionWeeks[program.settings.versions === 3 ? 'picked' : 'notPicked']++
                   if (everyOther) {
                     const rhythm = program.days.map((d) => (d.kind === 'rest' ? 'R' : 'T')).join('')
@@ -232,7 +256,15 @@ function audit(label, program, summary, inputs, opts) {
   const templates = pickTemplate(opts.daysPerWeek, opts.focus, opts.shape, versions)
   training.forEach((day, i) => {
     const t = templates[i]
-    if (!t || t.name !== day.name) return check(label, false, `"${day.name}" doesn't line up with its template day "${t?.name}"`)
+    // A focus that couldn't be refilled around keeps the plain week and names
+    // a day for what it borrowed only where the day really holds it.
+    if (!t || (t.name !== day.name && day.name !== t.plainName && !day.name.startsWith(`${t.plainName} + `))) {
+      return check(label, false, `"${day.name}" doesn't line up with its template day "${t?.name}"`)
+    }
+    for (const claim of day.name === t.plainName ? [] : day.name.slice(t.plainName.length + 3).split(', ')) {
+      const muscles = focusAreaMuscles(claim)
+      check(label, day.exercises.some((e) => muscles.some((m) => e.slot?.muscle === m || hitsMuscle(e, m, 0.5))), `"${day.name}" holds no ${claim}`)
+    }
     if (opts.equipment === 'gym') {
       const seen = []
       for (const e of day.exercises) {
@@ -423,10 +455,14 @@ function audit(label, program, summary, inputs, opts) {
       // not a bug, and the preview says so. What still fails is a day the
       // muscle could have used and didn't, or a shortfall the user isn't told.
       const want = Math.min(FOCUS_TARGET_FREQUENCY, homeDays(muscle, opts.daysPerWeek))
-      check(label, row.sessions >= want, `focus ${muscle} only ${row.sessions}×/wk, the shape has ${want} days for it`)
+      // Three picks of several muscles each can be more than a week has room
+      // for. There a day may be too full to take one, and the preview says so.
+      const areas = opts.focus.some((m) => focusAreaMuscles(focusAreaOf(m)).filter((x) => opts.focus.includes(x)).length > 1)
+      const told = summary.focusShortfall?.find((f) => f.muscle === muscle)
+      const full = areas && told?.reason === 'room'
+      check(label, full || row.sessions >= want, `focus ${muscle} only ${row.sessions}×/wk, the shape has ${want} days for it`)
       if (row.sessions < FOCUS_TARGET_FREQUENCY) {
-        const told = summary.focusShortfall?.find((f) => f.muscle === muscle)
-        check(label, told?.reason === 'shape', `focus ${muscle} at ${row.sessions}×/wk and the preview doesn't say why`)
+        check(label, full || told?.reason === 'shape', `focus ${muscle} at ${row.sessions}×/wk and the preview doesn't say why`)
       }
     }
   }
@@ -564,6 +600,7 @@ await server.close()
 
 console.log(`\n${scenarios} scenarios · ${ENGINE_MUSCLES.length} muscles · capacity ${SYSTEMIC_CAPACITY}`)
 console.log(`Upper/Lower rotation, pick for me: 3 versions ${threeVersionWeeks.picked}× · 2 versions ${threeVersionWeeks.notPicked}×`)
+if (LIST_ALL) for (const f of failures) console.log(`V ${f}`)
 if (failures.length) {
   // Grouped by the shape of the complaint, not by scenario: 500 rows of "Calves
   // at 0 sets" is one bug, and a flat list buries that under its own volume.

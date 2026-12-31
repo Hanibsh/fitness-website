@@ -9,7 +9,7 @@
 
 import { AT_HOME_EQUIPMENT, ALL_EQUIPMENT } from '../data/equipmentGroups'
 import { ENGINE_MUSCLES } from './engineConfig'
-import { MAX_FOCUS_MUSCLES, PROGRAMMED_MUSCLES } from './generatorConfig'
+import { PROGRAMMED_MUSCLES, capFocus, focusAreaOf } from './generatorConfig'
 
 export const GOALS = [
   { value: 'lose_fat', label: 'Lose fat' },
@@ -95,11 +95,13 @@ export const MAX_TRAINING_YEARS = 60
 // builds for a client does. Offered over the
 // muscles a split actually programs first, then anything else the engine
 // tracks, so "I want bigger forearms" is sayable — naming one is what gets it
-// its own slot.
-export const FOCUS_OPTIONS = [...PROGRAMMED_MUSCLES, ...ENGINE_MUSCLES.filter((m) => !PROGRAMMED_MUSCLES.includes(m))]
+// its own slot. An area of several muscles (FOCUS_AREAS) is one option.
+export const FOCUS_OPTIONS = [
+  ...new Set([...PROGRAMMED_MUSCLES, ...ENGINE_MUSCLES.filter((m) => !PROGRAMMED_MUSCLES.includes(m))].map(focusAreaOf)),
+]
 
 // A stored or passed-in pick, cleaned: known muscles only, no repeats, at most
-// MAX_FOCUS_MUSCLES. A profile row written by an older build can't break it.
+// MAX_FOCUS_PICKS areas. A profile row written by an older build can't break it.
 export function cleanFocus(list) {
-  return [...new Set(Array.isArray(list) ? list : [])].filter((m) => ENGINE_MUSCLES.includes(m)).slice(0, MAX_FOCUS_MUSCLES)
+  return capFocus([...new Set(Array.isArray(list) ? list : [])].filter((m) => ENGINE_MUSCLES.includes(m)))
 }

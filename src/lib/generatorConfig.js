@@ -502,7 +502,50 @@ export const PORTABLE_MUSCLES = new Set(['Calves', 'Tibialis', 'Abs', 'Obliques'
 // (chest, back, quads, hamstrings, glutes) stay on their own days.
 export const FOCUS_PORTABLE_MUSCLES = new Set([...PORTABLE_MUSCLES, 'Side Delts', 'Rear Delts', 'Biceps', 'Triceps'])
 
-export const MAX_FOCUS_MUSCLES = 3
+// How many PICKS a focus can be, not how many muscles: an area people think of
+// as one muscle is one pick, however many of its muscles it brings up (Hani,
+// 2026-12-31: shoulders used to spend all three on its own).
+export const MAX_FOCUS_PICKS = 3
+// The areas that hold several muscles. Picking one brings up all of them — all
+// three delts included, Hani's call — unless it's narrowed to some of them.
+// Listed in the order they take the front of a day.
+export const FOCUS_AREAS = {
+  Shoulders: ['Side Delts', 'Rear Delts', 'Front Delts'],
+  Back: ['Lats', 'Upper Back'],
+  Core: ['Abs', 'Obliques'],
+}
+const AREA_OF = Object.fromEntries(Object.entries(FOCUS_AREAS).flatMap(([area, list]) => list.map((m) => [m, area])))
+// The pick a muscle belongs to: its area, or itself.
+export const focusAreaOf = (muscle) => AREA_OF[muscle] || muscle
+export const focusAreaMuscles = (area) => FOCUS_AREAS[area] || [area]
+// The picks in a list of focus muscles, in the order they were made.
+export const focusPicks = (focus) => [...new Set((focus || []).map(focusAreaOf))]
+// A list of muscles held to MAX_FOCUS_PICKS.
+export function capFocus(focus) {
+  const kept = focusPicks(focus).slice(0, MAX_FOCUS_PICKS)
+  return focus.filter((m) => kept.includes(focusAreaOf(m)))
+}
+// What to call a focus: an area by its name when all of it is in, otherwise the
+// muscles that are.
+export function focusNames(focus) {
+  return focusPicks(focus).flatMap((area) => {
+    const all = focusAreaMuscles(area)
+    return all.every((m) => focus.includes(m)) ? [area] : all.filter((m) => focus.includes(m))
+  })
+}
+// Which focus muscles open a day, `turn` days in: ONE per pick, the picks taking
+// turns to go first and the muscles inside an area taking turns to be the one.
+// The rest of an area keeps its ordinary place in the day (and still gets its
+// extra sets). Moving a whole area up front filled a short day before it reached
+// the legs.
+export function focusLeads(focus, turn = 0) {
+  const picks = focusPicks(focus)
+  const from = turn % (picks.length || 1)
+  return [...picks.slice(from), ...picks.slice(0, from)].map((area) => {
+    const own = focus.filter((m) => focusAreaOf(m) === area)
+    return own[Math.floor(turn / picks.length) % own.length]
+  })
+}
 export const FOCUS_TARGET_FREQUENCY = 3 // sessions/wk to lift a focus muscle to
 export const FOCUS_EXTRA_SESSION_SETS = 2 // weekly sets added when it gains a session
 export const FOCUS_NO_ROOM_SETS = 1 // ...or when the week has no session to give it

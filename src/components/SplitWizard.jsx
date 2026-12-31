@@ -30,7 +30,7 @@ import {
   DAYS_PER_WEEK_OPTIONS, DEFAULT_DAYS_PER_WEEK, DEFAULT_WEEKDAYS, MAX_DAYS_IN_A_ROW, daysInARow, defaultSchedule,
   DEFAULT_EXPERIENCE, shapesFor,
   VOLUME_PREFERENCES, DEFAULT_VOLUME_PREFERENCE, volumePreference,
-  CORE_PLACEMENTS, DEFAULT_CORE_PLACEMENT, corePlacement, rotationVersionsApply, isEveryOther, shapeById } from '../lib/generatorConfig'
+  CORE_PLACEMENTS, DEFAULT_CORE_PLACEMENT, corePlacement, rotationVersionsApply, isEveryOther, shapeById, focusNames } from '../lib/generatorConfig'
 import { EXPERIENCE_LEVELS, EQUIPMENT_PRESETS, cleanFocus } from '../lib/profileFields'
 import { useBlockSlide } from '../lib/swipeLayers'
 import { useLeaveFlow } from '../lib/back'
@@ -787,7 +787,7 @@ function RefreshNote({ refresh }) {
   const { weeks, focus, shape } = refresh
   // What it brought up, on what shape — each half only when the split recorded
   // it. A split from before focus was stored says nothing about focus at all.
-  const emphasis = focus == null ? null : focus.length ? `${focus.join(' + ')} focus` : 'balanced'
+  const emphasis = focus == null ? null : focus.length ? `${focusNames(focus).join(' + ')} focus` : 'balanced'
   const last = [emphasis, shape?.name].filter(Boolean).join(', on ')
   return (
     <div className="rounded-card bg-white border border-border p-4 sm:p-5">
@@ -878,6 +878,7 @@ const signed = (n) => (n > 0 ? `+${n}` : `−${Math.abs(n)}`)
 
 function FocusTrade({ trade }) {
   const grew = trade.totalSets - trade.totalSetsBefore
+  const flat = trade.raised.filter((r) => r.sets <= r.setsBefore).map((r) => r.muscle)
   const lead = trade.raised.length > 1 ? 'taking turns to open the day' : 'first in the day'
   return (
     <div className="mb-4 text-[12px] leading-relaxed">
@@ -892,6 +893,11 @@ function FocusTrade({ trade }) {
           .
         </span>
       ))}
+      {flat.length > 0 && (
+        <span className="block text-amber-600 mt-1">
+          No room to add sets for {flat.join(', ')}. Pick fewer muscles, more days or a higher volume.
+        </span>
+      )}
       {/* Credit, not sets: swapping a press for a raise also moves what the
           press gave the chest and front delts, so these can add up to more than
           the focus gained. The week's own total is the line below. */}
@@ -963,7 +969,7 @@ function Preview({ head, base, program, onWeekdays, summary, history, edited, up
         {summary.shape ? `${summary.shape.name} · ` : ''}
         {summary.versions && !summary.repeats ? `${summary.versions} versions · ` : ''}
         {onWeekdays ? splitShapeLabel(onWeekdays) : summary.shapeLabel}
-        {summary.focus.length ? ` · ${summary.focus.join(' + ')} focus` : ''}
+        {summary.focus.length ? ` · ${focusNames(summary.focus).join(' + ')} focus` : ''}
         {summary.fromHistory
           ? ` · volume and rep ranges taken from your last ${summary.historySessions} session${summary.historySessions !== 1 ? 's' : ''}`
           : ''}
@@ -1282,6 +1288,8 @@ function Preview({ head, base, program, onWeekdays, summary, history, edited, up
               {f.muscle} stays at {f.sessions} session{f.sessions === 1 ? '' : 's'} a week
               {f.reason === 'days'
                 ? ` — you train ${summary.daysPerWeek} days.`
+                : f.reason === 'room'
+                ? ' — the other days are full.'
                 : ' — no other day in this shape trains that half of the body. It still leads on the days it has.'}
             </span>
           ))}
@@ -1316,7 +1324,7 @@ function Preview({ head, base, program, onWeekdays, summary, history, edited, up
       <input
         id="gen-name"
         value={name}
-        placeholder={summary.focus.length ? `${summary.focus.slice(0, 2).join(' + ')} focus` : `${summary.daysPerWeek}-day split`}
+        placeholder={summary.focus.length ? `${focusNames(summary.focus).slice(0, 2).join(' + ')} focus` : `${summary.daysPerWeek}-day split`}
         onChange={(e) => setName(e.target.value.slice(0, 60))}
         className="rounded-xl w-full bg-cream border border-border px-3 py-2 text-text-primary text-[14px] outline-none focus:border-text-primary transition-colors mb-5"
       />

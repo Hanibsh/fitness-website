@@ -22,8 +22,11 @@ import { createServer } from 'vite'
 import { fileURLToPath } from 'node:url'
 import { dirname, join } from 'node:path'
 
+// `--shard=1/4` … `--shard=4/4`: run the scenarios in even parts, side by side.
+const [SHARD, SHARDS] = (process.argv.find((x) => x.startsWith('--shard='))?.slice(8) || '1/1').split('/').map(Number)
+let counter = 0
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..')
-const server = await createServer({ root: ROOT, server: { middlewareMode: true }, appType: 'custom', logLevel: 'error' })
+const server = await createServer({ root: ROOT, server: { middlewareMode: true, watch: null, hmr: false, ws: false }, appType: 'custom', logLevel: 'error' })
 const { generateProgram } = await server.ssrLoadModule('/src/lib/generator.js')
 const { shapesFor, VOLUME_PREFERENCES } = await server.ssrLoadModule('/src/lib/generatorConfig.js')
 const { buildExportModel, exportText, DEFAULT_EXPORT_PREFS } = await server.ssrLoadModule('/src/lib/programExport.js')
@@ -91,12 +94,13 @@ function pairing(exercises) {
 
 for (const daysPerWeek of [2, 3, 4, 5, 6]) {
   for (const { id: shape } of shapesFor(daysPerWeek)) {
-    for (const focus of [[], ['Side Delts'], ['Chest', 'Lats', 'Glutes']]) {
+    for (const focus of [[], ['Side Delts'], ['Chest', 'Lats', 'Glutes'], ['Side Delts', 'Rear Delts', 'Front Delts', 'Lats', 'Upper Back', 'Glutes']]) {
       for (const equipment of ['gym', 'bodyweight']) {
         for (const experience of ['beginner', 'intermediate', 'advanced']) {
           for (const [schedule, versions] of [['weekly'], ['rotation'], ...(shape === 'upper-lower' ? [['rotation', 3]] : [])]) {
             for (const volume of VOLUME_PREFERENCES.map((p) => p.value)) {
               for (const openSlots of [false, true]) {
+                if (counter++ % SHARDS !== SHARD - 1) continue
                 scenarios++
                 const label = `${daysPerWeek}d/${shape}/${schedule}${versions ? `-${versions}v` : ''}/${equipment}/${experience}/${volume}/[${focus.join(',')}]${openSlots ? '/open' : ''}`
                 const { program } = generateProgram({ answers: { daysPerWeek, shape, focus, equipment, experience, schedule, volume, openSlots, versions } })

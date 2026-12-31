@@ -43,7 +43,7 @@ import {
 } from './engineConfig'
 import {
   PROGRAMMED_MUSCLES, shapesFor, DAYS_PER_WEEK_OPTIONS, DEFAULT_DAYS_PER_WEEK, DEFAULT_WEEKDAYS,
-  MAX_FOCUS_MUSCLES, FOCUS_TARGET_FREQUENCY, FOCUS_EXTRA_SESSION_SETS, FOCUS_NO_ROOM_SETS, FAMILIARITY_FOCUS_DAMP,
+  capFocus, focusLeads, focusNames, focusPicks, focusAreaOf, FOCUS_TARGET_FREQUENCY, FOCUS_EXTRA_SESSION_SETS, FOCUS_NO_ROOM_SETS, FAMILIARITY_FOCUS_DAMP,
   MUSCLE_REGION, FOCUS_PORTABLE_MUSCLES,
   EXPERIENCE_POSTURE, DEFAULT_EXPERIENCE, SKILL_RANK, volumePreference, CAPPED_LEAD_SLOTS, RIR_TARGETS, MIN_WORKING_RIR, FAILURE_MAX_FATIGUE_SCORE,
   MIN_SETS_PER_EXERCISE, MAX_SETS_PER_MUSCLE_PER_SESSION, MIN_SLOT_SETS,
@@ -124,8 +124,11 @@ export function muscleWeights(db) {
 // with a straight face. Blocked outright inside a day, and merely discouraged
 // across the week — training two grips of a pulldown on different days is a
 // choice, doing it in the same session is an accident.
+const FAMILY_CACHE = new Map()
 export function movementFamily(db) {
-  return db.name.toLowerCase().split(/\s+-\s+|,/)[0].trim()
+  let family = FAMILY_CACHE.get(db.name)
+  if (family == null) FAMILY_CACHE.set(db.name, (family = db.name.toLowerCase().split(/\s+-\s+|,/)[0].trim()))
+  return family
 }
 
 // The main muscle of a movement heavy enough that a day holds only one of them
@@ -234,9 +237,7 @@ export function resolveInputs({ answers = {}, profile = null, sessions = [], inj
   const everyOther = isEveryOther({ daysPerWeek: daysAsked, shape })
   const daysPerWeek = everyOther ? shapeById(shape).days.length : daysAsked
 
-  const focus = (answers.focus || [])
-    .filter((m) => ENGINE_MUSCLES.includes(m))
-    .slice(0, MAX_FOCUS_MUSCLES)
+  const focus = capFocus((answers.focus || []).filter((m) => ENGINE_MUSCLES.includes(m)))
 
   const experienceRaw = answers.experience || profile?.experience_level
   const experience = EXPERIENCE_POSTURE[experienceRaw] ? experienceRaw : DEFAULT_EXPERIENCE
@@ -464,8 +465,8 @@ export function pickTemplate(daysPerWeek, focus = [], shapeId = null, versions =
   let turn = 0
   for (const d of days) {
     const listed = focus.filter((m) => d.muscles.includes(m))
-    const k = listed.length ? turn++ % listed.length : 0
-    const lead = [...listed.slice(k), ...listed.slice(0, k)]
+    const lead = listed.length ? focusLeads(listed, turn++) : []
+    d.leads = lead
     d.muscles = [...lead, ...d.muscles.filter((m) => !lead.includes(m))]
     if (d.sizedAs) d.sizedAs = [...lead, ...d.sizedAs.filter((m) => !lead.includes(m))]
   }
@@ -475,10 +476,12 @@ export function pickTemplate(daysPerWeek, focus = [], shapeId = null, versions =
   // that opens with lateral raises is lying about itself, and this name follows
   // the split into the editor, the calendar and the logger. Renamed once, after
   // every focus muscle is placed, so a day that borrowed two reads
-  // "Legs + Biceps, Forearms" rather than being renamed twice.
+  // "Legs + Biceps, Forearms" rather than being renamed twice. Two muscles of
+  // one area go by the area: "+ Shoulders", not "+ Side Delts, Rear Delts".
   for (const d of days) {
-    const extra = borrowed.get(d)
-    if (extra.length) d.name = `${d.name} + ${extra.join(', ')}`
+    d.plainName = d.name
+    d.borrowed = borrowed.get(d)
+    d.name = borrowedName(d.plainName, d.borrowed)
   }
   // A muscle another day of the week emphasises gets ONE movement here — topped
   // up with sets like any other — and its second angle on its own day. That is
@@ -493,6 +496,14 @@ export function pickTemplate(daysPerWeek, focus = [], shapeId = null, versions =
   // resolve the id a second time.
   days.shape = shape
   return days
+}
+
+function borrowedName(name, borrowed) {
+  const extra = focusPicks(borrowed).flatMap((area) => {
+    const own = borrowed.filter((m) => focusAreaOf(m) === area)
+    return own.length > 1 ? [area] : own
+  })
+  return extra.length ? `${name} + ${extra.join(', ')}` : name
 }
 
 // Which day of the week guarantees each DIRECT_WORK muscle its own movement.
@@ -1192,14 +1203,20 @@ function addFocusMovement(day, muscle, trainingDays, ctx, repeatJobs = null) {
     // Real work for the muscle, not a movement that lists it in passing.
     mainMover: true,
   }
-  // One ab movement a day, as in fillDay.
-  const coreToday = today.some(isCoreMovement)
-  let top = null
-  for (const db of candidates(muscle, pickCtx)) {
-    if (coreToday && isCoreMovement(db)) continue
-    const scored = scoreExercise(db, { ...pickCtx, familiarity: familiarity(db, ctx.history) })
-    if (scored && (!top || scored.score > top.score)) top = { db, score: scored.score }
+  // One ab movement a day, two where the abs are a focus, as in fillDay.
+  const coreToday = today.filter(isCoreMovement).length >= (CORE_MUSCLES.some((m) => ctx.focus?.includes(m)) ? 2 : 1)
+  const pick = (pctx) => {
+    let top = null
+    for (const db of candidates(muscle, pctx)) {
+      if (coreToday && isCoreMovement(db)) continue
+      const scored = scoreExercise(db, { ...pctx, familiarity: familiarity(db, ctx.history) })
+      if (scored && (!top || scored.score > top.score)) top = { db, score: scored.score }
+    }
+    return top
   }
+  // Obliques have no movement of their own at home: a leg raise that trains them
+  // second is what there is.
+  const top = pick(pickCtx) || (CORE_MUSCLES.includes(muscle) ? pick({ ...pickCtx, mainMover: false }) : null)
   if (!top) return false
   const row = plannedRow(top.db, MIN_SETS_PER_EXERCISE, muscle, rirTargetForExercise(top.db, ctx.experience, ctx.volumePref), ctx)
   const after = day.exercises.findLastIndex((e) => e.slot?.muscle === muscle)
@@ -1396,7 +1413,7 @@ const WEEKDAY_NAMES = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', '
 
 // What the split is called: the focus if there is one, else its shape.
 function suggestName({ focus, daysPerWeek, everyOther }) {
-  if (focus.length) return `${focus.slice(0, 2).join(' + ')} focus`
+  if (focus.length) return `${focusNames(focus).slice(0, 2).join(' + ')} focus`
   if (everyOther) return 'Full body every other day'
   return `${daysPerWeek}-day split`
 }
@@ -1407,7 +1424,7 @@ function suggestName({ focus, daysPerWeek, everyOther }) {
 // from the intermediate steps — so what's shown is what will be created. Weekly
 // volume is the sum of each training day's dayStats, normalised to a week for a
 // rotation whose cycle isn't 7 days long.
-export function summarize(program, { targets, schedule, cycle, inputs, shape = null }) {
+export function summarize(program, { targets, schedule, cycle, inputs, shape = null, planned = [] }) {
   const weekly = {}
   const days = []
   // The days as they stand: an edit can shorten the cycle (program.js syncRepeats).
@@ -1539,10 +1556,11 @@ export function summarize(program, { targets, schedule, cycle, inputs, shape = n
     .map((v) => ({
       muscle: v.muscle,
       sessions: v.sessions,
-      // Two different reasons, and they deserve different sentences: there
-      // aren't enough training days in the week at all, or there are, but none
-      // of the others train that half of the body.
-      reason: inputs.daysPerWeek < FOCUS_TARGET_FREQUENCY ? 'days' : 'shape',
+      // Three different reasons, and they deserve different sentences: there
+      // aren't enough training days in the week at all; there are, but none of
+      // the others train that half of the body; or they could and are full.
+      reason: inputs.daysPerWeek < FOCUS_TARGET_FREQUENCY ? 'days'
+        : Math.round((planned.filter((d) => d.muscles.includes(v.muscle)).length * inputs.daysPerWeek) / (planned.length || 1)) > v.sessions ? 'room' : 'shape',
     }))
 
   return {
@@ -1902,13 +1920,16 @@ export function patternOptions(planned, { program, dayId, sessions = [], injurie
 // Build a split. `answers` is what the wizard collected; `profile` and
 // `sessions` fill in what it didn't ask. Returns { program, summary, inputs } —
 // nothing is persisted, the caller decides whether to keep it.
-export function generateProgram({ answers = {}, profile = null, sessions = [], injuries = [], now = Date.now() } = {}) {
+//
+// `plainWeeks` (a Map) remembers the week without a focus between calls: the audit
+// asks for the same one once per focus.
+export function generateProgram({ answers = {}, profile = null, sessions = [], injuries = [], now = Date.now(), plainWeeks = null } = {}) {
   const inputs = resolveInputs({ answers, profile, sessions, injuries, now })
   // An Upper/Lower rotation on "pick for me": build it with two versions and
   // with three, and keep three only if it trains more muscles well.
   if (inputs.versions == null && rotationVersionsApply(inputs)) {
     const [two, three] = ROTATION_VERSIONS.map((versions) =>
-      generateProgram({ answers: { ...answers, versions }, profile, sessions, injuries, now }))
+      generateProgram({ answers: { ...answers, versions }, profile, sessions, injuries, now, plainWeeks }))
     return coversMore(three.summary, two.summary) ? three : two
   }
   const templateDays = pickTemplate(inputs.daysPerWeek, inputs.focus, inputs.shape, inputs.versions)
@@ -1920,9 +1941,11 @@ export function generateProgram({ answers = {}, profile = null, sessions = [], i
   // A focus is planned against the same week without it (focusPlan), and the
   // preview reports what it actually changed against that week built in full —
   // so "Side Delts: 3 sessions, +2 sets" is a measurement, not a promise.
+  const plainKey = plainWeeks && JSON.stringify({ ...answers, focus: [] }, Object.keys(answers).sort())
   const baseline = inputs.focus.length
-    ? generateProgram({ answers: { ...answers, focus: [] }, profile, sessions, injuries, now })
+    ? plainWeeks?.get(plainKey) || generateProgram({ answers: { ...answers, focus: [] }, profile, sessions, injuries, now })
     : null
+  if (baseline) plainWeeks?.set(plainKey, baseline)
   const { targets, sessionCap, extraSets } = baseline
     ? focusPlan(
         weeklyTargets(inputs), inputs.focus, pickTemplate(inputs.daysPerWeek, [], inputs.shape, inputs.versions), templateDays,
@@ -2053,21 +2076,24 @@ export function generateProgram({ answers = {}, profile = null, sessions = [], i
   // guarantees never change which of the two a week gets.
   let week = fit(Infinity)
   if (Math.max(0, ...week.natural.map(daySets)) > setCap) week = fit(setCap)
-  const trainingDays = week.days
+  let trainingDays = week.days
+  let keptCaps = null // set when the focus falls back on the plain week
   // The focus promises, held on the finished week: no session of a focus
   // muscle above its cap, and no more sets in the week than without the focus.
-  if (baseline) {
-    holdSessions(trainingDays, sessionCap)
+  const settleFocus = (days, { sessionCap: caps = sessionCap, kept = false } = {}) => {
+    holdSessions(days, caps)
     const before = new Map(baseline.summary.volume.map((v) => [v.muscle, v.sets]))
     const goal = Object.fromEntries(inputs.focus.map((m) => [m, Math.min(
-      (before.get(m) || 0) + (extraSets[m] || 0),
+      // Kept: a muscle the split didn't program (obliques) is new work, so its
+      // goal is its ordinary target, as focusPlan has it.
+      kept && !PROGRAMMED_MUSCLES.includes(m) ? Math.max(before.get(m) || 0, targets[m] || 0) : (before.get(m) || 0) + (extraSets[m] || 0),
       ceilingFor(m) * ADVISOR_BLOCK_SLACK,
     )]))
     const focusOpts = {
-      focus: inputs.focus, goal, sessionCap, setCap, perWeek, targets,
+      focus: inputs.focus, goal, sessionCap: caps, setCap, perWeek, targets,
       maxSets: inputs.posture.maxSetsPerExercise,
       planned: templateDays,
-      week: trainingDays,
+      week: days,
       gen: { ...inputs, maxSkillRank: SKILL_RANK[inputs.posture.maxSkill] ?? 2 },
     }
     // Made whole first, then raised: every focus muscle back up to what it had
@@ -2076,19 +2102,50 @@ export function generateProgram({ answers = {}, profile = null, sessions = [], i
     // their extra set and left the last one under where it started — glutes
     // behind chest and lats on a 3-day full body.
     const whole = Object.fromEntries(inputs.focus.map((m) => [m, Math.min(goal[m], before.get(m) || 0)]))
-    deliverFocus(trainingDays, { ...focusOpts, goal: whole })
-    deliverFocus(trainingDays, focusOpts)
+    deliverFocus(days, { ...focusOpts, goal: whole })
+    // Kept: the extra sessions first, then a set of the extra at a time, so the
+    // first muscles in the list can't spend the week's last room before the
+    // others have had any.
+    if (kept) deliverSessions(days, { ...focusOpts, goal: whole })
+    for (const step of kept ? [1, Infinity] : [Infinity]) {
+      deliverFocus(days, { ...focusOpts, goal: Object.fromEntries(inputs.focus.map((m) => [m, Math.min(goal[m], whole[m] + step)])) })
+    }
     const total = programSets(baseline.program, { once: true })
-    giveBack(trainingDays, total, { perWeek, targets, floors: goal })
+    giveBack(days, total, { perWeek, targets, floors: goal })
     // Every movement already at its two sets leaves giveBack nothing to trim;
     // then the week drops the movement it can best spare, as deliverFocus does.
-    for (let guard = 0; guard < 8 && trainingDays.reduce((n, d) => n + daySets(d), 0) > total; guard++) {
-      const weekly = weeklyMuscleSets(trainingDays, perWeek)
-      if (!makeRoom(trainingDays, weekly, focusOpts)) break
+    for (let guard = 0; guard < 8 && days.reduce((n, d) => n + daySets(d), 0) > total; guard++) {
+      const weekly = weeklyMuscleSets(days, perWeek)
+      if (!makeRoom(days, weekly, focusOpts)) break
+    }
+    trimOvershoot(days, { perWeek, focus: inputs.focus })
+    return days
+  }
+  if (baseline) {
+    settleFocus(trainingDays)
+    // Three picks can be seven muscles (FOCUS_AREAS), and a short or low-volume
+    // week can't hold them all: refilled around them, it leaves some of the very
+    // muscles that were asked for under where they started, or a leg muscle with
+    // nothing. Then the week without the focus is kept instead — its focus work
+    // moved to the front, and whatever extra fits added to it.
+    const lost = focusHarm(trainingDays, baseline.context.week, inputs.focus, perWeek)
+    if (lost > 0) {
+      // Its sessions may hold what they held without the focus.
+      const plain = baseline.context.week
+      const caps = Object.fromEntries(Object.entries(sessionCap).map(([m, cap]) => [m, Math.max(cap, ...plain.map((d) => slotSets(d, m)))]))
+      const kept = settleFocus(structuredClone(plain), { sessionCap: caps, kept: true })
+      if (focusHarm(kept, baseline.context.week, inputs.focus, perWeek) < lost) {
+        kept.forEach((day, i) => openOnFocus(day, templateDays[i], inputs.focus))
+        trainingDays = kept
+        keptCaps = caps
+      }
     }
   }
+  // The week as filled, before the abs are seated: what a focus falls back on.
+  const plainWeek = baseline ? null : structuredClone(trainingDays)
   placeCore(trainingDays, inputs.core)
   trimSecondCore(trainingDays, perWeek)
+  if (baseline) trainingDays.forEach((day, i) => nameDay(day, templateDays[i]))
   for (const day of trainingDays) assignWarmups(day.exercises)
 
   const program = buildProgram(trainingDays, cycle, answers.name || suggestName(inputs))
@@ -2105,11 +2162,11 @@ export function generateProgram({ answers = {}, profile = null, sessions = [], i
     core: inputs.core,
     ...(inputs.versions ? { versions: inputs.versions } : {}),
   }
-  const summary = summarize(program, { targets, schedule: inputs.schedule, cycle, inputs, shape: templateDays.shape })
-  if (baseline) summary.focusTrade = focusTrade(program, summary, baseline, inputs.focus, sessionCap)
+  const summary = summarize(program, { targets, schedule: inputs.schedule, cycle, inputs, shape: templateDays.shape, planned: templateDays })
+  if (baseline) summary.focusTrade = focusTrade(program, summary, baseline, inputs.focus, keptCaps || sessionCap)
   // What the summary was measured against, kept so a proposal edited in the
   // preview (swapProposedRow) can be re-summarised on the same terms.
-  const context = { targets, cycle, shape: templateDays.shape, baseline, sessionCap }
+  const context = { targets, cycle, shape: templateDays.shape, baseline, sessionCap: keptCaps || sessionCap, planned: templateDays, week: plainWeek }
   return { program, summary, inputs, context }
 }
 
@@ -2193,8 +2250,8 @@ export function swapProposedRow(built, program, dayId, rowId, { id, name, catego
 // against the same targets and the same no-focus week the original was.
 export function summarizeProposal(built, program) {
   if (program === built.program) return built.summary
-  const { targets, cycle, shape, baseline, sessionCap } = built.context
-  const summary = summarize(program, { targets, schedule: built.inputs.schedule, cycle, inputs: built.inputs, shape })
+  const { targets, cycle, shape, baseline, sessionCap, planned } = built.context
+  const summary = summarize(program, { targets, schedule: built.inputs.schedule, cycle, inputs: built.inputs, shape, planned })
   if (baseline) summary.focusTrade = focusTrade(program, summary, baseline, built.inputs.focus, sessionCap)
   return summary
 }
@@ -2326,7 +2383,9 @@ function trimSecondCore(trainingDays, perWeek) {
       if ((weeklyMuscleSets(trainingDays, perWeek)[muscle] || 0) <= limit) break
       const cores = day.exercises.filter(isCoreRow)
       if (cores.length < 2) continue
-      const drop = cores[cores.length - 1]
+      // With both ab muscles in focus, one of the muscle that's over: the other
+      // is the only movement the day has for its own.
+      const drop = cores.findLast((e) => e.slot?.muscle === muscle) || cores[cores.length - 1]
       if (drop.supersetId) {
         for (const e of day.exercises) if (e !== drop && e.supersetId === drop.supersetId) e.supersetId = null
       }
@@ -2357,6 +2416,49 @@ function programSets(program, { once = false } = {}) {
   }, 0)
 }
 
+// What a focus cost the week it was meant to help, against the same week without
+// it: sets and sessions the focus muscles lost, and any other programmed muscle
+// pushed under its minimum or under two sessions, and a week that grew. 0 is a focus that only gave.
+function focusHarm(days, before, focus, perWeek) {
+  const setsNow = weeklyMuscleSets(days, perWeek)
+  const setsBefore = weeklyMuscleSets(before, perWeek)
+  // Sessions a WEEK: with three versions taking turns, two days are 1.3.
+  const count = (week, m) => Math.round(perWeek * week.filter((d) => (dayStats(d).muscles.find((r) => r.muscle === m)?.sets || 0) >= 1).length)
+  let harm = 0
+  let mayAdd = 0
+  for (const m of new Set([...PROGRAMMED_MUSCLES, ...focus])) {
+    const named = focus.includes(m)
+    const floor = named ? setsBefore[m] || 0 : Math.min(setsBefore[m] || 0, mevFor(m))
+    const short = floor - (setsNow[m] || 0)
+    if (short > 0.05) harm += short
+    const [was, now] = [count(before, m), count(days, m)]
+    harm += Math.max(0, Math.min(was, named ? FOCUS_TARGET_FREQUENCY : 2) - now)
+    // What the focus may add where nothing else can give a set back: the extra
+    // sets, and a movement's two for each session gained.
+    if (named) mayAdd += FOCUS_EXTRA_SESSION_SETS + MIN_SETS_PER_EXERCISE * Math.max(0, now - was)
+  }
+  const total = (week) => perWeek * week.reduce((n, d) => n + daySets(d), 0)
+  harm += Math.max(0, total(days) - total(before) - mayAdd)
+  return harm
+}
+
+// A day that kept its ordinary movements opens on the focus work it has: the
+// day's leads first (focusLeads), or failing those the first focus movement in
+// it.
+function openOnFocus(day, template, focus) {
+  const own = (list) => day.exercises.filter((e) => !isCoreRow(e) && list.includes(e.slot?.muscle))
+  const front = template.leads.flatMap((m) => own([m]))
+  if (!front.length) front.push(...own(focus).slice(0, 1))
+  day.exercises = [...front, ...day.exercises.filter((e) => !front.includes(e))]
+}
+
+// A day is named for what it borrowed only where it really holds that: a full
+// day may have had no room for it, or the library no movement (obliques at home).
+function nameDay(day, template) {
+  const holds = (m) => day.exercises.some((e) => e.slot?.muscle === m || (muscleWeights(DB_BY_ID.get(plannedExerciseDbId(e) || ''))[m] || 0) > 0.5)
+  day.name = borrowedName(template.plainName, template.borrowed.filter(holds))
+}
+
 // Every focus muscle ends the week with at least `goal` sets: what it had in the
 // week without the focus, plus what focusPlan promised it. The fill aims there,
 // but under a tight day cap the muscles ahead of it can leave it short — so the
@@ -2370,7 +2472,7 @@ function programSets(program, { once = false } = {}) {
 // growing (makeRoom). A day that can't is passed over for the next.
 function deliverFocus(trainingDays, opts) {
   const { focus, goal, sessionCap, setCap, perWeek, maxSets, planned, gen } = opts
-  const ownSets = (day, muscle) => day.exercises.reduce((n, e) => n + (e.slot?.muscle === muscle ? Number(e.sets) || 0 : 0), 0)
+  const ownSets = slotSets
   for (const muscle of focus) {
     const cap = sessionCap[muscle] ?? Infinity
     const full = new Set()
@@ -2388,7 +2490,7 @@ function deliverFocus(trainingDays, opts) {
       }
       if (best) {
         // An ab movement's set needs no room under the cap (CORE_CATEGORY).
-        if (!isCoreRow(best.row) && daySets(best.day) >= setCap && !makeRoom([best.day], weekly, opts)) full.add(best.day)
+        if (!isCoreRow(best.row) && daySets(best.day) >= setCap && !makeRoom([best.day], weekly, opts) && !moveOut(best.day, muscle, opts)) full.add(best.day)
         else best.row.sets++
         continue
       }
@@ -2397,7 +2499,10 @@ function deliverFocus(trainingDays, opts) {
       // more set but a movement needs two, the new one takes a set from the
       // muscle's existing movement — 4 sets of one row become 3 + 2 of two
       // angles, one set more than before and still inside the cap.
-      const spare = (d) => d.exercises.filter((e) => e.slot?.muscle === muscle && e.sets > MIN_SETS_PER_EXERCISE)
+      // Not a set another focus muscle is counting on: a row for the lats is
+      // upper-back work too.
+      const spare = (d) => d.exercises.filter((e) => e.slot?.muscle === muscle && e.sets > MIN_SETS_PER_EXERCISE &&
+        !Object.entries(muscleWeights(DB_BY_ID.get(plannedExerciseDbId(e)))).some(([m, w]) => m !== muscle && goal[m] != null && (weekly[m] || 0) - w * perWeek < goal[m] - 0.05))
       const fits = (d) => ownSets(d, muscle) + MIN_SETS_PER_EXERCISE - (spare(d).length ? 1 : 0) <= cap
       const day = trainingDays
         .filter((d, i) => !full.has(d) && planned[i]?.muscles.includes(muscle) && fits(d))
@@ -2415,10 +2520,73 @@ function deliverFocus(trainingDays, opts) {
   }
 }
 
+// The sets a day's own movements for `muscle` hold.
+const slotSets = (day, muscle) => day.exercises.reduce((n, e) => n + (e.slot?.muscle === muscle ? Number(e.sets) || 0 : 0), 0)
+
+// "More often", for a week kept as it was (generateProgram): every focus muscle
+// gets a movement on a day planned for it that doesn't train it yet, up to
+// FOCUS_TARGET_FREQUENCY sessions, wherever the day has or can make the room.
+function deliverSessions(days, opts) {
+  const { focus, setCap, perWeek, planned, gen } = opts
+  const trains = (d, m) => (dayStats(d).muscles.find((r) => r.muscle === m)?.sets || 0) >= 1
+  for (const muscle of focus) {
+    const core = CORE_MUSCLES.includes(muscle)
+    for (const [i, day] of days.entries()) {
+      if (days.filter((d) => trains(d, muscle)).length * perWeek >= FOCUS_TARGET_FREQUENCY - 0.05) break
+      if (trains(day, muscle) || !planned[i]?.muscles.includes(muscle)) continue
+      if (!core) {
+        while (setCap - daySets(day) < MIN_SETS_PER_EXERCISE && makeRoom([day], weeklyMuscleSets(days, perWeek), opts));
+        if (setCap - daySets(day) < MIN_SETS_PER_EXERCISE || countedRows(day) >= gen.posture.exerciseCap) continue
+      }
+      addFocusMovement(day, muscle, days, gen, planned[i].repeatJobs)
+    }
+  }
+}
+
+// Room for `muscle` on a full day, by moving another focus muscle's movement to
+// a day it isn't trained on yet. Only the ones that train anywhere
+// (FOCUS_PORTABLE_MUSCLES): the front delts and the chest have the upper days and
+// nothing else, so a lateral raise that could sit on a leg day gives way to them.
+// The moved muscle keeps its sets and its sessions.
+function moveOut(day, muscle, opts) {
+  const { focus, setCap, perWeek, planned, week, gen } = opts
+  if (FOCUS_PORTABLE_MUSCLES.has(muscle)) return false
+  const dbOf = (e) => DB_BY_ID.get(plannedExerciseDbId(e) || '')
+  const credit = (d, m) => d.exercises.reduce((n, x) => n + (muscleWeights(dbOf(x))[m] || 0) * (Number(x.sets) || 0), 0)
+  for (const e of [...day.exercises].reverse()) {
+    const m = e.slot?.muscle
+    if (isCoreRow(e) || m === muscle || !focus.includes(m) || !FOCUS_PORTABLE_MUSCLES.has(m)) continue
+    // Never the day's only real work for some other muscle.
+    const w = muscleWeights(dbOf(e))
+    if (Object.keys(w).some((x) => x !== m && credit(day, x) >= 1 && credit(day, x) - w[x] * e.sets < 1)) continue
+    for (const [i, to] of week.entries()) {
+      if (to === day || credit(to, m) >= 1 || countedRows(to) >= gen.posture.exerciseCap) continue
+      if (to.exercises.some((x) => jobOf(dbOf(x)) && jobOf(dbOf(x)) === jobOf(dbOf(e)))) continue
+      while (setCap - daySets(to) < e.sets && makeRoom([to], weeklyMuscleSets(week, perWeek), opts));
+      if (setCap - daySets(to) < e.sets) continue
+      day.exercises.splice(day.exercises.indexOf(e), 1)
+      to.exercises.unshift(e)
+      if (!planned[i].muscles.includes(m)) planned[i].borrowed.push(m)
+      for (const d of [day, to]) {
+        openOnFocus(d, planned[week.indexOf(d)], focus)
+        // Which sets go to failure is each day's own (markFailureSets).
+        const effort = d.exercises.map((x) => {
+          const { lastSetFailure: _, ...rirTarget } = x.rirTarget || {}
+          return { row: x, db: dbOf(x), rirTarget }
+        })
+        markFailureSets(effort, gen.volumePref.failureSetsPerDay || 0)
+        for (const { row, rirTarget } of effort) row.rirTarget = rirTarget
+      }
+      return true
+    }
+  }
+  return false
+}
+
 // One set of room in `days`, for a focus week: a set off a movement that has
 // sets to spare, or — when every one is down to its minimum two, as a Standard
 // upper day of eight movements is — the movement the week can best spare,
-// dropped. Never a focus muscle's own movement, never one that takes a muscle
+// dropped. Never a focus muscle's own movement (only a set it has to spare), never one that takes a muscle
 // under its minimum (or a focus muscle under its goal), never a movement
 // for a muscle with DIRECT_WORK, which may be its only direct one, and never
 // the ab movement, which takes up no room to give.
@@ -2430,22 +2598,29 @@ function makeRoom(days, weekly, { focus, goal, perWeek, targets, week }) {
     Object.entries(muscleWeights(DB_BY_ID.get(plannedExerciseDbId(e)))).some(
       ([m, w]) => targets[m] != null && (weekly[m] || 0) - w * sets * perWeek < Math.max(mevFor(m), goal[m] ?? 0)
     )
-  const trim = rows
+  // ...or a set a focus muscle has past its goal, where one of the others is
+  // still short of its own.
+  const past = days.flatMap((day) => day.exercises.filter((e) => focus.includes(e.slot?.muscle) && !isCoreRow(e)).map((e) => ({ day, e })))
+  const spare = (list) => list
     .filter(({ e }) => e.sets > MIN_SETS_PER_EXERCISE && !robs(e, 1))
     .sort((a, b) => b.e.sets - a.e.sets)[0]
+  const trim = spare(rows) || spare(past)
   if (trim) {
     trim.e.sets--
     return true
   }
   const surplus = ({ e }) => (weekly[e.slot?.muscle] || 0) - (targets[e.slot?.muscle] ?? 0)
   // ...and never the movement that is a muscle's only work that day when the
-  // muscle is down to two sessions a week: that would make it once-a-week.
-  const hits = (day, m, skip) =>
-    day.exercises.some((x) => x !== skip && (muscleWeights(DB_BY_ID.get(plannedExerciseDbId(x)))[m] || 0) > 0)
+  // muscle is down to two sessions a week: that would make it once-a-week. A
+  // focus muscle keeps the three it's being given.
+  // A session counts twice over: any work at all, and a real set of it.
+  const credit = (day, m, skip) =>
+    day.exercises.reduce((n, x) => n + (x === skip ? 0 : (muscleWeights(DB_BY_ID.get(plannedExerciseDbId(x)))[m] || 0) * (Number(x.sets) || 0)), 0)
   const costsASession = ({ day, e }) =>
-    Object.keys(muscleWeights(DB_BY_ID.get(plannedExerciseDbId(e)))).some(
-      (m) => targets[m] != null && !hits(day, m, e) && week.filter((d) => hits(d, m)).length <= 2
-    )
+    Object.keys(muscleWeights(DB_BY_ID.get(plannedExerciseDbId(e)))).some((m) =>
+      targets[m] != null && [0.01, 1].some((real) =>
+        credit(day, m) >= real && credit(day, m, e) < real &&
+        Math.round((week.filter((d) => credit(d, m) >= real).length - 1) * perWeek) < (focus.includes(m) ? FOCUS_TARGET_FREQUENCY : 2)))
   const drop = rows
     .filter((r) => !DIRECT_WORK[r.e.slot?.muscle] && !robs(r.e, r.e.sets) && !costsASession(r))
     .sort((a, b) => surplus(b) - surplus(a))[0]

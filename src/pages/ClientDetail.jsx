@@ -22,6 +22,7 @@ import { useLinkedClient } from '../lib/useClientData'
 import { InjuryScope } from '../lib/useInjuries'
 import { blankClientProgram, withProgram, withoutProgram, withAccountProfile, sameProfile } from '../lib/clients'
 import { GOALS, EXPERIENCE_LEVELS, EQUIPMENT_PRESETS, DIETS, HEIGHT_BOUNDS, WRIST_BOUNDS, ANKLE_BOUNDS, AGE_BOUNDS, BODY_FAT_BOUNDS, MAX_TRAINING_YEARS, cleanFocus } from '../lib/profileFields'
+import { focusNames } from '../lib/generatorConfig'
 import { convertMassText, convertLengthText } from '../lib/units'
 import { sendMessage, DEV_COACH_ID } from '../lib/messages'
 import { splitCard } from '../lib/chatCards'
@@ -339,7 +340,7 @@ export default function ClientDetail() {
             <div>
               <span className={labelCls}>Muscles to bring up</span>
               {locked('focus_muscles') ? (
-                <p className="text-[13px] text-text-secondary">{cleanFocus(p.focus_muscles).join(', ')}</p>
+                <p className="text-[13px] text-text-secondary">{focusNames(cleanFocus(p.focus_muscles)).join(', ')}</p>
               ) : (
                 <FocusPicker value={cleanFocus(p.focus_muscles)} onChange={(next) => setField('focus_muscles', next)} />
               )}
