@@ -11,7 +11,9 @@ import {
 import { injuriesOnDay, injuryTitle, injurySpansDay } from '../lib/injuries'
 
 // Month grid that highlights workout days by split colour, marks today, lets
-// you page between months, and calls onSelectDay when a day is tapped.
+// you page between months, and calls onSelectDay when a day is tapped. The first
+// and last week are whole: their days from the months around it are drawn the
+// same, only fainter, and open the same way.
 //
 // Every day the schedule can speak about gets a marker, so no month is ever
 // blank: a logged workout is a filled dot in its split colour, a planned
@@ -49,8 +51,9 @@ function PlannedCardioMark() {
 }
 
 // The heart behind the number of a day you did cardio on: a flat tint, no
-// outline (Hani, 2026-12-23). Sized in em off the number, and never wider than
-// the day's box, so hearts on neighbouring days don't touch on a small phone.
+// outline (Hani, 2026-12-23). Sized in em off the number, and never more
+// than 85% of the day's box, so hearts on neighbouring days stay apart on a
+// small phone. The word's margin in DayWords follows this size.
 // The number sits in its wide upper half: on the full calendar `top` is the
 // number's middle, with the split's word below the heart's point (DayWords). The
 // viewBox is cropped to lucide's heart so the width here is its real width.
@@ -60,7 +63,7 @@ function CardioHeart({ lg }) {
     <svg
       aria-hidden="true"
       viewBox="2 4 20 16.9"
-      className={`absolute left-1/2 -translate-x-1/2 w-[3.7em] max-w-full pointer-events-none text-heart ${lg ? 'top-5 md:top-6 -translate-y-[44%]' : 'top-1/2 -translate-y-1/2'}`}
+      className={`absolute left-1/2 -translate-x-1/2 w-[3.15em] max-w-[85%] pointer-events-none text-heart ${lg ? 'top-5 md:top-6 -translate-y-[44%]' : 'top-1/2 -translate-y-1/2'}`}
     >
       <path
         d="M2 9.5a5.5 5.5 0 0 1 9.591-3.676.56.56 0 0 0 .818 0A5.49 5.49 0 0 1 22 9.5c0 2.29-1.5 4-3 5.5l-5.492 5.313a2 2 0 0 1-3 .019L5 15c-1.5-1.5-3-3.2-3-5.5"
@@ -109,7 +112,7 @@ function DayWords({ sessions, plannedTrain, skippedDay, annotation, underHeart =
   }
 
   return (
-    <span className={`relative flex flex-col items-center gap-0.5 w-full min-h-[14px] text-[10px] sm:text-[11px] font-normal ${underHeart ? 'mt-[min(48%-12px,11px)]' : ''}`}>
+    <span className={`relative flex flex-col items-center gap-0.5 w-full min-h-[14px] text-[10px] sm:text-[11px] font-normal ${underHeart ? 'mt-[min(41%-12px,8px)]' : ''}`}>
       {word && <span className="flex flex-wrap items-center justify-center gap-0.5 max-w-full">{word}</span>}
       {annotation && (
         <span className="truncate max-w-full leading-tight text-text-muted">
@@ -133,51 +136,53 @@ export default function WorkoutCalendar({ sessions, onSelectDay, selectedDate, p
   const [view, setView] = useState({ year: today.getFullYear(), month: today.getMonth() })
   const lg = size === 'lg'
 
-  // Map day-of-month -> sessions on that day, for the viewed month.
+  // Every day on the grid (midnights): the viewed month, filled out to whole weeks.
+  const days = useMemo(() => {
+    const firstDow = new Date(view.year, view.month, 1).getDay()
+    const daysInMonth = new Date(view.year, view.month + 1, 0).getDate()
+    const count = Math.ceil((firstDow + daysInMonth) / 7) * 7
+    return Array.from({ length: count }, (_, i) => new Date(view.year, view.month, 1 - firstDow + i))
+  }, [view])
+  const gridStart = days[0].getTime()
+  const gridEnd = days[days.length - 1].getTime()
+
+  // Midnight -> sessions on that day.
   const byDay = useMemo(() => {
     const map = new Map()
     for (const s of sessions) {
-      const d = new Date(s.date)
-      if (d.getFullYear() === view.year && d.getMonth() === view.month) {
-        const key = d.getDate()
-        if (!map.has(key)) map.set(key, [])
-        map.get(key).push(s)
-      }
+      const key = new Date(s.date).setHours(0, 0, 0, 0)
+      if (key < gridStart || key > gridEnd) continue
+      if (!map.has(key)) map.set(key, [])
+      map.get(key).push(s)
     }
     return map
-  }, [sessions, view])
+  }, [sessions, gridStart, gridEnd])
 
-  const firstDow = new Date(view.year, view.month, 1).getDay()
-  const daysInMonth = new Date(view.year, view.month + 1, 0).getDate()
-
-  // What the schedule says about each day of the viewed month — resolved once
-  // for the whole month rather than per cell, and by the same function the day
+  // What the schedule says about each day on the grid — resolved once for all of
+  // them rather than per cell, and by the same function the day
   // panel and the summary card use, so the three can't disagree.
   const statusByDay = useMemo(() => {
     if (!program) return null
     return dayStatusesForRange(program, {
-      start: new Date(view.year, view.month, 1).getTime(),
-      end: new Date(view.year, view.month, daysInMonth).getTime(),
+      start: gridStart,
+      end: gridEnd,
       sessions,
       annotations,
     })
-  }, [program, sessions, annotations, view, daysInMonth])
+  }, [program, sessions, annotations, gridStart, gridEnd])
 
-  // Injury → band colour, fixed for the whole month by onset order so a band
+  // Injury → band colour, fixed for the whole grid by onset order so a band
   // doesn't change hue halfway through when another injury opens beside it.
-  // Only injuries that actually touch this month get a slot, so a month with one
+  // Only injuries that actually touch the grid get a slot, so a month with one
   // injury always draws it in the first colour.
   const bandColors = useMemo(() => {
-    const monthStart = new Date(view.year, view.month, 1).getTime()
-    const monthEnd = new Date(view.year, view.month, daysInMonth).getTime()
     const present = injuries
-      .filter((i) => injurySpansDay(i, monthStart) || injurySpansDay(i, monthEnd) ||
-        (i.startedAt >= monthStart && i.startedAt <= monthEnd))
+      .filter((i) => injurySpansDay(i, gridStart) || injurySpansDay(i, gridEnd) ||
+        (i.startedAt >= gridStart && i.startedAt <= gridEnd))
       .sort((a, b) => a.startedAt - b.startedAt)
     return new Map(present.map((i, idx) => [i.id, INJURY_BAND[idx % INJURY_BAND.length]]))
-  }, [injuries, view, daysInMonth])
+  }, [injuries, gridStart, gridEnd])
 
-  const cells = [...Array(firstDow).fill(null), ...Array.from({ length: daysInMonth }, (_, i) => i + 1)]
   const monthLabel = new Date(view.year, view.month, 1).toLocaleDateString(undefined, { month: 'long', year: 'numeric' })
   const onThisMonth = view.year === today.getFullYear() && view.month === today.getMonth()
 
@@ -229,10 +234,9 @@ export default function WorkoutCalendar({ sessions, onSelectDay, selectedDate, p
       </div>
 
       <div className={`grid grid-cols-7 ${lg ? 'gap-1.5' : 'gap-1'}`}>
-        {cells.map((day, i) => {
-          if (day === null) return <span key={`e${i}`} />
-          const date = new Date(view.year, view.month, day)
-          const daySessions = byDay.get(day) || []
+        {days.map((date) => {
+          const outside = date.getMonth() !== view.month
+          const daySessions = byDay.get(date.getTime()) || []
           const isToday = sameDay(date, today)
           const isSelected = selectedDate && sameDay(date, selectedDate)
           const hasWorkout = daySessions.length > 0
@@ -249,7 +253,7 @@ export default function WorkoutCalendar({ sessions, onSelectDay, selectedDate, p
           const extraInjuries = dayInjuries.length - bands.length
           return (
             <button
-              key={day}
+              key={date.getTime()}
               onClick={() => onSelectDay(date, daySessions)}
               aria-label={`${date.toLocaleDateString()}${hasWorkout ? `, ${daySessions.length} workout${daySessions.length > 1 ? 's' : ''}` : ''}${didCardio ? (lifts.length ? ', with cardio' : ', cardio') : ''}${annotation ? `, ${annotation.reason}` : ''}${plannedTrain ? `, planned: ${plannedTrain.name}` : ''}${quiet === 'rest' ? ', rest day' : quiet === 'skipped' ? ', skipped' : quiet === 'unlogged' ? ', no workout' : ''}${dayInjuries.length ? `, injury: ${dayInjuries.map(injuryTitle).join(', ')}` : ''}`}
               className={`relative flex flex-col items-center gap-0.5 rounded-lg cursor-pointer border transition-colors ${lg ? 'justify-start min-h-16 md:min-h-[78px] pt-[11px] md:pt-[15px] pb-1 text-[13px]' : 'justify-center aspect-square text-[12px]'} ${
@@ -258,10 +262,10 @@ export default function WorkoutCalendar({ sessions, onSelectDay, selectedDate, p
                   : isToday
                     ? 'border-accent-soft bg-white'
                     : 'border-transparent hover:border-border'
-              } ${hasWorkout ? 'text-text-primary font-medium' : 'text-text-muted'}`}
+              } ${hasWorkout ? 'text-text-primary font-medium' : 'text-text-muted'} ${outside && !isSelected ? 'opacity-50' : ''}`}
             >
               {didCardio && <CardioHeart lg={lg} />}
-              <span className="relative">{day}</span>
+              <span className="relative">{date.getDate()}</span>
               {lg ? (
                 <DayWords
                   sessions={daySessions}
