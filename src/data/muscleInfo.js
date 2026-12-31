@@ -30,7 +30,7 @@ export const CATEGORIES = [
   { slug: 'arms', name: 'Arms', source: 'Arms', subs: ['biceps', 'triceps', 'forearms'] },
   { slug: 'legs', name: 'Legs', source: 'Legs', subs: ['glutes', 'quads', 'hamstrings', 'calves', 'adductors', 'abductors', 'tibialis'] },
   { slug: 'traps', name: 'Neck and Traps', source: 'Neck and Traps' },
-  { slug: 'core', name: 'Core', source: 'Core' },
+  { slug: 'core', name: 'Core', source: 'Core', subs: ['abs', 'obliques'] },
 ]
 
 // Subcategory slug → { name, parent, value|atoms }. Two membership modes:
@@ -59,6 +59,9 @@ export const SUBCATEGORIES = {
   adductors: { name: 'Adductors', parent: 'legs', value: 'Adductors' },
   abductors: { name: 'Abductors', parent: 'legs', value: 'Abductors' },
   tibialis: { name: 'Tibialis', parent: 'legs', value: 'Tibialis' },
+  // Hip flexors count as abs, as in the engine: leg raises train both.
+  abs: { name: 'Abs', parent: 'core', atoms: ['Rectus Abdominis', 'Transverse Abdominis', 'Hip Flexors'] },
+  obliques: { name: 'Obliques', parent: 'core', atoms: ['Obliques'] },
 }
 
 // Educational copy, keyed by category OR subcategory slug.
@@ -487,6 +490,35 @@ export const MUSCLE_INFO = {
     ],
     size: 'Small, but it fills out the lower leg from the front.',
   },
+  abs: {
+    anatomy: [
+      'The rectus abdominis: one long muscle from the ribs to the pelvis. Tendon lines split it into the six-pack.',
+      'The transverse abdominis sits underneath, wrapped around the waist like a belt.',
+    ],
+    functions: [
+      'Curls the ribs and pelvis toward each other.',
+      'Stops the lower back arching under load.',
+    ],
+    training: [
+      'Add weight to crunches and cable crunches like any other lift, 8–20 reps.',
+      'On leg and knee raises, curl the pelvis up at the top. Without that, the hip flexors do most of the work.',
+      'Round the spine on the way up and stretch all the way back down.',
+    ],
+  },
+  obliques: {
+    anatomy: [
+      'Two layers on each side of the waist: external on top, internal underneath, with fibers running in opposite diagonals.',
+    ],
+    functions: [
+      'Turn the trunk and bend it to the side.',
+      'Keep it from twisting when the load is on one side.',
+    ],
+    training: [
+      'Turn from the ribs, not just the arms, on Russian twists and cable work.',
+      '10–20 slow reps a side. Momentum takes over when you rush.',
+      'Crunches already train them a little, so a few direct sets a week go a long way.',
+    ],
+  },
 }
 
 // ---- Dashboard deep-links --------------------------------------------------
@@ -505,8 +537,8 @@ export const ENGINE_MUSCLE_TO_SLUG = {
   Biceps: 'biceps',
   Triceps: 'triceps',
   Forearms: 'forearms',
-  Abs: 'core',
-  Obliques: 'core',
+  Abs: 'abs',
+  Obliques: 'obliques',
   Quads: 'quads',
   Hamstrings: 'hamstrings',
   Glutes: 'glutes',
