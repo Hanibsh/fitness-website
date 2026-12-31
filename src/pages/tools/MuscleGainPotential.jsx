@@ -3,11 +3,11 @@ import { motion } from 'framer-motion'
 import UnitHelp from '../../components/UnitHelp'
 import { SexSwitch, UnitSwitch } from '../../components/ToolSwitch'
 import PrefillNote from '../../components/PrefillNote'
+import BodyFatChart from '../../components/BodyFatChart'
 import BodyFatSlider from '../../components/BodyFatSlider'
 import { usePrefillEffect } from '../../lib/profilePrefill'
 import { convertLengthText } from '../../lib/units'
 import { MAX_TRAINING_YEARS } from '../../lib/profileFields'
-import { asset } from '../../lib/assets'
 import HeightField from '../../components/HeightField'
 import NumberWheel from '../../components/NumberWheel'
 import BackButton from '../../components/BackButton'
@@ -149,7 +149,7 @@ export default function MuscleGainPotential() {
 
             <div>
               <label className="text-[11px] text-text-muted uppercase tracking-wider block mb-3">Target body fat % for this estimate</label>
-              <img src={asset('images/bodyfat-chart.jpeg')} alt="Body fat percentage reference chart" className="w-full rounded-box border border-border mb-5" />
+              <BodyFatChart sex={sex} className="mb-5" />
               <BodyFatSlider sex={sex} value={targetBf} onChange={setTargetBf} label="Target body fat percentage" />
             </div>
 

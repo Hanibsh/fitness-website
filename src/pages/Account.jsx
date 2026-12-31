@@ -11,8 +11,8 @@ import {
   WRIST_BOUNDS, ANKLE_BOUNDS, BODY_FAT_BOUNDS, STEPS_BOUNDS, DIETS, MAX_TRAINING_YEARS,
 } from '../lib/profileFields'
 import { nearestBodyFatLabel } from '../lib/bodyFat'
+import BodyFatChart from '../components/BodyFatChart'
 import { convertMassText, convertLengthText } from '../lib/units'
-import { asset } from '../lib/assets'
 import { trainingYearsFromStart } from '../lib/profilePrefill'
 import FocusPicker from '../components/FocusPicker'
 import DashboardSettings from '../components/DashboardSettings'
@@ -480,7 +480,7 @@ export default function Account() {
                             {showBfChart ? 'Hide the chart' : 'Not sure? See the chart'}
                           </button>
                           {showBfChart && (
-                            <img src={asset('images/bodyfat-chart.jpeg')} alt="Body fat percentage reference chart" className="w-full rounded-box border border-border mt-3" />
+                            <BodyFatChart sex={sex} className="mt-3" />
                           )}
                         </div>
 

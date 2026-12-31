@@ -4,10 +4,10 @@ import UnitHelp from '../../components/UnitHelp'
 import ToolSwitch, { SexSwitch, UnitSwitch } from '../../components/ToolSwitch'
 import PrefillNote from '../../components/PrefillNote'
 import { bodyFatBounds } from '../../lib/bodyFat'
+import BodyFatChart from '../../components/BodyFatChart'
 import BodyFatSlider from '../../components/BodyFatSlider'
 import { usePrefillEffect } from '../../lib/profilePrefill'
 import { convertMassText } from '../../lib/units'
-import { asset } from '../../lib/assets'
 import { proteinRange } from '../../lib/macros'
 import NumberWheel from '../../components/NumberWheel'
 import BodyweightWheel from '../../components/BodyweightWheel'
@@ -152,7 +152,7 @@ export default function ProteinCalculator() {
 
             <div>
               <label className="text-[11px] text-text-muted uppercase tracking-wider block mb-3">Estimate your body fat %</label>
-              <img src={asset('images/bodyfat-chart.jpeg')} alt="Body fat percentage reference chart" className="w-full rounded-box border border-border mb-5" />
+              <BodyFatChart sex={sex} className="mb-5" />
               <BodyFatSlider sex={sex} value={bodyFat} onChange={(v) => { prefill.touch(); setBodyFat(v) }} />
             </div>
 
