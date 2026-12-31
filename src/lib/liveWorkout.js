@@ -28,6 +28,7 @@ function lastLoggedLift(exercises) {
   let at = 0
   let name = ''
   let exerciseId = null
+  let setId = null
   let warmup = false
   for (const ex of exercises) {
     // Cardio is never something you rest after — it used to restart the
@@ -38,10 +39,20 @@ function lastLoggedLift(exercises) {
       at = s.completedAt
       name = ex.name
       exerciseId = ex.exerciseId || exerciseIdForName(ex.name)
+      setId = s.id
       warmup = s.type === 'warmup'
     }
   }
-  return at ? { at, name, exerciseId, warmup } : null
+  return at ? { at, name, exerciseId, setId, warmup } : null
+}
+
+// The entry logged last, cardio included, by id.
+function lastLoggedId(exercises) {
+  let last = null
+  for (const ex of exercises) {
+    for (const s of ex.sets) if (isStampedSet(s, ex.kind) && s.completedAt > (last?.completedAt || 0)) last = s
+  }
+  return last?.id
 }
 
 // A manual tap wins over the derived anchor when it's more recent; the next
@@ -89,7 +100,10 @@ export function restClock(draft, restTimer) {
   return { lastLogged, liftsFinished, liftsDoneAt, anchorTs: counts ? anchor : null }
 }
 
-// The bubble: null when nothing is going on, else { kind, label, ms }.
+// The bubble: null when nothing is going on, else { kind, label, ms, landAt }.
+// `landAt` is where a tap on it opens the log (lib/useLandAt.js): the id of the
+// set you logged last, or the stopwatch it shows (a cardio entry's id, 'warmup'
+// or 'cooldown'). Missing when nothing is logged yet: the top.
 //
 // Only a workout happening NOW — not a past one open for editing or being
 // filled in, not a leftover, and not one untouched for four hours
@@ -108,29 +122,32 @@ export function workoutBubble(draft, { restTimer, program = null, now = Date.now
   // paused one counts until you lift again.
   let timer = null
   let watch = null
-  const consider = (t, kind, label) => {
+  const consider = (t, kind, label, landAt) => {
     if (!t || (timer && !timerRunning(t) && (timerRunning(timer) || t.from <= timer.from))) return
     timer = t
-    watch = { kind, label, ms: timerElapsedMs(t, now) }
+    watch = { kind, label, ms: timerElapsedMs(t, now), landAt }
   }
   // Cardio paused by a warm-up or cool-down isn't what you're doing, even once
   // that one is done.
   const phaseFrom = Math.max(0, ...PHASES.map(({ id }) => draft[id]?.timer?.from || draft[id]?.from || 0))
   for (const ex of draft.exercises) {
     if (ex.kind !== 'cardio') continue
-    for (const s of ex.sets) if (timerRunning(s.timer) || s.timer?.from > phaseFrom) consider(s.timer, 'cardio', 'Cardio')
+    for (const s of ex.sets) if (timerRunning(s.timer) || s.timer?.from > phaseFrom) consider(s.timer, 'cardio', 'Cardio', s.id)
   }
-  for (const { id, label } of PHASES) consider(draft[id]?.timer, id, label)
+  for (const { id, label } of PHASES) consider(draft[id]?.timer, id, label, id)
   if (timerRunning(timer)) return watch
 
   const rested = anchorTs ? now - anchorTs : -1
-  if (restTimer.enabled && rested >= 0 && rested <= REST_STALE_SEC * 1000) return { kind: 'rest', label: 'Rest', ms: rested }
+  if (restTimer.enabled && rested >= 0 && rested <= REST_STALE_SEC * 1000) {
+    return { kind: 'rest', label: 'Rest', ms: rested, landAt: lastLogged?.setId }
+  }
 
   if (timer?.from > (lastLogged?.at || 0)) return watch
 
   const start = draft.sessionStartedAt || firstSetAt(draft.exercises)
   const ms = start ? Math.max(0, now - start) : null
+  const landAt = lastLoggedId(draft.exercises)
   return draft.exercises.every((e) => e.kind === 'cardio')
-    ? { kind: 'cardio', label: 'Cardio', ms }
-    : { kind: 'workout', label: 'Workout', ms }
+    ? { kind: 'cardio', label: 'Cardio', ms, landAt }
+    : { kind: 'workout', label: 'Workout', ms, landAt }
 }

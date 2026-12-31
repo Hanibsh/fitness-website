@@ -261,6 +261,23 @@ group('A fixed week')
   is('already finished on another device: none', say(d, start + 7 * MIN, { program: split({ advances: [{ dayId: 'U1', date: at(0, 17) }] }) }), 'none')
   is('an older split saved here doesn\'t hide it', say(d, start + 7 * MIN, { program: split({ id: 'other' }) }), 'rest 60')
 
+  // ---- Where a tap on it opens the log ----------------------------------------
+  group('Tapping the bubble')
+  const lands = (d, now, restTimer = rest) => String(L.workoutBubble(d, { restTimer, now })?.landAt)
+  const other = { id: 'e2', name: 'Row', kind: 'strength', sets: [{ id: 'r0', reps: '10', weight: '50', completedAt: start + 4 * MIN }, { id: 'r1', reps: '', weight: '' }] }
+  is('resting: the set you just logged', lands(d, start + 7 * MIN), 's1')
+  is('the latest one, whatever the order in the log', lands({ ...d, exercises: [...d.exercises, other] }, start + 7 * MIN), 's1')
+  is('supersets: the exercise you did last', lands({ ...d, exercises: [...d.exercises, { ...other, sets: [{ ...other.sets[0], completedAt: start + 6.5 * MIN }] }] }, start + 7 * MIN), 'r0')
+  is('a warm-up set counts', lands({ ...d, exercises: [{ ...d.exercises[0], sets: [{ id: 'w', type: 'warmup', reps: '10', weight: '20', completedAt: start + 5 * MIN }, { id: 'w2', reps: '', weight: '' }] }, other] }, start + 6 * MIN), 'w')
+  is('left / right set', lands({ ...d, exercises: [{ ...d.exercises[0], sets: [{ id: 'u', left: { reps: '10' }, right: { reps: '' }, completedAt: start + MIN }, { id: 'u2', left: {}, right: {} }] }] }, start + 2 * MIN), 'u')
+  is('rest timer off: still that set', lands(d, start + 7 * MIN, { ...rest, enabled: false }), 's1')
+  is('nothing logged yet: the top', lands(draft(start, { sets: 0 }), start + 2 * MIN), 'undefined')
+  is('rest started by hand before any set: the top', lands(draft(start, { sets: 0 }), start + 2 * MIN, { ...rest, anchor: start + MIN }), 'undefined')
+  is('cardio running: its stopwatch', lands(withCardio(d, cardio(running)), start + 9 * MIN), 'cs')
+  is('cardio logged after the last lift: that cardio', lands(withCardio(draft(start, { sets: 3 }), cardio(undefined, { duration: '10', completedAt: start + 20 * MIN })), start + 21 * MIN), 'cs')
+  is('warm-up running: its row', lands(W.startPhase(draft(start, { sets: 0 }), 'warmup', start), start + MIN), 'warmup')
+  is('cool-down running: its row', lands(W.startPhase(d, 'cooldown', start + 8 * MIN), start + 9 * MIN), 'cooldown')
+
   // ---- Warm-up and cool-down --------------------------------------------------
   group('Warm-up and cool-down')
   const min = (n) => start + n * MIN

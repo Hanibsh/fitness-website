@@ -8,10 +8,10 @@ import { getDraft, getProgram, getRestTimer } from '../lib/workoutStore'
 import { useTyping } from '../lib/useTyping'
 
 // You're in the middle of a workout and looking at another page: a bubble in
-// the rest timer's corner that says so, and takes you back to the log. One
-// bubble that changes — your rest, else the running stopwatch, else how long
-// you've been at it (lib/liveWorkout.js). The log has its own rest timer, so
-// this isn't shown there.
+// the rest timer's corner that says so, and takes you back to the log, at the set
+// you logged last (lib/useLandAt.js). One bubble that changes — your rest, else
+// the running stopwatch, else how long you've been at it (lib/liveWorkout.js).
+// The log has its own rest timer, so this isn't shown there.
 //
 // It reads the workout from storage rather than from the log, which isn't
 // mounted here. Once a second is plenty, and only while there is one.
@@ -63,6 +63,7 @@ export default function WorkoutBubble() {
   return createPortal(
     <Link
       to="/log"
+      state={{ landAt: bubble.landAt }}
       aria-label={`${bubble.label}${time ? ` ${time}` : ''}, back to your workout`}
       className={`fixed bottom-[calc(max(1rem,env(safe-area-inset-bottom),calc(var(--composer-h,0px)_+_0.75rem))_+_var(--tabs-room,0px))] left-[max(1rem,env(safe-area-inset-left))] z-[79] h-12 px-4 rounded-full bg-text-primary text-cream no-underline shadow-lg inline-flex items-center gap-2 hover:bg-accent-hover transition-colors [html[data-editing-dashboard]_&]:hidden ${typing ? 'invisible' : ''}`}
     >

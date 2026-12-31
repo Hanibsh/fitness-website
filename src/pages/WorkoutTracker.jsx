@@ -64,6 +64,7 @@ import { diffSessionAgainstDay, applySplitChanges, splitAtFinish } from '../lib/
 import { isLockedProgram } from '../lib/coachSync'
 import { useSessionComments } from '../lib/useCoachNotes'
 import { restClock } from '../lib/liveWorkout'
+import { useLandAt } from '../lib/useLandAt'
 import { draftHasWork, draftFate, resumeDraft, draftIsLive, liveDraft, isLeftoverDraft as leftoverDraft } from '../lib/draftState'
 import { reasonLabel, annotationForDate } from '../lib/dayLog'
 import { fetchProfile } from '../lib/profile'
@@ -774,6 +775,14 @@ export default function WorkoutTracker() {
   // Continue was tapped on the dashboard; restoreDraft has already read it.
   useEffect(() => {
     if (location.state?.resumeDraft) navigate(location.pathname, { replace: true, state: {} })
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [location.state])
+
+  // Opened from the bubble on another page: at the set you logged last.
+  const [landAt] = useState(() => location.state?.landAt)
+  useLandAt(landAt, !loadingHistory)
+  useEffect(() => {
+    if (location.state?.landAt) navigate(location.pathname, { replace: true, state: {} })
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [location.state])
 
@@ -2669,7 +2678,7 @@ export default function WorkoutTracker() {
     return (
       <SortableList ids={items.map((i) => i.id)} onMove={moveLogItemTo}>
         {items.map(({ id, phase, block }, i) => (
-          <SortableItem key={keys[i]} id={id} className="mb-4 space-y-4">
+          <SortableItem key={keys[i]} id={id} data-phase={phase} className="mb-4 space-y-4">
             {phase ? phaseRow(phase) : block.map((ex) => renderExercise(ex, liftIndex.get(ex.id) ?? -1))}
           </SortableItem>
         ))}
