@@ -10,8 +10,8 @@
 // Coordinates are normalized (0..1) WITHIN that view's box, so they stay aligned
 // at any render size.
 //
-// The rects below are GENERATED — run `node scripts/anatomy-zones.mjs
-// public/images/anatomy-male.webp male` (and female) after any art change and
+// The rects below are GENERATED — run scripts/anatomy-zones.mjs (its top says how)
+// for male and female after any art change and
 // paste the output here. The script declares the expected label list per view
 // and refuses to emit if the art's labels don't match it. `?anatomy-debug`
 // on /exercises logs click coordinates in the image's pixel space for nudging.
@@ -22,16 +22,18 @@ import { ENGINE_MUSCLES } from '../lib/engineConfig'
 // art's own pixels: the served file is the same picture 3x as big, made by
 // scripts/anatomy-sharpen.mjs. The two figures are separated by an empty gutter,
 // so each box covers one figure and only the labels that point at it.
+// If the art changes in a way the old app can't draw, give the file a new name:
+// after an update the service worker hands out the old one for one more visit.
 export const ANATOMY_SOURCES = {
   male: {
-    src: 'images/anatomy-male.webp',
+    src: 'images/anatomy-male-lines.webp',
     w: 1268,
     h: 624,
     front: { x: 8, y: 7, w: 629, h: 617 },
     back: { x: 684, y: 7, w: 577, h: 617 },
   },
   female: {
-    src: 'images/anatomy-female.webp',
+    src: 'images/anatomy-female-lines.webp',
     w: 1268,
     h: 624,
     front: { x: 8, y: 7, w: 629, h: 617 },

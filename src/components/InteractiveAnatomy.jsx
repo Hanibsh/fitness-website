@@ -56,7 +56,7 @@ function sizing(box, ref) {
 }
 
 // A label as a pill in the theme's colours. Its text is part of the picture, so
-// the picture itself is the mask: wherever it's bright, the pill's text colour
+// the picture itself is the mask: wherever it's drawn, the pill's text colour
 // shows. Only the name's own stretch, or the end of its line would show too.
 const TEXT_ROOM = LABEL_PAD - 1
 
@@ -65,8 +65,8 @@ function LabelPill({ r, mask }) {
   return (
     <>
       <g className="anatomy-pill">
-        <rect {...r} rx={rx} style={{ fill: 'var(--map-pill)' }} />
-        <rect {...r} x={r.x + TEXT_ROOM} width={r.width - 2 * TEXT_ROOM} mask={`url(#${mask})`} style={{ fill: 'var(--map-ink)' }} />
+        <rect {...r} rx={rx} style={{ fill: 'var(--color-text-primary)' }} />
+        <rect {...r} x={r.x + TEXT_ROOM} width={r.width - 2 * TEXT_ROOM} mask={`url(#${mask})`} style={{ fill: 'var(--color-cream)' }} />
       </g>
       <rect className="anatomy-ring" x={r.x + 1.5} y={r.y + 1.5} width={r.width - 3} height={r.height - 3} rx={rx - 1.5} />
     </>
@@ -76,11 +76,17 @@ function LabelPill({ r, mask }) {
 function Figure({ src, view, zones, refWidth, interactive, values, selected, onSelect, onActivate, onDebugClick }) {
   const box = src[view]
   const mask = `labels${useId().replace(/\W/g, '')}`
+  const art = `url("${asset(src.src)}")`
+  // The picture is only a stencil: what shows is the theme's own ink through it.
   const style = {
     width: `${(src.w / box.w) * 100}%`,
     height: `${(src.h / box.h) * 100}%`,
     left: `${(-box.x / box.w) * 100}%`,
     top: `${(-box.y / box.h) * 100}%`,
+    WebkitMaskImage: art,
+    maskImage: art,
+    WebkitMaskSize: '100% 100%',
+    maskSize: '100% 100%',
   }
   return (
     <div
@@ -90,14 +96,7 @@ function Figure({ src, view, zones, refWidth, interactive, values, selected, onS
         ...sizing(box, refWidth),
       }}
     >
-      <img
-        src={asset(src.src)}
-        alt=""
-        aria-hidden="true"
-        draggable={false}
-        className="absolute max-w-none select-none pointer-events-none"
-        style={style}
-      />
+      <div aria-hidden="true" className="absolute select-none pointer-events-none bg-text-primary" style={style} />
       <svg
         viewBox={`${box.x} ${box.y} ${box.w} ${box.h}`}
         className="absolute inset-0 w-full h-full"
@@ -277,20 +276,20 @@ export default function InteractiveAnatomy({
       <img src={asset(src.src)} alt="" className="hidden" onError={() => setFailed(true)} />
 
       {/* Slim sides on a phone: the wider the figure, the bigger its names. */}
-      <div className="rounded-2xl border border-[#2a2c34] bg-[#0d0e12] px-2 py-5 sm:px-6">
+      <div className="rounded-card border border-border bg-white px-2 py-5 sm:px-6">
         {(showSexToggle || viewToggle || (interactive && !compact)) && (
           <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 mb-3 max-sm:px-2">
             {interactive && !compact && hint ? (
-              <p className="text-[12px] text-[#c7c6c0]">{hint}</p>
+              <p className="text-[12px] text-text-muted">{hint}</p>
             ) : (
               <span />
             )}
             <div className="flex items-center gap-2 ml-auto">
             {viewToggle && (
-              <GlideSwitch look="map" options={VIEW_OPTIONS} value={oneView} onChange={setOneView} label="View" itemClass="text-[11px] px-2 min-[360px]:px-3 py-1" className="shrink-0" />
+              <GlideSwitch options={VIEW_OPTIONS} value={oneView} onChange={setOneView} label="View" itemClass="text-[11px] px-2 min-[360px]:px-3 py-1" className="shrink-0" />
             )}
             {showSexToggle && (
-              <GlideSwitch look="map" options={SEX_OPTIONS} value={sex} onChange={chooseSex} label="Figure" itemClass="text-[11px] px-2 min-[360px]:px-3 py-1" className="shrink-0" />
+              <GlideSwitch options={SEX_OPTIONS} value={sex} onChange={chooseSex} label="Figure" itemClass="text-[11px] px-2 min-[360px]:px-3 py-1" className="shrink-0" />
             )}
             </div>
           </div>
@@ -318,7 +317,7 @@ export default function InteractiveAnatomy({
         </div>
 
         {interactive && !onSelect && (
-          <p className="text-[12px] text-[var(--map-text)] mt-3 h-[18px] leading-[18px] text-center" aria-live="polite">
+          <p className="text-[12px] text-text-primary mt-3 h-[18px] leading-[18px] text-center" aria-live="polite">
             {active ? active.label : ' '}
           </p>
         )}

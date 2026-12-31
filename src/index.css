@@ -748,25 +748,19 @@ html[data-chat-app] [data-top-bar] {
   .card-shake { animation: none; }
 }
 
-/* The body map (components/InteractiveAnatomy.jsx). Its panel is near-black in
-   every theme, since the art is, so these are picked to show up on black:
-   --map-pill and --map-ink are the theme's switch colours (its ink, with the page
-   colour on top), and --map-text is whichever of the two is light. Light's own
-   ink is black, so there the pair is swapped. */
-:root {
-  --map-pill: var(--color-cream);
-  --map-ink: var(--color-text-primary);
-  --map-text: var(--color-cream);
-}
-:root:is([data-theme='olive'], [data-theme='blush'], [data-theme='crimson']) {
-  --map-pill: var(--color-text-primary);
-  --map-ink: var(--color-cream);
-}
-:root:is([data-theme='dark'], [data-theme='burgundy'], [data-theme='gold'], [data-theme='forest'], [data-theme='navy']) {
-  --map-pill: var(--color-text-primary);
-  --map-ink: var(--color-cream);
-  --map-text: var(--color-text-primary);
-}
+/* The muscle pictures and the body map (components/MusclePicture.jsx and
+   InteractiveAnatomy.jsx) are drawn in the theme's own ink on its own card. Their
+   lines are halfway between the two, written out: iOS 15 has no color-mix(). Keep
+   them in step with --color-text-primary and --color-white. */
+:root { --art-line: #8c8c8c; }
+:root[data-theme='dark'] { --art-line: #878889; }
+:root[data-theme='olive'] { --art-line: #999d88; }
+:root[data-theme='burgundy'] { --art-line: #827a72; }
+:root[data-theme='gold'] { --art-line: #716241; }
+:root[data-theme='blush'] { --art-line: #b4929b; }
+:root[data-theme='crimson'] { --art-line: #bc8c8c; }
+:root[data-theme='forest'] { --art-line: #6e6a4e; }
+:root[data-theme='navy'] { --art-line: #707886; }
 
 /* The labels are legible as they are, so a zone rests invisible and its label
    becomes a pill on hover, focus and press. On the muscle picker the pill means
@@ -783,7 +777,7 @@ html[data-chat-app] [data-top-bar] {
 }
 .anatomy-ring {
   fill: none;
-  stroke: var(--map-text);
+  stroke: var(--color-text-primary);
   stroke-width: 1.5;
 }
 .anatomy-zone:not(.is-toggle):focus-visible .anatomy-pill,
@@ -793,7 +787,7 @@ html[data-chat-app] [data-top-bar] {
   opacity: 1;
 }
 .anatomy-zone.is-on .anatomy-ring {
-  stroke: var(--map-ink);
+  stroke: var(--color-cream);
 }
 @media (hover: hover) {
   .anatomy-zone:not(.is-toggle):hover .anatomy-pill,
@@ -802,37 +796,40 @@ html[data-chat-app] [data-top-bar] {
   }
 }
 /* A muscle group's picture (components/MusclePicture.jsx): the picked part and
-   its name take the theme's colours, the rest their own gold (--part). */
+   its name are solid, the rest their own strength of the same ink (--part). */
 .muscle-part {
-  fill: var(--part);
+  fill: var(--color-text-primary);
+  fill-opacity: var(--part);
   cursor: pointer;
-  transition: fill 0.15s ease;
+  transition: fill-opacity 0.15s ease;
 }
-.muscle-part.is-on,
+.muscle-part.is-on {
+  fill-opacity: 1;
+}
 .muscle-name.is-on .muscle-name-pill {
-  fill: var(--map-pill);
+  fill: var(--color-text-primary);
 }
 .muscle-name {
   cursor: pointer;
   outline: none;
-  fill: var(--map-text);
+  fill: var(--color-text-primary);
 }
 .muscle-name.is-on {
-  fill: var(--map-ink);
+  fill: var(--color-cream);
 }
 .muscle-name-pill {
   fill: transparent;
 }
 .muscle-name:focus-visible .muscle-name-pill {
-  stroke: var(--map-text);
+  stroke: var(--color-text-primary);
   stroke-width: var(--ring);
 }
 @media (hover: hover) {
   .muscle-part:not(.is-on):hover {
-    fill: #c9a650;
+    fill-opacity: 0.6;
   }
   .muscle-name:not(.is-on):hover .muscle-name-pill {
-    stroke: var(--map-text);
+    stroke: var(--color-text-primary);
     stroke-width: var(--ring);
   }
 }

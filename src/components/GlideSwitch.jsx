@@ -15,8 +15,7 @@ import { SQUASH_MS, SWITCH_BOX, SWITCH_PILL, reducedMotion, squashFrames } from 
 //   instant    `onChange` may not change the value (it asks first), so the
 //              block waits for the value instead of leaving on the tap
 //   clearable  tapping the picked option again unpicks it: onChange('')
-//   look       colours only, the shape is the same everywhere (lib/glide.js):
-//              'theme', or 'map' on the body map's black
+// Its shape is the same everywhere (lib/glide.js).
 //
 // What the pick redraws (a chart, a whole page) can be slow, so it's done as a
 // transition: the block leaves first, then the rest catches up. The block is
@@ -33,14 +32,9 @@ function spotIn(box, el) {
   return { x: r.left - b.left + r.width / 2, y: r.top - b.top + r.height / 2, width: r.width }
 }
 
-const LOOKS = {
-  theme: { box: 'border-border bg-white', on: 'text-cream', off: 'text-text-muted hover:text-text-primary', block: 'bg-text-primary' },
-  // The body map is near-black in every theme; its --map-* colours are in index.css.
-  map: { box: 'border-[#33353f]', on: 'text-[var(--map-ink)]', off: 'text-[#c7c6c0]', block: 'bg-[var(--map-pill)]' },
-}
+const LOOK = { box: 'border-border bg-white', on: 'text-cream', off: 'text-text-muted hover:text-text-primary', block: 'bg-text-primary' }
 
-export default function GlideSwitch({ options, value, onChange, itemClass = '', className = '', label, tabs = false, instant = false, clearable = false, look = 'theme' }) {
-  const cls = LOOKS[look]
+export default function GlideSwitch({ options, value, onChange, itemClass = '', className = '', label, tabs = false, instant = false, clearable = false }) {
   const [picked, setPicked] = useState(value)
   const [pending, startTransition] = useTransition()
   const shown = pending ? picked : value
@@ -86,7 +80,7 @@ export default function GlideSwitch({ options, value, onChange, itemClass = '', 
       ref={box}
       role={tabs ? 'tablist' : 'group'}
       aria-label={label}
-      className={`isolate flex ${SWITCH_BOX} ${cls.box} ${className}`}
+      className={`isolate flex ${SWITCH_BOX} ${LOOK.box} ${className}`}
     >
       {options.map((o) => {
         const on = o.value === shown
@@ -99,10 +93,10 @@ export default function GlideSwitch({ options, value, onChange, itemClass = '', 
             aria-pressed={tabs ? undefined : on}
             aria-label={o.words}
             onClick={() => pick(o.value)}
-            className={`relative bg-transparent border-none cursor-pointer font-medium transition-colors ${SWITCH_PILL} ${o.itemClass ?? itemClass} ${on ? cls.on : cls.off}`}
+            className={`relative bg-transparent border-none cursor-pointer font-medium transition-colors ${SWITCH_PILL} ${o.itemClass ?? itemClass} ${on ? LOOK.on : LOOK.off}`}
           >
             {/* Behind every label in the row, not just its own. */}
-            {on && <span ref={block} aria-hidden="true" className={`absolute inset-0 -z-10 ${SWITCH_PILL} ${cls.block}`} />}
+            {on && <span ref={block} aria-hidden="true" className={`absolute inset-0 -z-10 ${SWITCH_PILL} ${LOOK.block}`} />}
             {o.label}
             {o.count != null && <span className={`ml-1 font-normal text-[0.85em] ${on ? 'text-cream-70' : 'text-text-light'}`}>{o.count}</span>}
             {o.sub && <span className={`block font-normal text-[10px] min-[375px]:text-[11px] leading-snug ${on ? 'text-cream-70' : 'text-text-light'}`}>{o.sub}</span>}

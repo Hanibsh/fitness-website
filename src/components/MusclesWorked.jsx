@@ -38,7 +38,7 @@ function Names({ group, rows, className = '' }) {
   )
 }
 
-const PANEL = 'grow w-full h-auto rounded-box p-2.5'
+const PICTURE = 'grow w-full h-auto p-2.5'
 
 // An exercise's muscles: the whole body, the main group big with names and
 // numbers on it, and the others small underneath. With only one group the body
@@ -54,18 +54,18 @@ export default function MusclesWorked({ muscles }) {
       <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5 md:gap-4">
         {rest.length > 0 && (
           <div className={`${CARD} flex flex-col`}>
-            <MuscleBody muscles={muscles} className={PANEL} />
+            <MuscleBody muscles={muscles} className={PICTURE} />
           </div>
         )}
         <div className={`${CARD} flex flex-col`}>
-          <MuscleLit group={group} muscles={muscles} label={rows.map(([m, w]) => `${m} ${w}x`).join(', ')} className={PANEL} />
+          <MuscleLit group={group} muscles={muscles} label={rows.map(([m, w]) => `${m} ${w}x`).join(', ')} className={PICTURE} />
           {/* The names are on the picture, but for a muscle it doesn't have. */}
           <Names group={group} rows={rows.filter(([muscle]) => !hasPart(muscle))} className="px-1.5 pt-2.5 pb-0.5" />
         </div>
         {rest.map(([slug, its]) => (
           <div key={slug} className={`${CARD} flex items-center gap-4`}>
             {its.some(([muscle]) => hasPart(muscle)) && (
-              <span className="shrink-0 w-[104px] h-[92px] rounded-box bg-[#0d0e12] flex items-center justify-center">
+              <span className="shrink-0 w-[104px] h-[92px] flex items-center justify-center">
                 <MuscleThumb group={slug} muscles={muscles} max={[92, 78]} />
               </span>
             )}

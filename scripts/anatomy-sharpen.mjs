@@ -1,23 +1,27 @@
 // Turns Hani's labelled anatomy art into the picture the body map serves.
 //
-//   node scripts/anatomy-sharpen.mjs art/anatomy/male-2026-12.jpeg public/images/anatomy-male.webp
+//   node scripts/anatomy-sharpen.mjs art/anatomy/male-2026-12.jpeg public/images/anatomy-male-lines.webp
 //
 // The art is 1344x756, soft on a phone's screen. It's line art, only ink on a
 // flat background, so it can be enlarged and its blurred edges tightened again.
 // The gold title and FRONT/BACK are cropped off (the map shows one figure at a
-// time), and the background becomes the map panel's own colour.
+// time). What's saved is white and see-through, as solid as the art is bright:
+// the app paints it in the theme's colour.
 //
-// After it, run scripts/anatomy-zones.mjs on the result.
+// anatomy-zones.mjs tells the names from the figure by their colour, so it needs
+// the coloured one. Give a third path to save that too, and run it on that:
+//
+//   node scripts/anatomy-sharpen.mjs <art> <out.webp> <coloured.png>
 import sharp from 'sharp'
 
 const SCALE = 3 // keep in step with anatomy-zones.mjs
 const CROP = { left: 22, top: 80, width: 1268, height: 624 }
-const PANEL = [13, 14, 18] // #0d0e12, InteractiveAnatomy.jsx
+const DARK = [13, 14, 18] // the coloured one's background
 const FLOOR = 24 // the brightest the art's grainy background gets
 
-const [, , from, to] = process.argv
+const [, , from, to, coloured] = process.argv
 if (!from || !to) {
-  console.error('usage: node scripts/anatomy-sharpen.mjs <art> <out.webp>')
+  console.error('usage: node scripts/anatomy-sharpen.mjs <art> <out.webp> [coloured.png]')
   process.exit(1)
 }
 const meta = await sharp(from).metadata()
@@ -53,6 +57,7 @@ const near = brightest(light, 2)
 const wide = brightest(light, 5)
 
 const out = Buffer.alloc(N * 3)
+const lines = Buffer.alloc(N * 4, 255)
 for (let i = 0; i < N; i++) {
   let ink = 0
   if (wide[i] > 20) {
@@ -62,8 +67,13 @@ for (let i = 0; i < N; i++) {
   const lift = light[i] > 0 ? (near[i] + FLOOR) / (light[i] + FLOOR) : 1
   for (let c = 0; c < 3; c++) {
     const colour = Math.min(255, big[i * 3 + c] * lift)
-    out[i * 3 + c] = Math.round(PANEL[c] + (colour - PANEL[c]) * ink)
+    out[i * 3 + c] = Math.round(DARK[c] + (colour - DARK[c]) * ink)
   }
+  // The names are white and the lines gold, so blue tells them apart best: names
+  // come out solid and lines lighter.
+  const bright = 0.2 * out[i * 3] + 0.3 * out[i * 3 + 1] + 0.65 * out[i * 3 + 2]
+  lines[i * 4 + 3] = Math.min(255, Math.max(0, Math.round(bright - 23)))
 }
-const done = await sharp(out, { raw: { width: W, height: H, channels: 3 } }).webp({ quality: 90, smartSubsample: true }).toFile(to)
+const done = await sharp(lines, { raw: { width: W, height: H, channels: 4 } }).webp({ quality: 90, alphaQuality: 95 }).toFile(to)
 console.log(`${to}: ${done.width}x${done.height}, ${Math.round(done.size / 1024)} KB`)
+if (coloured) await sharp(out, { raw: { width: W, height: H, channels: 3 } }).png().toFile(coloured)

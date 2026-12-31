@@ -62,8 +62,8 @@ export default function FocusPicker({ value, onChange }) {
                     aria-pressed={on}
                     className={`text-[12px] px-2.5 min-[360px]:px-3 py-1.5 rounded-full cursor-pointer border transition-colors ${
                       on
-                        ? 'bg-[var(--map-pill)] text-[var(--map-ink)] border-[var(--map-pill)] font-medium'
-                        : 'bg-transparent text-[#c7c6c0] border-[#33353f] hover:border-[var(--map-text)]'
+                        ? 'bg-text-primary text-cream border-text-primary font-medium'
+                        : 'bg-transparent text-text-secondary border-border hover:border-text-primary'
                     }`}
                   >
                     {m}
@@ -72,7 +72,7 @@ export default function FocusPicker({ value, onChange }) {
               })}
             </div>
           ))}
-          <p className="text-[12px] text-[var(--map-text)]" aria-live="polite">
+          <p className="text-[12px] text-text-primary" aria-live="polite">
             {note || (value.length > 0 && `${said} — ${picks.length} of ${MAX_FOCUS_PICKS}`)}
           </p>
         </div>

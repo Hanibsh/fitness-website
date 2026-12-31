@@ -1,6 +1,7 @@
-// Turns Hani's colour-coded muscle pictures into what the app draws: the gold
-// lines as a see-through picture, and each part of the muscle as a shape that can
-// be tapped and lit (src/data/muscleArt.js).
+// Turns Hani's colour-coded muscle pictures into what the app draws: the lines as
+// a see-through white picture, which the app paints in the theme's colour, and
+// each part of the muscle as a shape that can be tapped and lit
+// (src/data/muscleArt.js).
 //
 //   node scripts/muscle-art.mjs            all of them
 //   node scripts/muscle-art.mjs legs arms  only these
@@ -19,8 +20,8 @@ import sharp from 'sharp'
 // each with where it is: [muscle, from, to, top, bottom], from and to counted
 // sideways from the middle of the body (`axis`), all in the art's own pixels.
 // `file`: the art, when it isn't the group's own.
-//   under  px each part reaches on under the gold line round it: about half a line
-//   edge   px, the gold edge round the whole muscle, for where the art has none
+//   under  px each part reaches on under the line round it: about half a line
+//   edge   px, the edge round the whole muscle, for where the art has none
 const ARM_FRONT = { red: 'biceps', cyan: 'brachialis', blue: 'brachioradialis', green: 'wrist-flexors' }
 const ARM_BACK = { green: 'triceps', magenta: 'wrist-extensors' }
 const GROUPS = {
@@ -215,12 +216,6 @@ function simplify(p, slack) {
   return [...simplify(p.slice(0, at + 1), slack).slice(0, -1), ...simplify(p.slice(at), slack)]
 }
 
-// Three unknowns, three equations.
-function solve(m, v) {
-  const det = (a) => a[0][0] * (a[1][1] * a[2][2] - a[1][2] * a[2][1]) - a[0][1] * (a[1][0] * a[2][2] - a[1][2] * a[2][0]) + a[0][2] * (a[1][0] * a[2][1] - a[1][1] * a[2][0])
-  return [0, 1, 2].map((k) => det(m.map((row, i) => row.map((n, j) => (j === k ? v[i] : n)))) / det(m))
-}
-
 async function blur(field, W, H, sigma) {
   const bytes = Buffer.from(field.map((n) => Math.round(clamp(n) * 255)))
   const out = await sharp(bytes, { raw: { width: W, height: H, channels: 1 } }).blur(sigma).extractChannel(0).raw().toBuffer()
@@ -284,30 +279,15 @@ async function piece(art, group, { cut, at, parts = group.parts, fade = FADE, ax
     .then((b) => sharp(b).resize(w, h, { kernel: 'lanczos3' }).raw().toBuffer())
   const gold = new Float32Array(w * h)
   for (let i = 0; i < gold.length; i++) gold[i] = clamp((Math.min(big[i * 3] / GOLD[0], big[i * 3 + 1] / GOLD[1], big[i * 3 + 2] / GOLD[2]) - 0.36) / 0.3)
-  // The whole muscle gets a gold edge, also where the art left it out. The art's
+  // The whole muscle gets an edge, also where the art left it out. The art's
   // own lines cover it everywhere else.
   const rim = trace(await blur(Float32Array.from(owner, (o) => (o < 0 ? 0 : 1)), W, H, group.under * 0.6), 0, 0)
   const edging = `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="${cut.join(' ')}"><path d="${rim}" fill="none" stroke="#fff" stroke-width="${group.edge}"/></svg>`
   const edged = await sharp(Buffer.from(edging)).extractChannel('alpha').raw().toBuffer()
-  // The gold runs from dark to light across the figure. Beside a part it's
-  // stained by the part's colour, so the run is worked out from the lines further off.
-  const apart = await blur(muscle, W, H, 8)
-  const run = [0, 1, 2].map(() => ({ m: [[0, 0, 0], [0, 0, 0], [0, 0, 0]], v: [0, 0, 0] }))
-  for (let i = 0; i < gold.length; i++) {
-    const x = i % w, y = Math.floor(i / w)
-    if (gold[i] < 1 || apart[(cy + Math.floor(y / SCALE)) * W + cx + Math.floor(x / SCALE)] > 0.01) continue
-    const p = [1, x / w, y / h]
-    for (let c = 0; c < 3; c++) for (let a = 0; a < 3; a++) {
-      run[c].v[a] += p[a] * big[i * 3 + c]
-      for (let b = 0; b < 3; b++) run[c].m[a][b] += p[a] * p[b]
-    }
-  }
-  const tint = run.map(({ m, v }) => solve(m, v))
-  const rgba = Buffer.alloc(w * h * 4)
+  const rgba = Buffer.alloc(w * h * 4, 255)
   for (let i = 0; i < gold.length; i++) {
     const x = (i % w) / SCALE, y = Math.floor(i / w) / SCALE
     const out = fade ? clamp(Math.min(x / fade[0], (cw - x) / fade[0], y / fade[1], (ch - y) / fade[2])) : 1
-    for (let c = 0; c < 3; c++) rgba[i * 4 + c] = Math.min(255, Math.max(0, Math.round(tint[c][0] + (tint[c][1] * x) / cw + (tint[c][2] * y) / ch)))
     rgba[i * 4 + 3] = Math.round(Math.max(gold[i], edged[i] / 255) * out * out * (3 - 2 * out) * 255)
   }
   const input = await sharp(rgba, { raw: { width: w, height: h, channels: 4 } }).png().toBuffer()

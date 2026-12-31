@@ -8,13 +8,16 @@ import { asset } from '../lib/assets'
 // MusclePicture is the big one on the group's page: tap a part to see its
 // exercises. MuscleBody, MuscleLit and MuscleThumb are lit by what one exercise
 // works: the whole body and a group with names on the exercise's own page, and the
-// small one beside those and on an exercise card.
+// small one beside those and on an exercise card. All of them are the theme's ink
+// on the card they're in, so none has a background of its own.
+const INK = 'var(--color-text-primary)'
+const CARD = 'var(--color-white)'
+const LEAD = 'var(--color-text-secondary)' // a name's line to its part
 
-// The parts' own golds, light to dark, while none is picked. Neighbours differ.
-const LIGHT = '#a88b45'
-const MID = '#745e2c'
-const DEEP = '#4a3c1f'
-const PANEL = '#0d0e12'
+// How solid the parts are while none is picked. Neighbours differ.
+const STRONG = 0.38
+const MID = 0.22
+const FAINT = 0.1
 
 // Names sit beside the picture, each with a line to its part, as on the body
 // map. `y` is the name's height and `to` where its lines end, in the picture's
@@ -24,60 +27,60 @@ const LAYOUT = {
   chest: {
     right: 196,
     names: {
-      'upper-chest': { name: 'Upper', tone: LIGHT, y: 82, to: [[560, 137]] },
+      'upper-chest': { name: 'Upper', tone: STRONG, y: 82, to: [[560, 137]] },
       'middle-chest': { name: 'Middle', tone: MID, y: 234, to: [[538, 240]] },
-      'lower-chest': { name: 'Lower', tone: DEEP, y: 386, to: [[560, 355]] },
+      'lower-chest': { name: 'Lower', tone: FAINT, y: 386, to: [[560, 355]] },
     },
   },
   back: {
     right: 220,
     names: {
-      'mid-back': { name: 'Mid back', tone: LIGHT, y: 110, to: [[450, 150]] },
+      'mid-back': { name: 'Mid back', tone: STRONG, y: 110, to: [[450, 150]] },
       lats: { name: 'Lats', tone: MID, y: 400, to: [[540, 400]] },
-      'spinal-erectors': { name: 'Erectors', tone: DEEP, y: 660, to: [[430, 610]] },
+      'spinal-erectors': { name: 'Erectors', tone: FAINT, y: 660, to: [[430, 610]] },
     },
   },
   shoulders: {
     right: 150,
     names: {
       'front-delts': { name: 'Front', tone: MID, y: 62, to: [[466, 92]] },
-      'side-delts': { name: 'Side', tone: LIGHT, y: 230, to: [[528, 105], [530, 333]] },
-      'rear-delts': { name: 'Rear', tone: DEEP, y: 398, to: [[462, 330]] },
+      'side-delts': { name: 'Side', tone: STRONG, y: 230, to: [[528, 105], [530, 333]] },
+      'rear-delts': { name: 'Rear', tone: FAINT, y: 398, to: [[462, 330]] },
     },
   },
   arms: {
     right: 190,
     names: {
-      biceps: { name: 'Biceps', tone: LIGHT, y: 70, to: [[412, 83]] },
-      forearms: { name: 'Forearms', tone: DEEP, y: 225, to: [[462, 200]] },
+      biceps: { name: 'Biceps', tone: STRONG, y: 70, to: [[412, 83]] },
+      forearms: { name: 'Forearms', tone: FAINT, y: 225, to: [[462, 200]] },
       triceps: { name: 'Triceps', tone: MID, y: 385, to: [[402, 390]] },
     },
   },
   legs: {
     middle: [252, 186],
     names: {
-      glutes: { name: 'Glutes', tone: LIGHT, y: 45, to: [[520, 55]] },
-      adductors: { name: 'Adductors', tone: LIGHT, y: 109, to: [[143, 110]] },
-      abductors: { name: 'Abductors', tone: DEEP, y: 173, to: [[473, 150]] },
+      glutes: { name: 'Glutes', tone: STRONG, y: 45, to: [[520, 55]] },
+      adductors: { name: 'Adductors', tone: STRONG, y: 109, to: [[143, 110]] },
+      abductors: { name: 'Abductors', tone: FAINT, y: 173, to: [[473, 150]] },
       quads: { name: 'Quads', tone: MID, y: 237, to: [[200, 180]] },
       hamstrings: { name: 'Hamstrings', tone: MID, y: 301, to: [[502, 200]] },
-      calves: { name: 'Calves', tone: LIGHT, y: 365, to: [[482, 305]] },
-      tibialis: { name: 'Tibialis', tone: DEEP, y: 429, to: [[208, 345]] },
+      calves: { name: 'Calves', tone: STRONG, y: 365, to: [[482, 305]] },
+      tibialis: { name: 'Tibialis', tone: FAINT, y: 429, to: [[208, 345]] },
     },
   },
   core: {
     right: 226,
     names: {
-      abs: { name: 'Abs', tone: LIGHT, y: 150, to: [[486, 192]] },
-      obliques: { name: 'Obliques', tone: DEEP, y: 420, to: [[628, 402]] },
+      abs: { name: 'Abs', tone: STRONG, y: 150, to: [[486, 192]] },
+      obliques: { name: 'Obliques', tone: FAINT, y: 420, to: [[628, 402]] },
     },
   },
   traps: {
     right: 170,
     names: {
-      'upper-traps': { name: 'Upper', tone: LIGHT, y: 110, to: [[538, 128]] },
+      'upper-traps': { name: 'Upper', tone: STRONG, y: 110, to: [[538, 128]] },
       'mid-traps': { name: 'Mid', tone: MID, y: 270, to: [[480, 260]] },
-      'lower-traps': { name: 'Lower', tone: DEEP, y: 430, to: [[448, 418]] },
+      'lower-traps': { name: 'Lower', tone: FAINT, y: 430, to: [[448, 418]] },
     },
   },
 }
@@ -91,6 +94,20 @@ const bodyShare = (part, muscles) =>
   Math.max(share(part, muscles), part === 'mid-traps' || part === 'lower-traps' ? share('mid-back', muscles) : 0)
 
 export const hasPicture = (group) => !!MUSCLE_ART[group]
+
+// The art's lines in the theme's colour. The picture is only their stencil.
+function Lines({ art }) {
+  const id = `lines${useId().replace(/\W/g, '')}`
+  const all = { width: art.w, height: art.h }
+  return (
+    <>
+      <mask id={id} maskUnits="userSpaceOnUse" x="0" y="0" {...all}>
+        <image href={asset(art.src)} {...all} />
+      </mask>
+      <rect {...all} mask={`url(#${id})`} className="pointer-events-none" style={{ fill: 'var(--art-line)' }} />
+    </>
+  )
+}
 
 // `picked`: the lit part's slug, or ''. `onPick(slug)`; tapping the lit part
 // again gives ''.
@@ -109,7 +126,7 @@ export default function MusclePicture({ group, picked, onPick, className = '' })
 
   const button = (slug) => ({ onClick: () => onPick(slug === picked ? '' : slug) })
   return (
-    <div className={`rounded-2xl border border-[#2a2c34] bg-[#0d0e12] p-3 sm:p-4 ${className}`}>
+    <div className={`rounded-card border border-border bg-white p-3 sm:p-4 ${className}`}>
       <svg viewBox={`0 0 ${wide} ${art.h}`} className="block w-full h-auto select-none" role="group" aria-label="Parts of the muscle">
         {/* The thin parts are a finger wide with this round them. The parts
             themselves are drawn after, so each keeps all of its own room. */}
@@ -121,13 +138,13 @@ export default function MusclePicture({ group, picked, onPick, className = '' })
             key={slug}
             d={shapeOf(slug)}
             {...button(slug)}
-            stroke={PANEL}
+            stroke={CARD}
             strokeWidth={size * 0.075}
             className={`muscle-part${slug === picked ? ' is-on' : ''}`}
-            style={{ '--part': picked ? '#2b2517' : names[slug].tone }}
+            style={{ '--part': picked ? 0.05 : names[slug].tone }}
           />
         ))}
-        <image href={asset(art.src)} width={art.w} height={art.h} className="pointer-events-none" />
+        <Lines art={art} />
         {slugs.map((slug) => {
           const { name, y, to } = names[slug]
           const on = slug === picked
@@ -149,8 +166,8 @@ export default function MusclePicture({ group, picked, onPick, className = '' })
             >
               {to.map(([px, py]) => (
                 <g key={py} className="pointer-events-none">
-                  <line x1={px < x ? x + 2 : x + room - 2} y1={y} x2={px} y2={py} stroke="#e9dcb4" strokeWidth={size * 0.075} />
-                  <circle cx={px} cy={py} r={size * 0.18} fill="#e9dcb4" stroke={PANEL} strokeWidth={size * 0.075} />
+                  <line x1={px < x ? x + 2 : x + room - 2} y1={y} x2={px} y2={py} stroke={LEAD} strokeWidth={size * 0.075} />
+                  <circle cx={px} cy={py} r={size * 0.18} fill={CARD} stroke={LEAD} strokeWidth={size * 0.075} />
                 </g>
               ))}
               <rect x={x} y={y - tap / 2} width={room} height={tap} fill="transparent" />
@@ -165,15 +182,16 @@ export default function MusclePicture({ group, picked, onPick, className = '' })
 }
 
 // How much an exercise works each part, from its own numbers: the harder it
-// works, the brighter. The lines are dimmed, so what's lit stands out from them.
-function Lit({ art, muscles, gap, lines, shareOf = share }) {
+// works, the stronger the ink. The steps are far enough apart to tell 0.25x, 0.5x,
+// 0.75x and 1x from each other in all nine themes.
+function Lit({ art, muscles, gap, shareOf = share }) {
   return (
     <>
       {Object.entries(art.parts).map(([slug, d]) => {
         const s = shareOf(slug, muscles)
-        return <path key={slug} d={d} fill="#efc65b" fillOpacity={s && 0.1 + 0.9 * s * s} stroke={PANEL} strokeWidth={gap} />
+        return <path key={slug} d={d} fill={INK} fillOpacity={s && 0.12 + 0.88 * s ** 1.35} stroke={CARD} strokeWidth={gap} />
       })}
-      <image href={asset(art.src)} width={art.w} height={art.h} opacity={lines} />
+      <Lines art={art} />
     </>
   )
 }
@@ -182,8 +200,8 @@ function Lit({ art, muscles, gap, lines, shareOf = share }) {
 export function MuscleBody({ muscles, className = '' }) {
   const art = MUSCLE_ART.body
   return (
-    <svg viewBox={`0 0 ${art.w} ${art.h}`} role="img" aria-label="Whole body, front and back" className={`block bg-[#0d0e12] ${className}`}>
-      <Lit art={art} muscles={muscles} gap="1.5" lines="0.7" shareOf={bodyShare} />
+    <svg viewBox={`0 0 ${art.w} ${art.h}`} role="img" aria-label="Whole body, front and back" className={`block ${className}`}>
+      <Lit art={art} muscles={muscles} gap="1.5" shareOf={bodyShare} />
     </svg>
   )
 }
@@ -263,32 +281,32 @@ export function MuscleLit({ group, muscles, label, className = '' }) {
   }
 
   return (
-    <svg viewBox={`0 0 ${wide} ${tall}`} role="img" aria-label={label} className={`block bg-[#0d0e12] ${className}`}>
+    <svg viewBox={`0 0 ${wide} ${tall}`} role="img" aria-label={label} className={`block ${className}`}>
       {views.map((view, i) => (
         <svg key={i} x={startOf(i)} width={view[2]} height={high} viewBox={view.join(' ')}>
-          <Lit art={art} muscles={muscles} gap={high / 250} lines="0.7" />
+          <Lit art={art} muscles={muscles} gap={high / 250} />
           {group === 'arms' && <rect x={view[0] - 2} y={view[1]} width="16" height={high} fill={`url(#${fade})`} />}
         </svg>
       ))}
       <linearGradient id={fade}>
-        <stop offset="0.7" stopColor={PANEL} />
-        <stop offset="1" stopColor={PANEL} stopOpacity="0" />
+        <stop offset="0.7" style={{ stopColor: CARD }} />
+        <stop offset="1" style={{ stopColor: CARD }} stopOpacity="0" />
       </linearGradient>
       {labels.map(({ part, rows, to, y, tall: h }) => (
         <g key={part}>
           {to.map(([px, py]) => (
             <g key={py}>
-              <line x1={px < left + room / 2 ? left + size * 0.3 : left + room - size * 0.3} y1={y} x2={px} y2={py} stroke="#e9dcb4" strokeWidth={size * 0.075} />
-              <circle cx={px} cy={py} r={size * 0.18} fill="#e9dcb4" stroke={PANEL} strokeWidth={size * 0.075} />
+              <line x1={px < left + room / 2 ? left + size * 0.3 : left + room - size * 0.3} y1={y} x2={px} y2={py} stroke={LEAD} strokeWidth={size * 0.075} />
+              <circle cx={px} cy={py} r={size * 0.18} fill={CARD} stroke={LEAD} strokeWidth={size * 0.075} />
             </g>
           ))}
-          <rect x={left + size * 0.25} y={y - h / 2} width={room - size * 0.5} height={h} rx={size * 0.6} fill="#1c1b1a" stroke="#4a4025" strokeWidth={size * 0.06} />
+          <rect x={left + size * 0.25} y={y - h / 2} width={room - size * 0.5} height={h} rx={size * 0.6} fill="var(--color-cream)" stroke="var(--color-border)" strokeWidth={size * 0.06} />
           {rows.map(([name, sets], i) => {
             const top = y - h / 2 + size * (0.25 + 2.3 * i)
             return (
-              <text key={name} x={left + room / 2} y={top + size * 0.95} textAnchor="middle" fontSize={size} fill="#f4ecd4">
+              <text key={name} x={left + room / 2} y={top + size * 0.95} textAnchor="middle" fontSize={size} fill={LEAD}>
                 {name}
-                <tspan x={left + room / 2} y={top + size * 2.05} fill="#efc65b" fontWeight="600">{sets}</tspan>
+                <tspan x={left + room / 2} y={top + size * 2.05} fill={INK} fontWeight="600">{sets}</tspan>
               </text>
             )
           })}
@@ -303,8 +321,8 @@ export function MuscleThumb({ group, muscles, max = [72, 48], className = '' }) 
   const { card } = MUSCLE_ART[group]
   const width = Math.min(max[0], (max[1] * card.w) / card.h)
   return (
-    <svg viewBox={`0 0 ${card.w} ${card.h}`} aria-hidden="true" width={width} height={(width * card.h) / card.w} className={`rounded-lg bg-[#0d0e12] ${className}`}>
-      <Lit art={card} muscles={muscles} gap={card.h / 41} lines="0.55" />
+    <svg viewBox={`0 0 ${card.w} ${card.h}`} aria-hidden="true" width={width} height={(width * card.h) / card.w} className={className}>
+      <Lit art={card} muscles={muscles} gap={card.h / 41} />
     </svg>
   )
 }

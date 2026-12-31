@@ -2,10 +2,10 @@
 // (src/data/anatomyRegions.js) from the art itself, whenever Hani re-exports
 // the labelled male/female images.
 //
-//   node scripts/anatomy-zones.mjs public/images/anatomy-male.webp male
+//   node scripts/anatomy-zones.mjs <coloured.png> male
 //
-// The served picture is the art enlarged (anatomy-sharpen.mjs); everything here
-// is in the art's own pixels.
+// It reads the coloured picture anatomy-sharpen.mjs saves on request (the served
+// one has no colours); everything here is in the art's own pixels.
 //
 // Method (matches how the original rects were produced):
 //   1. Figure boxes: mask every non-background pixel, find the empty vertical
