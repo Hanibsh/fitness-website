@@ -37,12 +37,12 @@ export function useMyExercises(view = '') {
 }
 
 // Exercise cards in a grid. `mine`: useMyExercises. `group`: a muscle group with
-// a picture, whose parts each card then shows lit, on the `sex` figure.
-export default function ExerciseGrid({ rows, mine, group = null, sex }) {
+// a picture, whose parts each card then shows lit.
+export default function ExerciseGrid({ rows, mine, group = null }) {
   return (
     <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-3">
       {rows.map((e) => (
-        <ExerciseCard key={e.id} e={e} logged={mine.logged.get(e.id)} favourite={mine.favourites.has(e.id)} onFavourite={mine.onFavourite} group={group} sex={sex} />
+        <ExerciseCard key={e.id} e={e} logged={mine.logged.get(e.id)} favourite={mine.favourites.has(e.id)} onFavourite={mine.onFavourite} group={group} />
       ))}
     </div>
   )

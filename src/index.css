@@ -825,7 +825,7 @@ html[data-chat-app] [data-top-bar] {
 }
 .muscle-name:focus-visible .muscle-name-pill {
   stroke: var(--map-text);
-  stroke-width: 3;
+  stroke-width: var(--ring);
 }
 @media (hover: hover) {
   .muscle-part:not(.is-on):hover {
@@ -833,7 +833,7 @@ html[data-chat-app] [data-top-bar] {
   }
   .muscle-name:not(.is-on):hover .muscle-name-pill {
     stroke: var(--map-text);
-    stroke-width: 3;
+    stroke-width: var(--ring);
   }
 }
 @media (prefers-reduced-motion: reduce) {

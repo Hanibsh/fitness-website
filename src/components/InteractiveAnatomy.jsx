@@ -1,17 +1,21 @@
-import { useId, useState, useCallback } from 'react'
+import { useEffect, useId, useState, useCallback } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { asset } from '../lib/assets'
-import { SEX_OPTIONS, useFigureSex } from '../lib/useFigureSex'
+import { useAuth } from '../lib/auth'
 import { hubPath } from '../data/muscleInfo'
 import {
   ANATOMY_SOURCES,
   LABEL_PAD,
+  SEXES,
+  readAnatomySexChoice,
+  writeAnatomySex,
   zonesFor,
   rectAttrs,
 } from '../data/anatomyRegions'
 import GlideSwitch from './GlideSwitch'
 
 const VIEW_OPTIONS = [{ value: 'front', label: 'Front' }, { value: 'back', label: 'Back' }]
+const SEX_OPTIONS = SEXES.map((s) => ({ value: s.id, label: s.label }))
 
 const DEBUG = import.meta.env.DEV &&
   typeof window !== 'undefined' &&
@@ -213,7 +217,8 @@ export default function InteractiveAnatomy({
   children = null,
 }) {
   const navigate = useNavigate()
-  const [sex, chooseSex] = useFigureSex()
+  const { profile } = useAuth()
+  const [sex, setSex] = useState(() => readAnatomySexChoice() || 'female')
   const [active, setActive] = useState(null)
   const [failed, setFailed] = useState(false)
   const [oneView, setOneView] = useState('front')
@@ -225,6 +230,18 @@ export default function InteractiveAnatomy({
   // With the Front/Back switch, both views still size against the wider box, so
   // flipping between them doesn't rescale the figure.
   const refWidth = Math.max(...(viewToggle ? ['front', 'back'] : views).map((v) => src[v].w))
+
+  // The profile arrives after first paint, so the saved sex can't be a useState
+  // initializer. An explicit toggle choice always wins over it.
+  useEffect(() => {
+    const chosen = readAnatomySexChoice()
+    if (!chosen && (profile?.sex === 'male' || profile?.sex === 'female')) setSex(profile.sex)
+  }, [profile])
+
+  const chooseSex = (id) => {
+    setSex(id)
+    writeAnatomySex(id)
+  }
 
   const onActivate = useCallback(
     (zone, source) => {

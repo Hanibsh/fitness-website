@@ -25,9 +25,9 @@ function SetsRibbon({ sets }) {
 
 // Compact card for one exercise in the bank (browse landing, hubs, search).
 // `logged`: this exercise's entry from lib/loggedExercises.js, if it was ever
-// done. `group`, `sex`: show the group's picture, lit by what this one works. It
-// has the bottom right corner, so the lines beside it stop short.
-function ExerciseCard({ e, logged = null, favourite = false, onFavourite, group = null, sex }) {
+// done. `group`: show that group's picture, lit by what this one works. It has
+// the bottom right corner, so the lines beside it stop short.
+function ExerciseCard({ e, logged = null, favourite = false, onFavourite, group = null }) {
   const tags = badges(e)
   const line = loggedLine(logged)
   const sets = logged?.sets || 0
@@ -59,7 +59,7 @@ function ExerciseCard({ e, logged = null, favourite = false, onFavourite, group 
             ))}
           </p>
         )}
-        {group && <MuscleThumb group={group} sex={sex} muscles={e.muscles} className="absolute bottom-2.5 right-3 w-[72px]" />}
+        {group && <MuscleThumb group={group} muscles={e.muscles} className="absolute bottom-2.5 right-3" />}
       </Link>
       {/* Beside the link, not in it: a tap on the star never opens the page. */}
       <FavouriteButton on={favourite} onToggle={() => onFavourite(e.id)} name={e.name} className="absolute top-1 right-1" />

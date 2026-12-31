@@ -6,7 +6,6 @@ import { categoryExercises, subcategoryExercises, subcategoryTiles, EXERCISE_COU
 import { searchExercises } from '../lib/exerciseLibrary'
 import { loggedNames } from '../lib/loggedExercises'
 import { useSearchQuery } from '../lib/useSearchQuery'
-import { useFigureSex } from '../lib/useFigureSex'
 import { useTyping } from '../lib/useTyping'
 import { matchesFilters, useBankFilters } from '../lib/useBankFilters'
 import { categoryBySlug, SUBCATEGORIES, MUSCLE_INFO } from '../data/muscleInfo'
@@ -198,7 +197,6 @@ export default function ExerciseCategory() {
   const narrowed = query.trim().length > 0 || filters.any
   const mine = useMyExercises(`${cat}/${sub}|${show}|${gear}|${type}`)
   const go = useHop(cat)
-  const [sex, chooseSex] = useFigureSex()
   const category = categoryBySlug(cat)
   if (!category) return <NotFound />
   const muscle = sub ? SUBCATEGORIES[sub] : null
@@ -209,7 +207,7 @@ export default function ExerciseCategory() {
   const { name } = muscle || category
   const hops = { category, sub, total: all.length }
   const pictured = hasPicture(cat)
-  const lit = pictured ? { group: cat, sex } : null
+  const lit = pictured ? { group: cat } : null
   // Chrome scrolls by itself to follow a card that's in both lists; Safari doesn't.
   // Off, so switching muscle leaves the page where it is in both.
   return (
@@ -228,7 +226,7 @@ export default function ExerciseCategory() {
             <>
               {pictured ? (
                 <div className="md:grid md:grid-cols-2 md:gap-6 md:items-start">
-                  <MusclePicture group={cat} picked={sub} onPick={go} sex={sex} onSex={chooseSex} className="mt-6 max-sm:-mx-3" />
+                  <MusclePicture group={cat} picked={sub} onPick={go} className="mt-6 max-sm:-mx-3" />
                   <MuscleGuide info={MUSCLE_INFO[sub || cat]} />
                 </div>
               ) : (

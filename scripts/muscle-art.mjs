@@ -4,26 +4,36 @@
 //
 //   node scripts/muscle-art.mjs
 //
-// The art (art/muscles/<group>-<sex>.jpeg, square) has its parts in flat red,
-// green, blue and magenta. Those colours only say which part is where; none of
-// them reach the app. Nothing is traced by hand: a new group is a new entry in
-// GROUPS and its two pictures.
+// The art (art/muscles/<group>.jpeg) has its parts in flat red, green, blue and
+// magenta. Those colours only say which part is where; none of them reach the
+// app. Nothing is traced by hand: a new group is a new entry in GROUPS and its
+// picture. One figure stands for everyone (Hani, 2026-12-31).
 import fs from 'node:fs'
 import sharp from 'sharp'
 
+// A picture is one or more pieces cut out of the art: `cut` [x, y, w, h] in the
+// art's own pixels, put down at `at` in the picture. `card` is the small one on
+// an exercise card, cut closer. `parts`: colour → muscle, for a piece that
+// differs from the group's own.
+//   under  px each part reaches on under the gold line round it: about half a line
+//   edge   px, the gold edge round the whole muscle, for where the art has none
 const GROUPS = {
   chest: {
-    // What's shown of the art, in its own pixels.
-    crop: { x: 130, y: 150, w: 764, h: 490 },
     parts: { red: 'upper-chest', green: 'middle-chest', blue: 'lower-chest' },
+    under: 5, edge: 5,
+    big: [{ cut: [130, 150, 764, 490], at: [0, 0] }],
+    card: [{ cut: [204, 236, 616, 328], at: [0, 0] }],
+  },
+  back: {
+    parts: { red: 'mid-back', green: 'lats', blue: 'spinal-erectors' },
+    under: 4, edge: 4,
+    big: [{ cut: [150, 165, 724, 795], at: [0, 0] }],
+    card: [{ cut: [215, 190, 594, 775], at: [0, 0] }],
   },
 }
-const SEXES = ['male', 'female']
 const SCALE = 2 // the lines are saved this much bigger than the art
-const UNDER = 5 // px each part reaches on under the gold line round it
-const EDGE = 5 // px, the gold edge round the whole muscle
-const FADE = 46 // px the lines fade out over, at the edges of the crop
-const SMALL = 200 // px, the width of the lines for an exercise card
+const FADE = 46 // px the lines fade out over, at the edges of a piece
+const CARD_H = 140 // px, the height of a card's lines: 3x what it shows at
 
 const GOLD = [212, 175, 55]
 const clamp = (n) => Math.min(1, Math.max(0, n))
@@ -109,88 +119,108 @@ async function blur(field, W, H, sigma) {
   return Float32Array.from(out, (n) => n / 255)
 }
 
-async function build(group, sex) {
-  const { crop, parts } = GROUPS[group]
-  const file = `art/muscles/${group}-${sex}.jpeg`
-  const { data, info } = await sharp(file).removeAlpha().raw().toBuffer({ resolveWithObject: true })
-  const { width: W, height: H } = info
+const sizeOf = (pieces) => ({
+  w: Math.max(...pieces.map((p) => p.at[0] + p.cut[2])),
+  h: Math.max(...pieces.map((p) => p.at[1] + p.cut[3])),
+})
+
+// One piece: its parts as paths, already in the picture's own pixels, and its
+// lines as a see-through picture.
+async function piece(art, group, { cut, at, parts = group.parts, fade = FADE }, slack) {
+  const { file, data, W, H } = art
+  const [cx, cy, cw, ch] = cut
+  const inside = (i) => { const x = i % W, y = Math.floor(i / W); return x >= cx && x < cx + cw && y >= cy && y < cy + ch }
   const N = W * H
 
   // ---- The parts. Each pixel near one belongs to the nearest, so they meet
   // each other and carry on under the lines.
   const names = Object.keys(parts)
   const owner = new Int8Array(N).fill(-1)
-  let edge = []
   const muscle = new Float32Array(N)
+  let front = []
   for (let i = 0; i < N; i++) {
     const k = names.findIndex((c) => COLOURS[c](data[i * 3], data[i * 3 + 1], data[i * 3 + 2]) > 0.5)
-    if (k >= 0) { owner[i] = k; edge.push(i); muscle[i] = 1 }
+    if (k >= 0 && inside(i)) { owner[i] = k; front.push(i); muscle[i] = 1 }
   }
-  for (let step = 0; step < UNDER; step++) {
+  for (let step = 0; step < group.under; step++) {
     const grown = []
-    for (const i of edge) {
+    for (const i of front) {
       for (const j of step % 2 ? [i - 1, i + 1, i - W, i + W] : [i - 1, i + 1, i - W, i + W, i - W - 1, i - W + 1, i + W - 1, i + W + 1]) {
         if (owner[j] === -1) { owner[j] = owner[i]; grown.push(j) }
       }
     }
-    edge = grown
+    front = grown
   }
-  const trace = (field) => outlines(field, W, H).filter((l) => area(l) > 200)
-    .map((l) => { const half = l.length >> 1; return [...simplify(l.slice(0, half + 1), 0.35).slice(0, -1), ...simplify([...l.slice(half), l[0]], 0.35).slice(0, -1)] })
-    .map((l) => `M${l.map(([x, y]) => `${+(x + 0.5).toFixed(1)} ${+(y + 0.5).toFixed(1)}`).join('L')}Z`)
+  const halves = (l) => { const m = l.length >> 1; return [...simplify(l.slice(0, m + 1), slack).slice(0, -1), ...simplify([...l.slice(m), l[0]], slack).slice(0, -1)] }
+  const trace = (field, dx, dy) => outlines(field, W, H).filter((l) => area(l) > 60)
+    .map(halves)
+    .map((l) => `M${l.map(([x, y]) => `${+(x + 0.5 + dx).toFixed(1)} ${+(y + 0.5 + dy).toFixed(1)}`).join('L')}Z`)
     .join('')
   const shapes = {}
   for (const [k, colour] of names.entries()) {
-    const path = trace(await blur(Float32Array.from(owner, (o) => (o === k ? 1 : 0)), W, H, 1.2))
+    const path = trace(await blur(Float32Array.from(owner, (o) => (o === k ? 1 : 0)), W, H, 1.2), at[0] - cx, at[1] - cy)
     if (!path) throw new Error(`${file}: no ${colour} part found`)
     shapes[parts[colour]] = path
   }
 
   // ---- The lines. Gold is the only colour here with all of red, green and blue
   // in it, so the least of the three says how much gold a pixel has.
-  const w = crop.w * SCALE, h = crop.h * SCALE
-  const big = await sharp(file).removeAlpha().extract({ left: crop.x, top: crop.y, width: crop.w, height: crop.h }).png().toBuffer()
+  const w = cw * SCALE, h = ch * SCALE
+  const big = await sharp(file).removeAlpha().extract({ left: cx, top: cy, width: cw, height: ch }).png().toBuffer()
     .then((b) => sharp(b).resize(w, h, { kernel: 'lanczos3' }).raw().toBuffer())
   const gold = new Float32Array(w * h)
   for (let i = 0; i < gold.length; i++) gold[i] = clamp((Math.min(big[i * 3] / GOLD[0], big[i * 3 + 1] / GOLD[1], big[i * 3 + 2] / GOLD[2]) - 0.36) / 0.3)
   // The whole muscle gets a gold edge, also where the art left it out. The art's
   // own lines cover it everywhere else.
-  const edging = `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="${crop.x} ${crop.y} ${crop.w} ${crop.h}"><path d="${trace(await blur(Float32Array.from(owner, (o) => (o < 0 ? 0 : 1)), W, H, 3))}" fill="none" stroke="#fff" stroke-width="${EDGE}"/></svg>`
+  const rim = trace(await blur(Float32Array.from(owner, (o) => (o < 0 ? 0 : 1)), W, H, group.under * 0.6), 0, 0)
+  const edging = `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="${cut.join(' ')}"><path d="${rim}" fill="none" stroke="#fff" stroke-width="${group.edge}"/></svg>`
   const edged = await sharp(Buffer.from(edging)).extractChannel('alpha').raw().toBuffer()
-  // The gold runs from dark to light across the art. Beside a part it's stained
-  // by the part's colour, so the run is worked out from the lines further off.
+  // The gold runs from dark to light across the figure. Beside a part it's
+  // stained by the part's colour, so the run is worked out from the lines further off.
   const apart = await blur(muscle, W, H, 8)
   const run = [0, 1, 2].map(() => ({ m: [[0, 0, 0], [0, 0, 0], [0, 0, 0]], v: [0, 0, 0] }))
   for (let i = 0; i < gold.length; i++) {
     const x = i % w, y = Math.floor(i / w)
-    if (gold[i] < 1 || apart[(crop.y + Math.floor(y / SCALE)) * W + crop.x + Math.floor(x / SCALE)] > 0.01) continue
-    const at = [1, x / w, y / h]
+    if (gold[i] < 1 || apart[(cy + Math.floor(y / SCALE)) * W + cx + Math.floor(x / SCALE)] > 0.01) continue
+    const p = [1, x / w, y / h]
     for (let c = 0; c < 3; c++) for (let a = 0; a < 3; a++) {
-      run[c].v[a] += at[a] * big[i * 3 + c]
-      for (let b = 0; b < 3; b++) run[c].m[a][b] += at[a] * at[b]
+      run[c].v[a] += p[a] * big[i * 3 + c]
+      for (let b = 0; b < 3; b++) run[c].m[a][b] += p[a] * p[b]
     }
   }
   const tint = run.map(({ m, v }) => solve(m, v))
   const rgba = Buffer.alloc(w * h * 4)
   for (let i = 0; i < gold.length; i++) {
     const x = (i % w) / SCALE, y = Math.floor(i / w) / SCALE
-    const out = clamp(Math.min(x, crop.w - x, y, crop.h - y) / FADE)
-    for (let c = 0; c < 3; c++) rgba[i * 4 + c] = Math.min(255, Math.max(0, Math.round(tint[c][0] + (tint[c][1] * x) / crop.w + (tint[c][2] * y) / crop.h)))
+    const out = fade ? clamp(Math.min(x, cw - x, y, ch - y) / fade) : 1
+    for (let c = 0; c < 3; c++) rgba[i * 4 + c] = Math.min(255, Math.max(0, Math.round(tint[c][0] + (tint[c][1] * x) / cw + (tint[c][2] * y) / ch)))
     rgba[i * 4 + 3] = Math.round(Math.max(gold[i], edged[i] / 255) * out * out * (3 - 2 * out) * 255)
   }
-  const lines = sharp(rgba, { raw: { width: w, height: h, channels: 4 } })
-  const src = `images/muscles/${group}-${sex}.webp`
-  const small = `images/muscles/${group}-${sex}-small.webp`
-  const a = await lines.clone().webp({ quality: 88, alphaQuality: 95 }).toFile(`public/${src}`)
-  const b = await lines.clone().resize(SMALL).webp({ quality: 80 }).toFile(`public/${small}`)
-  console.log(`${group} ${sex}: lines ${a.width}x${a.height} ${Math.round(a.size / 1024)} KB, small ${Math.round(b.size / 1024)} KB, shapes ${Math.round(JSON.stringify(shapes).length / 102.4) / 10} KB`)
-  return { src, small, parts: shapes }
+  const input = await sharp(rgba, { raw: { width: w, height: h, channels: 4 } }).png().toBuffer()
+  return { shapes, layer: { input, left: at[0] * SCALE, top: at[1] * SCALE } }
+}
+
+async function picture(art, name, group, pieces, card) {
+  const { w, h } = sizeOf(pieces)
+  const done = await Promise.all(pieces.map((p) => piece(art, group, card ? { ...p, fade: 0 } : p, card ? 1 : 0.35)))
+  const parts = {}
+  for (const { shapes } of done) for (const [slug, d] of Object.entries(shapes)) parts[slug] = (parts[slug] || '') + d
+  const src = `images/muscles/${name}${card ? '-card' : ''}.webp`
+  const lines = await sharp({ create: { width: w * SCALE, height: h * SCALE, channels: 4, background: '#0000' } }).composite(done.map((d) => d.layer)).png().toBuffer()
+  const saved = await sharp(lines).resize(card ? { height: CARD_H } : undefined).webp({ quality: 88, alphaQuality: 95 }).toFile(`public/${src}`)
+  console.log(`${src}: ${saved.width}x${saved.height} ${Math.round(saved.size / 1024)} KB, shapes ${(JSON.stringify(parts).length / 1024).toFixed(1)} KB`)
+  return { src, w, h, parts }
+}
+
+async function build(name) {
+  const group = GROUPS[name]
+  const file = `art/muscles/${name}.jpeg`
+  const { data, info } = await sharp(file).removeAlpha().raw().toBuffer({ resolveWithObject: true })
+  const art = { file, data, W: info.width, H: info.height }
+  const [big, card] = await Promise.all([picture(art, name, group, group.big, false), picture(art, name, group, group.card, true)])
+  return [name, { ...big, card }]
 }
 
 fs.mkdirSync('public/images/muscles', { recursive: true })
-const out = {}
-for (const group of Object.keys(GROUPS)) {
-  const [male, female] = await Promise.all(SEXES.map((s) => build(group, s)))
-  out[group] = { box: GROUPS[group].crop, male, female }
-}
-fs.writeFileSync('src/data/muscleArt.js', `// Made by scripts/muscle-art.mjs from art/muscles. Don't edit by hand.\n// \`box\` is what shows of the art; the parts are in the art's own pixels.\nexport const MUSCLE_ART = ${JSON.stringify(out, null, 2)}\n`)
+const out = Object.fromEntries(await Promise.all(Object.keys(GROUPS).map(build)))
+fs.writeFileSync('src/data/muscleArt.js', `// Made by scripts/muscle-art.mjs from art/muscles. Don't edit by hand.\n// The parts are in their picture's own pixels (w x h).\nexport const MUSCLE_ART = ${JSON.stringify(out, null, 2)}\n`)
